@@ -1473,22 +1473,25 @@ final class JsonReader private[jsoniter_scala](
     val day = parseDayWithByte(year, month, 'T', head)
     val hour = parseHourWithColon(head)
     val minute = parseMinute(head)
-    var b = nextByte(head)
+    var b = 0: Byte
+    if (hasRemaining()) b = nextByte(head)
     var second, nano = 0
     var nanoDigitWeight = -1
     if (b == ':') {
       nanoDigitWeight = -2
       second = parseSecond(head)
-      b = nextByte(head)
-      if (b == '.') {
+      if (hasRemaining() && {
+        b = nextByte(head)
+        b == '.'
+      }) {
         nanoDigitWeight = 100000000
         var pos = head
         var buf = this.buf
-        while ({
-          if (pos >= tail) {
-            pos = loadMoreOrError(pos)
-            buf = this.buf
-          }
+        while ((pos < tail || {
+          pos = loadMore(pos)
+          buf = this.buf
+          pos < tail
+        }) && {
           b = buf(pos)
           pos += 1
           (b >= '0' && b <= '9') && nanoDigitWeight != 0
@@ -1515,22 +1518,25 @@ final class JsonReader private[jsoniter_scala](
   def readBytesAsOffsetTime(): OffsetTime = {
     val hour = parseHourWithColon(head)
     val minute = parseMinute(head)
-    var b = nextByte(head)
+    var b = 0: Byte
+    if (hasRemaining()) b = nextByte(head)
     var second, nano = 0
     var nanoDigitWeight = -1
     if (b == ':') {
       nanoDigitWeight = -2
       second = parseSecond(head)
-      b = nextByte(head)
-      if (b == '.') {
+      if (hasRemaining() && {
+        b = nextByte(head)
+        b == '.'
+      }) {
         nanoDigitWeight = 100000000
         var pos = head
         var buf = this.buf
-        while ({
-          if (pos >= tail) {
-            pos = loadMoreOrError(pos)
-            buf = this.buf
-          }
+        while ((pos < tail || {
+          pos = loadMore(pos)
+          buf = this.buf
+          pos < tail
+        }) && {
           b = buf(pos)
           pos += 1
           (b >= '0' && b <= '9') && nanoDigitWeight != 0
