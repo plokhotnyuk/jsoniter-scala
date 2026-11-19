@@ -993,6 +993,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
   private val decoderDefs = new mutable.ListBuffer[Definition]
   private val encoderDefs = new mutable.ListBuffer[Definition]
   private var fieldNamesNum = 0
+  private var freshNamesNum = 0
   // The codec method (`decodeValue` or `encodeValue`) that owns generated decoder or encoder methods
   private var localDefsOwner: Symbol = scala.compiletime.uninitialized
 
@@ -1123,6 +1124,11 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
 
   private def symbol(name: String, tpe: TypeRepr, flags: Flags = Flags.EmptyFlags): Symbol =
     Symbol.newVal(Symbol.spliceOwner, name, tpe, flags, Symbol.noSymbol)
+
+  // Fresh names cannot clash with `_<field>` names of read variables, like `_t_x` for transient `x` and `t_x` fields
+  private def freshName(prefix: String): String =
+    freshNamesNum += 1
+    s"$prefix$$$freshNamesNum"
 
   private def checkRecursionInTypes(types: List[TypeRepr]): Unit = if (!cfg.allowRecursiveTypes) {
     val tpe = types.head
@@ -3046,17 +3052,37 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
           readVars.addOne(valDef)
           readVarsMap.addOne((mappedName, valDef))
     }
-    val argss = genParamValues(typeInfo.paramLists, tpe, fieldInfo => Ref(readVars(fieldInfo.nonTransientFieldIndex).symbol))
-    // Dependent default values are assigned in the order of params for missing fields only, after parsing of all fields
-    val setDependentDefaultValues =
-      if (withDependentDefaultValues.isEmpty) Nil
-      else {
-        val defaultValues = genDefaultValues(typeInfo.paramLists, argss)
-        fields.collect { case fieldInfo if withDependentDefaultValues.contains(fieldInfo.mappedName) =>
-          val i = fieldInfo.nonTransientFieldIndex
-          val n = Ref(paramVars(i >> 5).symbol).asExpr.asInstanceOf[Expr[Int]]
-          If('{ ($n & ${Expr(1 << i)}) != 0 }.asTerm, Assign(Ref(readVars(i).symbol), defaultValues(i).get), Literal(UnitConstant()))
+    // Dependent default values are assigned in the order of params for missing fields only, after parsing of all fields.
+    // Default values of transient fields are evaluated once in the same order and stored in local values, to pass the
+    // same values to the constructor and to default methods of the following parameter lists
+    val setDependentDefaultValues = new mutable.ListBuffer[Statement]
+    val argss =
+      if (withDependentDefaultValues.isEmpty) {
+        genParamValues(typeInfo.paramLists, tpe, fieldInfo => Ref(readVars(fieldInfo.nonTransientFieldIndex).symbol))
+      } else {
+        var reversedArgss: List[List[Term]] = Nil
+        typeInfo.paramLists.foreach { params =>
+          reversedArgss = params.map { fieldInfo =>
+            if (fieldInfo.isTransient) {
+              val sym = symbol(freshName("_t"), fieldInfo.resolvedTpe)
+              val defaultValue = genDefaultValue(fieldInfo, reversedArgss).getOrElse {
+                fail(s"Transient field '${fieldInfo.symbol.name}' in class '${tpe.show}' should have default value.")
+              }
+              setDependentDefaultValues.addOne(ValDef(sym, new Some(defaultValue.changeOwner(sym))))
+              Ref(sym)
+            } else {
+              val i = fieldInfo.nonTransientFieldIndex
+              val readVar = Ref(readVars(i).symbol)
+              if (withDependentDefaultValues.contains(fieldInfo.mappedName)) {
+                val n = Ref(paramVars(i >> 5).symbol).asExpr.asInstanceOf[Expr[Int]]
+                setDependentDefaultValues.addOne(If('{ ($n & ${Expr(1 << i)}) != 0 }.asTerm,
+                  Assign(readVar, genDefaultValue(fieldInfo, reversedArgss).get), Literal(UnitConstant())))
+              }
+              readVar
+            }
+          } :: reversedArgss
         }
+        reversedArgss.reverse
       }
     val construct = typeInfo.genNew(argss)
     val readFields =
