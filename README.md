@@ -614,7 +614,7 @@ sbt ";dependencyUpdates; reload plugins; dependencyUpdates; reload return"
 
 ```sh
 sbt -java-home /usr/lib/jvm/jdk-17 ++2.13.18 clean coverage jsoniter-scala-coreJVM/test jsoniter-scala-circeJVM/test jsoniter-scala-macrosJVM/test jsoniter-scala-benchmarkJVM/test coverageReport
-sbt -java-home /usr/lib/jvm/jdk-11 clean +test +mimaReportBinaryIssues
+sbt -java-home /usr/lib/jvm/jdk-17 clean +test +mimaReportBinaryIssues
 ```
 
 BEWARE: jsoniter-scala is included in [Scala Community Build](https://github.com/scala/community-builds)
@@ -840,7 +840,7 @@ that is used in the Scala ecosystem.
 Double-check binary and source compatibility, including behavior, and release using the following command on the
 environment with 16+GB of RAM:
 ```sh
-sbt -java-home /usr/lib/jvm/jdk-11 -J-Xmx16g clean release
+sbt -java-home /usr/lib/jvm/jdk-17 -J-Xmx16g clean release
 ```
 
 Do not push changes to GitHub until promoted artifacts for the new version are not available for downloading on
