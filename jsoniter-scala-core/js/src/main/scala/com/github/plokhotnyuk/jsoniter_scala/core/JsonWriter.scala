@@ -2775,20 +2775,24 @@ final class JsonWriter private[jsoniter_scala](
       buf(pos + 1) = d.toByte
       buf(pos + 2) = (d >> 8).toByte
       buf(pos + 3) = ':'
-      if ((y & 0x7FF8000) == 0) { // check if totalSeconds is divisible by 3600
+      // The approximation error of remainders (less than 0.3 * totalSeconds * 15^k) is less than the thresholds that are
+      // less than the minimal non-zero remainders (2^27 / 3600 and 2^25 / 60), so they are used for detection of zero
+      // remainders
+      y &= 0x7FFFFFF
+      if (y < 0x8000) { // check if totalSeconds is divisible by 3600
         buf(pos + 4) = '0'
         buf(pos + 5) = '0'
         pos + 6
       } else {
-        y &= 0x7FFFFFF
         y *= 15
         val d = ds(y >> 25)
         buf(pos + 4) = d.toByte
         buf(pos + 5) = (d >> 8).toByte
-        if ((y & 0x1F80000) == 0) pos + 6 // check if totalSeconds is divisible by 60
+        y &= 0x1FFFFFF
+        if (y < 0x80000) pos + 6 // check if totalSeconds is divisible by 60
         else {
           buf(pos + 6) = ':'
-          val d = ds((y & 0x1FFFFFF) * 15 >> 23)
+          val d = ds(y * 15 >> 23)
           buf(pos + 7) = d.toByte
           buf(pos + 8) = (d >> 8).toByte
           pos + 9

@@ -1288,16 +1288,17 @@ final class JsonWriter private[jsoniter_scala](
       val s = q >> 31
       q = ((q + s) ^ s) * 37283 // Based on James Anhalt's algorithm: https://jk-jeon.github.io/posts/2022/02/jeaiii-algorithm/
       val bs = ds(q >>> 27) << 8 | 0x3A30303A00002BL - (s << 1)
-      if ((q & 0x7FF8000) == 0) { // check if totalSeconds is divisible by 3600
+      q &= 0x7FFFFFF
+      if (q < 0x8000) { // check if totalSeconds is divisible by 3600
         ByteArrayAccess.setLong(buf, pos, bs)
         pos += 6
       } else {
-        q &= 0x7FFFFFF
         q *= 15
         ByteArrayAccess.setLong(buf, pos, ds(q >> 25).toLong << 32 | bs)
-        if ((q & 0x1F80000) == 0) pos += 6 // check if totalSeconds is divisible by 60
+        q &= 0x1FFFFFF
+        if (q < 0x80000) pos += 6 // check if totalSeconds is divisible by 60
         else {
-          ByteArrayAccess.setShort(buf, pos + 7, ds((q & 0x1FFFFFF) * 15 >> 23))
+          ByteArrayAccess.setShort(buf, pos + 7, ds(q * 15 >> 23))
           pos += 9
         }
       }
@@ -2537,16 +2538,17 @@ final class JsonWriter private[jsoniter_scala](
       val s = q >> 31
       q = ((q + s) ^ s) * 37283 // Based on James Anhalt's algorithm: https://jk-jeon.github.io/posts/2022/02/jeaiii-algorithm/
       val bs = ds(q >>> 27) << 16 | 0x2230303A00002B22L - (s << 9)
-      if ((q & 0x7FF8000) == 0) { // check if totalSeconds is divisible by 3600
+      q &= 0x7FFFFFF
+      if (q < 0x8000) { // check if totalSeconds is divisible by 3600
         ByteArrayAccess.setLong(buf, pos, bs)
         pos += 8
       } else {
-        q &= 0x7FFFFFF
         q *= 15
         ByteArrayAccess.setLong(buf, pos, ds(q >> 25).toLong << 40 | bs)
-        if ((q & 0x1F80000) == 0) pos += 8 // check if totalSeconds is divisible by 60
+        q &= 0x1FFFFFF
+        if (q < 0x80000) pos += 8 // check if totalSeconds is divisible by 60
         else {
-          ByteArrayAccess.setInt(buf, pos + 7, ds((q & 0x1FFFFFF) * 15 >> 23) << 8 | 0x2200003A)
+          ByteArrayAccess.setInt(buf, pos + 7, ds(q * 15 >> 23) << 8 | 0x2200003A)
           pos += 11
         }
       }
@@ -2602,23 +2604,26 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   private[this] def writeNanos(x: Int, pos: Int, buf: Array[Byte], ds: Array[Short]): Int = {
-    val q1 = x * 1441151881L // Based on James Anhalt's algorithm for 9 digits: https://jk-jeon.github.io/posts/2022/02/jeaiii-algorithm/
+    var q1 = x * 1441151881L // Based on James Anhalt's algorithm for 9 digits: https://jk-jeon.github.io/posts/2022/02/jeaiii-algorithm/
     val m = 0x1FFFFFFFFFFFFFFL
     val q = 100L
-    val q2 = (q1 & m) * q
+    var q2 = (q1 & m) * q
     var bs = q1 >>> 57 << 8 | ds((q2 >>> 57).toInt) << 16 | 0x302E
-    if ((q2 & 0x1FFFFF800000000L) == 0) { // check if q0 is divisible by 1000000
+    // The same thresholds as in writeSignificantFractionDigits are used for detection of zero remainders
+    q2 &= m
+    if (q2 < 100000000000L) { // check if x is divisible by 1000000
       ByteArrayAccess.setInt(buf, pos, bs.toInt)
       pos + 4
     } else {
-      val q3 = (q2 & m) * q
-      val q4 = (q3 & m) * q
-      bs |= ds((q3 >>> 57).toInt).toLong << 32
-      val d = ds((q4 >>> 57).toInt)
+      q1 = q2 * q
+      q2 = (q1 & m) * q
+      bs |= ds((q1 >>> 57).toInt).toLong << 32
+      val d = ds((q2 >>> 57).toInt)
       ByteArrayAccess.setLong(buf, pos, bs | d.toLong << 48)
-      if ((q4 & 0x1FF000000000000L) == 0 && d <= 0x3039) pos + 7 // check if x is divisible by 1000
+      q2 &= m
+      if (q2 < 1000000000000000L && d <= 0x3039) pos + 7 // check if x is divisible by 1000
       else {
-        ByteArrayAccess.setShort(buf, pos + 8, ds(((q4 & m) * q >>> 57).toInt))
+        ByteArrayAccess.setShort(buf, pos + 8, ds((q2 * q >>> 57).toInt))
         pos + 10
       }
     }
@@ -2633,16 +2638,20 @@ final class JsonWriter private[jsoniter_scala](
       val s = q >> 31
       q = ((q + s) ^ s) * 37283 // Based on James Anhalt's algorithm: https://jk-jeon.github.io/posts/2022/02/jeaiii-algorithm/
       val bs = ds(q >>> 27) << 8 | 0x2230303A00002BL - (s << 1)
-      if ((q & 0x7FF8000) == 0) { // check if totalSeconds is divisible by 3600
+      // The approximation error of remainders (less than 0.3 * totalSeconds * 15^k) is less than the thresholds that are
+      // less than the minimal non-zero remainders (2^27 / 3600 and 2^25 / 60), so they are used for detection of zero
+      // remainders
+      q &= 0x7FFFFFF
+      if (q < 0x8000) { // check if totalSeconds is divisible by 3600
         ByteArrayAccess.setLong(buf, pos, bs)
         pos + 7
       } else {
-        q &= 0x7FFFFFF
         q *= 15
         ByteArrayAccess.setLong(buf, pos, ds(q >> 25).toLong << 32 | bs)
-        if ((q & 0x1F80000) == 0) pos + 7 // check if totalSeconds is divisible by 60
+        q &= 0x1FFFFFF
+        if (q < 0x80000) pos + 7 // check if totalSeconds is divisible by 60
         else {
-          ByteArrayAccess.setInt(buf, pos + 6, ds((q & 0x1FFFFFF) * 15 >> 23) << 8 | 0x2200003A)
+          ByteArrayAccess.setInt(buf, pos + 6, ds(q * 15 >> 23) << 8 | 0x2200003A)
           pos + 10
         }
       }
