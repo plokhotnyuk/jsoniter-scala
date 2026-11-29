@@ -77,30 +77,18 @@ class ByteArrayAccess {
     }
 
     // Use only when x is negative and y is positive
-    static long unsignedMultiplyHigh1(long x, long y) {
-        try {
-            return (long) MH_UNSIGNED_MULTIPLY_HIGH_1.invokeExact(x, y);
-        } catch (Throwable e) {
-            throw new IllegalStateException(e); // unreachable: the target method doesn't throw
-        }
+    static long unsignedMultiplyHigh1(long x, long y) throws Throwable {
+        return (long) MH_UNSIGNED_MULTIPLY_HIGH_1.invokeExact(x, y);
     }
 
     // Use only when y is positive
-    static long unsignedMultiplyHigh2(long x, long y) {
-        try {
-            return (long) MH_UNSIGNED_MULTIPLY_HIGH_2.invokeExact(x, y);
-        } catch (Throwable e) {
-            throw new IllegalStateException(e); // unreachable: the target method doesn't throw
-        }
+    static long unsignedMultiplyHigh2(long x, long y) throws Throwable {
+        return (long) MH_UNSIGNED_MULTIPLY_HIGH_2.invokeExact(x, y);
     }
 
     // Use only when both x and y are negative
-    static long unsignedMultiplyHigh3(long x, long y) {
-        try {
-            return (long) MH_UNSIGNED_MULTIPLY_HIGH_3.invokeExact(x, y);
-        } catch (Throwable e) {
-            throw new IllegalStateException(e); // unreachable: the target method doesn't throw
-        }
+    static long unsignedMultiplyHigh3(long x, long y) throws Throwable {
+        return (long) MH_UNSIGNED_MULTIPLY_HIGH_3.invokeExact(x, y);
     }
 
     private static long unsignedMultiplyHighFallback1(long x, long y) {
