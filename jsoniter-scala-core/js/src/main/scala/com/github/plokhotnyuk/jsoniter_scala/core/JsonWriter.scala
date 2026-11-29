@@ -2976,17 +2976,21 @@ final class JsonWriter private[jsoniter_scala](
         val h = (((e10 + 1) * -217707) >> 16) + e2
         val pow10 = floatPow10s(31 - e10)
         val halfUlpPlusEven = (pow10 >>> (28 - h)) + (~m2 & 1)
-        val hi64 = unsignedMultiplyHigh(pow10, m2.toLong << (h + 37)) // TODO: when dropping JDK 17 support replace by Math.unsignedMultiplyHigh(pow10, m2.toLong << (h + 37))
+        // The same as unsignedMultiplyHigh(pow10, m2.toLong << (h + 37)), but with 2 multiplications instead of 4, because
+        // h + 37 is in [33, 37] range, so the lower 32 bits of the multiplier are zeros, and y < 2^29
+        val y = (m2 << (h + 5)).toLong
+        val hi64 = (pow10 >>> 32) * y + ((pow10 & 0xFFFFFFFFL) * y >>> 32)
         val dotOne = hi64 & 0xFFFFFFFFFL
         m10 = (hi64 >>> 36).toInt * 10
         if ({
-          if (m2IEEE == 0) halfUlpPlusEven >>> 1
-          else halfUlpPlusEven
+          if (m2IEEE == 0) {
+            if ((e2 == -119) | (e2 == 64) | (e2 == 67)) m10 += 1
+            halfUlpPlusEven >>> 1
+          } else halfUlpPlusEven
         } <= dotOne) {
           if (halfUlpPlusEven > 0xFFFFFFFFFL - dotOne) m10 += 10
-          else m10 += (((dotOne << 4) + (dotOne << 2) + ((hi64 >>> 32).toInt & 0xF) + 0xFFFFFFFF9L) >>> 37).toInt
+          else m10 += (((dotOne << 4) + (dotOne << 2) + (dotOne >>> 32) + 0xFFFFFFFF9L) >>> 37).toInt
         }
-        if (m2IEEE == 0 && ((e2 == -119) | (e2 == 64) | (e2 == 67))) m10 += 1
       }
       val len = digitCount(m10)
       e10 += len - 1

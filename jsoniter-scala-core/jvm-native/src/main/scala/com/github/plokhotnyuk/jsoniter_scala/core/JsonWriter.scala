@@ -2827,13 +2827,14 @@ final class JsonWriter private[jsoniter_scala](
         val dotOne = hi64 & 0xFFFFFFFFFL
         m10 = (hi64 >>> 36).toInt * 10
         if ({
-          if (m2IEEE == 0) halfUlpPlusEven >>> 1
-          else halfUlpPlusEven
+          if (m2IEEE == 0) {
+            if ((e2 == -119) | (e2 == 64) | (e2 == 67)) m10 += 1
+            halfUlpPlusEven >>> 1
+          } else halfUlpPlusEven
         } <= dotOne) {
           if (halfUlpPlusEven > 0xFFFFFFFFFL - dotOne) m10 += 10
-          else m10 += ((dotOne * 20 + ((hi64 >>> 32).toInt & 0xF) + 0xFFFFFFFF9L) >>> 37).toInt
+          else m10 += ((dotOne * 20 + (dotOne >>> 32) + 0xFFFFFFFF9L) >>> 37).toInt
         }
-        if (m2IEEE == 0 && ((e2 == -119) | (e2 == 64) | (e2 == 67))) m10 += 1
       }
       val ds = digits
       // Based on James Anhalt's algorithm: https://jk-jeon.github.io/posts/2022/02/jeaiii-algorithm/

@@ -644,6 +644,8 @@ class JsonWriterSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
       check(200f)
       check(3.3554432E7f)
       check(1.26217745E-29f)
+      check(1.5474251E26f)
+      check(1.2379401E27f)
       (1 to 8).foreach { n => // whole numbers with different number of digits
         check("12345678".take(n).toFloat)
         check(-"98765432".take(n).toFloat)
@@ -679,6 +681,7 @@ class JsonWriterSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
       check(6.3E9f, "6.3E9") // Java serializes it to "6.3000003E9" (string of redundant 0s)
       check(3.0E10f, "3.0E10") // Java serializes it to "3.0000001E10" (string of redundant 0s)
       check(1.1E10f, "1.1E10") // Java serializes it to "1.10000005E10" (string of redundant 0s)
+      check(0.0014648438f, "0.0014648438") // exact tie, should be rounded to even
       (1 to 7).foreach { n => // decimal notation with a single fractional digit
         val s = "1234567".take(n) + ".5"
         check(s.toFloat, s)
