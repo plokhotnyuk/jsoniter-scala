@@ -55,9 +55,8 @@ class BigIntReading extends BigIntBenchmark {
   def circeJsoniter(): BigInt = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.CirceJsoniterCodecs._
     import com.github.plokhotnyuk.jsoniter_scala.core._
-    import io.circe.Decoder
 
-    Decoder.decodeBigInt.decodeJson(readFromArray(jsonBytes)(unlimitedJsonCodec)) match {
+    unlimitedBigIntC3c.decodeJson(readFromArray(jsonBytes)(unlimitedJsonCodec)) match {
       case Right(x) => x
       case Left(e) => throw e
     }

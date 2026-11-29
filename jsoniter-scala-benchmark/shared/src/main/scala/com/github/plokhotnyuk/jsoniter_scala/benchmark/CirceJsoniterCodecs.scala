@@ -46,6 +46,8 @@ object CirceJsoniterCodecs {
   })
   val unlimitedJsonCodec: JsonValueCodec[Json] = JsoniterScalaCodec.jsonCodec(maxDepth = 512,
     numberParser = io.circe.JsoniterScalaCodec.numberParser(scaleLimit = Int.MaxValue, digitsLimit = Int.MaxValue))
+  val unlimitedBigIntC3c: Codec[BigInt] =
+    io.circe.JsoniterScalaCodec.bigIntCodec((s: String) => BigInt(s), digitsLimit = Int.MaxValue)
   val base64C3c: Codec[Array[Byte]] =
     Codec.from(Decoder.decodeString.map[Array[Byte]](Base64.getDecoder.decode),
       Encoder.encodeString.contramap[Array[Byte]](Base64.getEncoder.encodeToString))
