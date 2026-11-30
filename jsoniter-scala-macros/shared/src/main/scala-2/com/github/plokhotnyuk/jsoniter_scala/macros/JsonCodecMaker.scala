@@ -2327,10 +2327,6 @@ object JsonCodecMaker {
         checkFieldNameCollisions(tpe, readFieldNames)
         val isMatchedByBytes = readFieldNames.nonEmpty && readFieldNames.forall(!isEncodingRequired(_)) // keys that are written by bytes as is
         val isShortObject = readFieldNames.nonEmpty && readFieldNames.size <= 8 && readFieldNames.foldLeft(0)(_ + _.length) <= 64
-        // The reference to the array of field names is read from the codec field once before parsing
-        val nsVal =
-          if (readFieldNames.isEmpty) EmptyTree
-          else q"val ns = ${withFieldNamesFor(readFieldNames)}"
         // Fields of non-empty lists are always required because they have no empty value to use for missing fields
         val required: Set[String] = fields.collect {
           case fieldInfo if !(!cfg.requireDefaultFields && fieldInfo.symbol.isParamWithDefault || isOption(fieldInfo.resolvedTpe, types) ||
@@ -2378,10 +2374,16 @@ object JsonCodecMaker {
         val lastParamVarBits = -1 >>> -paramVarNum
         val paramVarNames = (0 to lastParamVarIndex).map(i => TermName(s"p$i"))
         val paramVars =
-          if (required.isEmpty && !cfg.checkFieldDuplication && withDependentDefaultValues.isEmpty) Nil
+          if (paramVarNum == 0 || required.isEmpty && !cfg.checkFieldDuplication && withDependentDefaultValues.isEmpty) Nil
           else paramVarNames.init.map(n => q"var $n = -1") :+ q"var ${paramVarNames.last} = $lastParamVarBits"
         // Presence flags are updated by the field index before reading of values
-        val updatesFlagsByIndex = paramVarNum > 0 && paramVars.nonEmpty
+        val updatesFlagsByIndex = paramVars.nonEmpty
+        // The reference to the array of field names is read from the codec field once before parsing, only if names are
+        // used for matching of keys or for errors
+        val nsVal =
+          if (isMatchedByBytes || isShortObject || cfg.checkFieldDuplication && updatesFlagsByIndex || required.nonEmpty) {
+            q"val ns = ${withFieldNamesFor(readFieldNames)}"
+          } else EmptyTree
         val checkReqVars =
           if (required.isEmpty) Nil
           else {
@@ -2563,6 +2565,16 @@ object JsonCodecMaker {
         // order of definition. The next expected key after the last one is the first key, so that `i` is always a valid
         // index of the expected key
         val readFieldsLoop = {
+          // The length of the key `l` is not used when there are no fields and unexpected keys are skipped, and the index
+          // of the expected key `s` is used only for the cyclic search and for skipping of unexpected keys
+          val readKey = {
+            val readKeyAsCharBuf =
+              if (isMatchedByBytes) q"in.readKeyAsCharBufOrNonEscapedAsciiMatch(ns(i))"
+              else q"in.readKeyAsCharBuf()"
+            if (readFields.isEmpty && cfg.skipUnexpectedFields) readKeyAsCharBuf :: Nil
+            else if (isShortObject || cfg.skipUnexpectedFields) q"val l = $readKeyAsCharBuf" :: q"val s = i" :: Nil
+            else q"val l = $readKeyAsCharBuf" :: Nil
+          }
           val next =
             q"""i += 1
                 if (i >= ${readFields.size}) i -= ${readFields.size}"""
@@ -2573,17 +2585,13 @@ object JsonCodecMaker {
                   if (readFields.size > paramVarNum) q"if (i < 0) i = $paramVarNum else { ..$next }"
                   else q"{ ..$next }"
                 }
-                val l = ${
-                  if (isMatchedByBytes) q"in.readKeyAsCharBufOrNonEscapedAsciiMatch(ns(i))"
-                  else q"in.readKeyAsCharBuf()"
-                }
-                val s = i
+                ..$readKey
                 $findFieldIndex
                 $readFields_
               }"""
         }
         val discriminatorVar =
-          if (discriminator.isEmpty || !cfg.checkFieldDuplication) EmptyTree
+          if (discriminator.isEmpty || cfg.discriminatorFieldName.isEmpty || !cfg.checkFieldDuplication) EmptyTree
           else q"var pd = true"
         q"""if (in.isNextToken('{')) {
               $nsVal

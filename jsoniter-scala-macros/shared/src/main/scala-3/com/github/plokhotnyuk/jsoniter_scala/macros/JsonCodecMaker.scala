@@ -3043,12 +3043,8 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     checkFieldNameCollisions(tpe, readFieldNames)
     val isMatchedByBytes = readFieldNames.nonEmpty && readFieldNames.forall(!isEncodingRequired(_)) // keys that are written by bytes as is
     val isShortObject = readFieldNames.nonEmpty && readFieldNames.size <= 8 && readFieldNames.foldLeft(0)(_ + _.length) <= 64
-    // The reference to the array of field names is read once before parsing
-    val nsVal = ValDef(symbol("ns", TypeRepr.of[Array[String]]), new Some({
-      if (readFieldNames.isEmpty) Literal(NullConstant()) // not used
-      else withFieldNamesFor(readFieldNames)
-    }))
-    val ns = Ref(nsVal.symbol).asExpr.asInstanceOf[Expr[Array[String]]]
+    val nsSym = symbol("ns", TypeRepr.of[Array[String]])
+    val ns = Ref(nsSym).asExpr.asInstanceOf[Expr[Array[String]]]
     // Fields of non-empty lists are always required because they have no empty value to use for missing fields
     val required = fields.foldLeft(Set.newBuilder[String]) { (acc, fieldInfo) =>
       if (!((!cfg.requireDefaultFields && fieldInfo.symbol.flags.is(Flags.HasDefault)) ||
@@ -3085,7 +3081,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     val lastParamVarIndex = Math.max(0, (paramVarNum - 1) >> 5)
     val lastParamVarBits = -1 >>> -paramVarNum
     val paramVars =
-      if (required.isEmpty && !cfg.checkFieldDuplication && withDependentDefaultValues.isEmpty) Nil
+      if (paramVarNum == 0 || required.isEmpty && !cfg.checkFieldDuplication && withDependentDefaultValues.isEmpty) Nil
       else (0 to lastParamVarIndex).foldLeft(new mutable.ArrayBuffer[ValDef]) { (acc, i) =>
         acc.addOne(ValDef(symbol(s"p$i", intTpe, Flags.Mutable), new Some(Literal(IntConstant {
           if (i == lastParamVarIndex) lastParamVarBits
@@ -3177,8 +3173,14 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       if (useDiscriminator) cfg.discriminatorFieldName.fold(fields) { n =>
         fields :+ new FieldInfo(Symbol.noSymbol, n, Symbol.noSymbol, None, stringTpe, false, true, paramVarNum)
       } else fields
+    // Presence flags are updated by the field index before reading of values
+    val updatesFlagsByIndex = paramVars.nonEmpty
     val readBlock = new mutable.ListBuffer[Statement]
-    if (readFieldNames.nonEmpty) readBlock.addOne(nsVal)
+    // The reference to the array of field names is read once before parsing, only if names are used for matching of
+    // keys or for errors
+    if (isMatchedByBytes || isShortObject || cfg.checkFieldDuplication && updatesFlagsByIndex || required.nonEmpty) {
+      readBlock.addOne(ValDef(nsSym, new Some(withFieldNamesFor(readFieldNames))))
+    }
     readBlock.addAll(readVarStats).addAll(paramVars)
     val discriminator =
       if (useDiscriminator && cfg.discriminatorFieldName.isDefined) {
@@ -3190,9 +3192,6 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
           } else None
         ))
       } else None
-
-    // Presence flags are updated by the field index before reading of values
-    val updatesFlagsByIndex = paramVarNum > 0 && paramVars.nonEmpty
 
     // The variable with presence flags is selected by the field index divided by 32, while shifts use only 5 lower bits
     // of the index
@@ -3321,6 +3320,29 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       }
     }
 
+    // The length of the key `l` is not used when there are no fields and unexpected keys are skipped, and the index of the
+    // expected key `s` is used only for the cyclic search and for skipping of unexpected keys
+    def genReadKeyAndFields(i: Expr[Int])(using Quotes): Expr[Unit] = {
+      val readKeyAsCharBuf =
+        if (isMatchedByBytes) '{ $in.readKeyAsCharBufOrNonEscapedAsciiMatch($ns($i)) }
+        else '{ $in.readKeyAsCharBuf() }
+      val unused = '{ -1 }
+      if (readFields.isEmpty && cfg.skipUnexpectedFields) '{
+        $readKeyAsCharBuf
+        ${genFindFieldIndex(unused, i, unused)}
+        ${genReadFields(unused, i, unused)}
+      } else if (isShortObject || cfg.skipUnexpectedFields) '{
+        val l = $readKeyAsCharBuf
+        val s = $i
+        ${genFindFieldIndex('l, i, 's)}
+        ${genReadFields('l, i, 's)}
+      } else '{
+        val l = $readKeyAsCharBuf
+        ${genFindFieldIndex('l, i, unused)}
+        ${genReadFields('l, i, unused)}
+      }
+    }
+
     // Keys are expected in the order of writing: the discriminator (the last in the array) first, then fields in the order
     // of definition. The next expected key after the last one is the first key, so that `i` is always a valid index of
     // the expected key
@@ -3343,13 +3365,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
                   else $next
                 } else next
               }
-              val l = ${
-                if (isMatchedByBytes) '{ $in.readKeyAsCharBufOrNonEscapedAsciiMatch($ns(i)) }
-                else '{ $in.readKeyAsCharBuf() }
-              }
-              val s = i
-              ${genFindFieldIndex('l, 'i, 's)}
-              ${genReadFields('l, 'i, 's)}
+              ${genReadKeyAndFields('i)}
             }
             if (!$in.isCurrentToken('}')) $in.objectEndOrCommaError()
           }
