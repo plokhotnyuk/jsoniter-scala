@@ -2339,11 +2339,11 @@ object JsonCodecMaker {
         }.toSet
         val withDependentDefaultValues = classInfo.withDependentDefaultValues
         // Dependent default values use values of other fields, so they are set after parsing. A field of a reference
-        // type starts with the empty value of its type (`null`, `None`, or an empty collection). If the field still
-        // holds that value after parsing, it was missing, `null`, or empty, and it gets its default value like other
-        // fields with defaults. Fields of other types, fields of inlined one value classes that decode JSON `null` by their
-        // values, and fields with implicit codecs that can return their empty values for present values, use presence
-        // flags instead.
+        // type starts with the empty value of its type (`null`, `None`, or an empty collection), or with a non-empty
+        // list that its decoder returns for `[]` like a default value. If the field still holds that value after
+        // parsing, it was missing, `null`, or empty, and it gets its default value like other fields with defaults.
+        // Fields of other types, fields of inlined one value classes that decode JSON `null` by their values, and fields
+        // with implicit codecs that can return their empty values for present values, use presence flags instead.
         // Read variables of reference types start from local values that are also passed to decoders as defaults, so a
         // repeated key is parsed like the first one, and the last key wins
         val nullValuesOfDependentDefaultsBuilder = Set.newBuilder[String]
@@ -2358,10 +2358,7 @@ object JsonCodecMaker {
             (cfg.useDefaultForNullOrEmpty || !isOption(fTpe, types) && !isCollection(fTpe))) {
             nullValuesOfDependentDefaultsBuilder += mappedName
             // Decoders reject JSON `null` when the empty value is `null`, so it is checked before decoding
-            if (!isOption(fTpe, types) &&
-              (!isCollection(fTpe) || isNonEmptyList(fTpe) && cfg.allowNullForCollections)) {
-              nullChecksOfDependentDefaultsBuilder += mappedName
-            }
+            if (!isOption(fTpe, types) && !isCollection(fTpe)) nullChecksOfDependentDefaultsBuilder += mappedName
             initValsBuilder += mappedName
           } else if (!cfg.checkFieldDuplication && isRef) initValsBuilder += mappedName
         }
@@ -2429,10 +2426,14 @@ object JsonCodecMaker {
         val readVars = new mutable.ListBuffer[Tree]
         fields.foreach { fieldInfo =>
           val fTpe = fieldInfo.resolvedTpe
-          val initVal = {
-            if (withDependentDefaultValues(fieldInfo.mappedName)) None
-            else fieldInfo.defaultValue
-          }.getOrElse(genNullValue(fTpe :: types))
+          val initVal =
+            if (withNullValuesOfDependentDefaults(fieldInfo.mappedName) && isNonEmptyList(fTpe)) {
+              val tpe1 = typeArg1(fTpe)
+              q"new _root_.scala.collection.immutable.::[$tpe1](null.asInstanceOf[$tpe1], _root_.scala.Nil)"
+            } else {
+              if (withDependentDefaultValues(fieldInfo.mappedName)) None
+              else fieldInfo.defaultValue
+            }.getOrElse(genNullValue(fTpe :: types))
           if (withInitVals(fieldInfo.mappedName)) {
             val name = initValName(fieldInfo)
             readVars += q"val $name: $fTpe = $initVal"

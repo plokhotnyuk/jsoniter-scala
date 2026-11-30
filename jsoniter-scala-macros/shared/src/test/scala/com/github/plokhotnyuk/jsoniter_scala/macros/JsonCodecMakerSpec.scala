@@ -4073,6 +4073,8 @@ class JsonCodecMakerSpec extends VerifyingSpec {
       val codec4 = make[MultiListOfArgsWithTransientCounter]
       verifyDeserByCheck(codec4, "{}", (x: MultiListOfArgsWithTransientCounter) => x.tag shouldBe s"t${x.id}")
       verifyDeserByCheck(codec4, """{"x":1}""", (x: MultiListOfArgsWithTransientCounter) => x.tag shouldBe s"t${x.id}")
+      verifySer(codec4, new MultiListOfArgsWithTransientCounter(5, 0)("t5"), """{"tag":"t5"}""")
+      verifySer(codec4, new MultiListOfArgsWithTransientCounter(5, 1)("t6"), """{"x":1,"tag":"t6"}""")
 
       case class MultiListOfTransientArgsWithCounter(x: Int, @transient id: Int = Counter.n.incrementAndGet())(@transient val tag: String = s"t$id")
 
@@ -4100,6 +4102,7 @@ class JsonCodecMakerSpec extends VerifyingSpec {
       val codec6 = make[MultiListOfArgsWithImplicitCodec]
       verifyDeserByCheck(codec6, """{"id":1}""", (x: MultiListOfArgsWithImplicitCodec) => x.name.s shouldBe "n1")
       verifyDeserByCheck(codec6, """{"id":1,"name":""}""", (x: MultiListOfArgsWithImplicitCodec) => x.name.s shouldBe "")
+      verifySer(codec6, new MultiListOfArgsWithImplicitCodec(1)(new Name("n2")), """{"id":1,"name":"n2"}""")
 
       case class Text(value: String)
 
@@ -4121,6 +4124,27 @@ class JsonCodecMakerSpec extends VerifyingSpec {
       verifyDeserByCheck(codec7, """{"id":1,"opt":null}""", check7(Text("t1"), Count(1), Opt(_root_.scala.None)))
       verifyDeserError(codec7, """{"id":1,"text":null}""", "expected '\"', offset: 0x0000000f")
       verifyDeserError(codec7, """{"id":1,"count":null}""", "illegal number, offset: 0x00000010")
+      verifySer(codec7, new MultiListOfArgsWithInlinedValues(1)(), """{"id":1}""")
+      verifySer(codec7, new MultiListOfArgsWithInlinedValues(1)(Text("t2"), Count(2), Opt(_root_.scala.Some(2))),
+        """{"id":1,"text":"t2","count":2,"opt":2}""")
+
+      case class MultiListOfArgsWithNonEmptyList(n: Int)(val xs: ::[Int] = ::(n, _root_.scala.Nil))
+
+      val codec8 = make[MultiListOfArgsWithNonEmptyList]
+      verifyDeserByCheck(codec8, """{"n":1}""", (x: MultiListOfArgsWithNonEmptyList) => x.xs shouldBe List(1))
+      verifyDeserByCheck(codec8, """{"n":1,"xs":[]}""", (x: MultiListOfArgsWithNonEmptyList) => x.xs shouldBe List(1))
+      verifyDeserByCheck(codec8, """{"n":1,"xs":[2,3]}""", (x: MultiListOfArgsWithNonEmptyList) => x.xs shouldBe List(2, 3))
+      verifyDeserByCheck(codec8, """{"n":1,"xs":null}""", (x: MultiListOfArgsWithNonEmptyList) => x.xs shouldBe List(1))
+      verifySer(codec8, new MultiListOfArgsWithNonEmptyList(1)(), """{"n":1}""")
+      verifySer(codec8, new MultiListOfArgsWithNonEmptyList(1)(::(2, _root_.scala.Nil)), """{"n":1,"xs":[2]}""")
+      val codec9 = make[MultiListOfArgsWithNonEmptyList](CodecMakerConfig.withAllowNullForCollections(false))
+      verifyDeserByCheck(codec9, """{"n":1,"xs":[]}""", (x: MultiListOfArgsWithNonEmptyList) => x.xs shouldBe List(1))
+      verifyDeserError(codec9, """{"n":1,"xs":null}""", "expected '[', offset: 0x0000000c")
+      val codec10 = make[MultiListOfArgsWithNonEmptyList](CodecMakerConfig.withUseDefaultForNullOrEmpty(false))
+      verifyDeserByCheck(codec10, """{"n":1}""", (x: MultiListOfArgsWithNonEmptyList) => x.xs shouldBe List(1))
+      verifyDeserError(codec10, """{"n":1,"xs":[]}""", "expected non-empty JSON array, offset: 0x0000000d")
+      verifyDeserError(codec10, """{"n":1,"xs":null}""", "expected non-empty JSON array, offset: 0x0000000c")
+      verifySer(codec10, new MultiListOfArgsWithNonEmptyList(1)(), """{"n":1}""")
     }
     "generate codecs for case classes with multiple parameter lists in a primary constructor with depended default values when the requireDefaultFields is on" in {
       case class MultiListOfArgs(i: Int = 1)(val l: Long = i - 1)(var s: String = l.toString)

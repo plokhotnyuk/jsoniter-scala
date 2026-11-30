@@ -3061,10 +3061,11 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     }.result()
     val withDependentDefaultValues = typeInfo.withDependentDefaultValues
     // Dependent default values use values of other fields, so they are set after parsing. A field of a reference type
-    // starts with the empty value of its type (`null`, `None`, or an empty collection). If the field still holds that
-    // value after parsing, it was missing, `null`, or empty, and it gets its default value like other fields with
-    // defaults. Fields of other types, fields of inlined one value classes that decode JSON `null` by their values, and
-    // fields with implicit codecs that can return their empty values for present values, use presence flags instead
+    // starts with the empty value of its type (`null`, `None`, or an empty collection), or with a non-empty list that
+    // its decoder returns for `[]` like a default value. If the field still holds that value after parsing, it was
+    // missing, `null`, or empty, and it gets its default value like other fields with defaults. Fields of other types,
+    // fields of inlined one value classes that decode JSON `null` by their values, and fields with implicit codecs that
+    // can return their empty values for present values, use presence flags instead
     val nullValuesOfDependentDefaultsBuilder = Set.newBuilder[String]
     val nullChecksOfDependentDefaultsBuilder = Set.newBuilder[String]
     fields.foreach { fieldInfo =>
@@ -3075,10 +3076,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
         (cfg.useDefaultForNullOrEmpty || !isOption(fTpe, types) && !isCollection(fTpe))) {
         nullValuesOfDependentDefaultsBuilder += mappedName
         // Decoders reject JSON `null` when the empty value is `null`, so it is checked before decoding
-        if (!isOption(fTpe, types) &&
-          (!isCollection(fTpe) || isNonEmptyList(fTpe) && cfg.allowNullForCollections)) {
-          nullChecksOfDependentDefaultsBuilder += mappedName
-        }
+        if (!isOption(fTpe, types) && !isCollection(fTpe)) nullChecksOfDependentDefaultsBuilder += mappedName
       }
     }
     val withNullValuesOfDependentDefaults = nullValuesOfDependentDefaultsBuilder.result()
@@ -3132,10 +3130,13 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
         case '[ft] =>
           val mappedName = fieldInfo.mappedName
           val sym = symbol(s"_$mappedName", fTpe, Flags.Mutable)
-          val initVal = {
-            if (withDependentDefaultValues.contains(mappedName)) None
-            else fieldInfo.defaultValue
-          }.getOrElse(genNullValue[ft](fTpe :: types).asTerm)
+          val initVal =
+            if (withNullValuesOfDependentDefaults.contains(mappedName) && isNonEmptyList(fTpe)) {
+              typeArg1(fTpe).asType match { case '[t1] => '{ new ::[t1](null.asInstanceOf[t1], Nil) }.asTerm }
+            } else {
+              if (withDependentDefaultValues.contains(mappedName)) None
+              else fieldInfo.defaultValue
+            }.getOrElse(genNullValue[ft](fTpe :: types).asTerm)
           val valDef =
             if (withNullValuesOfDependentDefaults.contains(mappedName) ||
               !cfg.checkFieldDuplication && fTpe <:< TypeRepr.of[AnyRef]) {
