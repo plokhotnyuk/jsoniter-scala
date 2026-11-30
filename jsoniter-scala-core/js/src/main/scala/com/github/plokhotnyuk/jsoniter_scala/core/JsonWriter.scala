@@ -3100,8 +3100,9 @@ final class JsonWriter private[jsoniter_scala](
           r = (p * ax + 4503599627370496.0) - 4503599627370496.0
           r / p == ax
         } else e10 <= 21 && {
-          r = (pow10Doubles(e10 + 23) * ax + 4503599627370496.0) - 4503599627370496.0 // r of a short decimal is exact
-          pow10Doubles(21 - e10) * r == ax // 10^(e10 + 1) is exact here
+          val pow10s = pow10Doubles
+          r = (pow10s(e10 + 23) * ax + 4503599627370496.0) - 4503599627370496.0 // r of a short decimal is exact
+          pow10s(21 - e10) * r == ax // 10^(e10 + 1) is exact here
         }) {
           // Exact floor(r / 10^8) for r <= 2^53: the double of 1e-8 is greater than 10^-8 so the product is not less
           // than the quotient, and the gap to the next integer is much greater than an ulp of the result

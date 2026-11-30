@@ -3004,8 +3004,9 @@ final class JsonWriter private[jsoniter_scala](
           r = Math.rint(p * ax)
           r / p == ax
         } else e10 <= 21 && {
-          r = Math.rint(pow10Doubles(e10 + 23) * ax) // r of a short decimal is exact
-          pow10Doubles(21 - e10) * r == ax // 10^(e10 + 1) is exact here
+          val pow10s = pow10Doubles
+          r = Math.rint(pow10s(e10 + 23) * ax) // r of a short decimal is exact
+          pow10s(21 - e10) * r == ax // 10^(e10 + 1) is exact here
         }) {
           m10 = r.toLong
           e10 += 1
