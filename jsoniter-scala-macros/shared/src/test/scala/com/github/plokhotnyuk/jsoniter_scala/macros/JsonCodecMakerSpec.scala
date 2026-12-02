@@ -1737,6 +1737,264 @@ class JsonCodecMakerSpec extends VerifyingSpec {
         "No implicit 'com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec[_ >: scala.Nothing <: scala.Any]' defined for 'A'."
       }))
     }
+    "serialize and deserialize classes using implicit codecs of nested classes when derivation of nested classes is turned off" in {
+      implicit val userIdCodec: JsonValueCodec[UserId] = make[UserId](CodecMakerConfig.withDeriveNestedClasses(false))
+      implicit val orderIdCodec: JsonValueCodec[OrderId] = make[OrderId](CodecMakerConfig.withDeriveNestedClasses(false))
+      implicit val adtCodec: JsonValueCodec[AdtBase] = make[AdtBase](CodecMakerConfig.withDeriveNestedClasses(false))
+      implicit val userIdKeyCodec: JsonKeyCodec[UserId] = new JsonKeyCodec[UserId] {
+        override def decodeKey(in: JsonReader): UserId = UserId(in.readKeyAsString())
+
+        override def encodeKey(x: UserId, out: JsonWriter): _root_.scala.Unit = out.writeKey(x.id)
+      }
+
+      case class Nested(id: UserId, ids: List[OrderId], adt: Option[AdtBase], t: (OrderId, Int), m: Map[UserId, Int],
+                        oo: Option[Option[String]])
+
+      verifySerDeser(make[Nested](CodecMakerConfig.withDeriveNestedClasses(false)),
+        Nested(UserId("VVV"), List(OrderId(1)), _root_.scala.Some(CCC(2, "WWW")), (OrderId(3), 4), Map(UserId("XXX") -> 5),
+          _root_.scala.Some(_root_.scala.Some("YYY"))),
+        """{"id":"VVV","ids":[1],"adt":{"type":"CCC","a":2,"b":"WWW"},"t":[3,4],"m":{"XXX":5},"oo":{"type":"Some","value":"YYY"}}""")
+      verifySerDeser(make[Nested](CodecMakerConfig.withDeriveNestedClasses(false).withSkipNestedOptionValues(true)),
+        Nested(UserId("VVV"), List(), _root_.scala.None, (OrderId(3), 4), Map(), _root_.scala.Some(_root_.scala.Some("YYY"))),
+        """{"id":"VVV","t":[3,4],"oo":"YYY"}""")
+
+      implicit val levelCodec: JsonValueCodec[Level] = make[Level](CodecMakerConfig.withDeriveNestedClasses(false))
+      implicit val locationTypeCodec: JsonValueCodec[LocationType.LocationType] =
+        make[LocationType.LocationType](CodecMakerConfig.withDeriveNestedClasses(false))
+
+      case class EnumFields(l: Level, lt: LocationType.LocationType)
+
+      verifySerDeser(make[EnumFields](CodecMakerConfig.withDeriveNestedClasses(false)),
+        EnumFields(Level.HIGH, LocationType.GPS), """{"l":"HIGH","lt":"GPS"}""")
+
+      implicit val dddCodec: JsonValueCodec[DDD.type] = make[DDD.type](CodecMakerConfig.withDeriveNestedClasses(false))
+
+      case class ObjectField(d: DDD.type)
+
+      verifySerDeser(make[ObjectField](CodecMakerConfig.withDeriveNestedClasses(false)), ObjectField(DDD), """{"d":{}}""")
+
+      case class Wrapper(s: String)
+
+      implicit val wrapperCodec: JsonValueCodec[Wrapper] =
+        make[Wrapper](CodecMakerConfig.withDeriveNestedClasses(false).withInlineOneValueClasses(true))
+      implicit val wrapperKeyCodec: JsonKeyCodec[Wrapper] = new JsonKeyCodec[Wrapper] {
+        override def decodeKey(in: JsonReader): Wrapper = Wrapper(in.readKeyAsString())
+
+        override def encodeKey(x: Wrapper, out: JsonWriter): _root_.scala.Unit = out.writeKey(x.s)
+      }
+
+      case class Wrappers(w: Wrapper, m: Map[Wrapper, Int])
+
+      verifySerDeser(make[Wrappers](CodecMakerConfig.withDeriveNestedClasses(false).withInlineOneValueClasses(true)),
+        Wrappers(Wrapper("VVV"), Map(Wrapper("WWW") -> 1)), """{"w":"VVV","m":{"WWW":1}}""")
+
+      implicit val eitherCodec: JsonValueCodec[Either[String, Int]] =
+        make[Either[String, Int]](CodecMakerConfig.withDeriveNestedClasses(false))
+
+      case class EitherField(e: Either[String, Int])
+
+      verifySerDeser(make[EitherField](CodecMakerConfig.withDeriveNestedClasses(false)),
+        EitherField(_root_.scala.util.Right(1)), """{"e":{"type":"Right","value":1}}""")
+      verifySerDeser(make[Recursive](CodecMakerConfig.withDeriveNestedClasses(false).withAllowRecursiveTypes(true)),
+        Recursive("VVV", 1.1, List(1, 2, 3), Map('S' -> Recursive("WWW", 2.2, List(4, 5, 6), Map()))),
+        """{"s":"VVV","bd":1.1,"l":[1,2,3],"m":{"S":{"s":"WWW","bd":2.2,"l":[4,5,6]}}}""")
+
+      sealed trait Tree
+
+      case class Node(children: List[Tree]) extends Tree
+
+      case object Leaf extends Tree
+
+      verifySerDeser(make[Tree](CodecMakerConfig.withDeriveNestedClasses(false).withAllowRecursiveTypes(true)),
+        Node(List(Leaf, Node(List()))), """{"type":"Node","children":[{"type":"Leaf"},{"type":"Node"}]}""")
+
+      sealed trait Shape
+
+      case class Circle(r: Double) extends Shape
+
+      case object Dot extends Shape
+
+      implicit val circleCodec: JsonValueCodec[Circle] =
+        make[Circle](CodecMakerConfig.withDeriveNestedClasses(false).withFieldNameMapper(JsonCodecMaker.EnforcePascalCase))
+
+      verifySerDeser(make[Shape](CodecMakerConfig.withDeriveNestedClasses(false)), Circle(1.5),
+        """{"type":"Circle","r":1.5}""")
+      verifySerDeser(make[Shape](CodecMakerConfig.withDeriveNestedClasses(false).withDiscriminatorFieldName(_root_.scala.None)),
+        Circle(1.5), """{"Circle":{"R":1.5}}""")
+      verifySerDeser(make[Shape](CodecMakerConfig.withDeriveNestedClasses(false).withDiscriminatorFieldName(_root_.scala.None)),
+        Dot, """"Dot"""")
+      verifySerDeser(make[Circle](CodecMakerConfig.withDeriveNestedClasses(false).withAlwaysEmitDiscriminator(true)),
+        Circle(1.5), """{"type":"Circle","r":1.5}""")
+      verifySerDeser(make[Shape](CodecMakerConfig.withDeriveNestedClasses(false).withAlwaysEmitDiscriminator(true)),
+        Dot, """{"type":"Dot"}""")
+    }
+    "don't generate codecs for classes without implicit codecs of nested classes when derivation of nested classes is turned off" in {
+      def message(tpe: String, codec: String = "JsonValueCodec"): String = {
+        if (ScalaVersionCheck.isScala2) s"No implicit 'com.github.plokhotnyuk.jsoniter_scala.core.$codec[_]' defined for '$tpe'."
+        else s"No implicit 'com.github.plokhotnyuk.jsoniter_scala.core.$codec[_ >: scala.Nothing <: scala.Any]' defined for '$tpe'."
+      } + " Please provide an implicitly accessible codec for it or turn on the " +
+        "'com.github.plokhotnyuk.jsoniter_scala.macros.CodecMakerConfig.deriveNestedClasses' option."
+
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class Inner(i: Int)
+          |
+          |case class Outer(inners: List[Option[Inner]])
+          |
+          |JsonCodecMaker.make[Outer](CodecMakerConfig.withDeriveNestedClasses(false))""".stripMargin
+      }).getMessage.contains(message("Inner")))
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class Outer(id: UserId)
+          |
+          |JsonCodecMaker.make[Outer](CodecMakerConfig.withDeriveNestedClasses(false))""".stripMargin
+      }).getMessage.contains(message("com.github.plokhotnyuk.jsoniter_scala.macros.UserId")))
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class Outer(m: Map[UserId, Int])
+          |
+          |JsonCodecMaker.make[Outer](CodecMakerConfig.withDeriveNestedClasses(false))""".stripMargin
+      }).getMessage.contains(message("com.github.plokhotnyuk.jsoniter_scala.macros.UserId", "JsonKeyCodec")))
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class Outer(m: Map[UserId, Int])
+          |
+          |JsonCodecMaker.make[Outer](CodecMakerConfig.withDeriveNestedClasses(false).withMapAsArray(true))""".stripMargin
+      }).getMessage.contains(message("com.github.plokhotnyuk.jsoniter_scala.macros.UserId")))
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class Outer(l: Level)
+          |
+          |JsonCodecMaker.make[Outer](CodecMakerConfig.withDeriveNestedClasses(false))""".stripMargin
+      }).getMessage.contains(message("com.github.plokhotnyuk.jsoniter_scala.macros.Level")))
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class Outer(m: Map[Level, Int])
+          |
+          |JsonCodecMaker.make[Outer](CodecMakerConfig.withDeriveNestedClasses(false))""".stripMargin
+      }).getMessage.contains(message("com.github.plokhotnyuk.jsoniter_scala.macros.Level", "JsonKeyCodec")))
+      val locationType = "com.github.plokhotnyuk.jsoniter_scala.macros.LocationType.Value"
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class Outer(lt: LocationType.LocationType)
+          |
+          |JsonCodecMaker.make[Outer](CodecMakerConfig.withDeriveNestedClasses(false))""".stripMargin
+      }).getMessage.contains(message(locationType)))
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class Outer(m: Map[LocationType.LocationType, Int])
+          |
+          |JsonCodecMaker.make[Outer](CodecMakerConfig.withDeriveNestedClasses(false))""".stripMargin
+      }).getMessage.contains(message(locationType, "JsonKeyCodec")))
+      assert(intercept[TestFailedException](assertCompiles {
+        """sealed trait Base
+          |
+          |case object Leaf extends Base
+          |
+          |case class Outer(bases: Map[String, Base])
+          |
+          |JsonCodecMaker.make[Outer](CodecMakerConfig.withDeriveNestedClasses(false))""".stripMargin
+      }).getMessage.contains(message("Base")))
+      assert(intercept[TestFailedException](assertCompiles {
+        """trait NotSealed
+          |
+          |case class Outer(ns: Option[NotSealed])
+          |
+          |JsonCodecMaker.make[Outer](CodecMakerConfig.withDeriveNestedClasses(false))""".stripMargin
+      }).getMessage.contains {
+        "Only sealed traits or abstract classes are supported as an ADT base. Please consider sealing the 'NotSealed' or " +
+          "provide a custom implicitly accessible codec for it."
+      })
+      assert(intercept[TestFailedException](assertCompiles {
+        """case object Obj
+          |
+          |case class Outer(o: Obj.type)
+          |
+          |JsonCodecMaker.make[Outer](CodecMakerConfig.withDeriveNestedClasses(false))""".stripMargin
+      }).getMessage.contains(message {
+        if (ScalaVersionCheck.isScala2) "Obj.type"
+        else "Obj"
+      }))
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class Inner(i: Int)
+          |
+          |case class Outer(inners: List[Option[Inner]])
+          |
+          |JsonCodecMaker.make[Outer](CodecMakerConfig.withDeriveNestedClasses(false).withEncodingOnly(true))""".stripMargin
+      }).getMessage.contains(message("Inner")))
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class Outer(id: UserId)
+          |
+          |JsonCodecMaker.make[Outer](CodecMakerConfig.withDeriveNestedClasses(false).withEncodingOnly(true))""".stripMargin
+      }).getMessage.contains(message("com.github.plokhotnyuk.jsoniter_scala.macros.UserId")))
+      assert(intercept[TestFailedException](assertCompiles {
+        """sealed trait Base
+          |
+          |case object Leaf extends Base
+          |
+          |case class Outer(bases: Map[String, Base])
+          |
+          |JsonCodecMaker.make[Outer](CodecMakerConfig.withDeriveNestedClasses(false).withEncodingOnly(true))""".stripMargin
+      }).getMessage.contains(message("Base")))
+      assert(intercept[TestFailedException](assertCompiles {
+        """case object Obj
+          |
+          |case class Outer(o: Obj.type)
+          |
+          |JsonCodecMaker.make[Outer](CodecMakerConfig.withDeriveNestedClasses(false).withEncodingOnly(true))""".stripMargin
+      }).getMessage.contains(message {
+        if (ScalaVersionCheck.isScala2) "Obj.type"
+        else "Obj"
+      }))
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class Outer(l: Level)
+          |
+          |JsonCodecMaker.make[Outer](CodecMakerConfig.withDeriveNestedClasses(false).withEncodingOnly(true))""".stripMargin
+      }).getMessage.contains(message("com.github.plokhotnyuk.jsoniter_scala.macros.Level")))
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class Outer(lt: LocationType.LocationType)
+          |
+          |JsonCodecMaker.make[Outer](CodecMakerConfig.withDeriveNestedClasses(false).withEncodingOnly(true))""".stripMargin
+      }).getMessage.contains(message(locationType)))
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class Outer(m: Map[UserId, Int])
+          |
+          |JsonCodecMaker.make[Outer](CodecMakerConfig.withDeriveNestedClasses(false).withEncodingOnly(true))""".stripMargin
+      }).getMessage.contains(message("com.github.plokhotnyuk.jsoniter_scala.macros.UserId", "JsonKeyCodec")))
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class Outer(m: Map[Level, Int])
+          |
+          |JsonCodecMaker.make[Outer](CodecMakerConfig.withDeriveNestedClasses(false).withEncodingOnly(true))""".stripMargin
+      }).getMessage.contains(message("com.github.plokhotnyuk.jsoniter_scala.macros.Level", "JsonKeyCodec")))
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class Outer(m: Map[LocationType.LocationType, Int])
+          |
+          |JsonCodecMaker.make[Outer](CodecMakerConfig.withDeriveNestedClasses(false).withEncodingOnly(true))""".stripMargin
+      }).getMessage.contains(message(locationType, "JsonKeyCodec")))
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class Wrapper(s: String)
+          |
+          |case class Outer(w: Wrapper)
+          |
+          |JsonCodecMaker.make[Outer](CodecMakerConfig.withDeriveNestedClasses(false).withInlineOneValueClasses(true))""".stripMargin
+      }).getMessage.contains(message("Wrapper")))
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class Wrapper(s: String)
+          |
+          |implicit val wrapperCodec: JsonValueCodec[Wrapper] = null
+          |
+          |case class Outer(m: Map[Wrapper, Int])
+          |
+          |JsonCodecMaker.make[Outer](CodecMakerConfig.withDeriveNestedClasses(false).withInlineOneValueClasses(true))""".stripMargin
+      }).getMessage.contains(message("Wrapper", "JsonKeyCodec")))
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class Outer(e: Either[String, Int])
+          |
+          |JsonCodecMaker.make[Outer](CodecMakerConfig.withDeriveNestedClasses(false))""".stripMargin
+      }).getMessage.contains(message {
+        if (ScalaVersionCheck.isScala2) "scala.util.Either[String,Int]"
+        else "scala.util.Either[scala.Predef.String, scala.Int]"
+      }))
+      assert(intercept[TestFailedException](assertCompiles {
+        """sealed class Shape(val inner: List[Circle])
+          |
+          |final class Circle extends Shape(List())
+          |
+          |JsonCodecMaker.make[Shape](CodecMakerConfig.withDeriveNestedClasses(false))""".stripMargin
+      }).getMessage.contains(message("Circle")))
+    }
     "serialize and deserialize case classes with self-type" in {
       import Person._
 
@@ -3118,6 +3376,15 @@ class JsonCodecMakerSpec extends VerifyingSpec {
       verifySerDeser(make[BBB], BBB(BigInt(1)), """{"a":1}""")
       verifySerDeser(make[CCC], CCC(1, "VVV"), """{"a":1,"b":"VVV"}""")
       verifySerDeser(make[DDD.type], DDD, """{}""")
+
+      implicit val codecOfAAA: JsonValueCodec[AAA] =
+        make[AAA](CodecMakerConfig.withFieldNameMapper(JsonCodecMaker.EnforcePascalCase))
+      implicit val codecOfDDD: JsonValueCodec[DDD.type] = make[DDD.type]
+
+      verifySerDeser(make[List[AdtBase]](CodecMakerConfig.withDiscriminatorFieldName(_root_.scala.None)), List(AAA(1), DDD),
+        """[{"AAA":{"A":1}},"DDD"]""")
+      verifySerDeser(make[List[AdtBase]](CodecMakerConfig.withDiscriminatorFieldName(_root_.scala.None)
+        .withCirceLikeObjectEncoding(true)), List(AAA(1), DDD), """[{"AAA":{"A":1}},{"DDD":{}}]""")
     }
     "serialize and deserialize product types with enforced discriminators even if their codecs are derived not from the base ADT type" in {
       verifySerDeser(make[AAA](CodecMakerConfig.withAlwaysEmitDiscriminator(true)), AAA(1), """{"type":"AAA","a":1}""")

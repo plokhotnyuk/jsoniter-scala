@@ -122,6 +122,13 @@ final class stringified extends StaticAnnotation
   * @param distinguishNullAndMissingNestedOptions turns on parsing of JSON `null` values as `Some(None)`, and of
   *                                missing fields as `None`, for `Option[Option[_]]` values when `skipNestedOptionValues`
   *                                is turned on, otherwise both are parsed as `None` (`true` by default)
+  * @param deriveNestedClasses    turns on derivation of codecs for nested classes, objects, ADTs, and enums, otherwise
+  *                               they require implicit codecs like with circe's semi-automatic derivation, and map keys
+  *                               of value classes (including inlined one-value classes) and enums require custom key
+  *                               codecs, or value codecs when `mapAsArray` is turned on; options, tuples, recursive
+  *                               references to the derived type, and cases of derived ADTs are still derived, ignoring
+  *                               implicit codecs of leaf classes when the discriminator field is used; recursion across
+  *                               implicit codecs is not checked by `allowRecursiveTypes` (`true` by default)
   */
 class CodecMakerConfig private (
     val fieldNameMapper: PartialFunction[String, String],
@@ -158,7 +165,8 @@ class CodecMakerConfig private (
     val allowNullForCollections: Boolean,
     val allowStringifiedNumbers: Boolean,
     val allowDecimalNotationForIntegers: Boolean,
-    val distinguishNullAndMissingNestedOptions: Boolean) {
+    val distinguishNullAndMissingNestedOptions: Boolean,
+    val deriveNestedClasses: Boolean) {
   def withFieldNameMapper(fieldNameMapper: PartialFunction[String, String]): CodecMakerConfig =
     copy(fieldNameMapper = fieldNameMapper)
 
@@ -255,6 +263,9 @@ class CodecMakerConfig private (
   def withDistinguishNullAndMissingNestedOptions(distinguishNullAndMissingNestedOptions: Boolean): CodecMakerConfig =
     copy(distinguishNullAndMissingNestedOptions = distinguishNullAndMissingNestedOptions)
 
+  def withDeriveNestedClasses(deriveNestedClasses: Boolean): CodecMakerConfig =
+    copy(deriveNestedClasses = deriveNestedClasses)
+
   private[this] def copy(fieldNameMapper: PartialFunction[String, String] = fieldNameMapper,
                          javaEnumValueNameMapper: PartialFunction[String, String] = javaEnumValueNameMapper,
                          adtLeafClassNameMapper: String => String = adtLeafClassNameMapper,
@@ -289,7 +300,8 @@ class CodecMakerConfig private (
                          allowNullForCollections: Boolean = allowNullForCollections,
                          allowStringifiedNumbers: Boolean = allowStringifiedNumbers,
                          allowDecimalNotationForIntegers: Boolean = allowDecimalNotationForIntegers,
-                         distinguishNullAndMissingNestedOptions: Boolean = distinguishNullAndMissingNestedOptions): CodecMakerConfig =
+                         distinguishNullAndMissingNestedOptions: Boolean = distinguishNullAndMissingNestedOptions,
+                         deriveNestedClasses: Boolean = deriveNestedClasses): CodecMakerConfig =
     new CodecMakerConfig(
       fieldNameMapper = fieldNameMapper,
       javaEnumValueNameMapper = javaEnumValueNameMapper,
@@ -325,7 +337,8 @@ class CodecMakerConfig private (
       allowNullForCollections = allowNullForCollections,
       allowStringifiedNumbers = allowStringifiedNumbers,
       allowDecimalNotationForIntegers = allowDecimalNotationForIntegers,
-      distinguishNullAndMissingNestedOptions = distinguishNullAndMissingNestedOptions)
+      distinguishNullAndMissingNestedOptions = distinguishNullAndMissingNestedOptions,
+      deriveNestedClasses = deriveNestedClasses)
 }
 
 object CodecMakerConfig extends CodecMakerConfig(
@@ -363,7 +376,8 @@ object CodecMakerConfig extends CodecMakerConfig(
   allowNullForCollections = true,
   allowStringifiedNumbers = false,
   allowDecimalNotationForIntegers = false,
-  distinguishNullAndMissingNestedOptions = true) {
+  distinguishNullAndMissingNestedOptions = true,
+  deriveNestedClasses = true) {
 
   /**
     * Turns on printing of generated codecs during compilation:
@@ -926,9 +940,13 @@ object JsonCodecMaker {
         c.inferImplicitValue(c.typecheck(tq"com.github.plokhotnyuk.jsoniter_scala.core.JsonKeyCodec[$tpe]", c.TYPEmode).tpe)
       })
 
-      def findImplicitValueCodec(tpe: Type): Tree = inferredValueCodecs.getOrElseUpdate(tpe, {
-        c.inferImplicitValue(c.typecheck(tq"com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec[$tpe]", c.TYPEmode).tpe)
-      })
+      // Implicit codecs of ADT leaf classes cannot write discriminator fields, so they are ignored when derivation of
+      // nested classes is turned off
+      def findImplicitValueCodec(tpe: Type, isAdtLeaf: Boolean = false): Tree =
+        if (isAdtLeaf && !cfg.deriveNestedClasses && cfg.discriminatorFieldName.isDefined) EmptyTree
+        else inferredValueCodecs.getOrElseUpdate(tpe, {
+          c.inferImplicitValue(c.typecheck(tq"com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec[$tpe]", c.TYPEmode).tpe)
+        })
 
       def withMathContextFor(precision: Int): Tree =
         if (precision == java.math.MathContext.DECIMAL128.getPrecision) q"_root_.java.math.MathContext.DECIMAL128"
@@ -1624,9 +1642,9 @@ object JsonCodecMaker {
         else if (tpe =:= typeOf[ZoneOffset]) q"in.readKeyAsZoneOffset()"
         else if ({
           checkRecursionInTypes(types)
-          isValueClass(tpe)
+          isValueClass(tpe) && checkNestedKeyDerivation(tpe)
         }) genNewValueClass(tpe, genReadKey(valueClassValueType(tpe) :: types))
-        else if (tpe <:< typeOf[Enumeration#Value]) {
+        else if (tpe <:< typeOf[Enumeration#Value] && checkNestedKeyDerivation(tpe)) {
           val el = withScalaEnumLookupFor(tpe)
           if (cfg.useScalaEnumValueId) {
             q"""val i = in.readKeyAsInt()
@@ -1639,7 +1657,7 @@ object JsonCodecMaker {
                 if (x eq null) in.enumValueError(l)
                 x"""
           }
-        } else if (isJavaEnum(tpe)) {
+        } else if (isJavaEnum(tpe) && checkNestedKeyDerivation(tpe)) {
           q"""val l = in.readKeyAsCharBuf()
               ${genReadEnumValue(getJavaEnumInfo(tpe), q"in.enumValueError(l)")}"""
         } else if (isConstType(tpe)) {
@@ -2055,12 +2073,12 @@ object JsonCodecMaker {
           tpe =:= typeOf[ZonedDateTime] || tpe =:= typeOf[ZoneId] || tpe =:= typeOf[ZoneOffset]) q"out.writeKey($x)"
         else if ({
           checkRecursionInTypes(types)
-          isValueClass(tpe)
+          isValueClass(tpe) && checkNestedKeyDerivation(tpe)
         }) genWriteKey(q"$x.${valueClassValueSymbol(tpe)}", valueClassValueType(tpe) :: types)
-        else if (tpe <:< typeOf[Enumeration#Value]) {
+        else if (tpe <:< typeOf[Enumeration#Value] && checkNestedKeyDerivation(tpe)) {
           if (cfg.useScalaEnumValueId) q"out.writeKey($x.id)"
           else genWriteScala2EnumerationName(tpe, x, genWriteConstantKey(_), s => q"out.writeKey($s)")
-        } else if (isJavaEnum(tpe)) {
+        } else if (isJavaEnum(tpe) && checkNestedKeyDerivation(tpe)) {
           val enumInfo = getJavaEnumInfo(tpe)
           genWriteJavaEnumName(tpe, x, genWriteConstantKey(_), {
             if (enumInfo.hasTransformed) q"""out.encodeError("illegal enum value: " + $x)"""
@@ -2139,11 +2157,25 @@ object JsonCodecMaker {
       def cannotFindKeyCodecError(tpe: Type): Nothing =
         fail(s"No implicit '${typeOf[JsonKeyCodec[?]]}' defined for '$tpe'.")
 
+      // Returns `true` if a key codec for the type can be derived, otherwise fails
+      def checkNestedKeyDerivation(tpe: Type): Boolean = cfg.deriveNestedClasses ||
+        fail(s"No implicit '${typeOf[JsonKeyCodec[?]]}' defined for '$tpe'. Please provide an implicitly accessible " +
+          s"codec for it or turn on the '${typeOf[CodecMakerConfig]}.deriveNestedClasses' option.")
+
       def cannotFindValueCodecError(tpe: Type): Nothing =
         fail(if (tpe.typeSymbol.isAbstract && !tpe.typeSymbol.isFinal) {
           "Only sealed traits or abstract classes are supported as an ADT base. " +
             s"Please consider sealing the '$tpe' or provide a custom implicitly accessible codec for it."
         } else s"No implicit '${typeOf[JsonValueCodec[?]]}' defined for '$tpe'.")
+
+      // Returns `true` if a codec for the class can be derived: for the root type, recursive references to it, options,
+      // and leaf classes of derived ADTs, or when `deriveNestedClasses` is turned on, otherwise fails
+      def checkNestedClassDerivation(types: List[Type], isAdtLeaf: Boolean): Boolean =
+        cfg.deriveNestedClasses || isAdtLeaf || {
+          val tpe = types.head
+          tpe =:= types.last || tpe <:< typeOf[Option[?]]
+        } || fail(s"No implicit '${typeOf[JsonValueCodec[?]]}' defined for '${types.head}'. Please provide an " +
+          s"implicitly accessible codec for it or turn on the '${typeOf[CodecMakerConfig]}.deriveNestedClasses' option.")
 
       def namedValueOpt(namedOpt: Option[Annotation], tpe: Type): Option[String] = namedOpt.map { a =>
         a.tree.children.tail.collectFirst { case Literal(Constant(s: String)) => s }.getOrElse {
@@ -2256,9 +2288,9 @@ object JsonCodecMaker {
         q"$encodeMethodName($arg, out)"
       }
 
-      def genNullValue(types: List[Type]): Tree = {
+      def genNullValue(types: List[Type], isAdtLeaf: Boolean = false): Tree = {
         val tpe = types.head
-        val implValueCodec = findImplicitValueCodec(tpe)
+        val implValueCodec = findImplicitValueCodec(tpe, isAdtLeaf)
         if (implValueCodec.nonEmpty) q"$implValueCodec.nullValue"
         else if (tpe =:= typeOf[String]) q"null"
         else if (tpe =:= definitions.BooleanTpe || tpe =:= typeOf[java.lang.Boolean]) q"false"
@@ -2273,7 +2305,9 @@ object JsonCodecMaker {
           checkRecursionInTypes(types)
           isOption(tpe, types.tail)
         }) q"_root_.scala.None"
-        else if (isValueClass(tpe)) genNewValueClass(tpe, genNullValue(valueClassValueType(tpe) :: types))
+        else if (isValueClass(tpe) && checkNestedClassDerivation(types, isAdtLeaf)) {
+          genNewValueClass(tpe, genNullValue(valueClassValueType(tpe) :: types))
+        }
         else if (isCollection(tpe)) {
           if (tpe <:< typeOf[mutable.BitSet]) q"new _root_.scala.collection.mutable.BitSet"
           else if (tpe <:< typeOf[collection.BitSet]) withNullValueFor(tpe)(q"_root_.scala.collection.immutable.BitSet.empty")
@@ -2723,9 +2757,10 @@ object JsonCodecMaker {
           if (isScala213) q"x.addOne(${genReadVal(types, genNullValue(types), isStringified, EmptyTree)})"
           else q"x += ${genReadVal(types, genNullValue(types), isStringified, EmptyTree)}"
 
-      def genReadVal(types: List[Type], default: Tree, isStringified: Boolean, discriminator: Tree): Tree = {
+      def genReadVal(types: List[Type], default: Tree, isStringified: Boolean, discriminator: Tree,
+                     isAdtLeaf: Boolean = false): Tree = {
         val tpe = types.head
-        val implValueCodec = findImplicitValueCodec(tpe)
+        val implValueCodec = findImplicitValueCodec(tpe, isAdtLeaf)
         if (implValueCodec.nonEmpty) q"$implValueCodec.decodeValue(in, $default)"
         else if (tpe =:= typeOf[String]) q"in.readString($default)"
         else if (tpe =:= definitions.BooleanTpe || tpe =:= typeOf[java.lang.Boolean]) {
@@ -2781,7 +2816,7 @@ object JsonCodecMaker {
                 in.rollbackToken()
                 new _root_.scala.Some(${genReadVal(types1, genNullValue(types1), isStringified, EmptyTree)})
               }"""
-        } else if (isValueClass(tpe)) {
+        } else if (isValueClass(tpe) && checkNestedClassDerivation(types, isAdtLeaf)) {
           val tpe1 = valueClassValueType(tpe)
           val types1 = tpe1 :: types
           genNewValueClass(tpe, genReadVal(types1, genNullValue(types1), isStringified, EmptyTree))
@@ -2953,7 +2988,8 @@ object JsonCodecMaker {
                 else q"x.result().iterator"
               })
             } else cannotFindValueCodecError(tpe)
-          } else if (tpe <:< typeOf[Enumeration#Value]) withDecoderFor(methodKey, default) {
+          } else if (tpe <:< typeOf[Enumeration#Value] &&
+              checkNestedClassDerivation(types, isAdtLeaf)) withDecoderFor(methodKey, default) {
             val el = withScalaEnumLookupFor(tpe)
             if (cfg.useScalaEnumValueId) {
               if (isStringified) {
@@ -2983,7 +3019,8 @@ object JsonCodecMaker {
                     x
                   } else in.readNullOrTokenError(default, '"')"""
             }
-          } else if (isJavaEnum(tpe)) withDecoderFor(methodKey, default) {
+          } else if (isJavaEnum(tpe) &&
+              checkNestedClassDerivation(types, isAdtLeaf)) withDecoderFor(methodKey, default) {
             q"""if (in.isNextToken('"')) {
                   in.rollbackToken()
                   val l = in.readStringAsCharBuf()
@@ -3010,13 +3047,13 @@ object JsonCodecMaker {
                   if (in.isNextToken(']')) new $tpe(..$params)
                   else in.arrayEndError()
                 } else in.readNullOrTokenError(default, '[')"""
-          } else if (tpe.typeSymbol.isModuleClass) withDecoderFor(methodKey, default) {
+          } else if (tpe.typeSymbol.isModuleClass && checkNestedClassDerivation(types, isAdtLeaf)) withDecoderFor(methodKey, default) {
             q"""if (in.isNextToken('{')) {
                   in.rollbackToken()
                   in.skip()
                   ${tpe.typeSymbol.asClass.module}
                 } else in.readNullOrTokenError(default, '{')"""
-          } else if (isSealedClass(tpe)) withDecoderFor(methodKey, default) {
+          } else if (isSealedClass(tpe) && checkNestedClassDerivation(types, isAdtLeaf)) withDecoderFor(methodKey, default) {
             val leafClasses = adtLeafClasses(tpe)
             val discriminatorError = cfg.discriminatorFieldName
               .fold(q"in.discriminatorError()")(n => q"in.discriminatorValueError($n)")
@@ -3025,7 +3062,7 @@ object JsonCodecMaker {
               if (subTpe =:= tpe) genReadNonAbstractScalaClass(types, skipDiscriminatorField)
               else {
                 val allTypes = subTpe :: types
-                genReadVal(allTypes, genNullValue(allTypes), isStringified, skipDiscriminatorField)
+                genReadVal(allTypes, genNullValue(allTypes, isAdtLeaf = true), isStringified, skipDiscriminatorField, isAdtLeaf = true)
               }
 
             def genReadSubclass(subTpe: Type): Tree =
@@ -3136,7 +3173,7 @@ object JsonCodecMaker {
                       }"""
                 }
             }
-          } else if (isNonAbstractScalaClass(tpe)) {
+          } else if (isNonAbstractScalaClass(tpe) && checkNestedClassDerivation(types, isAdtLeaf)) {
             // Skip discriminators that are serialized for ADT leaf classes when `alwaysEmitDiscriminator` is turned on
             val discr =
               if (discriminator.isEmpty && cfg.alwaysEmitDiscriminator && hasSealedParent(tpe)) skipDiscriminatorField
@@ -3254,9 +3291,10 @@ object JsonCodecMaker {
         case _ => cannotFindValueCodecError(tpe)
       }
 
-      def genWriteVal(m: Tree, types: List[Type], isStringified: Boolean, discriminator: Tree): Tree = {
+      def genWriteVal(m: Tree, types: List[Type], isStringified: Boolean, discriminator: Tree,
+                      isAdtLeaf: Boolean = false): Tree = {
         val tpe = types.head
-        val implValueCodec = findImplicitValueCodec(tpe)
+        val implValueCodec = findImplicitValueCodec(tpe, isAdtLeaf)
         if (implValueCodec.nonEmpty) q"$implValueCodec.encodeValue($m, out)"
         else if (tpe =:= typeOf[String]) q"out.writeVal($m)"
         else if (tpe =:= definitions.BooleanTpe || tpe =:= typeOf[java.lang.Boolean] || tpe =:= definitions.ByteTpe ||
@@ -3279,7 +3317,7 @@ object JsonCodecMaker {
         }) {
           q"""if ($m ne _root_.scala.None) ${genWriteVal(q"$m.get", typeArg1(tpe) :: types, isStringified, EmptyTree)}
               else out.writeNull()"""
-        } else if (isValueClass(tpe)) {
+        } else if (isValueClass(tpe) && checkNestedClassDerivation(types, isAdtLeaf)) {
           genWriteVal(q"$m.${valueClassValueSymbol(tpe)}", valueClassValueType(tpe) :: types, isStringified, EmptyTree)
         } else {
           val isColl = isCollection(tpe)
@@ -3400,12 +3438,13 @@ object JsonCodecMaker {
             } else if (tpe <:< typeOf[Iterator[?]]) withEncoderFor(methodKey, m) {
               genWriteArray2(q"x", genWriteVal(q"x.next()", typeArg1(tpe) :: types, isStringified, EmptyTree))
             } else cannotFindValueCodecError(tpe)
-          } else if (tpe <:< typeOf[Enumeration#Value]) withEncoderFor(methodKey, m) {
+          } else if (tpe <:< typeOf[Enumeration#Value] &&
+              checkNestedClassDerivation(types, isAdtLeaf)) withEncoderFor(methodKey, m) {
             if (cfg.useScalaEnumValueId) {
               if (isStringified) q"out.writeValAsString(x.id)"
               else q"out.writeVal(x.id)"
             } else genWriteScala2EnumerationName(tpe, q"x", genWriteConstantVal(_), s => q"out.writeVal($s)")
-          } else if (isJavaEnum(tpe)) withEncoderFor(methodKey, m) {
+          } else if (isJavaEnum(tpe) && checkNestedClassDerivation(types, isAdtLeaf)) withEncoderFor(methodKey, m) {
             val enumInfo = getJavaEnumInfo(tpe)
             genWriteJavaEnumName(tpe, q"x", genWriteConstantVal(_), {
               if (enumInfo.hasTransformed) q"""out.encodeError("illegal enum value: " + x)"""
@@ -3422,13 +3461,15 @@ object JsonCodecMaker {
             q"""out.writeArrayStart()
                 ..$writeFields
                 out.writeArrayEnd()"""
-          } else if (tpe.typeSymbol.isModuleClass && !(cfg.alwaysEmitDiscriminator && hasSealedParent(tpe))) withEncoderFor(methodKey, m) {
+          } else if (tpe.typeSymbol.isModuleClass && !(cfg.alwaysEmitDiscriminator && hasSealedParent(tpe)) &&
+              checkNestedClassDerivation(types, isAdtLeaf)) withEncoderFor(methodKey, m) {
             q"""out.writeObjectStart()
                 ..$discriminator
                 out.writeObjectEnd()"""
-          } else if (isSealedClass(tpe) || (cfg.alwaysEmitDiscriminator && hasSealedParent(tpe))) withEncoderFor(methodKey, m) {
+          } else if ((isSealedClass(tpe) || (cfg.alwaysEmitDiscriminator && hasSealedParent(tpe))) &&
+              checkNestedClassDerivation(types, isAdtLeaf)) withEncoderFor(methodKey, m) {
             def genWriteLeafClass(subTpe: Type, discriminator: Tree): Tree =
-              if (subTpe != tpe) genWriteVal(q"x", subTpe :: types, isStringified, discriminator)
+              if (subTpe != tpe) genWriteVal(q"x", subTpe :: types, isStringified, discriminator, isAdtLeaf = true)
               else genWriteNonAbstractScalaClass(types, discriminator)
 
             val leafClasses = adtLeafClasses(tpe)
@@ -3455,7 +3496,7 @@ object JsonCodecMaker {
             q"""x match {
                   case ..$writeSubclasses
                 }"""
-          } else if (isNonAbstractScalaClass(tpe)) withEncoderFor(methodKey, m) {
+          } else if (isNonAbstractScalaClass(tpe) && checkNestedClassDerivation(types, isAdtLeaf)) withEncoderFor(methodKey, m) {
             genWriteNonAbstractScalaClass(types, discriminator)
           } else if (isConstType(tpe)) getWriteConstType(tpe, m, isStringified)
           else cannotFindValueCodecError(tpe)

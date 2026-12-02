@@ -106,6 +106,34 @@ class JsonCodecMakerNewKeywordSpec extends VerifyingSpec {
         "No implicit 'com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec[_ >: scala.Nothing <: scala.Any]' defined for 'A'."
       })
     }
+    "don't generate codecs for classes with ambiguous given codecs of nested classes when derivation of nested classes is turned off" in {
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class Inner(i: Int)
+          |
+          |given codec1: JsonValueCodec[Inner] = JsonCodecMaker.make
+          |given codec2: JsonValueCodec[Inner] = JsonCodecMaker.make
+          |
+          |case class Outer(inner: Inner)
+          |
+          |JsonCodecMaker.make[Outer](CodecMakerConfig.withDeriveNestedClasses(false))""".stripMargin
+      }).getMessage.contains {
+        "Cannot use an implicit 'com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec[_ >: scala.Nothing <: scala.Any]' " +
+          "for 'Inner': both given instance codec2 and given instance codec1 match type " +
+          "com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec[Inner]."
+      })
+      assert(intercept[TestFailedException](assertCompiles {
+        """given codec1: JsonKeyCodec[UserId] = null
+          |given codec2: JsonKeyCodec[UserId] = null
+          |
+          |case class Outer(m: Map[UserId, Int])
+          |
+          |JsonCodecMaker.make[Outer](CodecMakerConfig.withDeriveNestedClasses(false))""".stripMargin
+      }).getMessage.contains {
+        "Cannot use an implicit 'com.github.plokhotnyuk.jsoniter_scala.core.JsonKeyCodec[_ >: scala.Nothing <: scala.Any]' " +
+          "for 'com.github.plokhotnyuk.jsoniter_scala.macros.UserId': both given instance codec2 and given instance codec1 " +
+          "match type"
+      })
+    }
     "serialize and deserialize classes defined with `derives` keyword and different compile-time configurations" in {
       {
         enum TestEnum derives ConfiguredJsonValueCodec:
@@ -145,6 +173,18 @@ class JsonCodecMakerNewKeywordSpec extends VerifyingSpec {
 
         verifyDeserByCheck(summon[JsonValueCodec[Value1.type]], """{}""", x => assert(x eq Value1)) // yes! in macros you can instantiate a new value of case object class
         verifySerDeser(make[List[TestEnum]], List(Value1, Value2("VVV")), """["Value1",{"Value2":{"string":"VVV"}}]""")
+      }
+      {
+        inline given CodecMakerConfig = CodecMakerConfig.withDeriveNestedClasses(false)
+
+        case class Inner(i: Int) derives ConfiguredJsonValueCodec
+
+        enum TestEnum derives ConfiguredJsonValueCodec:
+          case Value1
+          case Value2(inner: Inner, inners: List[Inner])
+
+        verifySerDeser(summon[JsonValueCodec[TestEnum]], TestEnum.Value2(Inner(1), List(Inner(2))),
+          """{"type":"Value2","inner":{"i":1},"inners":[{"i":2}]}""")
       }
     }
     "serialize and deserialize an generic ADT defined with bounded leaf classes using a custom codec" in {

@@ -208,6 +208,13 @@ Compile-time options of `CodecMakerConfig`:
 - Limits values of parsed bit sets (`bitSetValueLimit`: 1024 by default)
 - Limits inserts when parsing maps or sets (`mapMaxInsertNumber`, `setMaxInsertNumber`: 1024 by default)
 - Allows recursive data structures, which are a compilation error by default (`allowRecursiveTypes`)
+- Turns off derivation of codecs for nested classes, objects, ADTs, and enums, requiring implicit codecs like circe's
+  semi-automatic derivation, and custom key codecs for map keys of value classes (including inlined one-value classes)
+  and enums, or value codecs when `mapAsArray` is turned on, while options, tuples, Scala 3 named tuples and opaque types
+  (but not their underlying types), recursive references to the derived type, and cases of derived ADTs are still
+  derived (`deriveNestedClasses`). Unlike circe, value classes are serialized as their values, implicit codecs of ADT
+  leaf classes are ignored when the discriminator field is used, and `allowRecursiveTypes` doesn't check recursion
+  across implicit codecs, so derive mutually recursive types in one codec to keep that check for untrusted input
 - Turns off checking of field duplication for smaller and faster codecs (`checkFieldDuplication`)
 - Turns off generation of decoding or encoding for faster derivation and smaller class/JS/binary size (`encodingOnly`,
   `decodingOnly`)

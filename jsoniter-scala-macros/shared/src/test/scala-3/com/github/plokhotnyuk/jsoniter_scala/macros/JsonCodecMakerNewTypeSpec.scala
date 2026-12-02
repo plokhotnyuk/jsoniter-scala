@@ -62,6 +62,16 @@ object Year {
     inline def apply(year: Year): Int = year
 }
 
+case class Point(x: Int, y: Int)
+
+opaque type Location = Point
+
+type PointAlias = Point
+
+object Location {
+  inline def apply(x: Point): Location = x
+}
+
 opaque type ReqId <: Option[String] = Option[String]
 
 object ReqId {
@@ -230,6 +240,10 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
       verifySerDeser(make[Array[Gram]], Array(Gram(5.976e+27)), "[5.976E27]")
       verifySerDeser(make[Map[Meter, Gram]], Map(Meter(6.37814e6) -> Gram(5.976e+27)), """{"6378140.0":5.976E27}""")
       verifySerDeser(make[Planet], Planet(Meter(6.37814e6), Gram(5.976e+27)), """{"radius":"6378140.0","mass":5.976E27}""")
+      verifySerDeser(make[Planet](CodecMakerConfig.withDeriveNestedClasses(false)), Planet(Meter(6.37814e6), Gram(5.976e+27)),
+        """{"radius":"6378140.0","mass":5.976E27}""")
+      verifySerDeser(make[Map[Meter, Gram]](CodecMakerConfig.withDeriveNestedClasses(false)),
+        Map(Meter(6.37814e6) -> Gram(5.976e+27)), """{"6378140.0":5.976E27}""")
     }
     "serialize and deserialize Scala3 opaque types using custom value codecs" in {
       case class Period(start: Year, end: Year)
@@ -253,6 +267,45 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
       verifySerDeser(make[Request], Request(ReqId(None)), """{}""")
       verifySerDeser(make[Request], Request(ReqId(None), ReqId(Some("XXX"))), """{"optId":"XXX"}""")
       verifySerDeser(make[Request](CodecMakerConfig.withTransientNone(false)), Request(ReqId(None)), """{"id":null}""")
+
+      given pointCodec: JsonValueCodec[Point] = make[Point](CodecMakerConfig.withDeriveNestedClasses(false))
+
+      case class Trip(from: Location, to: Option[Location])
+
+      verifySerDeser(make[Trip](CodecMakerConfig.withDeriveNestedClasses(false)),
+        Trip(Location(Point(1, 2)), Some(Location(Point(3, 4)))), """{"from":{"x":1,"y":2},"to":{"x":3,"y":4}}""")
+
+      case class Route(points: List[PointAlias])
+
+      verifySerDeser(make[Route](CodecMakerConfig.withDeriveNestedClasses(false)), Route(List(Point(1, 2))),
+        """{"points":[{"x":1,"y":2}]}""")
+    }
+    "don't generate codecs for opaque types of nested classes without implicit codecs when derivation of nested classes is turned off" in {
+      def message(tpe: String): String =
+        s"No implicit 'com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec[_ >: scala.Nothing <: scala.Any]' defined for '$tpe'. " +
+          "Please provide an implicitly accessible codec for it or turn on the " +
+          "'com.github.plokhotnyuk.jsoniter_scala.macros.CodecMakerConfig.deriveNestedClasses' option."
+
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class Trip(from: Location)
+          |
+          |JsonCodecMaker.make[Trip](CodecMakerConfig.withDeriveNestedClasses(false))""".stripMargin
+      }).getMessage.contains(message("com.github.plokhotnyuk.jsoniter_scala.macros.Point")))
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class Trip(from: Location)
+          |
+          |JsonCodecMaker.make[Trip](CodecMakerConfig.withDeriveNestedClasses(false).withEncodingOnly(true))""".stripMargin
+      }).getMessage.contains(message("com.github.plokhotnyuk.jsoniter_scala.macros.Point")))
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class Route(p: PointAlias)
+          |
+          |JsonCodecMaker.make[Route](CodecMakerConfig.withDeriveNestedClasses(false))""".stripMargin
+      }).getMessage.contains(message("com.github.plokhotnyuk.jsoniter_scala.macros.Point")))
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class Route(p: PointAlias)
+          |
+          |JsonCodecMaker.make[Route](CodecMakerConfig.withDeriveNestedClasses(false).withEncodingOnly(true))""".stripMargin
+      }).getMessage.contains(message("com.github.plokhotnyuk.jsoniter_scala.macros.Point")))
     }
     "serialize and deserialize a Scala3 union type using a custom codec" in {
       type Value = String | Boolean | Double

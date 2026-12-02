@@ -159,12 +159,21 @@ class JsonCodecMakerNewEnumSpec extends VerifyingSpec {
       }
       verifySerDeser[List[MediaType]](make[List[MediaType]],
         List(MediaType.`text/json`, MediaType.`text/html`, MediaType.`application/jpeg`), """[0,1,2]""")
+
+      case class Media(m: MediaType, ms: Option[MediaType])
+
+      verifySerDeser(make[Media](CodecMakerConfig.withDeriveNestedClasses(false)),
+        Media(MediaType.`text/html`, Some(MediaType.`application/jpeg`)), """{"m":1,"ms":2}""")
     }
     "serialize and deserialize Scala3 enum ADTs" in {
       verifySerDeser(make[List[ColorADT]], List(ColorADT.Red, ColorADT.Green, ColorADT.Mix(0)),
         """[{"type":"Red"},{"type":"Green"},{"type":"Mix","mix":0}]""")
       verifySerDeser(make[List[ColorADT]](CodecMakerConfig.withDiscriminatorFieldName(None)),
         List(ColorADT.Red, ColorADT.Green, ColorADT.Mix(0)), """["Red","Green",{"Mix":{"mix":0}}]""")
+      verifySerDeser(make[ColorADT](CodecMakerConfig.withDeriveNestedClasses(false)), ColorADT.Mix(0),
+        """{"type":"Mix","mix":0}""")
+      verifySerDeser(make[ColorADT](CodecMakerConfig.withDeriveNestedClasses(false).withDiscriminatorFieldName(None)),
+        ColorADT.Red, """"Red"""")
     }
     "serialize and deserialize Scala3 generic enum ADTs" in {
       verifySerDeser(make[Array[GEnum[?]]],
@@ -197,6 +206,9 @@ class JsonCodecMakerNewEnumSpec extends VerifyingSpec {
       verifySerDeser(make[LinkedList[Int]](CodecMakerConfig.withAllowRecursiveTypes(true)),
         LinkedList.Node(2, LinkedList.Node(1, LinkedList.End)),
         """{"type":"Node","value":2,"next":{"type":"Node","value":1,"next":{"type":"End"}}}""")
+      verifySerDeser(make[LinkedList[Int]](CodecMakerConfig.withAllowRecursiveTypes(true).withDeriveNestedClasses(false)),
+        LinkedList.Node(2, LinkedList.Node(1, LinkedList.End)),
+        """{"type":"Node","value":2,"next":{"type":"Node","value":1,"next":{"type":"End"}}}""")
     }
     "don't generate codecs for recursive Scala3 enums by default" in {
       assert(intercept[TestFailedException](assertCompiles {
@@ -209,6 +221,38 @@ class JsonCodecMakerNewEnumSpec extends VerifyingSpec {
           |'com.github.plokhotnyuk.jsoniter_scala.macros.CodecMakerConfig.allowRecursiveTypes' for the trusted input
           |that will not exceed the thread stack size.""".stripMargin.replace('\n', ' ')
       })
+    }
+    "don't generate codecs for nested Scala3 enums without implicit codecs when derivation of nested classes is turned off" in {
+      def message(tpe: String): String =
+        s"No implicit 'com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec[_ >: scala.Nothing <: scala.Any]' defined for '$tpe'. " +
+          "Please provide an implicitly accessible codec for it or turn on the " +
+          "'com.github.plokhotnyuk.jsoniter_scala.macros.CodecMakerConfig.deriveNestedClasses' option."
+
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class Outer(tl: TrafficLight)
+          |
+          |JsonCodecMaker.make[Outer](CodecMakerConfig.withDeriveNestedClasses(false))""".stripMargin
+      }).getMessage.contains(message("com.github.plokhotnyuk.jsoniter_scala.macros.TrafficLight")))
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class Outer(c: List[ColorADT])
+          |
+          |JsonCodecMaker.make[Outer](CodecMakerConfig.withDeriveNestedClasses(false))""".stripMargin
+      }).getMessage.contains(message("com.github.plokhotnyuk.jsoniter_scala.macros.ColorADT")))
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class Outer(j: Java)
+          |
+          |JsonCodecMaker.make[Outer](CodecMakerConfig.withDeriveNestedClasses(false))""".stripMargin
+      }).getMessage.contains(message("com.github.plokhotnyuk.jsoniter_scala.macros.Java")))
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class Outer(tl: TrafficLight)
+          |
+          |JsonCodecMaker.make[Outer](CodecMakerConfig.withDeriveNestedClasses(false).withEncodingOnly(true))""".stripMargin
+      }).getMessage.contains(message("com.github.plokhotnyuk.jsoniter_scala.macros.TrafficLight")))
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class Outer(m: ColorADT.Mix)
+          |
+          |JsonCodecMaker.make[Outer](CodecMakerConfig.withDeriveNestedClasses(false))""".stripMargin
+      }).getMessage.contains(message("com.github.plokhotnyuk.jsoniter_scala.macros.ColorADT.Mix")))
     }
   }
 }

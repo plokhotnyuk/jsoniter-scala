@@ -23,6 +23,7 @@ package com.github.plokhotnyuk.jsoniter_scala.macros
 
 import com.github.plokhotnyuk.jsoniter_scala.core._
 import com.github.plokhotnyuk.jsoniter_scala.macros.JsonCodecMaker._
+import org.scalatest.exceptions.TestFailedException
 
 class JsonCodecMakerNamedTupleSpec extends VerifyingSpec {
   "JsonCodecMaker.make generate codecs which" should {
@@ -120,6 +121,8 @@ class JsonCodecMakerNamedTupleSpec extends VerifyingSpec {
       type NT[N <: Tuple, V <: Tuple] = NamedTuple.NamedTuple[N, V]
       verifySerDeser(make[NT[Names, Values]], (i = 1, s = "VVV"), """{"i":1,"s":"VVV"}""")
       verifySerDeser(make[NamedTuple.From[Record]], (i = 1, s = "VVV"), """{"i":1,"s":"VVV"}""")
+      verifySerDeser(make[NamedTuple.From[Record]](CodecMakerConfig.withDeriveNestedClasses(false)), (i = 1, s = "VVV"),
+        """{"i":1,"s":"VVV"}""")
       verifySerDeser(make[NamedTuple.Reverse[(i: Int, s: String)]], (s = "VVV", i = 1), """{"s":"VVV","i":1}""")
       verifySerDeser(make[NamedTuple.Concat[(i: Int), (s: String)]], (i = 1, s = "VVV"), """{"i":1,"s":"VVV"}""")
       verifySerDeser(make[NamedTuple.Tail[(l: Long, i: Int, s: String)]], (i = 1, s = "VVV"), """{"i":1,"s":"VVV"}""")
@@ -145,6 +148,8 @@ class JsonCodecMakerNamedTupleSpec extends VerifyingSpec {
     "serialize and deserialize nested named tuples" in {
       verifySerDeser(make[(i: Int, t: (d: Double, s: String))], (i = 1, t = (d = 2.0, s = "VVV")),
         """{"i":1,"t":{"d":2.0,"s":"VVV"}}""")
+      verifySerDeser(make[(i: Int, t: (d: Double, s: String))](CodecMakerConfig.withDeriveNestedClasses(false)),
+        (i = 1, t = (d = 2.0, s = "VVV")), """{"i":1,"t":{"d":2.0,"s":"VVV"}}""")
     }
     "serialize and deserialize named tuples using field name mapping" in {
       verifySerDeser(make[(intField: Int, strField: String)](CodecMakerConfig.withFieldNameMapper(JsonCodecMaker.enforce_snake_case)),
@@ -160,6 +165,14 @@ class JsonCodecMakerNamedTupleSpec extends VerifyingSpec {
 
       verifySerDeser(make[NamedTupleFields], NamedTupleFields((i = 1, s = "VVV"), (d = 2.0, s = "WWW")),
         """{"f1":{"i":1,"s":"VVV"},"f2":{"d":2.0,"s":"WWW"}}""")
+      verifySerDeser(make[NamedTupleFields](CodecMakerConfig.withDeriveNestedClasses(false)),
+        NamedTupleFields((i = 1, s = "VVV"), (d = 2.0, s = "WWW")), """{"f1":{"i":1,"s":"VVV"},"f2":{"d":2.0,"s":"WWW"}}""")
+
+      given JsonValueCodec[NamedTupleFields] = make[NamedTupleFields](CodecMakerConfig.withDeriveNestedClasses(false))
+
+      verifySerDeser(make[(i: Int, fs: List[NamedTupleFields])](CodecMakerConfig.withDeriveNestedClasses(false)),
+        (i = 1, fs = List(NamedTupleFields((i = 2, s = "VVV"), (d = 3.0, s = "WWW")))),
+        """{"i":1,"fs":[{"f1":{"i":2,"s":"VVV"},"f2":{"d":3.0,"s":"WWW"}}]}""")
     }
     "serialize and deserialize a collection with fields that are named tuples" in {
       verifySerDeser(make[List[(i: Int, s: String)]], List((i = 1, s = "VVV"), (i = 2, s = "WWW")),
@@ -180,6 +193,32 @@ class JsonCodecMakerNamedTupleSpec extends VerifyingSpec {
         (1, Some((2, None))), "[1,[2,null]]")
       verifySerDeser(make[RecursiveNamedTuple](CodecMakerConfig.withAllowRecursiveTypes(true)),
         (value = 1, next = Some((2, None))), """{"value":1,"next":{"value":2}}""")
+      verifySerDeser(make[RecursiveNamedTuple](CodecMakerConfig.withAllowRecursiveTypes(true).withDeriveNestedClasses(false)),
+        (value = 1, next = Some((2, None))), """{"value":1,"next":{"value":2}}""")
+    }
+    "don't generate codecs for named tuples without implicit codecs of nested classes when derivation of nested classes is turned off" in {
+      def message(tpe: String): String =
+        s"No implicit 'com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec[_ >: scala.Nothing <: scala.Any]' defined for '$tpe'. " +
+          "Please provide an implicitly accessible codec for it or turn on the " +
+          "'com.github.plokhotnyuk.jsoniter_scala.macros.CodecMakerConfig.deriveNestedClasses' option."
+
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class Inner(i: Int)
+          |
+          |JsonCodecMaker.make[(i: Int, inner: Inner)](CodecMakerConfig.withDeriveNestedClasses(false))""".stripMargin
+      }).getMessage.contains(message("Inner")))
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class Inner(i: Int)
+          |
+          |JsonCodecMaker.make[(i: Int, inner: Inner)](CodecMakerConfig.withDeriveNestedClasses(false).withEncodingOnly(true))""".stripMargin
+      }).getMessage.contains(message("Inner")))
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class Inner(i: Int)
+          |
+          |case class Outer(t: (i: Int, inners: Option[List[Inner]]))
+          |
+          |JsonCodecMaker.make[Outer](CodecMakerConfig.withDeriveNestedClasses(false))""".stripMargin
+      }).getMessage.contains(message("Inner")))
     }
   }
 }
