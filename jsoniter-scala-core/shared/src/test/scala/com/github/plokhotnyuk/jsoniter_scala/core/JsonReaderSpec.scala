@@ -938,6 +938,10 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
         check("PT1S", ws)
         check("P-1D", ws)
         check("PT-1S", ws)
+        check("P214748363DT214748363H214748363M214748363.999999999S", ws)
+        check("P214748364DT214748364H214748364M214748364.999999999S", ws)
+        check("P-214748364DT-214748364H-214748364M-214748364.999999999S", ws)
+        check("PT2562047788015215H-214748363M-214748363S", ws)
       }
       val minDuration = Duration.ofSeconds(Long.MinValue)
       readBytesFully("PT-2562047788015215H-30M-8S")(_.readBytesAsDuration()) shouldBe minDuration
@@ -1088,6 +1092,12 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
       forAll(genWhitespaces) { ws =>
         check("+999999999-12-31T23:59:59.999999999Z", ws)
         check("-999999999-01-01T00:00:00Z", ws)
+        check("0000-01-01T00:00:00Z", ws)
+        check("9999-12-31T23:59:59Z", ws)
+        check("1900-02-28T23:59:59Z", ws)
+        check("1900-03-01T00:00:00-18:00", ws)
+        check("2000-02-29T23:59:59+18:00", ws)
+        check("2024-02-29T12:00:00.5Z", ws)
         check("2008-01-01T07:24:33Z", ws)
         check("2008-01-01T07:24:33.Z", ws)
         check("2008-01-01T07:24:33.123Z", ws)
@@ -3670,6 +3680,16 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
     }
 
     "parse valid long values" in {
+      forAll(genWhitespaces) { ws =>
+        check(214748363L, ws) // Boundaries of digit chunks
+        check(214748364L, ws)
+        check(-2147483639L, ws)
+        check(2147483640L, ws)
+        check(-214748364999999999L, ws)
+        check(2147483639999999999L, ws)
+        check(-999999999999999999L, ws)
+        check(1000000000000000000L, ws)
+      }
       forAll(arbitrary[Long], genWhitespaces, minSuccessful(10000))(check)
     }
     "parse keys and strigified values with leading zeros" in {
@@ -3784,7 +3804,20 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
         checkFloat("7.0064923216240853547E-46", ws) // Just above the half of Float.MinValue with a truncated mantissa
         checkFloat("7.006492321624085354618648E-46", ws)
         checkFloat("680564733208670559090013829652547894782", ws) // Carry to 2^129 after rounding with an overflown exponent
+        checkFloat("0.12345678", ws) // Boundaries of digit chunks
+        checkFloat("0.123456789", ws)
+        checkFloat("0.1234567891", ws)
+        checkFloat("0.00000000000123456789012345678", ws)
+        checkFloat("0.1234567890123456789", ws)
+        checkFloat("12345678.9", ws)
+        checkFloat("123456789.1", ws)
+        checkFloat("1234567891.5", ws)
+        checkFloat("123456789.12345678901234567", ws)
+        checkFloat("9.22337203685477580", ws)
+        checkFloat("9.223372036854775807", ws)
+        checkFloat("9.2233720368547758079", ws)
       }
+      chunkBoundaryNumbers.foreach(s => checkFloat(s, ""))
       forAll(arbitrary[Float], genWhitespaces, minSuccessful(10000))((n, ws) => check(n.toString, n, ws))
       forAll(arbitrary[Double], genWhitespaces, minSuccessful(10000))((n, ws) => check(n.toString, n.toFloat, ws))
       forAll(arbitrary[Int], genWhitespaces, minSuccessful(10000)) { (n, ws) =>
@@ -3935,6 +3968,17 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
         checkDouble("2.4703282292062327209E-324", ws) // Just above the half of Double.MinValue with a truncated mantissa
         checkDouble("2.470328229206232720882844E-324", ws)
         checkDouble("7.190772539449262566324201788235034e308", ws) // Carry to 2^1026 after rounding with an overflown exponent
+        checkDouble("0.12345678", ws) // Boundaries of digit chunks
+        checkDouble("0.123456789", ws)
+        checkDouble("0.1234567891", ws)
+        checkDouble("0.00000000000123456789012345678", ws)
+        checkDouble("0.1234567890123456789", ws)
+        checkDouble("12345678.9", ws)
+        checkDouble("123456789.12345678901234567", ws)
+        checkDouble("1234567891.2345678901234567", ws)
+        checkDouble("9.22337203685477580", ws)
+        checkDouble("9.223372036854775807", ws)
+        checkDouble("9.2233720368547758079", ws)
       }
       forAll(arbitrary[Double], genWhitespaces, minSuccessful(10000))((n, ws) => check(n.toString, n, ws))
       forAll(arbitrary[Float], genWhitespaces, minSuccessful(10000))((n, ws) => checkDouble(n.toString, ws))
@@ -4069,6 +4113,19 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
       assert(intercept[JsonReaderException](reader(s).readBigInt(BigInt(0))).getMessage.startsWith(error))
 
     "parse valid number values" in {
+      forAll(genWhitespaces) { ws =>
+        check(BigInt("123456789"), ws) // Boundaries of digit chunks
+        check(BigInt("1234567890"), ws)
+        check(BigInt("-999999999"), ws)
+        check(BigInt("-9999999999"), ws)
+        check(BigInt("123456789012345678"), ws)
+        check(BigInt("1234567890123456789"), ws)
+        check(BigInt("-999999999999999999"), ws)
+        check(BigInt("-9999999999999999999"), ws)
+        check(BigInt("123456789012345678901234567890123456"), ws)
+        check(BigInt("-1234567890123456789012345678901234567"), ws)
+      }
+      chunkBoundaryNumbers.filter(_.indexOf('.') < 0).foreach(s => check(BigInt(s), ""))
       forAll(genBigInt, genWhitespaces, minSuccessful(10000))(check)
     }
     "parse keys and strigified values with leading zeros" in {
@@ -4181,6 +4238,14 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
       assert(intercept[JsonReaderException](reader(s).readBigDecimal(BigDecimal(0))).getMessage.startsWith(error))
 
     "parse valid number values with scale less than specified maximum" in {
+      forAll(genWhitespaces) { ws =>
+        Seq("123456789.123456789", "1234567890.12345678", "12345678.9012345678", "123456789012345678",
+          "1234567890123456789", "1234567890123456789.5", "-999999999.999999999", "-9999999999.99999999",
+          "12345678901234567890.1234567890123456", "1234567890123456789.01234567890123456",
+          "123456789012345678.901234567890123456", "1234567890123456789012345678901234567.8")
+          .foreach(s => check(s, MathContext.UNLIMITED, Int.MaxValue, Int.MaxValue, ws)) // Boundaries of digit chunks
+      }
+      chunkBoundaryNumbers.foreach(s => check(s, MathContext.UNLIMITED, Int.MaxValue, Int.MaxValue, ""))
       forAll(genBigDecimal, genWhitespaces, minSuccessful(10000)) { (n, ws) =>
         check(n.toString, MathContext.UNLIMITED, Int.MaxValue, Int.MaxValue, ws)
       }
@@ -4386,6 +4451,14 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
       assert(intercept[JsonReaderException](reader(s).readNumber(java.lang.Long.valueOf(0))).getMessage.startsWith(error))
 
     "parse valid number values with scale less than specified maximum" in {
+      forAll(genWhitespaces) { ws =>
+        Seq("123456789.123456789", "1234567890.12345678", "12345678.9012345678", "123456789012345678",
+          "1234567890123456789", "1234567890123456789.5", "-999999999.999999999", "-9999999999.99999999",
+          "12345678901234567890.1234567890123456", "1234567890123456789.01234567890123456",
+          "123456789012345678.901234567890123456", "1234567890123456789012345678901234567.8")
+          .foreach(s => check(s, MathContext.UNLIMITED, Int.MaxValue, Int.MaxValue, ws)) // Boundaries of digit chunks
+      }
+      chunkBoundaryNumbers.foreach(s => check(s, MathContext.UNLIMITED, Int.MaxValue, Int.MaxValue, ""))
       forAll(genBigDecimal, genWhitespaces, minSuccessful(10000)) { (n, ws) =>
         check(n.toString, MathContext.UNLIMITED, Int.MaxValue, Int.MaxValue, ws)
       }
@@ -5021,6 +5094,22 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
   val millionZeros: String = zeros(1000000)
 
   val bigNumber: String = fill('9', 1000)
+
+  // Numbers with 1..40 digits of `9...` and `1234567890...` patterns: without a dot, with the dot at every position
+  // between digits, and with the `0.` prefix, with and without the minus sign, to check boundaries of digit chunks
+  // that are parsed by fast paths
+  lazy val chunkBoundaryNumbers: Seq[String] =
+    for {
+      pattern <- Seq("9", "1234567890")
+      n <- 1 to 40
+      digits = (pattern * 40).substring(0, n)
+      dot <- 0 to n
+      sign <- Seq("", "-")
+    } yield {
+      if (dot == 0) sign + digits
+      else if (dot == n) sign + "0." + digits
+      else sign + digits.substring(0, dot) + "." + digits.substring(dot)
+    }
 
   def zeros(n: Int): String = fill('0', n)
 
