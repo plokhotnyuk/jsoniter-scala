@@ -251,7 +251,7 @@ final class JsonReader private[jsoniter_scala](
     val pos = head
     val len = parseString(0, Math.min(tail - pos, charBuf.length), charBuf, pos)
     nextTokenOrError(':', head)
-    new String(charBuf, 0, len)
+    JsStrings.fromChars(charBuf, 0, len)
   }
 
   /**
@@ -806,7 +806,7 @@ final class JsonReader private[jsoniter_scala](
     if (isNextToken('"', head)) {
       val pos = head
       val len = parseString(0, Math.min(tail - pos, charBuf.length), charBuf, pos)
-      new String(charBuf, 0, len)
+      JsStrings.fromChars(charBuf, 0, len)
     } else readNullOrTokenError(default, '"')
 
   /**
@@ -2342,7 +2342,7 @@ final class JsonReader private[jsoniter_scala](
       i = appendString(", buf:", i)
       i = appendHexDump(pos, offset.toInt, i)
     }
-    throw new JsonReaderException(new String(charBuf, 0, i), cause, config.throwReaderExceptionWithStackTrace)
+    throw new JsonReaderException(JsStrings.fromChars(charBuf, 0, i), cause, config.throwReaderExceptionWithStackTrace)
   }
 
   @inline
@@ -3210,7 +3210,7 @@ final class JsonReader private[jsoniter_scala](
 
   @noinline
   private[this] def toDouble(from: Int, pos: Int): Double =
-    java.lang.Double.parseDouble(new String(buf, from, pos - from))
+    java.lang.Double.parseDouble(JsStrings.fromUtf8Bytes(buf, from, pos - from))
 
   def readFloat(isToken: Boolean): Float = {
     var b =
@@ -3359,7 +3359,7 @@ final class JsonReader private[jsoniter_scala](
 
   @noinline
   private[this] def toFloat(from: Int, pos: Int): Float =
-    java.lang.Float.parseFloat(new String(buf, from, pos - from))
+    java.lang.Float.parseFloat(JsStrings.fromUtf8Bytes(buf, from, pos - from))
 
   // 64-bit unsigned multiplication was adopted from the great Hacker's Delight function
   // (Henry S. Warren, Hacker's Delight, Addison-Wesley, 2nd edition, Fig. 8.2)
@@ -5828,7 +5828,7 @@ private class Key {
   }
 
   @inline
-  override def toString: String = new String(bs, from, to - from)
+  override def toString: String = JsStrings.fromUtf8Bytes(bs, from, to - from)
 
   @inline
   private def bytes: Array[Byte] = bs

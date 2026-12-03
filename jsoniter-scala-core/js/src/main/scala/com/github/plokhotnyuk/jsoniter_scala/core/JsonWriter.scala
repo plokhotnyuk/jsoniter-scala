@@ -23,7 +23,6 @@ package com.github.plokhotnyuk.jsoniter_scala.core
 
 import java.io.OutputStream
 import java.math.BigInteger
-import java.nio.charset.StandardCharsets
 import java.nio.{BufferOverflowException, ByteBuffer}
 import java.time._
 import java.util.UUID
@@ -1551,7 +1550,7 @@ final class JsonWriter private[jsoniter_scala](
       comma = false
       disableBufGrowing = false
       codec.encodeValue(x, this)
-      new String(buf, 0, count, StandardCharsets.UTF_8)
+      JsStrings.fromUtf8Bytes(buf, 0, count)
     } finally {
       if (limit > maxPreferredBufSize) reallocateBuf(maxPreferredBufSize)
     }
@@ -1585,7 +1584,7 @@ final class JsonWriter private[jsoniter_scala](
     comma = false
     disableBufGrowing = false
     codec.encodeValue(x, this)
-    new String(buf, 0, count, StandardCharsets.UTF_8)
+    JsStrings.fromUtf8Bytes(buf, 0, count)
   }
 
   /**
