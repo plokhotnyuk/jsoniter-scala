@@ -958,6 +958,55 @@ class JsonWriterSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
 
       forAll(arbitrary[String], minSuccessful(10000))(check)
     }
+    "write raw bytes with mixed ASCII and non-ASCII chars to a string as is" in {
+      def check(s: String): Unit = withWriter(_.writeRawVal(s.getBytes(UTF_8))) shouldBe s
+
+      check("Café crème brûlée, s'il vous plaît")
+      check("{\"名前\":\"山田\",\"年齢\":\"三十\"}")
+      check("a\u0080b\u07FFc\u0800d\uFFFFe\uD800\uDC00f\uDBFF\uDFFFg")
+      check("\uD83D\uDE00\uD83D\uDE00x\u00E9")
+      check("12345678é") // Boundaries of chunks
+      check("1234567é")
+      check("1234567\uD83D\uDE00")
+      check("é234567\uD83D\uDE00")
+      check("é2345678\uD83D\uDE00")
+      check("12345678é234567\uD83D\uDE00")
+      check("12345678é2345678")
+      forAll(Gen.listOf(Gen.oneOf(Gen.alphaChar.map(_.toString), Gen.oneOf("é", "ü", "Я", "名", "€", "\uD83D\uDE00"))),
+        minSuccessful(10000))(xs => check(xs.mkString))
+    }
+    "write raw bytes of malformed UTF-8 to a string with the same replacements as decoding of these bytes" in {
+      def check(bs: Array[Byte]): Unit = withWriter(_.writeRawVal(bs)) shouldBe new String(bs, UTF_8)
+
+      def bytes(xs: Int*): Array[Byte] = xs.map(_.toByte).toArray
+
+      check(bytes(0x41, 0x80, 0x42)) // a continuation byte without a leading byte
+      check(bytes(0x41, 0xBF))
+      check(bytes(0xC0, 0x80)) // overlong 2-byte sequences
+      check(bytes(0xC1, 0xBF))
+      check(bytes(0xC3)) // truncated sequences
+      check(bytes(0xC3, 0x41))
+      check(bytes(0xE2, 0x82))
+      check(bytes(0xE2, 0x82, 0x41))
+      check(bytes(0xF0, 0x9F, 0x98))
+      check(bytes(0xF0, 0x9F, 0x98, 0x41))
+      check(bytes(0xE0, 0x80, 0x80)) // overlong 3-byte sequences
+      check(bytes(0xE0, 0x9F, 0xBF))
+      check(bytes(0xED, 0xA0, 0x80)) // encoded surrogates
+      check(bytes(0xED, 0xBF, 0xBF))
+      check(bytes(0xF0, 0x80, 0x80, 0x80)) // overlong 4-byte sequences
+      check(bytes(0xF0, 0x8F, 0xBF, 0xBF))
+      check(bytes(0xF4, 0x90, 0x80, 0x80)) // above the max code point
+      check(bytes(0xF5, 0x80, 0x80, 0x80)) // invalid leading bytes
+      check(bytes(0xF8, 0x80, 0x80, 0x80, 0x80))
+      check(bytes(0xFF))
+      check(bytes(0xC3, 0xA9, 0xE2, 0x82, 0xAC, 0xF0, 0x9F, 0x98, 0x80, 0xFF)) // valid sequences before a malformed one
+      check(bytes(0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0xFF, 0x41))
+      check(bytes(0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0xC3, 0xA9, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37,
+        0x38, 0xE2, 0x82, 0x41, 0xC3, 0xA9))
+      forAll(Gen.listOf(Gen.oneOf(Gen.choose(0, 255), Gen.oneOf(0x41, 0x80, 0xBF, 0xC2, 0xDF, 0xE0, 0xED, 0xEF, 0xF0,
+        0xF4))), minSuccessful(10000))(xs => check(xs.map(_.toByte).toArray))
+    }
   }
   "JsonWriter.writeNull" should {
     "write null value" in {
@@ -1211,6 +1260,7 @@ class JsonWriterSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
     val out = new ByteArrayOutputStream
     writer.write(codec, "", out, cfg) // flushes the internal buffer to the output stream when it is full
     new String(out.toByteArray, UTF_8) shouldBe s
+    writer.writeToString(codec, "", cfg) shouldBe s
     s
   }
 
