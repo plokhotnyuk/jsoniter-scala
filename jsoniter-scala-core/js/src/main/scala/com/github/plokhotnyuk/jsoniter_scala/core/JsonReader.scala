@@ -1277,6 +1277,7 @@ final class JsonReader private[jsoniter_scala](
     }
     var seconds = 0L
     var nano = 0
+    var mayOverflow = false
     while ({
       var sx = s
       if (b == '-') {
@@ -1298,39 +1299,70 @@ final class JsonReader private[jsoniter_scala](
         x1 = x1 * 10 + ('0' - b)
         pos += 1
       }
-      var x = x1.toLong
-      while ((pos < tail || {
-        pos = loadMore(pos)
-        buf = this.buf
-        pos < tail
-      }) && {
-        b = buf(pos)
-        b >= '0' && b <= '9'
-      }) {
-        if (x < -922337203685477580L || {
-          x = (x << 3) + (x << 1) + ('0' - b)
-          x > 0
-        }) durationError(pos)
-        pos += 1
-      }
-      if (sx == 0) {
-        if (x == -9223372036854775808L) durationError(pos)
-        x = -x
+      // The fast path: no more digits follow and the value fits in `Int`, so checks and multiplications can avoid
+      // `Long` operations, which are expensive for Scala.js
+      val isInt = x1 > -214748364
+      var x = 0L
+      if (isInt) {
+        if (sx == 0) x1 = -x1
+      } else {
+        x = x1.toLong
+        while ((pos < tail || {
+          pos = loadMore(pos)
+          buf = this.buf
+          pos < tail
+        }) && {
+          b = buf(pos)
+          b >= '0' && b <= '9'
+        }) {
+          if (x < -922337203685477580L || {
+            x = (x << 3) + (x << 1) + ('0' - b)
+            x > 0
+          }) durationError(pos)
+          pos += 1
+        }
+        if (sx == 0) {
+          if (x == -9223372036854775808L) durationError(pos)
+          x = -x
+        }
+        // Sums of `Int` values multiplied by 86400, 3600, 60, or 1 cannot overflow, so checks of sums are required
+        // only after the first non-`Int` value
+        mayOverflow = true
       }
       if (b == 'D' && state < 0) {
-        if (x < -106751991167300L || x > 106751991167300L) durationError(pos) // -106751991167300L == Long.MinValue / 86400
-        seconds = x * 86400
+        if (isInt) seconds = Math.multiplyFull(x1, 86400)
+        else {
+          if (x < -106751991167300L || x > 106751991167300L) durationError(pos) // -106751991167300L == Long.MinValue / 86400
+          seconds = x * 86400
+        }
         state = 0
       } else if (b == 'H' && state == 0) {
-        if (x < -2562047788015215L || x > 2562047788015215L) durationError(pos) // -2562047788015215L == Long.MinValue / 3600
-        seconds = sumSeconds((x << 12) - (x << 9) + (x << 4), seconds, pos)
+        val s1 =
+          if (isInt) Math.multiplyFull(x1, 3600)
+          else {
+            if (x < -2562047788015215L || x > 2562047788015215L) durationError(pos) // -2562047788015215L == Long.MinValue / 3600
+            (x << 12) - (x << 9) + (x << 4)
+          }
+        seconds =
+          if (mayOverflow) sumSeconds(s1, seconds, pos)
+          else seconds + s1
         state = 1
       } else if (b == 'M' && (state | 1) == 1) {
-        if (x < -153722867280912930L || x > 153722867280912930L) durationError(pos) // -153722867280912930L == Long.MinValue / 60
-        seconds = sumSeconds(((x << 4) - x) << 2, seconds, pos)
+        val s1 =
+          if (isInt) Math.multiplyFull(x1, 60)
+          else {
+            if (x < -153722867280912930L || x > 153722867280912930L) durationError(pos) // -153722867280912930L == Long.MinValue / 60
+            ((x << 4) - x) << 2
+          }
+        seconds =
+          if (mayOverflow) sumSeconds(s1, seconds, pos)
+          else seconds + s1
         state = 2
       } else if ((b == 'S' || b == '.') && state >= 0) {
-        seconds = sumSeconds(x, seconds, pos)
+        if (isInt) x = x1.toLong
+        seconds =
+          if (mayOverflow) sumSeconds(x, seconds, pos)
+          else seconds + x
         state = 3
         if (b == '.') {
           pos += 1
@@ -3021,6 +3053,23 @@ final class JsonReader private[jsoniter_scala](
         pos += 1
       }
       var x = x1.toLong
+      if (x1 <= -214748364) { // up to 9 next digits are accumulated in an int too, the 18- or 19-digit result fits in long
+        var x2 = 0
+        var p10 = 1
+        while (p10 < 1000000000 && (pos < tail || {
+          pos = loadMore(pos)
+          buf = this.buf
+          pos < tail
+        }) && {
+          b = buf(pos)
+          b >= '0' && b <= '9'
+        }) {
+          x2 = x2 * 10 + ('0' - b)
+          p10 *= 10
+          pos += 1
+        }
+        if (p10 > 1) x = Math.multiplyFull(x1, p10) + x2
+      }
       while ((pos < tail || {
         pos = loadMore(pos)
         buf = this.buf
@@ -3070,7 +3119,7 @@ final class JsonReader private[jsoniter_scala](
     var pos = head
     var from = pos - 1
     var buf = this.buf
-    var m10 = (b - '0').toLong
+    var m10 = 0L
     var e10 = 0
     var digits = 1
     if (isToken && b == '0') {
@@ -3085,6 +3134,22 @@ final class JsonReader private[jsoniter_scala](
         b >= '0' && b <= '9'
       }) leadingZeroError(pos - 1)
     } else {
+      var m = b - '0' // up to 9 first digits are accumulated in an int to avoid slow operations with longs
+      while (m < 100000000 && (pos < tail || { // loads the remaining bytes of the number, keeping them with the mark
+        val newFrom = loadNumber(from, pos)
+        pos += newFrom - from
+        from = newFrom
+        buf = this.buf
+        pos < tail
+      }) && {
+        b = buf(pos)
+        b >= '0' && b <= '9'
+      }) {
+        m = m * 10 + (b - '0')
+        digits += 1
+        pos += 1
+      }
+      m10 = m.toLong
       while ((pos < tail || { // loads the remaining bytes of the number, keeping them with the mark
         val newFrom = loadNumber(from, pos)
         pos += newFrom - from
@@ -3105,6 +3170,44 @@ final class JsonReader private[jsoniter_scala](
     if (b == '.') {
       pos += 1
       e10 += digits
+      if (m10 < 100000000L) {
+        var m = m10.toInt // up to 9 first digits are accumulated in an int to avoid slow operations with longs
+        while (m < 100000000 && (pos < tail || { // loads the remaining bytes of the number, keeping them with the mark
+          val newFrom = loadNumber(from, pos)
+          pos += newFrom - from
+          from = newFrom
+          buf = this.buf
+          pos < tail
+        }) && {
+          b = buf(pos)
+          b >= '0' && b <= '9'
+        }) {
+          m = m * 10 + (b - '0')
+          digits += 1
+          pos += 1
+        }
+        m10 = m.toLong
+        if (m >= 100000000) { // up to 9 next digits are accumulated in an int too, the 18-digit result is not truncated
+          var m2 = 0
+          var p10 = 1
+          while (p10 < 1000000000 && (pos < tail || { // loads the remaining bytes of the number, keeping them with the mark
+            val newFrom = loadNumber(from, pos)
+            pos += newFrom - from
+            from = newFrom
+            buf = this.buf
+            pos < tail
+          }) && {
+            b = buf(pos)
+            b >= '0' && b <= '9'
+          }) {
+            m2 = m2 * 10 + (b - '0')
+            p10 *= 10
+            digits += 1
+            pos += 1
+          }
+          if (p10 > 1) m10 = Math.multiplyFull(m, p10) + m2
+        }
+      }
       while ((pos < tail || { // loads the remaining bytes of the number, keeping them with the mark
         val newFrom = loadNumber(from, pos)
         pos += newFrom - from
@@ -3225,7 +3328,7 @@ final class JsonReader private[jsoniter_scala](
     var pos = head
     var from = pos - 1
     var buf = this.buf
-    var m10 = (b - '0').toLong
+    var m10 = 0L
     var e10 = 0
     var digits = 1
     if (isToken && b == '0') {
@@ -3240,6 +3343,22 @@ final class JsonReader private[jsoniter_scala](
         b >= '0' && b <= '9'
       }) leadingZeroError(pos - 1)
     } else {
+      var m = b - '0' // up to 9 first digits are accumulated in an int to avoid slow operations with longs
+      while (m < 100000000 && (pos < tail || { // loads the remaining bytes of the number, keeping them with the mark
+        val newFrom = loadNumber(from, pos)
+        pos += newFrom - from
+        from = newFrom
+        buf = this.buf
+        pos < tail
+      }) && {
+        b = buf(pos)
+        b >= '0' && b <= '9'
+      }) {
+        m = m * 10 + (b - '0')
+        digits += 1
+        pos += 1
+      }
+      m10 = m.toLong
       while ((pos < tail || { // loads the remaining bytes of the number, keeping them with the mark
         val newFrom = loadNumber(from, pos)
         pos += newFrom - from
@@ -3260,6 +3379,24 @@ final class JsonReader private[jsoniter_scala](
     if (b == '.') {
       pos += 1
       e10 += digits
+      if (m10 < 100000000L) {
+        var m = m10.toInt // up to 9 first digits are accumulated in an int to avoid slow operations with longs
+        while (m < 100000000 && (pos < tail || { // loads the remaining bytes of the number, keeping them with the mark
+          val newFrom = loadNumber(from, pos)
+          pos += newFrom - from
+          from = newFrom
+          buf = this.buf
+          pos < tail
+        }) && {
+          b = buf(pos)
+          b >= '0' && b <= '9'
+        }) {
+          m = m * 10 + (b - '0')
+          digits += 1
+          pos += 1
+        }
+        m10 = m.toLong
+      }
       while ((pos < tail || { // loads the remaining bytes of the number, keeping them with the mark
         val newFrom = loadNumber(from, pos)
         pos += newFrom - from
@@ -3607,17 +3744,7 @@ final class JsonReader private[jsoniter_scala](
             }
             java.math.BigDecimal.valueOf(((x ^ s) - s).toLong, scale + fracLen)
           } else if (digits < 19) {
-            var x = (buf(from) - '0').toLong
-            from += 1
-            while (from < fracLimit) {
-              x = (x << 3) + (x << 1) + (buf(from) - '0')
-              from += 1
-            }
-            from += 1
-            while (from < limit) {
-              x = (x << 3) + (x << 1) + (buf(from) - '0')
-              from += 1
-            }
+            var x = toLong(buf, from, fracLimit, limit)
             if (s != 0) x = -x
             java.math.BigDecimal.valueOf(x, scale + fracLen)
           } else toBigDecimalWithFraction(buf, from, fracPos, limit, s, scale)
@@ -3641,19 +3768,7 @@ final class JsonReader private[jsoniter_scala](
   private[this] def toBigDecimal(buf: Array[Byte], p: Int, limit: Int, s: Int, scale: Int): java.math.BigDecimal = {
     val len = limit - p
     if (len < 19) {
-      var pos = p
-      var x = buf(pos) - '0'
-      pos += 1
-      val limit1 = Math.min(pos + 8, limit)
-      while (pos < limit1) {
-        x = x * 10 + (buf(pos) - '0')
-        pos += 1
-      }
-      var x1 = x.toLong
-      while (pos < limit) {
-        x1 = (x1 << 3) + (x1 << 1) + (buf(pos) - '0')
-        pos += 1
-      }
+      var x1 = toLong(buf, p, -1, limit)
       if (s != 0) x1 = -x1
       java.math.BigDecimal.valueOf(x1, scale)
     } else if (len <= 36) toBigDecimal36(buf, p, -1, limit, s, scale)
@@ -3690,15 +3805,32 @@ final class JsonReader private[jsoniter_scala](
     x
   }
 
-  // Parses up to 18 digits, skipping the dot at the `dot` position
+  // Parses up to 18 digits, skipping the dot at the `dot` position: up to 9 leading digits and the rest are
+  // accumulated in two ints to avoid slow operations with longs
+  @inline
   private[this] def toLong(buf: Array[Byte], p: Int, dot: Int, limit: Int): Long = {
-    var x = 0L
+    var x, n = 0
     var pos = p
-    while (pos < limit) {
-      if (pos != dot) x = (x << 3) + (x << 1) + (buf(pos) - '0')
+    while (pos < limit && n < 9) {
+      if (pos != dot) {
+        x = x * 10 + (buf(pos) - '0')
+        n += 1
+      }
       pos += 1
     }
-    x
+    if (pos == limit) x.toLong
+    else {
+      var y = 0
+      var p10 = 1
+      while (pos < limit) {
+        if (pos != dot) {
+          y = y * 10 + (buf(pos) - '0')
+          p10 *= 10
+        }
+        pos += 1
+      }
+      Math.multiplyFull(x, p10) + y
+    }
   }
 
   // Parses 19..36 digits, skipping the dot at the `dot` position if it is not -1
@@ -3706,24 +3838,7 @@ final class JsonReader private[jsoniter_scala](
                                    scale: Int): java.math.BigDecimal = {
     var limit2 = limit - 18
     if (dot >= limit2) limit2 -= 1 // the last block of 18 digits contains the dot
-    var x1 =
-      if (dot >= 0 && dot < limit2) toLong(buf, p, dot, limit2)
-      else {
-        var pos = p
-        var x = buf(pos) - '0'
-        pos += 1
-        val limit1 = Math.min(pos + 8, limit2)
-        while (pos < limit1) {
-          x = x * 10 + (buf(pos) - '0')
-          pos += 1
-        }
-        var l = x.toLong
-        while (pos < limit2) {
-          l = (l << 3) + (l << 1) + (buf(pos) - '0')
-          pos += 1
-        }
-        l
-      }
+    var x1 = toLong(buf, p, dot, limit2)
     val pos = limit2
     var x2 =
       if (dot >= pos) toLong(buf, pos, dot, limit)
@@ -3929,34 +4044,13 @@ final class JsonReader private[jsoniter_scala](
       if ((fracLen | scale) == 0) {
         val limit = from + digits
         if (digits < 19) {
-          var x = buf(from) - '0'
-          from += 1
-          val limit1 = Math.min(from + 8, limit)
-          while (from < limit1) {
-            x = x * 10 + (buf(from) - '0')
-            from += 1
-          }
-          var x1 = x.toLong
-          while (from < limit) {
-            x1 = (x1 << 3) + (x1 << 1) + (buf(from) - '0')
-            from += 1
-          }
+          var x1 = toLong(buf, from, -1, limit)
           if (s != 0) x1 = -x1
           java.lang.Long.valueOf(x1)
         } else if (digits <= 36) {
-          var x = buf(from) - '0'
-          from += 1
           val limit2 = limit - 18
-          val limit1 = Math.min(from + 8, limit2)
-          while (from < limit1) {
-            x = x * 10 + (buf(from) - '0')
-            from += 1
-          }
-          var x1 = x.toLong
-          while (from < limit2) {
-            x1 = (x1 << 3) + (x1 << 1) + (buf(from) - '0')
-            from += 1
-          }
+          var x1 = toLong(buf, from, -1, limit2)
+          from = limit2
           var x2 =
             ((buf(from) * 10 + buf(from + 1) - 528) * 10000000 + // 528 == '0' * 11
               ((buf(from + 2) * 10 + buf(from + 3)) * 100000 +
@@ -4007,17 +4101,7 @@ final class JsonReader private[jsoniter_scala](
             }
             java.math.BigDecimal.valueOf(((x ^ s) - s).toLong, scale + fracLen)
           } else if (digits < 19) {
-            var x = (buf(from) - '0').toLong
-            from += 1
-            while (from < fracLimit) {
-              x = (x << 3) + (x << 1) + (buf(from) - '0')
-              from += 1
-            }
-            from += 1
-            while (from < limit) {
-              x = (x << 3) + (x << 1) + (buf(from) - '0')
-              from += 1
-            }
+            var x = toLong(buf, from, fracLimit, limit)
             if (s != 0) x = -x
             java.math.BigDecimal.valueOf(x, scale + fracLen)
           } else {
@@ -4085,6 +4169,7 @@ final class JsonReader private[jsoniter_scala](
     }
     var seconds = 0L
     var nano = 0
+    var mayOverflow = false
     while ({
       var sx = s
       if (b == '-') {
@@ -4106,39 +4191,70 @@ final class JsonReader private[jsoniter_scala](
         x1 = x1 * 10 + ('0' - b)
         pos += 1
       }
-      var x = x1.toLong
-      while ((pos < tail || {
-        pos = loadMore(pos)
-        buf = this.buf
-        pos < tail
-      }) && {
-        b = buf(pos)
-        b >= '0' && b <= '9'
-      }) {
-        if (x < -922337203685477580L || {
-          x = (x << 3) + (x << 1) + ('0' - b)
-          x > 0
-        }) durationError(pos)
-        pos += 1
-      }
-      if (sx == 0) {
-        if (x == -9223372036854775808L) durationError(pos)
-        x = -x
+      // The fast path: no more digits follow and the value fits in `Int`, so checks and multiplications can avoid
+      // `Long` operations, which are expensive for Scala.js
+      val isInt = x1 > -214748364
+      var x = 0L
+      if (isInt) {
+        if (sx == 0) x1 = -x1
+      } else {
+        x = x1.toLong
+        while ((pos < tail || {
+          pos = loadMore(pos)
+          buf = this.buf
+          pos < tail
+        }) && {
+          b = buf(pos)
+          b >= '0' && b <= '9'
+        }) {
+          if (x < -922337203685477580L || {
+            x = (x << 3) + (x << 1) + ('0' - b)
+            x > 0
+          }) durationError(pos)
+          pos += 1
+        }
+        if (sx == 0) {
+          if (x == -9223372036854775808L) durationError(pos)
+          x = -x
+        }
+        // Sums of `Int` values multiplied by 86400, 3600, 60, or 1 cannot overflow, so checks of sums are required
+        // only after the first non-`Int` value
+        mayOverflow = true
       }
       if (b == 'D' && state < 0) {
-        if (x < -106751991167300L || x > 106751991167300L) durationError(pos) // -106751991167300L == Long.MinValue / 86400
-        seconds = x * 86400
+        if (isInt) seconds = Math.multiplyFull(x1, 86400)
+        else {
+          if (x < -106751991167300L || x > 106751991167300L) durationError(pos) // -106751991167300L == Long.MinValue / 86400
+          seconds = x * 86400
+        }
         state = 0
       } else if (b == 'H' && state == 0) {
-        if (x < -2562047788015215L || x > 2562047788015215L) durationError(pos) // -2562047788015215L == Long.MinValue / 3600
-        seconds = sumSeconds((x << 12) - (x << 9) + (x << 4), seconds, pos)
+        val s1 =
+          if (isInt) Math.multiplyFull(x1, 3600)
+          else {
+            if (x < -2562047788015215L || x > 2562047788015215L) durationError(pos) // -2562047788015215L == Long.MinValue / 3600
+            (x << 12) - (x << 9) + (x << 4)
+          }
+        seconds =
+          if (mayOverflow) sumSeconds(s1, seconds, pos)
+          else seconds + s1
         state = 1
       } else if (b == 'M' && (state | 1) == 1) {
-        if (x < -153722867280912930L || x > 153722867280912930L) durationError(pos) // -153722867280912930L == Long.MinValue / 60
-        seconds = sumSeconds(((x << 4) - x) << 2, seconds, pos)
+        val s1 =
+          if (isInt) Math.multiplyFull(x1, 60)
+          else {
+            if (x < -153722867280912930L || x > 153722867280912930L) durationError(pos) // -153722867280912930L == Long.MinValue / 60
+            ((x << 4) - x) << 2
+          }
+        seconds =
+          if (mayOverflow) sumSeconds(s1, seconds, pos)
+          else seconds + s1
         state = 2
       } else if ((b == 'S' || b == '.') && state >= 0) {
-        seconds = sumSeconds(x, seconds, pos)
+        if (isInt) x = x1.toLong
+        seconds =
+          if (mayOverflow) sumSeconds(x, seconds, pos)
+          else seconds + x
         state = 3
         if (b == '.') {
           pos += 1

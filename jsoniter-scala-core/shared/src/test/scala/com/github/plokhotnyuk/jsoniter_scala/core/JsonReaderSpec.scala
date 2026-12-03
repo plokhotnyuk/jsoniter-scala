@@ -938,6 +938,10 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
         check("PT1S", ws)
         check("P-1D", ws)
         check("PT-1S", ws)
+        check("P214748363DT214748363H214748363M214748363.999999999S", ws)
+        check("P214748364DT214748364H214748364M214748364.999999999S", ws)
+        check("P-214748364DT-214748364H-214748364M-214748364.999999999S", ws)
+        check("PT2562047788015215H-214748363M-214748363S", ws)
       }
       val minDuration = Duration.ofSeconds(Long.MinValue)
       readBytesFully("PT-2562047788015215H-30M-8S")(_.readBytesAsDuration()) shouldBe minDuration
@@ -1088,6 +1092,12 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
       forAll(genWhitespaces) { ws =>
         check("+999999999-12-31T23:59:59.999999999Z", ws)
         check("-999999999-01-01T00:00:00Z", ws)
+        check("0000-01-01T00:00:00Z", ws)
+        check("9999-12-31T23:59:59Z", ws)
+        check("1900-02-28T23:59:59Z", ws)
+        check("1900-03-01T00:00:00-18:00", ws)
+        check("2000-02-29T23:59:59+18:00", ws)
+        check("2024-02-29T12:00:00.5Z", ws)
         check("2008-01-01T07:24:33Z", ws)
         check("2008-01-01T07:24:33.Z", ws)
         check("2008-01-01T07:24:33.123Z", ws)
@@ -3670,6 +3680,16 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
     }
 
     "parse valid long values" in {
+      forAll(genWhitespaces) { ws =>
+        check(214748363L, ws) // Boundaries of digit chunks
+        check(214748364L, ws)
+        check(-2147483639L, ws)
+        check(2147483640L, ws)
+        check(-214748364999999999L, ws)
+        check(2147483639999999999L, ws)
+        check(-999999999999999999L, ws)
+        check(1000000000000000000L, ws)
+      }
       forAll(arbitrary[Long], genWhitespaces, minSuccessful(10000))(check)
     }
     "parse keys and strigified values with leading zeros" in {
@@ -3935,6 +3955,17 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
         checkDouble("2.4703282292062327209E-324", ws) // Just above the half of Double.MinValue with a truncated mantissa
         checkDouble("2.470328229206232720882844E-324", ws)
         checkDouble("7.190772539449262566324201788235034e308", ws) // Carry to 2^1026 after rounding with an overflown exponent
+        checkDouble("0.12345678", ws) // Boundaries of digit chunks
+        checkDouble("0.123456789", ws)
+        checkDouble("0.1234567891", ws)
+        checkDouble("0.00000000000123456789012345678", ws)
+        checkDouble("0.1234567890123456789", ws)
+        checkDouble("12345678.9", ws)
+        checkDouble("123456789.12345678901234567", ws)
+        checkDouble("1234567891.2345678901234567", ws)
+        checkDouble("9.22337203685477580", ws)
+        checkDouble("9.223372036854775807", ws)
+        checkDouble("9.2233720368547758079", ws)
       }
       forAll(arbitrary[Double], genWhitespaces, minSuccessful(10000))((n, ws) => check(n.toString, n, ws))
       forAll(arbitrary[Float], genWhitespaces, minSuccessful(10000))((n, ws) => checkDouble(n.toString, ws))
