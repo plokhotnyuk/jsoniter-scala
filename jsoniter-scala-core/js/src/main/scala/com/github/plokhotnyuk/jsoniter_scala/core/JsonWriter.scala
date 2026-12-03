@@ -1057,7 +1057,7 @@ final class JsonWriter private[jsoniter_scala](
       var secsOfHour = totalSecs.toInt
       if (totalSecs >= 3600 || totalSecs < 0) { // totalSecs < 0 only for Duration.ofSeconds(Long.MinValue)
         hours = java.lang.Long.divideUnsigned(totalSecs, 3600L)
-        secsOfHour = (totalSecs - (hours << 12) + (hours << 9) - (hours << 4)).toInt // (totalSecs - hours * 3600).toInt
+        secsOfHour = totalSecs.toInt - hours.toInt * 3600
       }
       val minutes = secsOfHour * 17477 >> 20 // divide a small positive int by 60
       val seconds = secsOfHour - minutes * 60
@@ -1076,7 +1076,7 @@ final class JsonWriter private[jsoniter_scala](
         } else {
           q = (hours / 100000000L).toInt // exact division, a double multiplication rounds up for some hours >= 1677721600000000
           lastPos += digitCount(q)
-          pos = write8Digits((hours - q * 100000000L).toInt, lastPos, buf, ds)
+          pos = write8Digits(hours.toInt - q * 100000000, lastPos, buf, ds)
         }
         writePositiveIntDigits(q, lastPos, buf, ds)
         buf(pos) = 'H'
@@ -1136,9 +1136,10 @@ final class JsonWriter private[jsoniter_scala](
     val epochSecond = x.getEpochSecond
     var year, adjust400YearCycles, marchDayOfYear, secsOfDay = 0
     if (epochSecond > -316224000000L && epochSecond < 316224000000L) { // the fast path from -10000 to 10000 years
+      val es = epochSecond.toDouble // exact here, so as the subtraction below
       val epochDay =
-        ((if (epochSecond >= 0) epochSecond
-        else epochSecond - 86399) * 1.1574074074074073E-5).toInt
+        ((if (es >= 0) es
+        else es - 86399) * 1.1574074074074073E-5).toInt
       var marchZeroDay = epochDay + 719468  // 719468 == 719528 - 60 == days 0000 to 1970 - days 1st Jan to 1st Mar
       if (marchZeroDay < 0) {
         adjust400YearCycles = ((marchZeroDay + 1) * 6.844767517471269E-6).toInt - 1
@@ -1154,7 +1155,7 @@ final class JsonWriter private[jsoniter_scala](
         century = year / 100
         marchDayOfYear = marchZeroDay - days - (year >> 2) + century - (century >> 2)
       }
-      secsOfDay = (epochSecond - epochDay * 86400).toInt
+      secsOfDay = epochSecond.toInt - epochDay * 86400
     } else {
       val epochDay =
         (if (epochSecond >= 0) epochSecond
@@ -1165,16 +1166,16 @@ final class JsonWriter private[jsoniter_scala](
         marchZeroDay -= adjust400YearCycles * 146097L
       }
       year = ((marchZeroDay * 400L + 591L) / 146097L).toInt
-      var days = year * 365L
+      var days = year * 365
       var century = year / 100
-      marchDayOfYear = (marchZeroDay - days).toInt - (year >> 2) + century - (century >> 2)
+      marchDayOfYear = marchZeroDay.toInt - days - (year >> 2) + century - (century >> 2)
       if (marchDayOfYear < 0) {
-        days -= 365L
+        days -= 365
         year -= 1
         century = year / 100
-        marchDayOfYear = (marchZeroDay - days).toInt - (year >> 2) + century - (century >> 2)
+        marchDayOfYear = marchZeroDay.toInt - days - (year >> 2) + century - (century >> 2)
       }
-      secsOfDay = (epochSecond - epochDay * 86400L).toInt
+      secsOfDay = epochSecond.toInt - epochDay.toInt * 86400
     }
     val marchMonth = marchDayOfYear * 17135 + 6854 >> 19 // (marchDayOfYear * 5 + 2) / 153
     val day = marchDayOfYear - (marchMonth * 1002762 - 16383 >> 15) // marchDayOfYear - (marchMonth * 306 + 5) / 10 + 1
@@ -2177,7 +2178,7 @@ final class JsonWriter private[jsoniter_scala](
       } else {
         q = (exp * 1.0000000000000005e-8).toInt // divide a small positive long by 100000000
         pos += ((9 - q) >>> 31) + 1
-        count = write8Digits((exp - q * 100000000L).toInt, pos, buf, ds)
+        count = write8Digits(exp.toInt - q * 100000000, pos, buf, ds)
       }
       writePositiveIntDigits(q, pos, buf, ds)
     }
@@ -2194,9 +2195,9 @@ final class JsonWriter private[jsoniter_scala](
       if (v < 0) digits -= 1
       val dotOff = scale.toLong - blockScale
       val exp = (digits - 1) - dotOff
-      if (scale >= 0 && exp >= -6) {
-        if (exp < 0) lastPos = insertDotWithZeroes(digits, -1 - exp.toInt, lastPos, buf)
-        else if (dotOff > 0) lastPos = insertDot(lastPos - dotOff.toInt, lastPos, buf)
+      if (scale >= 0 && exp >= -6L) {
+        if (exp < 0L) lastPos = insertDotWithZeroes(digits, ~exp.toInt, lastPos, buf)
+        else if (dotOff > 0L) lastPos = insertDot(lastPos - dotOff.toInt, lastPos, buf)
         count = lastPos
         0
       } else {
@@ -2234,7 +2235,7 @@ final class JsonWriter private[jsoniter_scala](
   @inline
   private[this] def calculateTenPow18SquareNumber(bitLen: Int): Int = {
     val m = Math.max((bitLen * 0.016723888647998956).toInt - 1, 1) // Math.max((x.bitLength * Math.log(2) / Math.log(1e18)).toInt - 1, 1)
-    31 - java.lang.Integer.numberOfLeadingZeros(m)
+    java.lang.Integer.numberOfLeadingZeros(m) ^ 31
   }
 
   private[this] def insertDotWithZeroes(digits: Int, pad: Int, lastPos: Int, buf: Array[Byte]): Int = {
@@ -2332,7 +2333,7 @@ final class JsonWriter private[jsoniter_scala](
       var secsOfHour = totalSecs.toInt
       if (totalSecs >= 3600 || totalSecs < 0) { // totalSecs < 0 only for Duration.ofSeconds(Long.MinValue)
         hours = java.lang.Long.divideUnsigned(totalSecs, 3600L)
-        secsOfHour = (totalSecs - (hours << 12) + (hours << 9) - (hours << 4)).toInt // (totalSecs - hours * 3600).toInt
+        secsOfHour = totalSecs.toInt - hours.toInt * 3600
       }
       val minutes = secsOfHour * 17477 >> 20 // divide a small positive int by 60
       val seconds = secsOfHour - minutes * 60
@@ -2351,7 +2352,7 @@ final class JsonWriter private[jsoniter_scala](
         } else {
           q = (hours / 100000000L).toInt // exact division, a double multiplication rounds up for some hours >= 1677721600000000
           lastPos += digitCount(q)
-          pos = write8Digits((hours - q * 100000000L).toInt, lastPos, buf, ds)
+          pos = write8Digits(hours.toInt - q * 100000000, lastPos, buf, ds)
         }
         writePositiveIntDigits(q, lastPos, buf, ds)
         buf(pos) = 'H'
@@ -2406,9 +2407,10 @@ final class JsonWriter private[jsoniter_scala](
     val epochSecond = x.getEpochSecond
     var year, adjust400YearCycles, marchDayOfYear, secsOfDay = 0
     if (epochSecond > -316224000000L && epochSecond < 316224000000L) { // the fast path from -10000 to 10000 years
+      val es = epochSecond.toDouble // exact here, so as the subtraction below
       val epochDay =
-        ((if (epochSecond >= 0) epochSecond
-        else epochSecond - 86399) * 1.1574074074074073E-5).toInt
+        ((if (es >= 0) es
+        else es - 86399) * 1.1574074074074073E-5).toInt
       var marchZeroDay = epochDay + 719468  // 719468 == 719528 - 60 == days 0000 to 1970 - days 1st Jan to 1st Mar
       if (marchZeroDay < 0) {
         adjust400YearCycles = ((marchZeroDay + 1) * 6.844767517471269E-6).toInt - 1
@@ -2424,7 +2426,7 @@ final class JsonWriter private[jsoniter_scala](
         century = year / 100
         marchDayOfYear = marchZeroDay - days - (year >> 2) + century - (century >> 2)
       }
-      secsOfDay = (epochSecond - epochDay * 86400).toInt
+      secsOfDay = epochSecond.toInt - epochDay * 86400
     } else {
       val epochDay =
         (if (epochSecond >= 0) epochSecond
@@ -2435,16 +2437,16 @@ final class JsonWriter private[jsoniter_scala](
         marchZeroDay -= adjust400YearCycles * 146097L
       }
       year = ((marchZeroDay * 400L + 591L) / 146097L).toInt
-      var days = year * 365L
+      var days = year * 365
       var century = year / 100
-      marchDayOfYear = (marchZeroDay - days).toInt - (year >> 2) + century - (century >> 2)
+      marchDayOfYear = marchZeroDay.toInt - days - (year >> 2) + century - (century >> 2)
       if (marchDayOfYear < 0) {
-        days -= 365L
+        days -= 365
         year -= 1
         century = year / 100
-        marchDayOfYear = (marchZeroDay - days).toInt - (year >> 2) + century - (century >> 2)
+        marchDayOfYear = marchZeroDay.toInt - days - (year >> 2) + century - (century >> 2)
       }
-      secsOfDay = (epochSecond - epochDay * 86400L).toInt
+      secsOfDay = epochSecond.toInt - epochDay.toInt * 86400
     }
     val marchMonth = marchDayOfYear * 17135 + 6854 >> 19 // (marchDayOfYear * 5 + 2) / 153
     val day = marchDayOfYear - (marchMonth * 1002762 - 16383 >> 15) // marchDayOfYear - (marchMonth * 306 + 5) / 10 + 1
@@ -2851,7 +2853,7 @@ final class JsonWriter private[jsoniter_scala](
     val d = ds(q2)
     buf(pos) = d.toByte
     buf(pos + 1) = (d >> 8).toByte
-    write8Digits((x - q1 * 100000000L).toInt, write8Digits((q1 - q2 * 100000000L).toInt, pos + 2, buf, ds), buf, ds)
+    write8Digits(x.toInt - q1.toInt * 100000000, write8Digits(q1.toInt - q2 * 100000000, pos + 2, buf, ds), buf, ds)
   }
 
   private[this] def writeShort(x: Short): Unit = {
@@ -2933,9 +2935,9 @@ final class JsonWriter private[jsoniter_scala](
       } else {
         q = (q1 * 1.0000000000000005e-8).toInt // divide a small positive long by 100000000
         lastPos += digitCount(q)
-        pos = write8Digits((q1 - q * 100000000L).toInt, lastPos, buf, ds)
+        pos = write8Digits(q1.toInt - q * 100000000, lastPos, buf, ds)
       }
-      pos = write8Digits((q0 - q1 * 100000000L).toInt, pos, buf, ds)
+      pos = write8Digits(q0.toInt - q1.toInt * 100000000, pos, buf, ds)
     }
     writePositiveIntDigits(q, lastPos, buf, ds)
     pos
@@ -2973,7 +2975,7 @@ final class JsonWriter private[jsoniter_scala](
         e10 = e2 * 315653
         if (m2IEEE == 0) e10 -= 131237
         e10 >>= 20
-        val h = (((e10 + 1) * -217707) >> 16) + e2
+        val h = ((~e10 * 217707) >> 16) + e2
         val pow10 = floatPow10s(31 - e10)
         val halfUlpPlusEven = (pow10 >>> (28 - h)) + (~m2 & 1)
         // The same as unsignedMultiplyHigh(pow10, m2.toLong << (h + 37)), but with 2 multiplications instead of 4, because
@@ -2988,7 +2990,7 @@ final class JsonWriter private[jsoniter_scala](
             halfUlpPlusEven >>> 1
           } else halfUlpPlusEven
         } <= dotOne) {
-          if (halfUlpPlusEven > 0xFFFFFFFFFL - dotOne) m10 += 10
+          if (halfUlpPlusEven > (dotOne ^ 0xFFFFFFFFFL)) m10 += 10
           else m10 += (((dotOne << 4) + (dotOne << 2) + (dotOne >>> 32) + 0xFFFFFFFF9L) >>> 37).toInt
         }
       }
@@ -3110,7 +3112,7 @@ final class JsonWriter private[jsoniter_scala](
           lo = (r - hi * 1e8).toInt // r and hi * 10^8 are exact integers not greater than 2^53, so is the remainder
           e10 += 1
         } else {
-          val h = (((e10 + 1) * -217707) >> 16) + e2
+          val h = ((~e10 * 217707) >> 16) + e2
           val pow10s = doublePow10s
           val i = 292 - e10 << 1
           val pow10_1 = pow10s(i)
@@ -3125,7 +3127,7 @@ final class JsonWriter private[jsoniter_scala](
           val dotOne = (hi64 << 58) | (lo64 >>> 6)
           var mCorr = 0
           if ({
-            if (((-1L - dotOne) ^ 0x8000000000000000L) < (halfUlpPlusEven ^ 0x8000000000000000L)) {
+            if ((dotOne ^ 0x7FFFFFFFFFFFFFFFL) < (halfUlpPlusEven ^ 0x8000000000000000L)) {
               mCorr = 10
               false
             } else if (m2IEEE != 0L) (halfUlpPlusEven ^ 0x8000000000000000L) <= (dotOne ^ 0x8000000000000000L)
@@ -3159,7 +3161,7 @@ final class JsonWriter private[jsoniter_scala](
         if ((m10 & 0xFFFFFFFF80000000L) == 0L) lo = m10.toInt
         else {
           hi = ((m10 >>> 8) * 2.56e-6).toInt // divide a medium positive long by 100000000
-          lo = (m10 - hi * 100000000L).toInt
+          lo = m10.toInt - hi * 100000000
         }
       }
       val len =

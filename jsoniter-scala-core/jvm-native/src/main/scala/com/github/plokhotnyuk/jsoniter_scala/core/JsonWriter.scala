@@ -2064,10 +2064,10 @@ final class JsonWriter private[jsoniter_scala](
       var lastPos = writeLong(v, pos, buf)
       val digits = (v >> 63).toInt + lastPos - pos
       val dotOff = scale.toLong - blockScale
-      val exp = (digits - 1) - dotOff
-      if (scale >= 0 && exp >= -6) {
-        if (exp < 0) lastPos = insertDotWithZeroes(digits, -1 - exp.toInt, lastPos, buf)
-        else if (dotOff > 0) lastPos = insertDot(lastPos - dotOff.toInt, lastPos, buf)
+      val exp = ~dotOff + digits.toLong
+      if (scale >= 0 && exp >= -6L) {
+        if (exp < 0L) lastPos = insertDotWithZeroes(digits, ~exp.toInt, lastPos, buf)
+        else if (dotOff > 0L) lastPos = insertDot(lastPos - dotOff.toInt, lastPos, buf)
         count = lastPos
         0
       } else {
@@ -2104,7 +2104,7 @@ final class JsonWriter private[jsoniter_scala](
 
   @inline
   private[this] def calculateTenPow18SquareNumber(bitLen: Int): Int =
-    31 - java.lang.Integer.numberOfLeadingZeros(Math.max((bitLen * 71828554L >> 32).toInt - 1, 1)) // Math.max((x.bitLength * Math.log(2) / Math.log(1e18)).toInt - 1, 1)
+    java.lang.Integer.numberOfLeadingZeros(Math.max((bitLen * 71828554L >> 32).toInt - 1, 1)) ^ 31 // Math.max((x.bitLength * Math.log(2) / Math.log(1e18)).toInt - 1, 1)
 
   private[this] def insertDotWithZeroes(digits: Int, pad: Int, lastPos: Int, buf: Array[Byte]): Int = {
     var pos = lastPos + pad + 1
@@ -2820,7 +2820,7 @@ final class JsonWriter private[jsoniter_scala](
         e10 = e2 * 315653
         if (m2IEEE == 0) e10 -= 131237
         e10 >>= 20
-        val h = (((e10 + 1) * -217707) >> 16) + e2
+        val h = ((~e10 * 217707) >> 16) + e2
         val pow10 = floatPow10s(31 - e10)
         val halfUlpPlusEven = (pow10 >>> (28 - h)) + (~m2 & 1)
         val hi64 = ByteArrayAccess.unsignedMultiplyHigh1(pow10, m2.toLong << (h + 37)) // TODO: when dropping JDK 17 support replace by Math.unsignedMultiplyHigh(pow10, m2.toLong << (h + 37))
@@ -2832,7 +2832,7 @@ final class JsonWriter private[jsoniter_scala](
             halfUlpPlusEven >>> 1
           } else halfUlpPlusEven
         } <= dotOne) {
-          if (halfUlpPlusEven > 0xFFFFFFFFFL - dotOne) m10 += 10
+          if (halfUlpPlusEven > (dotOne ^ 0xFFFFFFFFFL)) m10 += 10
           else m10 += ((dotOne * 20 + (dotOne >>> 32) + 0xFFFFFFFF9L) >>> 37).toInt
         }
       }
@@ -3011,7 +3011,7 @@ final class JsonWriter private[jsoniter_scala](
           m10 = r.toLong
           e10 += 1
         } else {
-          val h = (((e10 + 1) * -217707) >> 16) + e2
+          val h = ((~e10 * 217707) >> 16) + e2
           val pow10s = doublePow10s
           val i = 292 - e10 << 1
           val pow10_1 = pow10s(i)
@@ -3026,7 +3026,7 @@ final class JsonWriter private[jsoniter_scala](
           val dotOne = (hi64 << 58) | (lo64 >>> 6)
           var mCorr = 0
           if ({
-            if (compareUnsigned(-1L - dotOne, halfUlpPlusEven) < 0) {
+            if (compareUnsigned(~dotOne, halfUlpPlusEven) < 0) {
               mCorr = 10
               false
             } else if (m2IEEE != 0) compareUnsigned(halfUlpPlusEven, dotOne) <= 0
