@@ -1838,40 +1838,12 @@ final class JsonWriter private[jsoniter_scala](
   private[this] def writeStringSWAR(s: String, len: Int, from: Int, pos: Int, buf: Array[Byte]): Int = {
     val d = pos - from // a single induction variable allows unrolling of the counted loop
     val lim = Math.min(limit - d - 1, len) // leave a room for the closing quote
+    val src = stringChars(s)
+    val dst = bytePtr(buf, d)
     var i = from
-    var m, bs = 0L
-    while (m == 0L && i < lim - 7) { // SWAR check of 8 chars for ones that need escaping or encoding
-      var c0 = charAt(s, i).toLong
-      m = c0
-      bs = c0
-      var c1 = charAt(s, i + 1).toLong
-      m |= c1
-      bs |= c1 << 8
-      var c2 = charAt(s, i + 2).toLong
-      m |= c2
-      bs |= c2 << 16
-      var c3 = charAt(s, i + 3).toLong
-      m |= c3
-      bs |= c3 << 24
-      c0 = charAt(s, i + 4).toLong
-      m |= c0
-      bs |= c0 << 32
-      c1 = charAt(s, i + 5).toLong
-      m |= c1
-      bs |= c1 << 40
-      c2 = charAt(s, i + 6).toLong
-      m |= c2
-      bs |= c2 << 48
-      c3 = charAt(s, i + 7).toLong
-      m |= c3
-      bs |= c3 << 56
-      m = (0x7FL - m) >>> 56 // non-ASCII chars set the lowest byte
-      setLong(buf, i + d, bs) // bytes of special chars will be overwritten by the slow path
-      m = ((bs ^ 0x2222222222222222L) - 0x101010101010101L | (bs ^ 0x5C5C5C5C5C5C5C5CL) - 0x101010101010101L |
-        bs + 0x101010101010101L | bs - 0x2020202020202020L | m) & 0x8080808080808080L
-      i += 8
-    }
-    i += (java.lang.Long.numberOfTrailingZeros(m) >> 3) - 8 // move back to the first char that requires escaping or encoding
+    // bytes of special chars will be overwritten by the slow path
+    while (i < lim - 15 && narrow16(charPtr(src, i), SNI.elemRawPtr(dst, i))) i += 16
+    if (i < lim - 7 && narrow8(charPtr(src, i), SNI.elemRawPtr(dst, i))) i += 8
     while (i < lim && {
       val ch = charAt(s, i)
       buf(i + d) = ch.toByte
@@ -3425,15 +3397,13 @@ object JsonWriter {
     val src = stringChars(s)
     val dst = bytePtr(buf, pos - from)
     var i = from
-    while (i < to - 7) {
-      val x0 = SNI.loadLong(charPtr(src, i))
-      val x1 = SNI.loadLong(charPtr(src, i + 4))
-      SNI.storeLong(SNI.elemRawPtr(dst, i), narrow(x0) | narrow(x1) << 32)
-      i += 8
+    while (i < to - 15) {
+      copyLowBytes16(charPtr(src, i), SNI.elemRawPtr(dst, i))
+      i += 16
     }
-    if (i < to - 3) {
-      SNI.storeInt(SNI.elemRawPtr(dst, i), narrow(SNI.loadLong(charPtr(src, i))).toInt)
-      i += 4
+    if (i < to - 7) {
+      copyLowBytes8(charPtr(src, i), SNI.elemRawPtr(dst, i))
+      i += 8
     }
     while (i < to) {
       SNI.storeByte(SNI.elemRawPtr(dst, i), SNI.loadChar(charPtr(src, i)).toByte)
@@ -3441,9 +3411,56 @@ object JsonWriter {
     }
   }
 
+
+  // Raw loads and stores of Scala Native are atomic (`unordered`) when multithreading is enabled, so LLVM cannot
+  // vectorize them and SWAR with 64-bit words of 4 chars is used instead. The highest bit of 16-bit lanes is set for
+  // control, '"' and '\\' chars by borrowing, and bits of 0xFF80 masks are set for non-ASCII chars and 0x7F, so
+  // the result is zero only if all 4 chars don't require escaping or encoding.
   @alwaysinline
-  private def narrow(x: Long): Long = // 4 chars -> 4 bytes
-    x & 0xFFL | (x >> 8 & 0xFF00L) | (x >> 16 & 0xFF0000L) | (x >> 24 & 0xFF000000L)
+  private def isPlainChars(x: Long): Boolean =
+    ((x + 0x1000100010001L & 0xFF80FF80FF80FF80L) | ((x - 0x20002000200020L | (x ^ 0x22002200220022L) - 0x1000100010001L |
+      (x ^ 0x5C005C005C005CL) - 0x1000100010001L) & 0x8000800080008000L)) == 0
+
+  @alwaysinline
+  private def narrow(x: Long): Long = { // 4 chars with zero higher bytes -> 4 bytes
+    val y = (x | x >>> 8) & 0x0000FFFF0000FFFFL
+    (y | y >>> 16) & 0xFFFFFFFFL
+  }
+
+  // Copies lower bytes of 8 chars, returns `true` if all of them are ASCII chars that don't require escaping
+  @alwaysinline
+  private def narrow8(src: RawPtr, dst: RawPtr): Boolean = {
+    val x1 = SNI.loadLong(src)
+    val x2 = SNI.loadLong(SNI.elemRawPtr(src, 8))
+    SNI.storeLong(dst, narrow(x1) | narrow(x2) << 32)
+    isPlainChars(x1) & isPlainChars(x2)
+  }
+
+  // Copies lower bytes of 16 chars, returns `true` if all of them are ASCII chars that don't require escaping
+  @alwaysinline
+  private def narrow16(src: RawPtr, dst: RawPtr): Boolean = {
+    val x1 = SNI.loadLong(src)
+    val x2 = SNI.loadLong(SNI.elemRawPtr(src, 8))
+    val x3 = SNI.loadLong(SNI.elemRawPtr(src, 16))
+    val x4 = SNI.loadLong(SNI.elemRawPtr(src, 24))
+    SNI.storeLong(dst, narrow(x1) | narrow(x2) << 32)
+    SNI.storeLong(SNI.elemRawPtr(dst, 8), narrow(x3) | narrow(x4) << 32)
+    isPlainChars(x1) & isPlainChars(x2) & isPlainChars(x3) & isPlainChars(x4)
+  }
+
+  // Copies lower bytes of 8 chars
+  @alwaysinline
+  private def copyLowBytes8(src: RawPtr, dst: RawPtr): Unit = {
+    val m = 0xFF00FF00FF00FFL
+    SNI.storeLong(dst, narrow(SNI.loadLong(src) & m) | narrow(SNI.loadLong(SNI.elemRawPtr(src, 8)) & m) << 32)
+  }
+
+  // Copies lower bytes of 16 chars
+  @alwaysinline
+  private def copyLowBytes16(src: RawPtr, dst: RawPtr): Unit = {
+    copyLowBytes8(src, dst)
+    copyLowBytes8(SNI.elemRawPtr(src, 16), SNI.elemRawPtr(dst, 8))
+  }
 
   @alwaysinline
   private def getLong(buf: Array[Byte], pos: Int): Long = SNI.loadLong(bytePtr(buf, pos))
