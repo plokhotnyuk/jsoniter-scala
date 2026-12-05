@@ -40,8 +40,11 @@ class HugeStringSpec extends AnyWordSpec with Matchers {
 
   private[this] val hugeLen = (1 << 30) + 100
 
-  // Huge strings require a few GiB of memory, so tests are canceled when there is not enough of available memory
+  // Huge strings require a few GiB of memory, so tests are canceled when there is not enough of available memory, or
+  // when running on CI, where other test tasks are executed concurrently by sbt and can consume the available memory
+  // after the check, that ends up with swapping and hanging of builds
   private[this] def assumeAvailableMemory(gibs: Int): Unit = {
+    assume(!sys.env.contains("CI"), "huge strings are not tested on CI")
     val availableKiBs =
       try {
         val src = Source.fromFile("/proc/meminfo")
@@ -54,8 +57,8 @@ class HugeStringSpec extends AnyWordSpec with Matchers {
   }
 
   // A string of `hugeLen` chars without copying of the char array by `StringBuilder.toString`: 'a' chars before the
-  // index 2^30 and 'b' chars starting from it
-  private[this] def hugeString(): String = {
+  // index 2^30 and 'b' chars starting from it, shared by all tests to don't allocate it more than once
+  private[this] lazy val hugeString: String = {
     val sb = new java.lang.StringBuilder(hugeLen)
     val chunk = "a" * 65536
     var i = 0
@@ -73,7 +76,7 @@ class HugeStringSpec extends AnyWordSpec with Matchers {
   "JsonWriter.writeVal for strings" should {
     "write chars of strings at indexes that are greater than 2^30" in {
       assumeAvailableMemory(6)
-      val s = hugeString()
+      val s = hugeString
       val buf = new Array[Byte](hugeLen + 2)
       writeToSubArray(s, buf, 0, buf.length)(stringCodec) shouldBe buf.length
       buf(0) shouldBe '"'
@@ -85,7 +88,7 @@ class HugeStringSpec extends AnyWordSpec with Matchers {
     }
     "write substrings with offsets that are greater than 2^30" in {
       assumeAvailableMemory(4)
-      val s = hugeString()
+      val s = hugeString
       writeToString(s.substring(1 << 30))(stringCodec) shouldBe "\"" + "b" * 100 + "\""
       writeToString(s.substring((1 << 30) - 4, (1 << 30) + 4))(stringCodec) shouldBe "\"aaaabbbb\""
       writeToString(s.substring((1 << 30) + 5, (1 << 30) + 6))(stringCodec) shouldBe "\"b\""
