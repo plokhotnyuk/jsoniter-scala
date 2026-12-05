@@ -2794,7 +2794,7 @@ final class JsonReader private[jsoniter_scala](
     throw new JsonReaderException(new String(charBuf, 0, i), cause, config.throwReaderExceptionWithStackTrace)
   }
 
-  @inline
+  @alwaysinline
   @tailrec
   private[this] def nextByte(pos: Int): Byte =
     if (pos < tail) {
@@ -2802,7 +2802,7 @@ final class JsonReader private[jsoniter_scala](
       buf(pos)
     } else nextByte(loadMoreOrError(pos))
 
-  @inline
+  @alwaysinline
   @tailrec
   private[this] def nextByteOrError(t: Byte, pos: Int): Unit =
     if (pos < tail) {
@@ -3634,7 +3634,7 @@ final class JsonReader private[jsoniter_scala](
 
   // Based on the 'Moderate Path' algorithm from the awesome library of Alexander Huszagh: https://github.com/Alexhuszagh/rust-lexical
   // Here is his inspiring post: https://www.reddit.com/r/rust/comments/a6j5j1/making_rust_float_parsing_fast_and_correct
-  @inline
+  @alwaysinline
   private[this] def toDouble(m10: Long, e10: Int, from: Int, pos: Int): Double =
     if (m10 == 0 || e10 < -343) 0.0
     else if (e10 >= 310) Double.PositiveInfinity
@@ -3785,7 +3785,7 @@ final class JsonReader private[jsoniter_scala](
 
   // Based on the 'Moderate Path' algorithm from the awesome library of Alexander Huszagh: https://github.com/Alexhuszagh/rust-lexical
   // Here is his inspiring post: https://www.reddit.com/r/rust/comments/a6j5j1/making_rust_float_parsing_fast_and_correct
-  @inline
+  @alwaysinline
   private[this] def toFloat(m10: Long, e10: Int, from: Int, pos: Int): Float =
     if (m10 == 0 || e10 < -64) 0.0f
     else if (e10 >= 39) Float.PositiveInfinity
@@ -4720,7 +4720,7 @@ final class JsonReader private[jsoniter_scala](
     else Duration.ofSeconds(seconds, nano.toLong)
   }
 
-  @inline
+  @alwaysinline
   private[this] def sumSeconds(s1: Long, s2: Long, pos: Int): Long = {
     val s = s1 + s2
     if (((s1 ^ s) & (s2 ^ s)) < 0) durationError(pos)
@@ -5466,7 +5466,7 @@ final class JsonReader private[jsoniter_scala](
   }
 
   // The reused key is cleared after lookups to avoid retaining of the parsed buffer
-  @inline
+  @alwaysinline
   private[this] def getZoneId(k: Key, pos: Int): ZoneId = {
     val zoneId = zoneIds.get(k)
     if (zoneId eq null) toZoneId(k, pos)
@@ -5573,7 +5573,7 @@ final class JsonReader private[jsoniter_scala](
     } else ZoneOffset.ofTotalSeconds((offsetTotal ^ s) - s)
   }
 
-  @inline
+  @alwaysinline
   private[this] def epochDay(year: Int, month: Int, day: Int): Long =
     year * 365L + ((year + 3 >> 2) - {
       val cp = year * 1374389535L
@@ -6421,7 +6421,7 @@ final class JsonReader private[jsoniter_scala](
     appendChars(dumpBorder, i)
   }
 
-  @inline
+  @alwaysinline
   private[this] def appendHexOffset(d: Long, i: Int): Int = {
     ensureCharBufCapacity(i + 16)
     val ds = hexDigits
@@ -6469,7 +6469,7 @@ final class JsonReader private[jsoniter_scala](
     charBufLen
   }
 
-  @inline
+  @alwaysinline
   private[this] def ensureCharBufCapacity(required: Int): Unit =
     if (charBuf.length < required) growCharBufForErrorMessage(required)
 
@@ -7066,12 +7066,12 @@ private class Key {
   @inline
   override def toString: String = new String(bs, 0, from, to - from)
 
-  @inline
+  @alwaysinline
   private def bytes: Array[Byte] = bs
 
-  @inline
+  @alwaysinline
   private def fromIndex: Int = from
 
-  @inline
+  @alwaysinline
   private def toIndex: Int = to
 }

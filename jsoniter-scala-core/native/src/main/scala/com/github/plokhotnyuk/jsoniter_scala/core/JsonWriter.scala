@@ -1528,7 +1528,7 @@ final class JsonWriter private[jsoniter_scala](
       }
     }
 
-  @inline
+  @alwaysinline
   private[this] def writeNestedStart(b: Byte): Unit = {
     writeOptionalCommaAndIndentionBeforeKey()
     writeBytes(b)
@@ -1539,7 +1539,7 @@ final class JsonWriter private[jsoniter_scala](
     }
   }
 
-  @inline
+  @alwaysinline
   private[this] def writeNestedEnd(b: Byte): Unit = {
     comma = true
     if (indention != 0) {
@@ -1601,7 +1601,7 @@ final class JsonWriter private[jsoniter_scala](
     count = pos + 1
   }
 
-  @inline
+  @alwaysinline
   private[this] def writeBase16Bytes(bs: Array[Byte], c3: Long): Unit = {
     val len = bs.length
     writeOptionalCommaAndIndentionBeforeValue()
@@ -1823,7 +1823,7 @@ final class JsonWriter private[jsoniter_scala](
     count = pos + 38
   }
 
-  @inline
+  @alwaysinline
   private[this] def toHexDigits(x: Long): Long = {
     // SWAR conversion of two 16-bit groups at 0-15 and 32-47 bits of x to 8 lower case hex digits, the highest nibble goes
     // first: nibbles are spread starting from the lowest one, then converted and reversed by bytes. It is cheaper than
@@ -1952,7 +1952,7 @@ final class JsonWriter private[jsoniter_scala](
     count = pos
   }
 
-  @inline
+  @alwaysinline
   private[this] def writeEscapedUnicode(ch: Int, pos: Int, buf: Array[Byte], ds: Array[Short]): Int = {
     setShort(buf, pos, 0x755C)
     val d1 = ds(ch >> 8)
@@ -1961,7 +1961,7 @@ final class JsonWriter private[jsoniter_scala](
     pos + 6
   }
 
-  @inline
+  @alwaysinline
   private[this] def writeEscapedUnicode(b: Byte, pos: Int, buf: Array[Byte], ds: Array[Short]): Int = {
     setInt(buf, pos, 0x3030755C)
     setShort(buf, pos + 4, ds(b & 0xFF))
@@ -2059,7 +2059,7 @@ final class JsonWriter private[jsoniter_scala](
       writeBigDecimalRemainder(qr(1), scale, blockScale, n - 1, ss)
     }
 
-  @inline
+  @alwaysinline
   private[this] def calculateTenPow18SquareNumber(bitLen: Int): Int =
     java.lang.Integer.numberOfLeadingZeros(Math.max((bitLen * 71828554L >> 32).toInt - 1, 1)) ^ 31 // Math.max((x.bitLength * Math.log(2) / Math.log(1e18)).toInt - 1, 1)
 
@@ -2250,7 +2250,7 @@ final class JsonWriter private[jsoniter_scala](
     writeInstant(year, month, day, (epochSecond - epochDay * 86400).toInt, nano)
   }
 
-  @inline
+  @alwaysinline
   private[this] def writeInstant(year: Int, month: Int, day: Int, secsOfDay: Int, nano: Int): Unit = {
     var pos = ensureBufCapacity(39) // 39 == Instant.MAX.toString.length + 2
     val buf = this.buf
@@ -2270,7 +2270,7 @@ final class JsonWriter private[jsoniter_scala](
     count = pos + 2
   }
 
-  @inline
+  @alwaysinline
   private[this] def writeInstantAsBytes(x: Instant): Unit = {
     val epochSecond = x.getEpochSecond
     if (epochSecond < 0) writeBeforeEpochInstantAsBytes(epochSecond, x.getNano)
@@ -2324,7 +2324,7 @@ final class JsonWriter private[jsoniter_scala](
     writeInstantAsBytes(year, month, day, (epochSecond - epochDay * 86400).toInt, nano)
   }
 
-  @inline
+  @alwaysinline
   private[this] def writeInstantAsBytes(year: Int, month: Int, day: Int, secsOfDay: Int, nano: Int): Unit = {
     var pos = ensureBufCapacity(37) // 37 == Instant.MAX.toString.length
     val buf = this.buf
@@ -2521,7 +2521,7 @@ final class JsonWriter private[jsoniter_scala](
     pos + 7
   }
 
-  @inline
+  @alwaysinline
   private[this] def writeYear(year: Int, pos: Int, buf: Array[Byte], ds: Array[Short]): Int =
     if (year >= 0 && year < 10000) write4Digits(year, pos, buf, ds)
     else writeYearWithSign(year, pos, buf, ds)
@@ -2541,7 +2541,7 @@ final class JsonWriter private[jsoniter_scala](
     else writePositiveIntDigits(q0, pos, buf, ds)
   }
 
-  @inline
+  @alwaysinline
   private[this] def writeLocalTime(x: LocalTime, pos: Int, buf: Array[Byte], ds: Array[Short]): Int =
     writeLocalTime(x.getHour, x.getMinute, x.getSecond, x.getNano, pos, buf, ds)
 
@@ -2615,14 +2615,14 @@ final class JsonWriter private[jsoniter_scala](
     }
   }
 
-  @inline
+  @alwaysinline
   private[this] def write3Digits(x: Int, pos: Int, buf: Array[Byte], ds: Array[Short]): Int = {
     val q1 = x * 1311 >> 17 // divide a small positive int by 100
     setInt(buf, pos, ds(x - q1 * 100) << 8 | q1 | '0')
     pos + 3
   }
 
-  @inline
+  @alwaysinline
   private[this] def write4Digits(x: Int, pos: Int, buf: Array[Byte], ds: Array[Short]): Int = {
     val q1 = x * 5243 >> 19 // divide a small positive int by 100
     val d1 = ds(x - q1 * 100) << 16
@@ -2631,7 +2631,7 @@ final class JsonWriter private[jsoniter_scala](
     pos + 4
   }
 
-  @inline
+  @alwaysinline
   private[this] def write8Digits(x: Long, pos: Int, buf: Array[Byte], ds: Array[Short]): Int = {
     val q1 = x * 140737489L // Based on James Anhalt's algorithm for 8 digits: https://jk-jeon.github.io/posts/2022/02/jeaiii-algorithm/
     val m = 0x7FFFFFFFFFFFL
@@ -2647,7 +2647,7 @@ final class JsonWriter private[jsoniter_scala](
     pos + 8
   }
 
-  @inline
+  @alwaysinline
   private[this] def write18Digits(x: Long, pos: Int, buf: Array[Byte], ds: Array[Short]): Int = {
     val q2 = Math.multiplyHigh(x, 8307674973655724206L) >>> 52 // divide a positive long by 10^16
     val q1 = Math.multiplyHigh(x, 6189700196426901375L) >>> 25 // divide a positive long by 100000000
@@ -2718,7 +2718,7 @@ final class JsonWriter private[jsoniter_scala](
     count = writePositiveIntDigits(q0, pos, buf, digits)
   }
 
-  @inline
+  @alwaysinline
   private[this] def writeLong(x: Long): Unit =
     count = writeLong(x, ensureBufCapacity(20), buf) // Long.MinValue.toString.length
 
@@ -3185,7 +3185,7 @@ final class JsonWriter private[jsoniter_scala](
     count = pos
   }
 
-  @inline
+  @alwaysinline
   private[this] def writeSignificantFractionDigits(x: Int, pos: Int, buf: Array[Byte], ds: Array[Short]): Int = {
     // Based on James Anhalt's algorithm for 9 digits: https://jk-jeon.github.io/posts/2022/02/jeaiii-algorithm/
     // Writes '.' and up to 9 digits of a positive int less than 10^9 without trailing zeros. Multiplications for the
@@ -3312,7 +3312,7 @@ final class JsonWriter private[jsoniter_scala](
   @noinline
   private[this] def illegalNumberError(x: Double): Nothing = encodeError("illegal number: " + x)
 
-  @inline
+  @alwaysinline
   private[this] def ensureBufCapacity(required: Int): Int = {
     val pos = count
     if (pos + required <= limit) pos
@@ -3348,7 +3348,7 @@ final class JsonWriter private[jsoniter_scala](
   @noinline
   private[this] def reallocateBuf(length: Int): Unit = setBuf(new Array[Byte](length))
 
-  @inline
+  @alwaysinline
   private[this] def setBuf(buf: Array[Byte]): Unit = {
     this.buf = buf
     limit = buf.length
