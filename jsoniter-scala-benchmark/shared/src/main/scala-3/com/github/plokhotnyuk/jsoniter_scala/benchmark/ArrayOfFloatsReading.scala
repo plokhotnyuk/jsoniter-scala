@@ -21,6 +21,7 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
+import microbench.{Platform, Platforms}
 import org.openjdk.jmh.annotations.Benchmark
 
 class ArrayOfFloatsReading extends ArrayOfFloatsBenchmark {
@@ -56,6 +57,7 @@ class ArrayOfFloatsReading extends ArrayOfFloatsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def foryJsonScala(): Array[Float] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.Fory
 
@@ -63,6 +65,7 @@ class ArrayOfFloatsReading extends ArrayOfFloatsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def jacksonScala(): Array[Float] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.JacksonSerDesers._
 
@@ -70,6 +73,7 @@ class ArrayOfFloatsReading extends ArrayOfFloatsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   @annotation.nowarn
   def json4sJackson(): Array[Float] = {
     import org.json4s._
@@ -80,6 +84,7 @@ class ArrayOfFloatsReading extends ArrayOfFloatsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   @annotation.nowarn
   def json4sNative(): Array[Float] = {
     import org.json4s._
@@ -106,6 +111,7 @@ class ArrayOfFloatsReading extends ArrayOfFloatsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM, Platform.JS))
   def playJsonJsoniter(): Array[Float] = {
     import com.evolutiongaming.jsonitertool.PlayJsonJsoniter._
     import com.github.plokhotnyuk.jsoniter_scala.core._
@@ -122,6 +128,7 @@ class ArrayOfFloatsReading extends ArrayOfFloatsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def sprayJson(): Array[Float] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.SprayFormats._
     import spray.json._
@@ -137,6 +144,7 @@ class ArrayOfFloatsReading extends ArrayOfFloatsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def weePickle(): Array[Float] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.WeePickleFromTos._
     import com.rallyhealth.weepickle.v1.WeePickle.ToScala
@@ -145,6 +153,7 @@ class ArrayOfFloatsReading extends ArrayOfFloatsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM, Platform.JS))
   def zioBlocks(): Array[Float] = ZioBlocksCodecs.arrayOfFloatsCodec.decode(jsonBytes) match {
     case Right(x) => x
     case Left(e) => throw e

@@ -57,3 +57,7 @@ jobs:
       - name: Test with Scala 2 and 3 LTS and Check Binary Compatibility
         run: "sbt -batch +clean +test +mimaReportBinaryIssues +headerCheckAll"
         shell: bash
+      - name: Test Scala Native benchmarks
+        if: matrix.java == 25
+        run: "sbt -batch ++3.9.0! jsoniter-scala-benchmarkNative/test"
+        shell: bash

@@ -21,6 +21,7 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
+import microbench.{Platform, Platforms}
 import org.openjdk.jmh.annotations.Benchmark
 import java.time.LocalDate
 
@@ -57,6 +58,7 @@ class ArrayOfLocalDatesReading extends ArrayOfLocalDatesBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def foryJsonScala(): Array[LocalDate] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.Fory
 
@@ -64,6 +66,7 @@ class ArrayOfLocalDatesReading extends ArrayOfLocalDatesBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def jacksonScala(): Array[LocalDate] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.JacksonSerDesers._
 
@@ -71,6 +74,7 @@ class ArrayOfLocalDatesReading extends ArrayOfLocalDatesBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   @annotation.nowarn
   def json4sJackson(): Array[LocalDate] = {
     import org.json4s._
@@ -81,6 +85,7 @@ class ArrayOfLocalDatesReading extends ArrayOfLocalDatesBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   @annotation.nowarn
   def json4sNative(): Array[LocalDate] = {
     import org.json4s._
@@ -108,6 +113,7 @@ class ArrayOfLocalDatesReading extends ArrayOfLocalDatesBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM, Platform.JS))
   def playJsonJsoniter(): Array[LocalDate] = {
     import com.evolutiongaming.jsonitertool.PlayJsonJsoniter._
     import com.github.plokhotnyuk.jsoniter_scala.core._
@@ -124,6 +130,7 @@ class ArrayOfLocalDatesReading extends ArrayOfLocalDatesBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def sprayJson(): Array[LocalDate] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.SprayFormats._
     import spray.json._
@@ -139,6 +146,7 @@ class ArrayOfLocalDatesReading extends ArrayOfLocalDatesBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def weePickle(): Array[LocalDate] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.WeePickleFromTos._
     import com.rallyhealth.weepickle.v1.WeePickle.ToScala
@@ -147,6 +155,7 @@ class ArrayOfLocalDatesReading extends ArrayOfLocalDatesBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM, Platform.JS))
   def zioBlocks(): Array[LocalDate] = ZioBlocksCodecs.arrayOfLocalDatesCodec.decode(jsonBytes) match {
     case Right(x) => x
     case Left(e) => throw e

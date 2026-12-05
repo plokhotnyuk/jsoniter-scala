@@ -21,6 +21,7 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
+import microbench.{Platform, Platforms}
 import org.openjdk.jmh.annotations.Benchmark
 
 class ArrayOfShortsReading extends ArrayOfShortsBenchmark {
@@ -55,6 +56,7 @@ class ArrayOfShortsReading extends ArrayOfShortsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def foryJsonScala(): Array[Short] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.Fory
 
@@ -62,6 +64,7 @@ class ArrayOfShortsReading extends ArrayOfShortsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def jacksonScala(): Array[Short] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.JacksonSerDesers._
 
@@ -69,6 +72,7 @@ class ArrayOfShortsReading extends ArrayOfShortsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   @annotation.nowarn
   def json4sJackson(): Array[Short] = {
     import org.json4s._
@@ -79,6 +83,7 @@ class ArrayOfShortsReading extends ArrayOfShortsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   @annotation.nowarn
   def json4sNative(): Array[Short] = {
     import org.json4s._
@@ -105,6 +110,7 @@ class ArrayOfShortsReading extends ArrayOfShortsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM, Platform.JS))
   def playJsonJsoniter(): Array[Short] = {
     import com.evolutiongaming.jsonitertool.PlayJsonJsoniter._
     import com.github.plokhotnyuk.jsoniter_scala.core._
@@ -121,6 +127,7 @@ class ArrayOfShortsReading extends ArrayOfShortsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def sprayJson(): Array[Short] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.SprayFormats._
     import spray.json._
@@ -136,6 +143,7 @@ class ArrayOfShortsReading extends ArrayOfShortsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def weePickle(): Array[Short] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.WeePickleFromTos._
     import com.rallyhealth.weepickle.v1.WeePickle.ToScala
@@ -144,6 +152,7 @@ class ArrayOfShortsReading extends ArrayOfShortsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM, Platform.JS))
   def zioBlocks(): Array[Short] = ZioBlocksCodecs.arrayOfShortsCodec.decode(jsonBytes) match {
     case Right(x) => x
     case Left(e) => throw e

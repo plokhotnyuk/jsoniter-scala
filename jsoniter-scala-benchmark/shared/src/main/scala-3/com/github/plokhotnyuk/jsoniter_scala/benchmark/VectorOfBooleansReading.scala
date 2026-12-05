@@ -21,6 +21,7 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
+import microbench.{Platform, Platforms}
 import org.openjdk.jmh.annotations.Benchmark
 
 class VectorOfBooleansReading extends VectorOfBooleansBenchmark {
@@ -54,6 +55,7 @@ class VectorOfBooleansReading extends VectorOfBooleansBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def foryJsonScala(): Vector[Boolean] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.Fory
 
@@ -61,6 +63,7 @@ class VectorOfBooleansReading extends VectorOfBooleansBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def jacksonScala(): Vector[Boolean] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.JacksonSerDesers._
 
@@ -68,6 +71,7 @@ class VectorOfBooleansReading extends VectorOfBooleansBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   @annotation.nowarn
   def json4sJackson(): Vector[Boolean] = {
     import org.json4s._
@@ -78,6 +82,7 @@ class VectorOfBooleansReading extends VectorOfBooleansBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   @annotation.nowarn
   def json4sNative(): Vector[Boolean] = {
     import org.json4s._
@@ -104,6 +109,7 @@ class VectorOfBooleansReading extends VectorOfBooleansBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM, Platform.JS))
   def playJsonJsoniter(): Vector[Boolean] = {
     import com.evolutiongaming.jsonitertool.PlayJsonJsoniter._
     import com.github.plokhotnyuk.jsoniter_scala.core._
@@ -120,6 +126,7 @@ class VectorOfBooleansReading extends VectorOfBooleansBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def sprayJson(): Vector[Boolean] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.SprayFormats._
     import spray.json._
@@ -135,6 +142,7 @@ class VectorOfBooleansReading extends VectorOfBooleansBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def weePickle(): Vector[Boolean] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.WeePickleFromTos._
     import com.rallyhealth.weepickle.v1.WeePickle.ToScala
@@ -143,6 +151,7 @@ class VectorOfBooleansReading extends VectorOfBooleansBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM, Platform.JS))
   def zioBlocks(): Vector[Boolean] = ZioBlocksCodecs.vectorOfBooleansCodec.decode(jsonBytes) match {
     case Right(x) => x
     case Left(e) => throw e

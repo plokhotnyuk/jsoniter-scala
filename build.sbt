@@ -307,7 +307,7 @@ lazy val `jsoniter-scala-circeJS` = `jsoniter-scala-circe`.js
 lazy val `jsoniter-scala-circeNative` = `jsoniter-scala-circe`.native
   .settings(nativeSettings)
 
-lazy val `jsoniter-scala-benchmark` = crossProject(JVMPlatform, JSPlatform)
+lazy val `jsoniter-scala-benchmark` = crossProject(JVMPlatform, JSPlatform, NativePlatform)
   .crossType(CrossType.Full)
   .dependsOn(`jsoniter-scala-macros`, `jsoniter-scala-circe`)
   .settings(commonSettings)
@@ -331,9 +331,6 @@ lazy val `jsoniter-scala-benchmark` = crossProject(JVMPlatform, JSPlatform)
     //evictionErrorLevel := Level.Warn,
     libraryDependencies ++= Seq(
       "com.disneystreaming.smithy4s" %%% "smithy4s-json" % "0.19.13",
-      "com.evolutiongaming" %%% "play-json-jsoniter" % "0.10.3" intransitive(),
-      "org.playframework" %%% "play-json" % "3.0.6",
-      "dev.zio" %%% "zio-blocks-schema" % "0.0.56",
       "dev.zio" %%% "zio-json" % "1.1.3",
       "dev.zio" %%% "zio-schema-json" % "1.9.2",
       "io.circe" %%% "circe-generic" % "0.14.17",
@@ -345,12 +342,24 @@ lazy val `jsoniter-scala-benchmark` = crossProject(JVMPlatform, JSPlatform)
       "io.github.json4s" %% "json4s-jackson" % "4.1.1",
       "io.github.json4s" %% "json4s-native" % "4.1.1",
       "tools.jackson.module" %% "jackson-module-scala" % "3.3.0",
-      "org.apache.fory" %% "fory-json-scala" % "1.7.8",
-      "org.openjdk.jmh" % "jmh-core" % "1.37",
-      "org.openjdk.jmh" % "jmh-generator-asm" % "1.37",
-      "org.openjdk.jmh" % "jmh-generator-bytecode" % "1.37",
-      "org.openjdk.jmh" % "jmh-generator-reflection" % "1.37"
-    ) ++ (CrossVersion.partialVersion(scalaVersion.value) match {
+      "org.apache.fory" %% "fory-json-scala" % "1.7.8"
+    ) ++ (crossProjectPlatform.value match {
+      case NativePlatform => Seq( // FIXME: No Scala Native artifacts for latest versions of play-json, play-json-jsoniter and zio-blocks-schema
+        "com.evolutiongaming" %% "play-json-jsoniter" % "0.10.3" intransitive(),
+        "org.playframework" %%% "play-json" % "3.1.0-M10",
+        "dev.zio" %% "zio-blocks-schema" % "0.0.56",
+        "io.github.wojciechmazur" %%% "microbench" % "1.0.1"
+      )
+      case _ => Seq(
+        "com.evolutiongaming" %%% "play-json-jsoniter" % "0.10.3" intransitive(),
+        "org.playframework" %%% "play-json" % "3.0.6",
+        "dev.zio" %%% "zio-blocks-schema" % "0.0.56",
+        "org.openjdk.jmh" % "jmh-core" % "1.37",
+        "org.openjdk.jmh" % "jmh-generator-asm" % "1.37",
+        "org.openjdk.jmh" % "jmh-generator-bytecode" % "1.37",
+        "org.openjdk.jmh" % "jmh-generator-reflection" % "1.37"
+      )
+    }) ++ (CrossVersion.partialVersion(scalaVersion.value) match {
       case Some((2, _)) => Seq(
         "io.bullet" %%% "borer-derivation" % "1.8.0",
         "com.avsystem.commons" %%% "commons-core" % "2.33.0",
@@ -375,6 +384,23 @@ lazy val `jsoniter-scala-benchmarkJVM` = `jsoniter-scala-benchmark`.jvm
       case PathList("deriving.conf") => MergeStrategy.concat
       case path => MergeStrategy.defaultMergeStrategy(path)
     }
+  )
+
+lazy val `jsoniter-scala-benchmarkNative` = `jsoniter-scala-benchmark`.native
+  .settings(nativeSettings)
+  .settings(
+    crossScalaVersions := Seq("3.9.0"), // Scala MicroBench Harness supports Scala 3 only, use `sbt ++3.9.0!` to build
+    scalacOptions -= "-Xcheck-macros", // FIXME: ScopeException in the `microbench.suite` macro of Scala MicroBench Harness 1.0.1
+    Compile / nativeConfig ~= {
+      _.withMode(Mode.releaseFull)
+        .withLTO(LTO.thin)
+        .withCompileOptions(_ :+ "-march=native")
+    },
+    Test / nativeConfig ~= {
+      _.withMode(Mode.debug) // Fastest to compile and link for running tests
+        .withLTO(LTO.none)
+    },
+    Compile / mainClass := Some("com.github.plokhotnyuk.jsoniter_scala.benchmark.Main")
   )
 
 lazy val assemblyJSBenchmarks = sys.props.get("assemblyJSBenchmarks").isDefined

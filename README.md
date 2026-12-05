@@ -812,6 +812,41 @@ Released versions of Scala.js benchmarks:
 - [JS only](https://plokhotnyuk.github.io/jsoniter-scala/scala-3-fullopt.html)
 - [WASM + JS (dependencies)](https://plokhotnyuk.github.io/jsoniter-scala/scala-3-fulllink.html)  
 
+### Run Scala Native benchmarks
+
+Scala Native benchmarks are run by [Scala MicroBench Harness](https://github.com/wojciechmazur/scala-microbench-harness),
+which reuses the JMH annotations of shared benchmark sources and supports Scala 3 only.
+
+Test that benchmarks return expected results when compiled with the same optimizations:
+```sh
+sbt ++3.9.0! jsoniter-scala-benchmarkNative/test
+```
+
+Build the `jsoniter-scala-benchmarkNative` module with `release-full` mode and thin LTO optimizations:
+```sh
+sbt ++3.9.0! jsoniter-scala-benchmarkNative/nativeLink
+```
+
+List available benchmarks with platforms where they can be run:
+```sh
+jsoniter-scala-benchmark/native/target/scala-3.9.0/jsoniter-scala-benchmark -l
+```
+
+Run benchmarks with the same options as for JMH and store results in a JMH compatible JSON file:
+```sh
+jsoniter-scala-benchmark/native/target/scala-3.9.0/jsoniter-scala-benchmark -f 1 -t 1 -p size=128 -rf json -rff scala-native.json 'TwitterAPIReading|ArrayOfLongsReading'
+```
+
+Plot results with [JMH Visualizer](https://jmh.morethan.io/) or merge them with JVM results using
+`jq -s '[.[][]]' jvm.json scala-native.json >all.json`.
+
+Benchmark methods annotated with `@Platforms(Array(Platform.JVM))` or `@Platforms(Array(Platform.JVM, Platform.JS))`
+use libraries that aren't available for Scala Native, so they are skipped. A new benchmark class should be added to the
+list of suites in `jsoniter-scala-benchmark/native/src/main/scala-3/com/github/plokhotnyuk/jsoniter_scala/benchmark/Main.scala`
+because Scala Native cannot discover classes at runtime, and its spec should be added to
+`jsoniter-scala-benchmark/native/src/test/scala-3` without calls of benchmark methods that are unavailable for Scala
+Native. JMH profilers (`-prof`) and JVM options (`-jvm`, `-jvmArgs`) are not supported.
+
 ### Run compilation time benchmarks
 
 Use the [circe-argonaut-compile-times](https://github.com/stephennancekivell/circe-argonaut-compile-times) project to 

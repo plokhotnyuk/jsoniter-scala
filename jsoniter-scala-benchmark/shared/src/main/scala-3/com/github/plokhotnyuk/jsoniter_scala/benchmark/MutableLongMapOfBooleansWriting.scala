@@ -21,6 +21,7 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
+import microbench.{Platform, Platforms}
 import org.openjdk.jmh.annotations.Benchmark
 
 class MutableLongMapOfBooleansWriting extends MutableLongMapOfBooleansBenchmark {
@@ -43,6 +44,7 @@ class MutableLongMapOfBooleansWriting extends MutableLongMapOfBooleansBenchmark 
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def foryJsonScala(): Array[Byte] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.Fory
 
@@ -50,6 +52,7 @@ class MutableLongMapOfBooleansWriting extends MutableLongMapOfBooleansBenchmark 
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def jacksonScala(): Array[Byte] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.JacksonSerDesers._
 
@@ -57,6 +60,7 @@ class MutableLongMapOfBooleansWriting extends MutableLongMapOfBooleansBenchmark 
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def json4sJackson(): Array[Byte] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.CommonJson4sFormats._
     import org.json4s._
@@ -66,6 +70,7 @@ class MutableLongMapOfBooleansWriting extends MutableLongMapOfBooleansBenchmark 
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def json4sNative(): Array[Byte] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.CommonJson4sFormats._
     import org.json4s.native.Serialization._
@@ -99,6 +104,7 @@ class MutableLongMapOfBooleansWriting extends MutableLongMapOfBooleansBenchmark 
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM, Platform.JS))
   def playJsonJsoniter(): Array[Byte] = {
     import com.evolutiongaming.jsonitertool.PlayJsonJsoniter._
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.PlayJsonFormats._

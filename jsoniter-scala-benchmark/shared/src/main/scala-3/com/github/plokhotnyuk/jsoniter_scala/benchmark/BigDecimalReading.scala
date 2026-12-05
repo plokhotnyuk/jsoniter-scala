@@ -21,6 +21,7 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
+import microbench.{Platform, Platforms}
 import org.openjdk.jmh.annotations.Benchmark
 
 class BigDecimalReading extends BigDecimalBenchmark {
@@ -56,6 +57,7 @@ class BigDecimalReading extends BigDecimalBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def foryJsonScala(): BigDecimal = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.Fory
 
@@ -63,6 +65,7 @@ class BigDecimalReading extends BigDecimalBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def jacksonScala(): BigDecimal = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.JacksonSerDesers._
 
@@ -70,6 +73,7 @@ class BigDecimalReading extends BigDecimalBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   @annotation.nowarn
   def json4sJackson(): BigDecimal = {
     import org.json4s._
@@ -116,6 +120,7 @@ class BigDecimalReading extends BigDecimalBenchmark {
     }
   */
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def sprayJson(): BigDecimal = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.SprayFormats._
     import spray.json._
@@ -131,6 +136,7 @@ class BigDecimalReading extends BigDecimalBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def weePickle(): BigDecimal = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.WeePickleFromTos._
     import com.rallyhealth.weepickle.v1.WeePickle.ToScala
@@ -139,6 +145,7 @@ class BigDecimalReading extends BigDecimalBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM, Platform.JS))
   def zioBlocks(): BigDecimal = ZioBlocksCodecs.bigDecimalCodec.decode(jsonBytes) match {
     case Right(x) => x
     case Left(e) => throw e

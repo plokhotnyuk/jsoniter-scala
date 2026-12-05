@@ -22,10 +22,12 @@
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
 import com.github.plokhotnyuk.jsoniter_scala.benchmark.GeoJSON._
+import microbench.{Platform, Platforms}
 import org.openjdk.jmh.annotations.Benchmark
 
 class GeoJSONReading extends GeoJSONBenchmark {
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def foryJsonScala(): GeoJSON.GeoJSON =
     Fory.foryJson.fromJson(jsonBytes, classOf[GeoJSON.GeoJSON])
 
@@ -61,12 +63,14 @@ class GeoJSONReading extends GeoJSONBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def jacksonScala(): GeoJSON = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.JacksonSerDesers._
     jacksonMapper.readValue[GeoJSON](jsonBytes)
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   @annotation.nowarn
   def json4sJackson(): GeoJSON = {
     import org.json4s._
@@ -77,6 +81,7 @@ class GeoJSONReading extends GeoJSONBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   @annotation.nowarn
   def json4sNative(): GeoJSON = {
     import org.json4s._
@@ -104,6 +109,7 @@ class GeoJSONReading extends GeoJSONBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM, Platform.JS))
   def playJsonJsoniter(): GeoJSON = {
     import com.evolutiongaming.jsonitertool.PlayJsonJsoniter._
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.PlayJsonFormats._
@@ -121,6 +127,7 @@ class GeoJSONReading extends GeoJSONBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def sprayJson(): GeoJSON = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.SprayFormats._
     import spray.json._
@@ -136,6 +143,7 @@ class GeoJSONReading extends GeoJSONBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def weePickle(): GeoJSON = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.WeePickleFromTos._
     import com.rallyhealth.weepickle.v1.WeePickle.ToScala
@@ -144,6 +152,7 @@ class GeoJSONReading extends GeoJSONBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM, Platform.JS))
   def zioBlocks(): GeoJSON = ZioBlocksCodecs.geoJsonCodec.decode(jsonBytes) match {
     case Right(x) => x
     case Left(e) => throw e

@@ -21,6 +21,7 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
+import microbench.{Platform, Platforms}
 import org.openjdk.jmh.annotations.Benchmark
 
 class BigIntReading extends BigIntBenchmark {
@@ -55,6 +56,7 @@ class BigIntReading extends BigIntBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def foryJsonScala(): BigInt = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.Fory
 
@@ -62,6 +64,7 @@ class BigIntReading extends BigIntBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def jacksonScala(): BigInt = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.JacksonSerDesers._
 
@@ -69,6 +72,7 @@ class BigIntReading extends BigIntBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   @annotation.nowarn
   def json4sJackson(): BigInt = {
     import org.json4s._
@@ -115,6 +119,7 @@ class BigIntReading extends BigIntBenchmark {
     }
   */
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def sprayJson(): BigInt = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.SprayFormats._
     import spray.json._
@@ -130,6 +135,7 @@ class BigIntReading extends BigIntBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def weePickle(): BigInt = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.WeePickleFromTos._
     import com.rallyhealth.weepickle.v1.WeePickle.ToScala
@@ -138,6 +144,7 @@ class BigIntReading extends BigIntBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM, Platform.JS))
   def zioBlocks(): BigInt = ZioBlocksCodecs.bigIntCodec.decode(jsonBytes) match {
     case Right(x) => x
     case Left(e) => throw e

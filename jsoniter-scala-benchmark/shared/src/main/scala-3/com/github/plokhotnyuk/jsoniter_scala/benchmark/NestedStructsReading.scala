@@ -21,6 +21,7 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
+import microbench.{Platform, Platforms}
 import org.openjdk.jmh.annotations.Benchmark
 
 class NestedStructsReading extends NestedStructsBenchmark {
@@ -57,6 +58,7 @@ class NestedStructsReading extends NestedStructsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def foryJsonScala(): NestedStructs = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.Fory
 
@@ -64,6 +66,7 @@ class NestedStructsReading extends NestedStructsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def jacksonScala(): NestedStructs = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.JacksonSerDesers._
 
@@ -71,6 +74,7 @@ class NestedStructsReading extends NestedStructsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   @annotation.nowarn
   def json4sJackson(): NestedStructs = {
     import org.json4s._
@@ -81,6 +85,7 @@ class NestedStructsReading extends NestedStructsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   @annotation.nowarn
   def json4sNative(): NestedStructs = {
     import org.json4s._
@@ -108,6 +113,7 @@ class NestedStructsReading extends NestedStructsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM, Platform.JS))
   def playJsonJsoniter(): NestedStructs = {
     import com.evolutiongaming.jsonitertool.PlayJsonJsoniter._
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.PlayJsonFormats._
@@ -125,6 +131,7 @@ class NestedStructsReading extends NestedStructsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def sprayJson(): NestedStructs = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.SprayFormats._
     import spray.json._
@@ -140,6 +147,7 @@ class NestedStructsReading extends NestedStructsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def weePickle(): NestedStructs = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.WeePickleFromTos._
     import com.rallyhealth.weepickle.v1.WeePickle.ToScala
@@ -148,6 +156,7 @@ class NestedStructsReading extends NestedStructsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM, Platform.JS))
   def zioBlocks(): NestedStructs = ZioBlocksCodecs.nestedStructsCodec.decode(jsonBytes) match {
     case Right(x) => x
     case Left(e) => throw e

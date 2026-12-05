@@ -21,6 +21,7 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
+import microbench.{Platform, Platforms}
 import org.openjdk.jmh.annotations.Benchmark
 
 class Base64Writing extends Base64Benchmark {
@@ -50,6 +51,7 @@ class Base64Writing extends Base64Benchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def foryJsonScala(): Array[Byte] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.Fory
 
@@ -57,6 +59,7 @@ class Base64Writing extends Base64Benchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def jacksonScala(): Array[Byte] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.JacksonSerDesers._
 
@@ -64,6 +67,7 @@ class Base64Writing extends Base64Benchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def json4sJackson(): Array[Byte] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.Base64Json4sFormats._
     import org.json4s._
@@ -73,6 +77,7 @@ class Base64Writing extends Base64Benchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def json4sNative(): Array[Byte] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.Base64Json4sFormats._
     import org.json4s.native.Serialization._
@@ -106,6 +111,7 @@ class Base64Writing extends Base64Benchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM, Platform.JS))
   def playJsonJsoniter(): Array[Byte] = {
     import com.evolutiongaming.jsonitertool.PlayJsonJsoniter._
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.PlayJsonFormats._
@@ -124,6 +130,7 @@ class Base64Writing extends Base64Benchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def sprayJson(): Array[Byte] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.SprayFormats._
     import spray.json._
@@ -140,6 +147,7 @@ class Base64Writing extends Base64Benchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def weePickle(): Array[Byte] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.WeePickleFromTos._
     import com.rallyhealth.weepickle.v1.WeePickle.FromScala

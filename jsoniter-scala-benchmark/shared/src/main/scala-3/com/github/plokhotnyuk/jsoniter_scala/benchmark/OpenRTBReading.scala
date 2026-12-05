@@ -22,6 +22,7 @@
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
 import com.github.plokhotnyuk.jsoniter_scala.benchmark.OpenRTB.BidRequest
+import microbench.{Platform, Platforms}
 import org.openjdk.jmh.annotations.Benchmark
 
 class OpenRTBReading extends OpenRTBBenchmark {
@@ -57,6 +58,7 @@ class OpenRTBReading extends OpenRTBBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def foryJsonScala(): BidRequest = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.Fory
 
@@ -64,6 +66,7 @@ class OpenRTBReading extends OpenRTBBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def jacksonScala(): BidRequest = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.JacksonSerDesers._
 
@@ -71,6 +74,7 @@ class OpenRTBReading extends OpenRTBBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   @annotation.nowarn
   def json4sJackson(): BidRequest = {
     import org.json4s._
@@ -81,6 +85,7 @@ class OpenRTBReading extends OpenRTBBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   @annotation.nowarn
   def json4sNative(): BidRequest = {
     import org.json4s._
@@ -108,6 +113,7 @@ class OpenRTBReading extends OpenRTBBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM, Platform.JS))
   def playJsonJsoniter(): BidRequest = {
     import com.evolutiongaming.jsonitertool.PlayJsonJsoniter._
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.PlayJsonFormats._
@@ -125,6 +131,7 @@ class OpenRTBReading extends OpenRTBBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def sprayJson(): BidRequest = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.SprayFormats._
     import spray.json.JsonParser
@@ -140,6 +147,7 @@ class OpenRTBReading extends OpenRTBBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def weePickle(): BidRequest = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.WeePickleFromTos._
     import com.rallyhealth.weepickle.v1.WeePickle.ToScala
@@ -148,6 +156,7 @@ class OpenRTBReading extends OpenRTBBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM, Platform.JS))
   def zioBlocks(): BidRequest = ZioBlocksCodecs.openRTBBidRequestCodec.decode(jsonBytes) match {
     case Right(x) => x
     case Left(e) => throw e

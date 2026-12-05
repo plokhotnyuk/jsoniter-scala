@@ -21,6 +21,7 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
+import microbench.{Platform, Platforms}
 import org.openjdk.jmh.annotations.Benchmark
 import scala.collection.mutable
 
@@ -49,6 +50,7 @@ class MutableLongMapOfBooleansReading extends MutableLongMapOfBooleansBenchmark 
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def foryJsonScala(): mutable.LongMap[Boolean] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.Fory
 
@@ -56,6 +58,7 @@ class MutableLongMapOfBooleansReading extends MutableLongMapOfBooleansBenchmark 
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def jacksonScala(): mutable.LongMap[Boolean] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.JacksonSerDesers._
 
@@ -102,6 +105,7 @@ class MutableLongMapOfBooleansReading extends MutableLongMapOfBooleansBenchmark 
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM, Platform.JS))
   def playJsonJsoniter(): mutable.LongMap[Boolean] = {
     import com.evolutiongaming.jsonitertool.PlayJsonJsoniter._
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.PlayJsonFormats._

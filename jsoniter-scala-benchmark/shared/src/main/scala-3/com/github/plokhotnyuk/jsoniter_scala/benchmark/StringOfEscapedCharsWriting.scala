@@ -21,10 +21,12 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
+import microbench.{Platform, Platforms}
 import org.openjdk.jmh.annotations.Benchmark
 
 class StringOfEscapedCharsWriting extends StringOfEscapedCharsBenchmark {
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def foryJsonScala(): Array[Byte] = Fory.escapingJson.toJsonBytes(obj)
 
   @Benchmark
@@ -45,6 +47,7 @@ class StringOfEscapedCharsWriting extends StringOfEscapedCharsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def jacksonScala(): Array[Byte] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.JacksonSerDesers._
 
@@ -52,6 +55,7 @@ class StringOfEscapedCharsWriting extends StringOfEscapedCharsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def json4sJackson(): Array[Byte] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.EscapeUnicodeJson4sFormats._
     import org.json4s._
@@ -61,6 +65,7 @@ class StringOfEscapedCharsWriting extends StringOfEscapedCharsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def json4sNative(): Array[Byte] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.EscapeUnicodeJson4sFormats._
     import org.json4s.native.Serialization._
@@ -93,6 +98,7 @@ class StringOfEscapedCharsWriting extends StringOfEscapedCharsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM, Platform.JS))
   def playJsonJsoniter(): Array[Byte] = {
     import com.evolutiongaming.jsonitertool.PlayJsonJsoniter._
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.PlayJsonJsoniterFormats._
@@ -118,6 +124,7 @@ class StringOfEscapedCharsWriting extends StringOfEscapedCharsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def weePickle(): Array[Byte] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.WeePickleFromTos._
     import com.rallyhealth.weepickle.v1.WeePickle.FromScala
@@ -126,5 +133,6 @@ class StringOfEscapedCharsWriting extends StringOfEscapedCharsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM, Platform.JS))
   def zioBlocks(): Array[Byte] = ZioBlocksCodecs.stringCodec.encode(obj, ZioBlocksCodecs.escapingConfig)
 }

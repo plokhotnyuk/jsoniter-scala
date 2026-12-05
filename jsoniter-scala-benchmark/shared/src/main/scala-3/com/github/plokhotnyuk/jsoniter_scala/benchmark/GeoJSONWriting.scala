@@ -21,10 +21,12 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
+import microbench.{Platform, Platforms}
 import org.openjdk.jmh.annotations.Benchmark
 
 class GeoJSONWriting extends GeoJSONBenchmark {
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def foryJsonScala(): Array[Byte] =
     Fory.foryJson.toJsonBytes(obj, classOf[GeoJSON.GeoJSON])
 
@@ -55,6 +57,7 @@ class GeoJSONWriting extends GeoJSONBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def jacksonScala(): Array[Byte] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.JacksonSerDesers._
 
@@ -62,6 +65,7 @@ class GeoJSONWriting extends GeoJSONBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def json4sJackson(): Array[Byte] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.GeoJsonJson4sFormats._
     import org.json4s._
@@ -71,6 +75,7 @@ class GeoJSONWriting extends GeoJSONBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def json4sNative(): Array[Byte] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.GeoJsonJson4sFormats._
     import org.json4s.native.Serialization._
@@ -112,6 +117,7 @@ class GeoJSONWriting extends GeoJSONBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM, Platform.JS))
   def playJsonJsoniter(): Array[Byte] = {
     import com.evolutiongaming.jsonitertool.PlayJsonJsoniter._
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.PlayJsonFormats._
@@ -122,6 +128,7 @@ class GeoJSONWriting extends GeoJSONBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def sprayJson(): Array[Byte] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.SprayFormats._
     import spray.json._
@@ -138,6 +145,7 @@ class GeoJSONWriting extends GeoJSONBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def weePickle(): Array[Byte] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.WeePickleFromTos._
     import com.rallyhealth.weepickle.v1.WeePickle.FromScala
@@ -146,6 +154,7 @@ class GeoJSONWriting extends GeoJSONBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM, Platform.JS))
   def zioBlocks(): Array[Byte] = ZioBlocksCodecs.geoJsonCodec.encode(obj)
 
   @Benchmark

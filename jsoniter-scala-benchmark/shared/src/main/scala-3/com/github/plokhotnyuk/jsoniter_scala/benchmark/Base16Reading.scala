@@ -21,10 +21,12 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
+import microbench.{Platform, Platforms}
 import org.openjdk.jmh.annotations.Benchmark
 
 class Base16Reading extends Base16Benchmark {
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def foryJsonScala(): Array[Byte] = Fory.base16Json.fromJson(jsonBytes, classOf[Array[Byte]])
 
   @Benchmark

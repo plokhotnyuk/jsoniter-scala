@@ -21,6 +21,7 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
+import microbench.{Platform, Platforms}
 import org.openjdk.jmh.annotations.Benchmark
 
 class StringOfNonAsciiCharsReading extends StringOfNonAsciiCharsBenchmark {
@@ -54,6 +55,7 @@ class StringOfNonAsciiCharsReading extends StringOfNonAsciiCharsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def foryJsonScala(): String = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.Fory
 
@@ -61,6 +63,7 @@ class StringOfNonAsciiCharsReading extends StringOfNonAsciiCharsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def jacksonScala(): String = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.JacksonSerDesers._
 
@@ -68,6 +71,7 @@ class StringOfNonAsciiCharsReading extends StringOfNonAsciiCharsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   @annotation.nowarn
   def json4sJackson(): String = {
     import org.json4s._
@@ -105,6 +109,7 @@ class StringOfNonAsciiCharsReading extends StringOfNonAsciiCharsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM, Platform.JS))
   def playJsonJsoniter(): String = {
     import com.evolutiongaming.jsonitertool.PlayJsonJsoniter._
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.PlayJsonJsoniterFormats._
@@ -122,6 +127,7 @@ class StringOfNonAsciiCharsReading extends StringOfNonAsciiCharsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def sprayJson(): String = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.SprayFormats._
     import spray.json._
@@ -137,6 +143,7 @@ class StringOfNonAsciiCharsReading extends StringOfNonAsciiCharsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def weePickle(): String = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.WeePickleFromTos._
     import com.rallyhealth.weepickle.v1.WeePickle.ToScala
@@ -145,6 +152,7 @@ class StringOfNonAsciiCharsReading extends StringOfNonAsciiCharsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM, Platform.JS))
   def zioBlocks(): String = ZioBlocksCodecs.stringCodec.decode(jsonBytes) match {
     case Right(x) => x
     case Left(e) => throw e

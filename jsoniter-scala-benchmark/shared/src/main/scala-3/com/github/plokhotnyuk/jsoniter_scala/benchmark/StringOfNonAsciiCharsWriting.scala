@@ -21,6 +21,7 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
+import microbench.{Platform, Platforms}
 import org.openjdk.jmh.annotations.Benchmark
 
 class StringOfNonAsciiCharsWriting extends StringOfNonAsciiCharsBenchmark {
@@ -50,6 +51,7 @@ class StringOfNonAsciiCharsWriting extends StringOfNonAsciiCharsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def foryJsonScala(): Array[Byte] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.Fory
 
@@ -57,6 +59,7 @@ class StringOfNonAsciiCharsWriting extends StringOfNonAsciiCharsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def jacksonScala(): Array[Byte] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.JacksonSerDesers._
 
@@ -64,6 +67,7 @@ class StringOfNonAsciiCharsWriting extends StringOfNonAsciiCharsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def json4sJackson(): Array[Byte] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.CommonJson4sFormats._
     import org.json4s._
@@ -106,6 +110,7 @@ class StringOfNonAsciiCharsWriting extends StringOfNonAsciiCharsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM, Platform.JS))
   def playJsonJsoniter(): Array[Byte] = {
     import com.evolutiongaming.jsonitertool.PlayJsonJsoniter._
     import com.github.plokhotnyuk.jsoniter_scala.core._
@@ -123,6 +128,7 @@ class StringOfNonAsciiCharsWriting extends StringOfNonAsciiCharsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def sprayJson(): Array[Byte] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.SprayFormats._
     import spray.json._
@@ -139,6 +145,7 @@ class StringOfNonAsciiCharsWriting extends StringOfNonAsciiCharsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def weePickle(): Array[Byte] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.WeePickleFromTos._
     import com.rallyhealth.weepickle.v1.WeePickle.FromScala
@@ -147,6 +154,7 @@ class StringOfNonAsciiCharsWriting extends StringOfNonAsciiCharsBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM, Platform.JS))
   def zioBlocks(): Array[Byte] = ZioBlocksCodecs.stringCodec.encode(obj)
 
   @Benchmark

@@ -21,6 +21,7 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
+import microbench.{Platform, Platforms}
 import org.openjdk.jmh.annotations.Benchmark
 
 class TwitterAPIWriting extends TwitterAPIBenchmark {
@@ -51,12 +52,14 @@ class TwitterAPIWriting extends TwitterAPIBenchmark {
     writeToArray(obj.asJson)(jsonCodec2)
   }
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def foryJsonScala(): Array[Byte] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.Fory
 
     Fory.foryJson.toJsonBytes(obj, Fory.seqOfTweetsType)
   }
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def jacksonScala(): Array[Byte] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.JacksonSerDesers._
 
@@ -108,6 +111,7 @@ class TwitterAPIWriting extends TwitterAPIBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM, Platform.JS))
   def playJsonJsoniter(): Array[Byte] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.PlayJsonFormats._
     import com.evolutiongaming.jsonitertool.PlayJsonJsoniter._
@@ -126,6 +130,7 @@ class TwitterAPIWriting extends TwitterAPIBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def sprayJson(): Array[Byte] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.SprayFormats._
     import spray.json._
@@ -142,6 +147,7 @@ class TwitterAPIWriting extends TwitterAPIBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def weePickle(): Array[Byte] = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.WeePickleFromTos._
     import com.rallyhealth.weepickle.v1.WeePickle.FromScala
@@ -150,6 +156,7 @@ class TwitterAPIWriting extends TwitterAPIBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM, Platform.JS))
   def zioBlocks(): Array[Byte] = ZioBlocksCodecs.twitterAPICodec.encode(obj)
 
   @Benchmark

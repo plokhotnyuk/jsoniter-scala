@@ -21,6 +21,7 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
+import microbench.{Platform, Platforms}
 import org.openjdk.jmh.annotations.Benchmark
 import scala.collection.immutable.BitSet
 
@@ -49,6 +50,7 @@ class BitSetReading extends BitSetBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def foryJsonScala(): BitSet = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.Fory
 
@@ -56,6 +58,7 @@ class BitSetReading extends BitSetBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def jacksonScala(): BitSet = {
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.JacksonSerDesers._
 
@@ -63,6 +66,7 @@ class BitSetReading extends BitSetBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   @annotation.nowarn
   def json4sJackson(): Set[Int] = {
     import org.json4s._
@@ -73,6 +77,7 @@ class BitSetReading extends BitSetBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   @annotation.nowarn
   def json4sNative(): Set[Int] = {
     import org.json4s._
@@ -100,6 +105,7 @@ class BitSetReading extends BitSetBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM, Platform.JS))
   def playJsonJsoniter(): BitSet = {
     import com.evolutiongaming.jsonitertool.PlayJsonJsoniter._
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.PlayJsonFormats._
