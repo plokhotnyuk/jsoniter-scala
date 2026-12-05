@@ -406,6 +406,8 @@ lazy val `jsoniter-scala-benchmarkNative` = `jsoniter-scala-benchmark`.native
     Test / nativeConfig ~= {
       _.withMode(Mode.debug) // Fastest to compile and link for running tests
         .withLTO(LTO.none)
+        .withCompileOptions(_.filterNot(_ == nativeTargetCpuOption))
+        .withLinkingOptions(_.filterNot(_ == nativeTargetCpuOption))
     },
     Compile / mainClass := Some("com.github.plokhotnyuk.jsoniter_scala.benchmark.Main")
   )
