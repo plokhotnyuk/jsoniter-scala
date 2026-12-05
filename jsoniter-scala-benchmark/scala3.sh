@@ -1,6 +1,6 @@
 #!/bin/bash
 (cd ..; sbt -java-home /usr/lib/jvm/jdk-17 ++3.9.0! clean jsoniter-scala-benchmarkJVM/assembly)
-/usr/lib/jvm/jdk-28/bin/java -jar jvm/target/scala-3.9.0/benchmarks.jar -jvmArgsAppend "-XX:+UseTransparentHugePages" -p size=512 -prof gc -rf json -rff jdk-28.json .* 2>&1 | tee jdk-28.txt
+/usr/lib/jvm/jdk-29/bin/java -jar jvm/target/scala-3.9.0/benchmarks.jar -jvmArgsAppend "-XX:+UseTransparentHugePages" -p size=512 -prof gc -rf json -rff jdk-29.json .* 2>&1 | tee jdk-29.txt
 /usr/lib/jvm/graalvm-jdk-25/bin/java -jar jvm/target/scala-3.9.0/benchmarks.jar -jvmArgsAppend "-XX:+UseTransparentHugePages -XX:+UseCompactObjectHeaders" -p size=512 -prof gc -rf json -rff graalvm-jdk-25.json .* 2>&1 | tee graalvm-jdk-25.txt
 /usr/lib/jvm/jdk-25/bin/java -jar jvm/target/scala-3.9.0/benchmarks.jar -jvmArgsAppend "-XX:+UseTransparentHugePages -XX:+UseCompactObjectHeaders" -p size=512 -prof gc -rf json -rff jdk-25.json .* 2>&1 | tee jdk-25.txt
 /usr/lib/jvm/graalvm-community-jdk-25/bin/java -jar jvm/target/scala-3.9.0/benchmarks.jar -jvmArgsAppend "-XX:+UseTransparentHugePages -XX:+UseCompactObjectHeaders" -p size=512 -prof gc -rf json -rff graalvm-community-jdk-25.json .* 2>&1 | tee graalvm-community-jdk-25.txt
