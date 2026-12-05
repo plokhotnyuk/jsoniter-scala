@@ -218,7 +218,7 @@ final class JsonReader private[jsoniter_scala](
   def readKeyAsCharBuf(): Int = {
     nextTokenOrError('"', head)
     val pos = head
-    val len = parseString(0, Math.min(tail - pos, charBuf.length), charBuf, pos)
+    val len = parseStringWide(0, Math.min(tail - pos, charBuf.length), charBuf, pos)
     nextTokenOrError(':', head)
     len
   }
@@ -239,7 +239,7 @@ final class JsonReader private[jsoniter_scala](
     var l = -1
     // Only already loaded bytes are matched, keys that are not fully loaded yet are parsed to the internal char buffer
     if (pos + len < tail && isExpectedNonEscapedAsciiKey(s, len, pos)) head = pos + len + 1
-    else l = parseString(0, Math.min(tail - pos, charBuf.length), charBuf, pos)
+    else l = parseStringWide(0, Math.min(tail - pos, charBuf.length), charBuf, pos)
     nextTokenOrError(':', head)
     l
   }
@@ -1045,7 +1045,7 @@ final class JsonReader private[jsoniter_scala](
   def readStringAsCharBuf(): Int = {
     nextTokenOrError('"', head)
     val pos = head
-    parseString(0, Math.min(tail - pos, charBuf.length), charBuf, pos)
+    parseStringWide(0, Math.min(tail - pos, charBuf.length), charBuf, pos)
   }
 
   /**
@@ -5770,57 +5770,49 @@ final class JsonReader private[jsoniter_scala](
   }
 
   private[this] def parseString(pos: Int): String = {
-    val buf = this.buf
-    val tail = this.tail
-    var p = pos
-    var b = 0x100 // the first '"', '\\', control or non-ASCII byte, or 0x100 if not found
-    var bs, m = 0L
-    while (m == 0 && p + 7 < tail) {
-      bs = getLong(buf, p)
-      m = ((bs - 0x2020202020202020L ^ 0x3C3C3C3C3C3C3C3CL) - 0x101010101010101L |
-        (bs ^ 0x5D5D5D5D5D5D5D5DL) + 0x101010101010101L) & 0x8080808080808080L
-      p += 8
-    }
-    if (m != 0) {
-      val o = java.lang.Long.numberOfTrailingZeros(m) - 7
-      p += (o >> 3) - 8
-      b = (bs >> o).toByte
-    } else if (p + 3 < tail) {
-      val bi = getInt(buf, p)
-      val mi = ((bi - 0x20202020 ^ 0x3C3C3C3C) - 0x1010101 | (bi ^ 0x5D5D5D5D) + 0x1010101) & 0x80808080
-      if (mi != 0) {
-        val o = java.lang.Integer.numberOfTrailingZeros(mi) - 7
-        p += o >> 3
-        b = (bi >> o).toByte
-      } else p += 4
-    }
-    while (b == 0x100 && p < tail) {
-      val x = buf(p)
-      if (x == '"' || (x - 0x20 ^ 0x3C) <= 0) b = x
-      else p += 1
-    }
-    val len = p - pos
-    if (b == '"' && len < config.maxCharBufSize) { // a fast path for plain ASCII strings
-      head = p + 1
-      asciiString(buf, pos, len, charBuf)
-    } else parseNonAsciiString(pos, p)
+    val len = parseStringWide(0, Math.min(tail - pos, charBuf.length), charBuf, pos)
+    new String(charBuf, 0, len)
   }
 
-  @noinline
-  private[this] def parseNonAsciiString(pos: Int, endPos: Int): String = {
-    val len = endPos - pos
-    val charBuf = this.charBuf
-    val charLen =
-      if (len < charBuf.length) { // copy the scanned prefix and continue from the first special byte
-        val buf = this.buf
-        var i = 0
-        while (i < len) {
-          charBuf(i) = buf(pos + i).toChar
-          i += 1
+  // Copies 8 bytes, then 16 bytes, and then 8 bytes at once to chars while they are ASCII chars that don't require
+  // unescaping, then moves to the first special byte and returns if it is the closing quote, otherwise continues with the
+  // SWAR loop that handles escaped and non-ASCII chars, loading of more input and growing of `charBuf`
+  private[this] def parseStringWide(i: Int, minLim: Int, charBuf: Array[Char], pos: Int): Int = {
+    val src = bytePtr(buf, pos - i)
+    val dst = charsPtr(charBuf, 0)
+    var j = i
+    var m = 0L
+    if (j < minLim - 7) { // the first word is checked separately to be fast for short strings
+      m = widen8(SNI.elemRawPtr(src, j), charPtr(dst, j))
+      if (m == 0) {
+        j += 8
+        var m2 = 0L
+        while ((m | m2) == 0 && j < minLim - 15) {
+          m = widen8(SNI.elemRawPtr(src, j), charPtr(dst, j))
+          m2 = widen8(SNI.elemRawPtr(src, j + 8), charPtr(dst, j + 8))
+          j += 16
         }
-        parseString(len, Math.min(charBuf.length, len + tail - endPos), charBuf, endPos)
-      } else parseString(0, Math.min(tail - pos, charBuf.length), charBuf, pos)
-    new String(this.charBuf, 0, charLen)
+        if ((m | m2) != 0) {
+          j -= 16
+          if (m == 0) {
+            m = m2
+            j += 8
+          }
+        } else if (j < minLim - 7) {
+          m = widen8(SNI.elemRawPtr(src, j), charPtr(dst, j))
+          if (m == 0) j += 8
+        }
+      }
+      if (m != 0) {
+        j += java.lang.Long.numberOfTrailingZeros(m) >> 3
+        val p = pos + j - i
+        if (buf(p) == '"') {
+          head = p + 1
+          return j
+        }
+      }
+    }
+    parseString(j, minLim, charBuf, pos + j - i)
   }
 
   @tailrec
@@ -6667,25 +6659,23 @@ object JsonReader {
   @alwaysinline
   private def charAt(s: String, i: Int): Char = SNI.loadChar(charPtr(stringChars(s), i))
 
-  // The same as `new String(buf, 0, from, len)` for ASCII bytes, using `charBuf` as a temporary buffer
-  private def asciiString(buf: Array[Byte], from: Int, len: Int, charBuf: Array[Char]): String =
-    if (len > charBuf.length) new String(buf, 0, from, len)
-    else {
-      val src = bytePtr(buf, from)
-      val dst = SNI.elemRawPtr(SNI.castObjectToRawPtr(charBuf), ArrayValuesOffset)
-      var i = 0
-      while (i < len - 7) {
-        val x = SNI.loadLong(SNI.elemRawPtr(src, i))
-        SNI.storeLong(charPtr(dst, i), widen(x & 0xFFFFFFFFL))
-        SNI.storeLong(charPtr(dst, i + 4), widen(x >>> 32))
-        i += 8
-      }
-      while (i < len) {
-        SNI.storeChar(charPtr(dst, i), (SNI.loadByte(SNI.elemRawPtr(src, i)) & 0xFF).toChar)
-        i += 1
-      }
-      new String(charBuf, 0, len)
-    }
+
+  @alwaysinline
+  private def charsPtr(charBuf: Array[Char], i: Int): RawPtr =
+    charPtr(SNI.elemRawPtr(SNI.castObjectToRawPtr(charBuf), ArrayValuesOffset), i)
+
+  // Raw loads and stores of Scala Native are atomic (`unordered`) when multithreading is enabled, so LLVM cannot
+  // vectorize them and SWAR with 64-bit words is used instead. Each word of 8 bytes is copied to chars unconditionally
+  // and the returned mask has the highest bit set in lanes of bytes that are '"', '\\', control or non-ASCII ones,
+  // the lowest set bit points to the first of them.
+  @alwaysinline
+  private def widen8(src: RawPtr, dst: RawPtr): Long = {
+    val bs = SNI.loadLong(src)
+    SNI.storeLong(dst, widen(bs & 0xFFFFFFFFL))
+    SNI.storeLong(SNI.elemRawPtr(dst, 8), widen(bs >>> 32))
+    ((bs - 0x2020202020202020L ^ 0x3C3C3C3C3C3C3C3CL) - 0x101010101010101L |
+      (bs ^ 0x5D5D5D5D5D5D5D5DL) + 0x101010101010101L) & 0x8080808080808080L
+  }
 
   @alwaysinline
   private def widen(x: Long): Long = { // 4 bytes -> 4 chars
