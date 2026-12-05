@@ -60,6 +60,7 @@ final class JsonReader private[jsoniter_scala](
     private[this] var config: ReaderConfig = null) {
   private[this] var magnitude: Array[Byte] = _
   private[this] var zoneIdKey: Key = _
+  private[this] var ownBuf: Array[Byte] = buf // the internal buffer for parsing from `InputStream` and direct `ByteBuffer`
   private[this] var maxPreferredBufSize: Int = 0
   private[this] var maxPreferredCharBufSize: Int = 0
 
@@ -2473,8 +2474,7 @@ final class JsonReader private[jsoniter_scala](
     * @throws JsonReaderException if the JSON value has an illegal format, non-whitespace bytes follow the JSON value
     *                             while `checkForEndOfInput` is turned on, or the input ends unexpectedly
     */
-  private[jsoniter_scala] def read[@sp A](codec: JsonValueCodec[A], buf: Array[Byte], from: Int, to: Int, config: ReaderConfig): A = {
-    val currBuf = this.buf
+  private[jsoniter_scala] def read[@sp A](codec: JsonValueCodec[A], buf: Array[Byte], from: Int, to: Int, config: ReaderConfig): A =
     try {
       this.buf = buf
       this.config = config
@@ -2488,12 +2488,11 @@ final class JsonReader private[jsoniter_scala](
       val x = codec.decodeValue(this, codec.nullValue)
       if (head != to && config.checkForEndOfInput) endOfInputOrError()
       x
-    } finally {
-      this.buf = currBuf
+    } finally { // releases the provided input and shrinks `charBuf` after failed parsing too
+      this.buf = ownBuf
       val charBufSize = Math.min(maxPreferredCharBufSize, config.maxCharBufSize)
       if (charBuf.length > charBufSize) reallocateCharBuf(charBufSize)
     }
-  }
 
   /**
     * Reads a JSON value from the given input stream into an instance of type `A`.
@@ -2514,6 +2513,7 @@ final class JsonReader private[jsoniter_scala](
       tail = 0
       totalRead = 0
       mark = -1
+      buf = ownBuf
       val preferredBufSize = config.preferredBufSize
       if (maxPreferredBufSize < preferredBufSize) maxPreferredBufSize = preferredBufSize
       val bufLen = buf.length
@@ -2547,7 +2547,6 @@ final class JsonReader private[jsoniter_scala](
     if (bbuf.hasArray) {
       val offset = bbuf.arrayOffset
       val to = offset + bbuf.limit()
-      val currBuf = this.buf
       try {
         this.buf = bbuf.array
         this.config = config
@@ -2562,7 +2561,7 @@ final class JsonReader private[jsoniter_scala](
         if (head != to && config.checkForEndOfInput) endOfInputOrError()
         x
       } finally {
-        this.buf = currBuf
+        this.buf = ownBuf
         val charBufSize = Math.min(maxPreferredCharBufSize, config.maxCharBufSize)
         if (charBuf.length > charBufSize) reallocateCharBuf(charBufSize)
         bbuf.position(head - offset)
@@ -2576,6 +2575,7 @@ final class JsonReader private[jsoniter_scala](
         tail = 0
         totalRead = 0
         mark = -1
+        buf = ownBuf
         val preferredBufSize = config.preferredBufSize
         if (maxPreferredBufSize < preferredBufSize) maxPreferredBufSize = preferredBufSize
         val bufLen = buf.length
@@ -2607,10 +2607,10 @@ final class JsonReader private[jsoniter_scala](
     * @throws JsonReaderException if the JSON value has an illegal format, non-whitespace bytes follow the JSON value
     *                             while `checkForEndOfInput` is turned on, or the input ends unexpectedly
     */
-  private[jsoniter_scala] def read[@sp A](codec: JsonValueCodec[A], s: String, config: ReaderConfig): A = {
-    val currBuf = this.buf
+  private[jsoniter_scala] def read[@sp A](codec: JsonValueCodec[A], s: String, config: ReaderConfig): A =
     try {
-      this.buf = s.getBytes(UTF_8)
+      val buf = s.getBytes(UTF_8)
+      this.buf = buf
       this.config = config
       val preferredCharBufSize = config.preferredCharBufSize
       if (maxPreferredCharBufSize < preferredCharBufSize) maxPreferredCharBufSize = preferredCharBufSize
@@ -2623,12 +2623,11 @@ final class JsonReader private[jsoniter_scala](
       val x = codec.decodeValue(this, codec.nullValue)
       if (head != to && config.checkForEndOfInput) endOfInputOrError()
       x
-    } finally {
-      this.buf = currBuf
+    } finally { // releases the UTF-8 copy of the provided string and shrinks `charBuf` after failed parsing too
+      this.buf = ownBuf
       val charBufSize = Math.min(maxPreferredCharBufSize, config.maxCharBufSize)
       if (charBuf.length > charBufSize) reallocateCharBuf(charBufSize)
     }
-  }
 
   /**
     * Scans JSON values separated by whitespace from the given input stream and applies the given function to each
@@ -2649,6 +2648,7 @@ final class JsonReader private[jsoniter_scala](
       tail = 0
       totalRead = 0
       mark = -1
+      buf = ownBuf
       val preferredBufSize = config.preferredBufSize
       if (maxPreferredBufSize < preferredBufSize) maxPreferredBufSize = preferredBufSize
       val bufLen = buf.length
@@ -2685,6 +2685,7 @@ final class JsonReader private[jsoniter_scala](
       tail = 0
       totalRead = 0
       mark = -1
+      buf = ownBuf
       val preferredBufSize = config.preferredBufSize
       if (maxPreferredBufSize < preferredBufSize) maxPreferredBufSize = preferredBufSize
       val bufLen = buf.length
@@ -6604,7 +6605,9 @@ final class JsonReader private[jsoniter_scala](
     if (bufLen == maxBufSize) tooLongInputError()
     bufLen <<= 1
     if (Integer.compareUnsigned(bufLen, maxBufSize) > 0) bufLen = maxBufSize
-    buf = java.util.Arrays.copyOf(buf, bufLen)
+    val newBuf = java.util.Arrays.copyOf(buf, bufLen)
+    buf = newBuf
+    ownBuf = newBuf
   }
 
   @noinline
@@ -6617,7 +6620,11 @@ final class JsonReader private[jsoniter_scala](
   private[this] def endOfInputError(): Nothing = decodeError("unexpected end of input", tail)
 
   @noinline
-  private[this] def reallocateBuf(length: Int): Unit = buf = new Array[Byte](length)
+  private[this] def reallocateBuf(length: Int): Unit = {
+    val buf = new Array[Byte](length)
+    this.buf = buf
+    ownBuf = buf
+  }
 
   @noinline
   private[this] def reallocateCharBuf(length: Int): Unit = charBuf = new Array[Char](length)
