@@ -394,7 +394,12 @@ lazy val `jsoniter-scala-benchmarkNative` = `jsoniter-scala-benchmark`.native
     Compile / nativeConfig ~= {
       _.withMode(Mode.releaseFull)
         .withLTO(LTO.thin)
-        .withCompileOptions(_ :+ "-march=native")
+        .withCompileOptions(_ :+ { // clang doesn't support `-march=native` on ARM
+          sys.props("os.arch").toLowerCase match {
+            case "aarch64" | "arm64" | "arm" => "-mcpu=native"
+            case _ => "-march=native"
+          }
+        })
     },
     Test / nativeConfig ~= {
       _.withMode(Mode.debug) // Fastest to compile and link for running tests
