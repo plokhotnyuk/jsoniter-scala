@@ -1544,7 +1544,7 @@ final class JsonReader private[jsoniter_scala](
       }
     }
     head = pos
-    LocalDateTime.of(year, monthDay.toByte.toInt, monthDay >> 24, hour, minute, second, nano)
+    toLocalDateTime(year, monthDay, hour, minute, second, nano)
   }
 
   /**
@@ -1570,7 +1570,7 @@ final class JsonReader private[jsoniter_scala](
       month = parseMonthWithByte('-', pos)
       day = parseDay(year, month, head)
     }
-    LocalDate.of(year, month, day)
+    toLocalDate(year, month, day)
   }
 
   /**
@@ -1789,7 +1789,7 @@ final class JsonReader private[jsoniter_scala](
         toZoneOffset(b, offsetTotal)
       }
       else timeError(nanoDigitWeight, pos - 1)
-    OffsetDateTime.of(year, monthDay.toByte.toInt, monthDay >> 24, hour, minute, second, nano, zoneOffset)
+    OffsetDateTime.of(toLocalDateTime(year, monthDay, hour, minute, second, nano), zoneOffset)
   }
 
   /**
@@ -2145,7 +2145,7 @@ final class JsonReader private[jsoniter_scala](
         }
       }
     }
-    val localDateTime = LocalDateTime.of(year, monthDay.toByte.toInt, monthDay >> 24, hour, minute, second, nano)
+    val localDateTime = toLocalDateTime(year, monthDay, hour, minute, second, nano)
     val zoneOffset =
       if (b == 'Z') {
         head = pos
@@ -4831,7 +4831,7 @@ final class JsonReader private[jsoniter_scala](
       month = parseMonthWithByte('-', pos)
       day = parseDayWithByte(year, month, '"', head)
     }
-    LocalDate.of(year, month, day)
+    toLocalDate(year, month, day)
   }
 
   private[this] def parseLocalDateTime(): LocalDateTime = {
@@ -4910,7 +4910,7 @@ final class JsonReader private[jsoniter_scala](
       if (b != '"') nanoError(nanoDigitWeight, '"', pos - 1)
     } else if (b != '"') tokensError('.', '"', pos - 1)
     head = pos
-    LocalDateTime.of(year, monthDay.toByte.toInt, monthDay >> 24, hour, minute, second, nano)
+    toLocalDateTime(year, monthDay, hour, minute, second, nano)
   }
 
   private[this] def parseLocalTime(): LocalTime = {
@@ -5115,7 +5115,7 @@ final class JsonReader private[jsoniter_scala](
         else offsetTotal = parseOffsetTotalWithDoubleQuotes(pos)
         toZoneOffset(b, offsetTotal)
       } else timeError(nanoDigitWeight, pos - 1)
-    OffsetDateTime.of(year, monthDay.toByte.toInt, monthDay >> 24, hour, minute, second, nano, zoneOffset)
+    OffsetDateTime.of(toLocalDateTime(year, monthDay, hour, minute, second, nano), zoneOffset)
   }
 
   private[this] def parseOffsetTime(): OffsetTime = {
@@ -5366,7 +5366,7 @@ final class JsonReader private[jsoniter_scala](
         }
       }
     }
-    val localDateTime = LocalDateTime.of(year, monthDay.toByte.toInt, monthDay >> 24, hour, minute, second, nano)
+    val localDateTime = toLocalDateTime(year, monthDay, hour, minute, second, nano)
     val zoneOffset =
       if (b == 'Z') {
         b = nextByte(pos)
@@ -6610,6 +6610,15 @@ final class JsonReader private[jsoniter_scala](
 
   @noinline
   private[this] def endOfInputError(): Nothing = decodeError("unexpected end of input", tail)
+
+  // Cheaper than `LocalDate.of(year, month, day)` of scala-java-time, because validation of the already validated month
+  // is skipped there
+  @alwaysinline
+  private[this] def toLocalDate(year: Int, month: Int, day: Int): LocalDate = LocalDate.of(year, Month.of(month), day)
+
+  @alwaysinline
+  private[this] def toLocalDateTime(year: Int, monthDay: Int, hour: Int, minute: Int, second: Int, nano: Int): LocalDateTime =
+    LocalDateTime.of(toLocalDate(year, monthDay.toByte.toInt, monthDay >> 24), LocalTime.of(hour, minute, second, nano))
 
   @noinline
   private[this] def reallocateBuf(length: Int): Unit = {
