@@ -386,6 +386,12 @@ lazy val `jsoniter-scala-benchmarkJVM` = `jsoniter-scala-benchmark`.jvm
     }
   )
 
+// Clang doesn't support `-march=native` for ARM, while `-mcpu=native` is supported there
+lazy val nativeTargetCpuOption = sys.props("os.arch").toLowerCase match {
+  case "aarch64" | "arm64" | "arm" => "-mcpu=native"
+  case _ => "-march=native"
+}
+
 lazy val `jsoniter-scala-benchmarkNative` = `jsoniter-scala-benchmark`.native
   .settings(nativeSettings)
   .settings(
@@ -394,12 +400,8 @@ lazy val `jsoniter-scala-benchmarkNative` = `jsoniter-scala-benchmark`.native
     Compile / nativeConfig ~= {
       _.withMode(Mode.releaseFull)
         .withLTO(LTO.thin)
-        .withCompileOptions(_ :+ { // clang doesn't support `-march=native` on ARM
-          sys.props("os.arch").toLowerCase match {
-            case "aarch64" | "arm64" | "arm" => "-mcpu=native"
-            case _ => "-march=native"
-          }
-        })
+        .withCompileOptions(_ :+ nativeTargetCpuOption)
+        .withLinkingOptions(_ :+ nativeTargetCpuOption) // LTO code generation happens at linking, so it needs the target CPU too
     },
     Test / nativeConfig ~= {
       _.withMode(Mode.debug) // Fastest to compile and link for running tests
