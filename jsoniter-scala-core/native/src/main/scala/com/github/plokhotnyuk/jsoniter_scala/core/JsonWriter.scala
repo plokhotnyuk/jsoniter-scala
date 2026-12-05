@@ -1629,6 +1629,23 @@ final class JsonWriter private[jsoniter_scala](
         posLim = limit - 16
       }
       val offsetLim = Math.min((posLim - pos >> 3 << 2) + 4 + offset, lenM3)
+      while (offset + 4 < offsetLim) { // 8 bytes per iteration in 2 independent chains, less loop and yieldpoint overhead
+        val x = getLong(bs, offset)
+        var q1 = x & 0xFFFFFFFFL
+        var q2 = x >>> 32
+        q1 = (q1 | q1 << 16) & m1
+        q2 = (q2 | q2 << 16) & m1
+        q1 |= q1 << 8
+        q2 |= q2 << 8
+        q1 = (q1 >> 4 & m2) | (q1 << 8 & m3)
+        q2 = (q2 >> 4 & m2) | (q2 << 8 & m3)
+        val t1 = q1 + c1 & m4
+        val t2 = q2 + c1 & m4
+        setLong(buf, pos, q1 + c2 + (t1 - (t1 >>> 7) & c3))
+        setLong(buf, pos + 8, q2 + c2 + (t2 - (t2 >>> 7) & c3))
+        pos += 16
+        offset += 8
+      }
       while (offset < offsetLim) {
         var q = getInt(bs, offset) & 0xFFFFFFFFL
         q = (q | q << 16) & m1
@@ -1689,31 +1706,19 @@ final class JsonWriter private[jsoniter_scala](
         posLim = limit - 16
       }
       val offsetLim = Math.min((posLim - pos >> 3) * 6 + 6 + offset, lenM7)
-      val from = pos
-      while (offset < offsetLim) { // 1st pass: copies 6-byte groups to 8-byte lanes
-        setLong(buf, pos, getLong(bs, offset))
-        pos += 8
-        offset += 6
-      }
-      var j = from
-      while (j < pos) { // 2nd pass: spreads sextets to bytes in place (auto-vectorizable)
-        val x = getLong(buf, j)
+      while (offset < offsetLim) { // a single pass, because raw loads and stores are atomic and not vectorized on Native
+        val x = getLong(bs, offset)
         val y = (x & 0xFFFFFFL) | (x << 8 & 0xFFFFFF00000000L)
-        setLong(buf, j, (y >>> 2 & 0x3F0000003FL) | (y << 12 & 0x300000003000L) |
-          (y >>> 4 & 0xF0000000F00L) | (y << 10 & 0x3C0000003C0000L) | (y >>> 6 & 0x3000000030000L) |
-          (y << 8 & 0x3F0000003F000000L))
-        j += 8
-      }
-      var i = from
-      while (i < pos) { // 3rd pass: converts sextets to base-64 digits in place (auto-vectorizable)
-        val q = getLong(buf, i)
+        val q = (y >>> 2 & 0x3F0000003FL) | (y << 12 & 0x300000003000L) | (y >>> 4 & 0xF0000000F00L) |
+          (y << 10 & 0x3C0000003C0000L) | (y >>> 6 & 0x3000000030000L) | (y << 8 & 0x3F0000003F000000L)
         val t1 = q + 0x6666666666666666L & m5
         val t2 = q + 0x4C4C4C4C4C4C4C4CL & m5
         val t3 = q + 0x4242424242424242L & m5
         val t4 = q + 0x4141414141414141L & m5
-        setLong(buf, i, q + (0x4141414141414141L ^ (t1 - (t1 >>> 7) & 0x606060606060606L) ^
+        setLong(buf, pos, q + (0x4141414141414141L ^ (t1 - (t1 >>> 7) & 0x606060606060606L) ^
           (t2 - (t2 >>> 7) & 0x3B3B3B3B3B3B3B3BL) ^ (t3 - (t3 >>> 7) & c5) ^ (t4 - (t4 >>> 7) & c6)) & m6)
-        i += 8
+        pos += 8
+        offset += 6
       }
     }
     while (offset < lenM3) {
