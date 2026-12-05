@@ -84,6 +84,17 @@ class JsonWriterSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
 
       forAll(Gen.listOf(genAsciiChar).map(_.mkString.filter(JsonWriter.isNonEscapedAscii)), minSuccessful(10000))(check)
     }
+    "write substrings of Ascii chars which should not be escaped" in {
+      def check(s: String): Unit = substrings(s).foreach { x =>
+        withWriter(_.writeNonEscapedAsciiVal(x)) shouldBe s""""$s""""
+        withWriter(_.writeNonEscapedAsciiKey(x)) shouldBe s""""$s":"""
+        // small preferred buffers to write by chunks of longer strings
+        withWriter(writerConfig.withPreferredBufSize(7))(_.writeNonEscapedAsciiVal(x)) shouldBe s""""$s""""
+        withWriter(writerConfig.withPreferredBufSize(7))(_.writeNonEscapedAsciiKey(x)) shouldBe s""""$s":"""
+      }
+
+      (0 to 40).foreach(i => check(("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ" * 2).substring(0, i)))
+    }
   }
   "JsonWriter.writeVal and JsonWriter.writeKey for UUID" should {
     "don't write null value" in {
@@ -395,6 +406,22 @@ class JsonWriterSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
     "don't write null value" in {
       checkNullValue(_.writeVal(null.asInstanceOf[String]))
       checkNullKey(_.writeKey(null.asInstanceOf[String]))
+    }
+    "write substrings with chars that should be escaped or encoded" in {
+      def check(s: String, escapeUnicode: Boolean): Unit = {
+        val expected = s.flatMap(ch => if (isEscapedAscii(ch) || (escapeUnicode && ch >= 0x80)) toEscaped(ch) else ch.toString)
+        substrings(s).foreach { x =>
+          withWriter(writerConfig.withEscapeUnicode(escapeUnicode))(_.writeVal(x)) shouldBe s""""$expected""""
+          withWriter(writerConfig.withEscapeUnicode(escapeUnicode))(_.writeKey(x)) shouldBe s""""$expected":"""
+        }
+      }
+
+      (0 to 40).foreach { i =>
+        Seq("", "\"", "\\", "\b", "\u0000", "\u001f", "\u007f", "ó", "Є", "Ł", "\ud83d\ude00").foreach { cs =>
+          check("a" * i + cs + "b" * (40 - i), escapeUnicode = false)
+          check("a" * i + cs + "b" * (40 - i), escapeUnicode = true)
+        }
+      }
     }
     "write string of Unicode chars which are non-surrogate and should not be escaped" in {
       def check(s: String): Unit = {

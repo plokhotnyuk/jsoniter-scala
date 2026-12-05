@@ -3064,6 +3064,16 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
         }
       }
     }
+    "return true when content of internal char buffer is equal to the provided substring" in {
+      def check(s: String): Unit = substrings(s).foreach { x =>
+        val r = reader(s""""$s"""")
+        r.isCharBufEqualsTo(r.readStringAsCharBuf(), x) shouldBe true
+        val r2 = reader(s""""$s"""")
+        r2.isCharBufEqualsTo(r2.readStringAsCharBuf(), x + "x") shouldBe false
+      }
+
+      (0 to 40).foreach(i => check("a" * i + "óЄŁ"))
+    }
     "throw exception for null value of string to compare" in {
       val r = reader("""""""")
       intercept[NullPointerException](r.isCharBufEqualsTo(r.readStringAsCharBuf(), null))
@@ -4748,6 +4758,22 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
       r.nextToken()
       r.rollbackToken()
       r.readBytesAsZoneId() shouldBe ZoneId.of("Europe/Paris")
+    }
+  }
+  "JsonReader.readKeyAsCharBufOrNonEscapedAsciiMatch and JsonReader.skipToKey" should {
+    "match keys with provided substrings" in {
+      def check(s: String): Unit = substrings(s).foreach { x =>
+        val r = arrayReader(s""""$s":""") // only fully loaded ASCII keys are matched by bytes
+        r.readKeyAsCharBufOrNonEscapedAsciiMatch(x) shouldBe -1
+        val r2 = arrayReader(s""""$s":""")
+        r2.readKeyAsCharBufOrNonEscapedAsciiMatch(x + "x") shouldBe s.length
+        val r3 = reader(s"""{"x":1,"$s":2}""")
+        r3.isNextToken('{')
+        r3.skipToKey(x) shouldBe true
+        r3.readInt() shouldBe 2
+      }
+
+      (0 to 40).foreach(i => check(("0123456789abcdefghijklmnopqrstuvwxyz" * 2).substring(0, i)))
     }
   }
   "JsonReader.skipToKey" should {

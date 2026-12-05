@@ -183,4 +183,10 @@ object GenUtils {
     else if (x.getYear > 9999 && !s.startsWith("+")) s"+$s" // '+' is required for years that extends 4 digits, see ISO 8601:2004 sections 3.4.2, 4.1.2.4
     else s
   }
+
+  // Substrings that are equal to the given string, but taken from longer strings at different offsets with special
+  // chars around: substrings of Scala Native share chars of the original string and have non-zero offsets
+  def substrings(s: String): Seq[String] = Seq(1, 2, 3, 7, 8, 15, 17).map { offset =>
+    (("\"\\\u0000ó" * 5).substring(0, offset) + s + "\"ЄŁ\u0000ó\\").substring(offset, offset + s.length)
+  }
 }
