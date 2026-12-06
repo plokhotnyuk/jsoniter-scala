@@ -1159,6 +1159,48 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
   private def symbol(name: String, tpe: TypeRepr, flags: Flags = Flags.EmptyFlags): Symbol =
     Symbol.newVal(Symbol.spliceOwner, name, tpe, flags, Symbol.noSymbol)
 
+  // An annotation for types which should be treated as inferred ones by capture checking of Scala 3. It is not
+  // available in older versions of the standard library which cannot load `scala.caps.internal` without errors, so
+  // its class is checked first using the class loader of macros that has the classpath of the compiled code
+  private lazy val inferredAnnot: Option[Term] = {
+    val isAvailable =
+      try {
+        Class.forName("scala.caps.internal$inferred", false, getClass.getClassLoader)
+        true
+      } catch {
+        case _: ClassNotFoundException | _: LinkageError => false
+      }
+    if (!isAvailable) None
+    else {
+      val internal = Symbol.classSymbol("scala.caps.internal$")
+      val cls = internal.typeMember("inferred")
+      if (cls.isNoSymbol) None
+      else new Some(Apply(Select(New(TypeIdent(cls)), cls.primaryConstructor), Nil))
+    }
+  }
+
+  // Generates a block with a local mutable variable of an array that is initialized by `null` and passed to `body`
+  // with a function that generates assignments of arrays to it. The type of the variable is annotated to be treated
+  // as an inferred one by capture checking of Scala 3, to allow updates of the array in codecs which pass separation
+  // checking. It should be called in the same context as other definitions of the generated method to have the same
+  // owner for them
+  private def withMutableArray[A: Type, T: Type](body: Quotes ?=> (Expr[Array[A]], Expr[Array[A]] => Expr[Unit]) => Expr[T])
+                                                (using q: Quotes): Expr[T] = {
+    val tpe = inferredAnnot.fold(TypeRepr.of[Array[A]])(annot => AnnotatedType(TypeRepr.of[Array[A]], annot))
+    val owner = q.reflect.Symbol.spliceOwner.asInstanceOf[Symbol]
+    val sym = Symbol.newVal(owner, freshName("a"), tpe, Flags.Mutable, Symbol.noSymbol)
+    val ref = Ref(sym)
+    Block(ValDef(sym, new Some('{ null.asInstanceOf[Array[A]] }.asTerm.changeOwner(sym))) :: Nil,
+      body(ref.asExpr.asInstanceOf[Expr[Array[A]]], x => Assign(ref, x.asTerm).asExpr.asInstanceOf[Expr[Unit]]).asTerm)
+      .asExpr.asInstanceOf[Expr[T]]
+  }
+
+  // Generates setting of the value of a holder that is an immutable array with one element. Holders are immutable
+  // arrays to allow capturing by codecs which pass separation checking of Scala 3, so the value is copied from a new
+  // array with one element using `System.arraycopy` that accepts arrays as objects
+  private def genSetHolder[A: Type](holder: Expr[IArray[IArray[A]]], x: Expr[IArray[A]])(using Quotes): Expr[Unit] =
+    '{ System.arraycopy(Array[IArray[A]]($x), 0, $holder, 0, 1) }
+
   // Fresh names cannot clash with `_<field>` names of read variables, like `_i_x` for `x` and `i_x` fields
   private def freshName(prefix: String): String =
     freshNamesNum += 1
@@ -1237,16 +1279,20 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
   private def genDuplicatedKeyError(in: Expr[JsonReader], name: String)(using Quotes): Expr[Nothing] =
     '{ $in.duplicatedKeyError(${Expr(name)}) }
 
-  // Returns a reference to the own array of field names for the decoded class. The array is initialized in a separate
-  // method to keep the size of the bytecode for codec initialization proportional to the number of classes, not fields
+  // Returns an array of field names for the decoded class. The array is initialized in a separate method to keep the
+  // size of the bytecode for codec initialization proportional to the number of classes, not fields.
+  // The array is stored as an immutable one to allow capturing by codecs which pass separation checking of Scala 3,
+  // and it is cast back to a mutable array for reading without calls of extension methods of `IArray`
   private def withFieldNamesFor(names: List[String])(using Quotes): Term = {
     val n = fieldNamesNum
     fieldNamesNum += 1
-    val sym = symbol(s"ns$n", TypeRepr.of[Array[String]])
-    val initSym = Symbol.newMethod(Symbol.spliceOwner, s"nsi$n", MethodType(Nil)(_ => Nil, _ => TypeRepr.of[Array[String]]))
-    defs.addOne(DefDef(initSym, _ => new Some('{ Array[String](${Varargs(names.map(Expr(_)))}*) }.asTerm.changeOwner(initSym))))
+    val sym = symbol(s"ns$n", TypeRepr.of[IArray[String]])
+    val initSym = Symbol.newMethod(Symbol.spliceOwner, s"nsi$n", MethodType(Nil)(_ => Nil, _ => TypeRepr.of[IArray[String]]))
+    defs.addOne(DefDef(initSym, _ => new Some('{
+      Array[String](${Varargs(names.map(Expr(_)))}*).asInstanceOf[IArray[String]]
+    }.asTerm.changeOwner(initSym))))
     defs.addOne(ValDef(sym, new Some(Apply(Ref(initSym), Nil))))
-    Ref(sym)
+    '{ ${Ref(sym).asExpr.asInstanceOf[Expr[IArray[String]]]}.asInstanceOf[Array[String]] }.asTerm
   }
 
   private def genFieldName(ns: Expr[Array[String]], offset: Int, i: Expr[Int])(using Quotes): Expr[String] =
@@ -1314,44 +1360,49 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
         val sym = Symbol.newMethod(Symbol.spliceOwner, s"en$n", MethodType("x" :: Nil)(_ => tpe :: Nil, _ => intTpe))
         val ref = Ref(sym)
         refs.update(new ScalaEnumNameKey(tpe), ref)
-        val indexesSym = symbol(s"ens$n", TypeRepr.of[Array[Array[Int]]])
-        val indexes = Ref(indexesSym).asExpr.asInstanceOf[Expr[Array[Array[Int]]]]
+        val indexesSym = symbol(s"ens$n", TypeRepr.of[IArray[IArray[Int]]])
+        val indexes = Ref(indexesSym).asExpr.asInstanceOf[Expr[IArray[IArray[Int]]]]
         val indexesInitSym = Symbol.newMethod(Symbol.spliceOwner, s"eni$n", MethodType(Nil)(_ => Nil, _ => TypeRepr.of[Array[Int]]))
         val stableValueRefs = Varargs(stableValues.map(_._1.asExpr.asInstanceOf[Expr[AnyRef]]))
         val stableNames = Varargs(stableValues.map(v => Expr(v._2)))
-        defs.addOne(ValDef(indexesSym, new Some('{ new Array[Array[Int]](1) }.asTerm)))
-        defs.addOne(DefDef(indexesInitSym, _ => new Some('{
-          val vs = Array[AnyRef]($stableValueRefs*)
-          val ns = Array[String]($stableNames*)
-          var i = 0
-          while (i < vs.length && (vs(i) != null)) i += 1
-          if (i == vs.length) {
-            var maxId = -1
-            i = 0
-            while (i < vs.length) {
-              val id = vs(i).asInstanceOf[Enumeration#Value].id
-              if (id > maxId) maxId = id
-              i += 1
-            }
-            if (maxId > (vs.length << 2) + 64) maxId = -1
-            val is = new Array[Int](maxId + 1)
-            i = 0
-            while (i < vs.length) {
-              val v = vs(i)
-              val id = v.asInstanceOf[Enumeration#Value].id
-              if (id >= 0 && id <= maxId && v.toString == ns(i)) is(id) = i + 1
-              i += 1
-            }
-            $indexes(0) = is
-            is
-          } else null.asInstanceOf[Array[Int]]
+        defs.addOne(ValDef(indexesSym, new Some('{ new Array[IArray[Int]](1).asInstanceOf[IArray[IArray[Int]]] }.asTerm)))
+        defs.addOne(DefDef(indexesInitSym, _ => new Some(withMutableArray[Int, Array[Int]] { (is, setIs) =>
+          '{
+            val vs = Array[AnyRef]($stableValueRefs*)
+            val ns = Array[String]($stableNames*)
+            var i = 0
+            while (i < vs.length && (vs(i) != null)) i += 1
+            if (i == vs.length) {
+              var maxId = -1
+              i = 0
+              while (i < vs.length) {
+                val id = vs(i).asInstanceOf[Enumeration#Value].id
+                if (id > maxId) maxId = id
+                i += 1
+              }
+              if (maxId > (vs.length << 2) + 64) maxId = -1
+              ${setIs('{ new Array[Int](maxId + 1) })}
+              i = 0
+              while (i < vs.length) {
+                val v = vs(i)
+                val id = v.asInstanceOf[Enumeration#Value].id
+                if (id >= 0 && id <= maxId && v.toString == ns(i)) $is(id) = i + 1
+                i += 1
+              }
+              ${genSetHolder(indexes, '{ $is.asInstanceOf[IArray[Int]] })}
+              $is
+            } else null.asInstanceOf[Array[Int]]
+          }
         }.asTerm.changeOwner(indexesInitSym))))
         val indexesInit = Apply(Ref(indexesInitSym), Nil).asExpr.asInstanceOf[Expr[Array[Int]]]
         defs.addOne(DefDef(sym, params => {
           val x = params.head.head.asExpr.asInstanceOf[Expr[Enumeration#Value]]
           new Some('{
-            var is = $indexes(0)
-            if (is == null) is = $indexesInit
+            val is = {
+              val is0 = $indexes.asInstanceOf[Array[Array[Int]]](0)
+              if (is0 != null) is0
+              else $indexesInit
+            }
             val i = $x.id
             if ((is != null) && i >= 0 && i < is.length) is(i)
             else 0
@@ -1387,39 +1438,44 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
         val sym = Symbol.newMethod(Symbol.spliceOwner, s"jn$n", MethodType("x" :: Nil)(_ => tpe :: Nil, _ => intTpe))
         val ref = Ref(sym)
         refs.update(new JavaEnumNameKey(tpe), ref)
-        val indexesSym = symbol(s"jns$n", TypeRepr.of[Array[Array[Int]]])
-        val indexes = Ref(indexesSym).asExpr.asInstanceOf[Expr[Array[Array[Int]]]]
+        val indexesSym = symbol(s"jns$n", TypeRepr.of[IArray[IArray[Int]]])
+        val indexes = Ref(indexesSym).asExpr.asInstanceOf[Expr[IArray[IArray[Int]]]]
         val indexesInitSym = Symbol.newMethod(Symbol.spliceOwner, s"jni$n", MethodType(Nil)(_ => Nil, _ => TypeRepr.of[Array[Int]]))
         val valueRefs = Varargs(valueInfos.map(v => Ref(v.value).asExpr.asInstanceOf[Expr[java.lang.Enum[?]]]))
-        defs.addOne(ValDef(indexesSym, new Some('{ new Array[Array[Int]](1) }.asTerm)))
-        defs.addOne(DefDef(indexesInitSym, _ => new Some('{
-          val vs = Array[java.lang.Enum[?]]($valueRefs*)
-          var i = 0
-          while (i < vs.length && (vs(i) != null)) i += 1
-          if (i == vs.length) {
-            var maxOrdinal = -1
-            i = 0
-            while (i < vs.length) {
-              val o = vs(i).ordinal
-              if (o > maxOrdinal) maxOrdinal = o
-              i += 1
-            }
-            val is = new Array[Int](maxOrdinal + 1)
-            i = 0
-            while (i < vs.length) {
-              is(vs(i).ordinal) = i + 1
-              i += 1
-            }
-            $indexes(0) = is
-            is
-          } else null.asInstanceOf[Array[Int]]
+        defs.addOne(ValDef(indexesSym, new Some('{ new Array[IArray[Int]](1).asInstanceOf[IArray[IArray[Int]]] }.asTerm)))
+        defs.addOne(DefDef(indexesInitSym, _ => new Some(withMutableArray[Int, Array[Int]] { (is, setIs) =>
+          '{
+            val vs = Array[java.lang.Enum[?]]($valueRefs*)
+            var i = 0
+            while (i < vs.length && (vs(i) != null)) i += 1
+            if (i == vs.length) {
+              var maxOrdinal = -1
+              i = 0
+              while (i < vs.length) {
+                val o = vs(i).ordinal
+                if (o > maxOrdinal) maxOrdinal = o
+                i += 1
+              }
+              ${setIs('{ new Array[Int](maxOrdinal + 1) })}
+              i = 0
+              while (i < vs.length) {
+                $is(vs(i).ordinal) = i + 1
+                i += 1
+              }
+              ${genSetHolder(indexes, '{ $is.asInstanceOf[IArray[Int]] })}
+              $is
+            } else null.asInstanceOf[Array[Int]]
+          }
         }.asTerm.changeOwner(indexesInitSym))))
         val indexesInit = Apply(Ref(indexesInitSym), Nil).asExpr.asInstanceOf[Expr[Array[Int]]]
         defs.addOne(DefDef(sym, params => {
           val x = params.head.head.asExpr.asInstanceOf[Expr[java.lang.Enum[?]]]
           new Some('{
-            var is = $indexes(0)
-            if (is == null) is = $indexesInit
+            val is = {
+              val is0 = $indexes.asInstanceOf[Array[Array[Int]]](0)
+              if (is0 != null) is0
+              else $indexesInit
+            }
             val i = $x.ordinal
             if ((is != null) && i < is.length) is(i)
             else 0
@@ -1479,41 +1535,46 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
         if (stableValues.isEmpty) {
           defs.addOne(DefDef(sym, params => new Some(Apply(Ref(slowSym), params.head.map(_.asInstanceOf[Term])))))
         } else {
-          val stableSym = symbol(s"ev$n", TypeRepr.of[AtomicReference[Array[AnyRef]]])
-          val stable = Ref(stableSym).asExpr.asInstanceOf[Expr[AtomicReference[Array[AnyRef]]]]
+          val stableSym = symbol(s"ev$n", TypeRepr.of[AtomicReference[IArray[AnyRef]]])
+          val stable = Ref(stableSym).asExpr.asInstanceOf[Expr[AtomicReference[IArray[AnyRef]]]]
           val stableInitSym = Symbol.newMethod(Symbol.spliceOwner, s"ei$n", MethodType(Nil)(_ => Nil, _ => TypeRepr.of[Array[AnyRef]]))
-          defs.addOne(ValDef(stableSym, new Some('{ new AtomicReference[Array[AnyRef]](null) }.asTerm)))
-          defs.addOne(DefDef(stableInitSym, _ => new Some('{
-            val vs = Array[AnyRef]($stableValueRefs*)
-            var i = 0
-            while (i < vs.length && (vs(i) != null)) i += 1
-            if (i == vs.length) {
-              var maxId = -1
-              i = 0
-              while (i < vs.length) {
-                val id = vs(i).asInstanceOf[E].id
-                if (id > maxId) maxId = id
-                i += 1
-              }
-              if (maxId > (vs.length << 2) + 64) maxId = -1
-              val es = new Array[AnyRef](maxId + 1)
-              i = 0
-              while (i < vs.length) {
-                val id = vs(i).asInstanceOf[E].id
-                if (id >= 0 && id <= maxId) es(id) = vs(i)
-                i += 1
-              }
-              $stable.set(es)
-              es
-            } else null.asInstanceOf[Array[AnyRef]]
+          defs.addOne(ValDef(stableSym, new Some('{ new AtomicReference[IArray[AnyRef]](null.asInstanceOf[IArray[AnyRef]]) }.asTerm)))
+          defs.addOne(DefDef(stableInitSym, _ => new Some(withMutableArray[AnyRef, Array[AnyRef]] { (es, setEs) =>
+            '{
+              val vs = Array[AnyRef]($stableValueRefs*)
+              var i = 0
+              while (i < vs.length && (vs(i) != null)) i += 1
+              if (i == vs.length) {
+                var maxId = -1
+                i = 0
+                while (i < vs.length) {
+                  val id = vs(i).asInstanceOf[E].id
+                  if (id > maxId) maxId = id
+                  i += 1
+                }
+                if (maxId > (vs.length << 2) + 64) maxId = -1
+                ${setEs('{ new Array[AnyRef](maxId + 1) })}
+                i = 0
+                while (i < vs.length) {
+                  val id = vs(i).asInstanceOf[E].id
+                  if (id >= 0 && id <= maxId) $es(id) = vs(i)
+                  i += 1
+                }
+                $stable.set($es.asInstanceOf[IArray[AnyRef]])
+                $es
+              } else null.asInstanceOf[Array[AnyRef]]
+            }
           }.asTerm.changeOwner(stableInitSym))))
           val stableInit = Apply(Ref(stableInitSym), Nil).asExpr.asInstanceOf[Expr[Array[AnyRef]]]
           defs.addOne(DefDef(sym, params => {
             val i = params.head.head.asExpr.asInstanceOf[Expr[Int]]
             val slow = Apply(Ref(slowSym), i.asTerm :: Nil).asExpr.asInstanceOf[Expr[E]]
             new Some('{
-              var vs = $stable.get
-              if (vs == null) vs = $stableInit
+              val vs = {
+                val vs0 = $stable.get.asInstanceOf[Array[AnyRef]]
+                if (vs0 != null) vs0
+                else $stableInit
+              }
               var x: E = null.asInstanceOf[E]
               if ((vs != null) && $i >= 0 && $i < vs.length) x = vs($i).asInstanceOf[E]
               if (x == null) x = $slow
@@ -1522,9 +1583,9 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
           }))
         }
       } else {
-        val cacheSym = symbol(s"ec$n", TypeRepr.of[ConcurrentHashMap[Int, Array[AnyRef]]])
-        val cache = Ref(cacheSym).asExpr.asInstanceOf[Expr[ConcurrentHashMap[Int, Array[AnyRef]]]]
-        defs.addOne(ValDef(cacheSym, new Some('{ new ConcurrentHashMap[Int, Array[AnyRef]] }.asTerm)))
+        val cacheSym = symbol(s"ec$n", TypeRepr.of[ConcurrentHashMap[Int, IArray[AnyRef]]])
+        val cache = Ref(cacheSym).asExpr.asInstanceOf[Expr[ConcurrentHashMap[Int, IArray[AnyRef]]]]
+        defs.addOne(ValDef(cacheSym, new Some('{ new ConcurrentHashMap[Int, IArray[AnyRef]] }.asTerm)))
         defs.addOne(DefDef(slowSym, params => {
           val List(inParam, lParam) = params.head
           val in = inParam.asExpr.asInstanceOf[Expr[JsonReader]]
@@ -1532,7 +1593,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
           new Some('{
             val h = $in.charBufToHashCode($l)
             var x: E = null.asInstanceOf[E]
-            val b = $cache.get(h)
+            val b = $cache.get(h).asInstanceOf[Array[AnyRef]]
             if (b != null) {
               var j = 0
               while (j < b.length) {
@@ -1551,19 +1612,22 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
                 if ($in.isCharBufEqualsTo($l, s)) x = v.asInstanceOf[E]
               }
               if (x != null) {
-                $cache.merge(h, Array[AnyRef](s, x), new java.util.function.BiFunction[Array[AnyRef], Array[AnyRef], Array[AnyRef]] {
-                  def apply(ob: Array[AnyRef], nb: Array[AnyRef]): Array[AnyRef] = {
-                    var j = 0
-                    while (j < ob.length && ob(j) != nb(0)) j += 2
-                    if (j < ob.length) ob
-                    else {
-                      val b = java.util.Arrays.copyOf(ob, ob.length + 2)
-                      b(ob.length) = nb(0)
-                      b(ob.length + 1) = nb(1)
-                      b
+                $cache.merge(h, Array[AnyRef](s, x).asInstanceOf[IArray[AnyRef]],
+                  new java.util.function.BiFunction[IArray[AnyRef], IArray[AnyRef], IArray[AnyRef]] {
+                    def apply(oib: IArray[AnyRef], nib: IArray[AnyRef]): IArray[AnyRef] = {
+                      val ob = oib.asInstanceOf[Array[AnyRef]]
+                      val nb = nib.asInstanceOf[Array[AnyRef]]
+                      var j = 0
+                      while (j < ob.length && ob(j) != nb(0)) j += 2
+                      if (j < ob.length) oib
+                      else {
+                        val b = new Array[AnyRef](ob.length + 2)
+                        System.arraycopy(ob, 0, b, 0, ob.length)
+                        System.arraycopy(nb, 0, b, ob.length, 2)
+                        b.asInstanceOf[IArray[AnyRef]]
+                      }
                     }
-                  }
-                })
+                  })
               }
             }
             x
@@ -1572,26 +1636,28 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
         if (stableValues.isEmpty) {
           defs.addOne(DefDef(sym, params => new Some(Apply(Ref(slowSym), params.head.map(_.asInstanceOf[Term])))))
         } else {
-          val stableSym = symbol(s"ev$n", TypeRepr.of[Array[Array[Boolean]]])
-          val stable = Ref(stableSym).asExpr.asInstanceOf[Expr[Array[Array[Boolean]]]]
+          val stableSym = symbol(s"ev$n", TypeRepr.of[IArray[IArray[Boolean]]])
+          val stable = Ref(stableSym).asExpr.asInstanceOf[Expr[IArray[IArray[Boolean]]]]
           val stableInitSym = Symbol.newMethod(Symbol.spliceOwner, s"ei$n", MethodType(Nil)(_ => Nil, _ => TypeRepr.of[Array[Boolean]]))
           val stableNames = Varargs(stableValues.map(v => Expr(v._2)))
-          defs.addOne(ValDef(stableSym, new Some('{ new Array[Array[Boolean]](1) }.asTerm)))
-          defs.addOne(DefDef(stableInitSym, _ => new Some('{
-            val vs = Array[AnyRef]($stableValueRefs*)
-            val ns = Array[String]($stableNames*)
-            var i = 0
-            while (i < vs.length && (vs(i) != null)) i += 1
-            if (i == vs.length) {
-              val fs = new Array[Boolean](vs.length)
-              i = 0
-              while (i < vs.length) {
-                fs(i) = vs(i).toString == ns(i)
-                i += 1
-              }
-              $stable(0) = fs
-              fs
-            } else null.asInstanceOf[Array[Boolean]]
+          defs.addOne(ValDef(stableSym, new Some('{ new Array[IArray[Boolean]](1).asInstanceOf[IArray[IArray[Boolean]]] }.asTerm)))
+          defs.addOne(DefDef(stableInitSym, _ => new Some(withMutableArray[Boolean, Array[Boolean]] { (fs, setFs) =>
+            '{
+              val vs = Array[AnyRef]($stableValueRefs*)
+              val ns = Array[String]($stableNames*)
+              var i = 0
+              while (i < vs.length && (vs(i) != null)) i += 1
+              if (i == vs.length) {
+                ${setFs('{ new Array[Boolean](vs.length) })}
+                i = 0
+                while (i < vs.length) {
+                  $fs(i) = vs(i).toString == ns(i)
+                  i += 1
+                }
+                ${genSetHolder(stable, '{ $fs.asInstanceOf[IArray[Boolean]] })}
+                $fs
+              } else null.asInstanceOf[Array[Boolean]]
+            }
           }.asTerm.changeOwner(stableInitSym))))
           val stableInit = Apply(Ref(stableInitSym), Nil).asExpr.asInstanceOf[Expr[Array[Boolean]]]
           defs.addOne(DefDef(sym, params => {
@@ -1625,7 +1691,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
 
             new Some('{
               val fs = {
-                val fs0 = $stable(0)
+                val fs0 = $stable.asInstanceOf[Array[Array[Boolean]]](0)
                 if (fs0 != null) fs0
                 else $stableInit
               }
@@ -2082,27 +2148,43 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     if (cfg.allowNullForCollections) '{ $in.readNullOrTokenError($default, $t) }
     else '{ $in.readNullOrTokenError(null.asInstanceOf[C], $t) }
 
-  private def genReadArray[B: Type, C: Type](newBuilder: Quotes ?=> Expr[Int] => Expr[B],
-                                             readVal: Quotes ?=> (Expr[B], Expr[Int], Expr[Int]) => Expr[Unit],
-                                             default: Expr[C], result: Quotes ?=> (Expr[B], Expr[Int], Expr[Int]) => Expr[C],
-                                             in: Expr[JsonReader])(using Quotes): Expr[C] = '{
-    if ($in.isNextToken('[')) {
-      if ($in.isNextToken(']')) $default
-      else {
-        $in.rollbackToken()
-        var l = 8
-        var x = ${newBuilder('l)}
-        var i = 0
-        while ({
-          ${readVal('x, 'i, 'l)}
-          i += 1
-          $in.isNextToken(',')
-        }) ()
-        if ($in.isCurrentToken(']')) ${result('x, 'i, 'l)}
-        else $in.arrayEndOrCommaError()
+  // Generates reading of a JSON array to an array in a local mutable variable that is passed to `readVal` and `result`
+  // with a function that generates resizing of the array to the new length with copying of the given number of values
+  private def genReadArray[A: Type, C: Type](newArray: Quotes ?=> Expr[Int] => Expr[Array[A]], useArraycopy: Boolean,
+                                             copyOf: Quotes ?=> (Expr[Array[A]], Expr[Int]) => Expr[Array[A]],
+                                             readVal: Quotes ?=> (Expr[Array[A]], Expr[Int], Expr[Int], (Expr[Int], Expr[Int]) => Expr[Unit]) => Expr[Unit],
+                                             default: Expr[C],
+                                             result: Quotes ?=> (Expr[Array[A]], Expr[Int], Expr[Int], (Expr[Int], Expr[Int]) => Expr[Unit]) => Expr[C],
+                                             in: Expr[JsonReader])(using Quotes): Expr[C] =
+    withMutableArray[A, C] { (x, setX) =>
+    withMutableArray[A, C] { (ox, setOx) =>
+      def resize(newLen: Expr[Int], copyLen: Expr[Int])(using Quotes): Expr[Unit] =
+        if (useArraycopy) '{
+          ${setOx(x)}
+          ${setX(newArray(newLen))}
+          java.lang.System.arraycopy($ox, 0, $x, 0, $copyLen)
+        } else setX(copyOf(x, newLen))
+
+      '{
+        if ($in.isNextToken('[')) {
+          if ($in.isNextToken(']')) $default
+          else {
+            $in.rollbackToken()
+            var l = 8
+            ${setX(newArray('l))}
+            var i = 0
+            while ({
+              ${readVal(x, 'i, 'l, resize)}
+              i += 1
+              $in.isNextToken(',')
+            }) ()
+            if ($in.isCurrentToken(']')) ${result(x, 'i, 'l, resize)}
+            else $in.arrayEndOrCommaError()
+          }
+        } else ${genReadNullOrTokenError(default, Expr('['.toByte), in)}
       }
-    } else ${genReadNullOrTokenError(default, Expr('['.toByte), in)}
-  }
+    }
+    }
 
   private def genReadCollection[B: Type, C: Type](newBuilder: Expr[B], readVal: Quotes ?=> Expr[B] => Expr[Unit],
                                                   default: Expr[C], result: Quotes ?=> Expr[B] => Expr[C],
@@ -2230,79 +2312,91 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       if (cfg.mapMaxInsertNumber == Int.MaxValue) '{}
       else '{ if ($n > ${Expr(cfg.mapMaxInsertNumber)}) $in.decodeError("too many map inserts") }
 
-    if (cfg.mapAsArray) '{
-      if ($in.isNextToken('[')) {
-        if ($in.isNextToken(']')) $default
-        else {
-          $in.rollbackToken()
-          var x = $empty
-          var ks: Array[Long] = null.asInstanceOf[Array[Long]]
-          var vs: Array[AnyRef] = null.asInstanceOf[Array[AnyRef]]
-          var n = 0
-          while ({
-            if ($in.isNextToken('[')) {
-              val k = $readKey
-              val v = { if ($in.isNextToken(',')) $readVal else $in.commaError() }
-              val i = n - 16
-              if (i < 0) x = x.updated(k, v)
-              else {
-                if (i == 0) {
-                  ks = new Array[Long](16)
-                  vs = new Array[AnyRef](16)
-                } else if (i == ks.length) {
-                  ks = java.util.Arrays.copyOf(ks, i << 1)
-                  vs = java.util.Arrays.copyOf(vs, i << 1)
-                }
-                ks(i) = (k ^ 0x80000000).toLong << 32 | i
-                vs(i) = v.asInstanceOf[AnyRef]
-              }
-              n += 1
-              ${checkInsertNumber('n)}
-              if (!$in.isNextToken(']')) $in.arrayEndError()
-            } else $in.decodeError("expected '['")
-            $in.isNextToken(',')
-          }) ()
-          if ($in.isCurrentToken(']')) {
-            if (n <= 16) x
-            else x ++ ${genBuildIntMap[V]('ks, 'vs, '{ n - 16 })}
-          } else $in.arrayEndOrCommaError()
-        }
-      } else ${genReadNullOrTokenError(default, Expr('['.toByte), in)}
-    } else '{
-      if ($in.isNextToken('{')) {
-        if ($in.isNextToken('}')) $default
-        else {
-          $in.rollbackToken()
-          var x = $empty
-          var ks: Array[Long] = null.asInstanceOf[Array[Long]]
-          var vs: Array[AnyRef] = null.asInstanceOf[Array[AnyRef]]
-          var n = 0
-          while ({
-            val k = $readKey
-            val v = $readVal
-            val i = n - 16
-            if (i < 0) x = x.updated(k, v)
+    withMutableArray[Long, immutable.IntMap[V]] { (ks, setKs) =>
+      withMutableArray[AnyRef, immutable.IntMap[V]] { (vs, setVs) =>
+      withMutableArray[Long, immutable.IntMap[V]] { (oks, setOks) =>
+      withMutableArray[AnyRef, immutable.IntMap[V]] { (ovs, setOvs) =>
+        if (cfg.mapAsArray) '{
+          if ($in.isNextToken('[')) {
+            if ($in.isNextToken(']')) $default
             else {
-              if (i == 0) {
-                ks = new Array[Long](16)
-                vs = new Array[AnyRef](16)
-              } else if (i == ks.length) {
-                ks = java.util.Arrays.copyOf(ks, i << 1)
-                vs = java.util.Arrays.copyOf(vs, i << 1)
-              }
-              ks(i) = (k ^ 0x80000000).toLong << 32 | i
-              vs(i) = v.asInstanceOf[AnyRef]
+              $in.rollbackToken()
+              var x = $empty
+              var n = 0
+              while ({
+                if ($in.isNextToken('[')) {
+                  val k = $readKey
+                  val v = { if ($in.isNextToken(',')) $readVal else $in.commaError() }
+                  val i = n - 16
+                  if (i < 0) x = x.updated(k, v)
+                  else {
+                    if (i == 0) {
+                      ${setKs('{ new Array[Long](16) })}
+                      ${setVs('{ new Array[AnyRef](16) })}
+                    } else if (i == $ks.length) {
+                      ${setOks(ks)}
+                      ${setKs('{ new Array[Long](i << 1) })}
+                      System.arraycopy($oks, 0, $ks, 0, i)
+                      ${setOvs(vs)}
+                      ${setVs('{ new Array[AnyRef](i << 1) })}
+                      System.arraycopy($ovs, 0, $vs, 0, i)
+                    }
+                    $ks(i) = (k ^ 0x80000000).toLong << 32 | i
+                    $vs(i) = v.asInstanceOf[AnyRef]
+                  }
+                  n += 1
+                  ${checkInsertNumber('n)}
+                  if (!$in.isNextToken(']')) $in.arrayEndError()
+                } else $in.decodeError("expected '['")
+                $in.isNextToken(',')
+              }) ()
+              if ($in.isCurrentToken(']')) {
+                if (n <= 16) x
+                else x ++ ${genBuildIntMap[V](ks, vs, '{ n - 16 })}
+              } else $in.arrayEndOrCommaError()
             }
-            n += 1
-            ${checkInsertNumber('n)}
-            $in.isNextToken(',')
-          }) ()
-          if ($in.isCurrentToken('}')) {
-            if (n <= 16) x
-            else x ++ ${genBuildIntMap[V]('ks, 'vs, '{ n - 16 })}
-          } else $in.objectEndOrCommaError()
+          } else ${genReadNullOrTokenError(default, Expr('['.toByte), in)}
+        } else '{
+          if ($in.isNextToken('{')) {
+            if ($in.isNextToken('}')) $default
+            else {
+              $in.rollbackToken()
+              var x = $empty
+              var n = 0
+              while ({
+                val k = $readKey
+                val v = $readVal
+                val i = n - 16
+                if (i < 0) x = x.updated(k, v)
+                else {
+                  if (i == 0) {
+                    ${setKs('{ new Array[Long](16) })}
+                    ${setVs('{ new Array[AnyRef](16) })}
+                  } else if (i == $ks.length) {
+                    ${setOks(ks)}
+                    ${setKs('{ new Array[Long](i << 1) })}
+                    System.arraycopy($oks, 0, $ks, 0, i)
+                    ${setOvs(vs)}
+                    ${setVs('{ new Array[AnyRef](i << 1) })}
+                    System.arraycopy($ovs, 0, $vs, 0, i)
+                  }
+                  $ks(i) = (k ^ 0x80000000).toLong << 32 | i
+                  $vs(i) = v.asInstanceOf[AnyRef]
+                }
+                n += 1
+                ${checkInsertNumber('n)}
+                $in.isNextToken(',')
+              }) ()
+              if ($in.isCurrentToken('}')) {
+                if (n <= 16) x
+                else x ++ ${genBuildIntMap[V](ks, vs, '{ n - 16 })}
+              } else $in.objectEndOrCommaError()
+            }
+          } else ${genReadNullOrTokenError(default, Expr('{'.toByte), in)}
         }
-      } else ${genReadNullOrTokenError(default, Expr('{'.toByte), in)}
+      }
+      }
+      }
     }
 
   // Builds an int map from `n` keys and values in one pass without path copying of `updated` calls: each key is stored
@@ -2331,7 +2425,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     val l = $n
     var i = 1
     while (i < l && $ks(i - 1) < $ks(i)) i += 1
-    if (i != l) java.util.Arrays.sort($ks, 0, l)
+    if (i != l) java.util.Arrays.sort($ks.asInstanceOf[Array[Long]], 0, l) // the cast to pass separation checking of Scala 3
     build($ks, $vs, 0, l).asInstanceOf[immutable.IntMap[V]]
   }
 
@@ -2343,173 +2437,200 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       if (cfg.mapMaxInsertNumber == Int.MaxValue) '{}
       else '{ if ($n > ${Expr(cfg.mapMaxInsertNumber)}) $in.decodeError("too many map inserts") }
 
-    if (cfg.mapAsArray) '{
-      if ($in.isNextToken('[')) {
-        if ($in.isNextToken(']')) $default
-        else {
-          $in.rollbackToken()
-          var x = $empty
-          var ks: Array[Long] = null.asInstanceOf[Array[Long]]
-          var vs: Array[AnyRef] = null.asInstanceOf[Array[AnyRef]]
-          var n = 0
-          while ({
-            if ($in.isNextToken('[')) {
-              val k = $readKey
-              val v = { if ($in.isNextToken(',')) $readVal else $in.commaError() }
-              val i = n - 16
-              if (i < 0) x = x.updated(k, v)
-              else {
-                if (i == 0) {
-                  ks = new Array[Long](16)
-                  vs = new Array[AnyRef](16)
-                } else if (i == ks.length) {
-                  ks = java.util.Arrays.copyOf(ks, i << 1)
-                  vs = java.util.Arrays.copyOf(vs, i << 1)
-                }
-                ks(i) = k
-                vs(i) = v.asInstanceOf[AnyRef]
-              }
-              n += 1
-              ${checkInsertNumber('n)}
-              if (!$in.isNextToken(']')) $in.arrayEndError()
-            } else $in.decodeError("expected '['")
-            $in.isNextToken(',')
-          }) ()
-          if ($in.isCurrentToken(']')) {
-            if (n <= 16) x
-            else x ++ ${genBuildLongMap[V]('ks, 'vs, '{ n - 16 })}
-          } else $in.arrayEndOrCommaError()
-        }
-      } else ${genReadNullOrTokenError(default, Expr('['.toByte), in)}
-    } else '{
-      if ($in.isNextToken('{')) {
-        if ($in.isNextToken('}')) $default
-        else {
-          $in.rollbackToken()
-          var x = $empty
-          var ks: Array[Long] = null.asInstanceOf[Array[Long]]
-          var vs: Array[AnyRef] = null.asInstanceOf[Array[AnyRef]]
-          var n = 0
-          while ({
-            val k = $readKey
-            val v = $readVal
-            val i = n - 16
-            if (i < 0) x = x.updated(k, v)
+    withMutableArray[Long, immutable.LongMap[V]] { (ks, setKs) =>
+      withMutableArray[AnyRef, immutable.LongMap[V]] { (vs, setVs) =>
+      withMutableArray[Long, immutable.LongMap[V]] { (oks, setOks) =>
+      withMutableArray[AnyRef, immutable.LongMap[V]] { (ovs, setOvs) =>
+        if (cfg.mapAsArray) '{
+          if ($in.isNextToken('[')) {
+            if ($in.isNextToken(']')) $default
             else {
-              if (i == 0) {
-                ks = new Array[Long](16)
-                vs = new Array[AnyRef](16)
-              } else if (i == ks.length) {
-                ks = java.util.Arrays.copyOf(ks, i << 1)
-                vs = java.util.Arrays.copyOf(vs, i << 1)
-              }
-              ks(i) = k
-              vs(i) = v.asInstanceOf[AnyRef]
+              $in.rollbackToken()
+              var x = $empty
+              var n = 0
+              while ({
+                if ($in.isNextToken('[')) {
+                  val k = $readKey
+                  val v = { if ($in.isNextToken(',')) $readVal else $in.commaError() }
+                  val i = n - 16
+                  if (i < 0) x = x.updated(k, v)
+                  else {
+                    if (i == 0) {
+                      ${setKs('{ new Array[Long](16) })}
+                      ${setVs('{ new Array[AnyRef](16) })}
+                    } else if (i == $ks.length) {
+                      ${setOks(ks)}
+                      ${setKs('{ new Array[Long](i << 1) })}
+                      System.arraycopy($oks, 0, $ks, 0, i)
+                      ${setOvs(vs)}
+                      ${setVs('{ new Array[AnyRef](i << 1) })}
+                      System.arraycopy($ovs, 0, $vs, 0, i)
+                    }
+                    $ks(i) = k
+                    $vs(i) = v.asInstanceOf[AnyRef]
+                  }
+                  n += 1
+                  ${checkInsertNumber('n)}
+                  if (!$in.isNextToken(']')) $in.arrayEndError()
+                } else $in.decodeError("expected '['")
+                $in.isNextToken(',')
+              }) ()
+              if ($in.isCurrentToken(']')) {
+                if (n <= 16) x
+                else x ++ ${genBuildLongMap[V](ks, vs, '{ n - 16 })}
+              } else $in.arrayEndOrCommaError()
             }
-            n += 1
-            ${checkInsertNumber('n)}
-            $in.isNextToken(',')
-          }) ()
-          if ($in.isCurrentToken('}')) {
-            if (n <= 16) x
-            else x ++ ${genBuildLongMap[V]('ks, 'vs, '{ n - 16 })}
-          } else $in.objectEndOrCommaError()
+          } else ${genReadNullOrTokenError(default, Expr('['.toByte), in)}
+        } else '{
+          if ($in.isNextToken('{')) {
+            if ($in.isNextToken('}')) $default
+            else {
+              $in.rollbackToken()
+              var x = $empty
+              var n = 0
+              while ({
+                val k = $readKey
+                val v = $readVal
+                val i = n - 16
+                if (i < 0) x = x.updated(k, v)
+                else {
+                  if (i == 0) {
+                    ${setKs('{ new Array[Long](16) })}
+                    ${setVs('{ new Array[AnyRef](16) })}
+                  } else if (i == $ks.length) {
+                    ${setOks(ks)}
+                    ${setKs('{ new Array[Long](i << 1) })}
+                    System.arraycopy($oks, 0, $ks, 0, i)
+                    ${setOvs(vs)}
+                    ${setVs('{ new Array[AnyRef](i << 1) })}
+                    System.arraycopy($ovs, 0, $vs, 0, i)
+                  }
+                  $ks(i) = k
+                  $vs(i) = v.asInstanceOf[AnyRef]
+                }
+                n += 1
+                ${checkInsertNumber('n)}
+                $in.isNextToken(',')
+              }) ()
+              if ($in.isCurrentToken('}')) {
+                if (n <= 16) x
+                else x ++ ${genBuildLongMap[V](ks, vs, '{ n - 16 })}
+              } else $in.objectEndOrCommaError()
+            }
+          } else ${genReadNullOrTokenError(default, Expr('{'.toByte), in)}
         }
-      } else ${genReadNullOrTokenError(default, Expr('{'.toByte), in)}
+      }
+      }
+      }
     }
 
   // Builds a long map from `n` keys and values in one pass without path copying of `updated` calls: keys are sorted in
   // the unsigned order of `LongMap` together with values using a stable sort (to keep the last value for duplicated keys)
   private def genBuildLongMap[V: Type](ks: Expr[Array[Long]], vs: Expr[Array[AnyRef]], n: Expr[Int])
-                                      (using Quotes): Expr[immutable.LongMap[V]] = '{
-    def sort(ks: Array[Long], vs: Array[AnyRef], n: Int): Unit =
-      if (n < 64) { // stable insertion sort
-        var i = 1
-        while (i < n) {
-          val k = ks(i)
-          val v = vs(i)
-          var j = i - 1
-          while (j >= 0 && ks(j) + Long.MinValue > k + Long.MinValue) {
-            ks(j + 1) = ks(j)
-            vs(j + 1) = vs(j)
-            j -= 1
-          }
-          ks(j + 1) = k
-          vs(j + 1) = v
-          i += 1
-        }
-      } else { // stable LSD radix sort with skipping of passes for bytes that are the same for all keys
-        var ks1 = ks
-        var vs1 = vs
-        var ks2 = new Array[Long](n)
-        var vs2 = new Array[AnyRef](n)
-        val cs = new Array[Int](256)
-        var s = 0
-        while (s < 64) {
-          java.util.Arrays.fill(cs, 0)
-          var i = 0
-          while (i < n) {
-            val b = (ks1(i) >>> s).toInt & 0xFF
-            cs(b) += 1
-            i += 1
-          }
-          if (cs((ks1(0) >>> s).toInt & 0xFF) != n) {
-            var sum = 0
-            var b = 0
-            while (b < 256) {
-              val c = cs(b)
-              cs(b) = sum
-              sum += c
-              b += 1
-            }
-            i = 0
-            while (i < n) {
-              val k = ks1(i)
-              val b = (k >>> s).toInt & 0xFF
-              val j = cs(b)
-              ks2(j) = k
-              vs2(j) = vs1(i)
-              cs(b) = j + 1
-              i += 1
-            }
-            val tks = ks1
-            ks1 = ks2
-            ks2 = tks
-            val tvs = vs1
-            vs1 = vs2
-            vs2 = tvs
-          }
-          s += 8
-        }
-        if (ks1 ne ks) {
-          System.arraycopy(ks1, 0, ks, 0, n)
-          System.arraycopy(vs1, 0, vs, 0, n)
-        }
-      }
+                                      (using Quotes): Expr[immutable.LongMap[V]] =
+    // Sorting is inlined with arrays in local mutable variables to pass separation checking of Scala 3
+    withMutableArray[Long, immutable.LongMap[V]] { (ks1, setKs1) =>
+      withMutableArray[AnyRef, immutable.LongMap[V]] { (vs1, setVs1) =>
+        withMutableArray[Long, immutable.LongMap[V]] { (ks2, setKs2) =>
+          withMutableArray[AnyRef, immutable.LongMap[V]] { (vs2, setVs2) =>
+            withMutableArray[Int, immutable.LongMap[V]] { (cs, setCs) =>
+              withMutableArray[Long, immutable.LongMap[V]] { (tks, setTks) =>
+              withMutableArray[AnyRef, immutable.LongMap[V]] { (tvs, setTvs) =>
+              '{
+                def build(ks: Array[Long], vs: Array[AnyRef], from: Int, to: Int): immutable.LongMap[AnyRef] = {
+                  val k1 = ks(from)
+                  val d = k1 ^ ks(to - 1)
+                  if (d == 0) immutable.LongMap.singleton(k1, vs(to - 1))
+                  else {
+                    val m = java.lang.Long.highestOneBit(d)
+                    var lo = from + 1
+                    var hi = to - 1
+                    while (lo < hi) {
+                      val mid = (lo + hi) >>> 1
+                      if (((ks(mid) ^ k1) & m) == 0) lo = mid + 1
+                      else hi = mid
+                    }
+                    build(ks, vs, from, lo) ++ build(ks, vs, lo, to) // O(1) union for maps with non-overlapping prefixes
+                  }
+                }
 
-    def build(ks: Array[Long], vs: Array[AnyRef], from: Int, to: Int): immutable.LongMap[AnyRef] = {
-      val k1 = ks(from)
-      val d = k1 ^ ks(to - 1)
-      if (d == 0) immutable.LongMap.singleton(k1, vs(to - 1))
-      else {
-        val m = java.lang.Long.highestOneBit(d)
-        var lo = from + 1
-        var hi = to - 1
-        while (lo < hi) {
-          val mid = (lo + hi) >>> 1
-          if (((ks(mid) ^ k1) & m) == 0) lo = mid + 1
-          else hi = mid
+                val l = $n
+                var i = 1
+                while (i < l && $ks(i - 1) + Long.MinValue < $ks(i) + Long.MinValue) i += 1
+                if (i != l) {
+                  if (l < 64) { // stable insertion sort
+                    i = 1
+                    while (i < l) {
+                      val k = $ks(i)
+                      val v = $vs(i)
+                      var j = i - 1
+                      while (j >= 0 && $ks(j) + Long.MinValue > k + Long.MinValue) {
+                        $ks(j + 1) = $ks(j)
+                        $vs(j + 1) = $vs(j)
+                        j -= 1
+                      }
+                      $ks(j + 1) = k
+                      $vs(j + 1) = v
+                      i += 1
+                    }
+                  } else { // stable LSD radix sort with skipping of passes for bytes that are the same for all keys
+                    ${setKs1(ks)}
+                    ${setVs1(vs)}
+                    ${setKs2('{ new Array[Long](l) })}
+                    ${setVs2('{ new Array[AnyRef](l) })}
+                    ${setCs('{ new Array[Int](256) })}
+                    var s = 0
+                    while (s < 64) {
+                      java.util.Arrays.fill($cs.asInstanceOf[Array[Int]], 0) // the cast to pass separation checking of Scala 3
+                      i = 0
+                      while (i < l) {
+                        val b = ($ks1(i) >>> s).toInt & 0xFF
+                        $cs(b) = $cs(b) + 1
+                        i += 1
+                      }
+                      if ($cs(($ks1(0) >>> s).toInt & 0xFF) != l) {
+                        var sum = 0
+                        var b = 0
+                        while (b < 256) {
+                          val c = $cs(b)
+                          $cs(b) = sum
+                          sum += c
+                          b += 1
+                        }
+                        i = 0
+                        while (i < l) {
+                          val k = $ks1(i)
+                          val b = (k >>> s).toInt & 0xFF
+                          val j = $cs(b)
+                          $ks2(j) = k
+                          $vs2(j) = $vs1(i)
+                          $cs(b) = j + 1
+                          i += 1
+                        }
+                        ${setTks(ks1)}
+                        ${setKs1(ks2)}
+                        ${setKs2(tks)}
+                        ${setTvs(vs1)}
+                        ${setVs1(vs2)}
+                        ${setVs2(tvs)}
+                      }
+                      s += 8
+                    }
+                    if ($ks1 ne $ks) {
+                      System.arraycopy($ks1, 0, $ks, 0, l)
+                      System.arraycopy($vs1, 0, $vs, 0, l)
+                    }
+                  }
+                }
+                build($ks, $vs, 0, l).asInstanceOf[immutable.LongMap[V]]
+              }
+              }
+              }
+            }
+          }
         }
-        build(ks, vs, from, lo) ++ build(ks, vs, lo, to) // O(1) union for maps with non-overlapping prefixes
       }
     }
-
-    val l = $n
-    var i = 1
-    while (i < l && $ks(i - 1) + Long.MinValue < $ks(i) + Long.MinValue) i += 1
-    if (i != l) sort($ks, $vs, l)
-    build($ks, $vs, 0, l).asInstanceOf[immutable.LongMap[V]]
-  }
 
   @tailrec
   private def genWriteKey[T: Type](x: Expr[T], types: List[TypeRepr], out: Expr[JsonWriter])(using Quotes): Expr[Unit] =
@@ -2894,7 +3015,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       if (tpe <:< arrayOfWildcardTpe) withNullValueFor(tpe) {
         typeArg1(tpe).asType match { case '[t1] => genNewArray[t1](Expr(0)) }
       } else if (isIArray(tpe)) withNullValueFor(tpe) {
-        typeArg1(tpe).asType match { case '[t1] => '{ IArray.unsafeFromArray(${genNewArray[t1](Expr(0))}) } }
+        typeArg1(tpe).asType match { case '[t1] => '{ ${genNewArray[t1](Expr(0))}.asInstanceOf[IArray[t1]] } }
       } else if (tpe <:< TypeRepr.of[mutable.BitSet]) '{ new mutable.BitSet }
       else if (tpe <:< TypeRepr.of[collection.BitSet]) withNullValueFor(tpe)('{ immutable.BitSet.empty })
       else if (isNonEmptyList(tpe)) '{ null.asInstanceOf[T] }
@@ -3675,67 +3796,54 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
           tpe <:< TypeRepr.of[mutable.ArraySeq[?]]) withDecoderFor(methodKey, default, in) { (in, default) =>
           val tpe1 = typeArg1(tpe)
           val types1 = tpe1 :: types
-          val newArrayOnChange = tpe1 match
+          // Immutable arrays are copied without `Arrays.copyOf` to pass separation checking of Scala 3
+          val newArrayOnChange = isIArray(tpe) || tpe <:< TypeRepr.of[immutable.ArraySeq[?]] || (tpe1 match
             case _: AppliedType => true
-            case _ => isValueClass(tpe1) || isOpaque(tpe1) || isTypeRef(tpe1)
+            case _ => isValueClass(tpe1) || isOpaque(tpe1) || isTypeRef(tpe1))
           tpe1.asType match
             case '[t1] =>
-              def growArray(x: Expr[Array[t1]], i: Expr[Int], l: Expr[Int])(using Quotes): Expr[Array[t1]] =
-                if (newArrayOnChange) '{
-                  val x1 = ${genNewArray[t1](l)}
-                  java.lang.System.arraycopy($x, 0, x1, 0, $i)
-                  x1
-                } else genArraysCopyOf[t1](tpe1, x, l)
-
-              def shrinkArray(x: Expr[Array[t1]], i: Expr[Int])(using Quotes): Expr[Array[t1]] =
-                if (newArrayOnChange) '{
-                  val x1 = ${genNewArray[t1](i)}
-                  java.lang.System.arraycopy($x, 0, x1, 0, $i)
-                  x1
-                } else genArraysCopyOf[t1](tpe1, x, i)
-
               (if (tpe <:< TypeRepr.of[immutable.ArraySeq[?]]) {
-                genReadArray(l => genNewArray[t1](l), (x, i, l) => '{
+                genReadArray(l => genNewArray[t1](l), newArrayOnChange, (x, l) => genArraysCopyOf[t1](tpe1, x, l), (x, i, l, resize) => '{
                   if ($i == $l) {
                     ${Assign(l.asTerm, '{ $l << 1 }.asTerm).asExpr}
-                    ${Assign(x.asTerm, growArray(x, i, l).asTerm).asExpr}
+                    ${resize(l, i)}
                   }
                   $x($i) = ${genReadVal(types1, genNullValue[t1](types1), isStringified, false, in)}
-                }, default.asInstanceOf[Expr[immutable.ArraySeq[t1]]], (x, i, l) => '{
-                  if ($i != $l) ${Assign(x.asTerm, shrinkArray(x, i).asTerm).asExpr}
+                }, default.asInstanceOf[Expr[immutable.ArraySeq[t1]]], (x, i, l, resize) => '{
+                  if ($i != $l) ${resize(i, i)}
                   immutable.ArraySeq.unsafeWrapArray[t1]($x)
                 }.asInstanceOf[Expr[immutable.ArraySeq[t1]]], in)
               } else if (tpe <:< TypeRepr.of[mutable.ArraySeq[?]]) {
-                genReadArray(l => genNewArray[t1](l), (x, i, l) => '{
+                genReadArray(l => genNewArray[t1](l), newArrayOnChange, (x, l) => genArraysCopyOf[t1](tpe1, x, l), (x, i, l, resize) => '{
                   if ($i == $l) {
                     ${Assign(l.asTerm, '{ $l << 1 }.asTerm).asExpr}
-                    ${Assign(x.asTerm, growArray(x, i, l).asTerm).asExpr}
+                    ${resize(l, i)}
                   }
                   $x($i) = ${genReadVal(types1, genNullValue[t1](types1), isStringified, false, in)}
-                }, default.asInstanceOf[Expr[mutable.ArraySeq[t1]]], (x, i, l) => '{
-                  if ($i != $l) ${Assign(x.asTerm, shrinkArray(x, i).asTerm).asExpr}
+                }, default.asInstanceOf[Expr[mutable.ArraySeq[t1]]], (x, i, l, resize) => '{
+                  if ($i != $l) ${resize(i, i)}
                   mutable.ArraySeq.make[t1]($x)
                 }.asInstanceOf[Expr[mutable.ArraySeq[t1]]], in)
               } else if (isIArray(tpe)) {
-                genReadArray(l => genNewArray[t1](l), (x, i, l) => '{
+                genReadArray(l => genNewArray[t1](l), newArrayOnChange, (x, l) => genArraysCopyOf[t1](tpe1, x, l), (x, i, l, resize) => '{
                   if ($i == $l) {
                     ${Assign(l.asTerm, '{ $l << 1 }.asTerm).asExpr}
-                    ${Assign(x.asTerm, growArray(x, i, l).asTerm).asExpr}
+                    ${resize(l, i)}
                   }
                   $x($i) = ${genReadVal(types1, genNullValue[t1](types1), isStringified, false, in)}
-                }, default.asInstanceOf[Expr[IArray[t1]]], (x, i, l) => '{
-                  if ($i != $l) ${Assign(x.asTerm, shrinkArray(x, i).asTerm).asExpr}
-                  IArray.unsafeFromArray[t1]($x)
+                }, default.asInstanceOf[Expr[IArray[t1]]], (x, i, l, resize) => '{
+                  if ($i != $l) ${resize(i, i)}
+                  $x.asInstanceOf[IArray[t1]]
                 }.asInstanceOf[Expr[IArray[t1]]], in)
               } else {
-                genReadArray(l => genNewArray[t1](l), (x, i, l) => '{
+                genReadArray(l => genNewArray[t1](l), newArrayOnChange, (x, l) => genArraysCopyOf[t1](tpe1, x, l), (x, i, l, resize) => '{
                   if ($i == $l) {
                     ${Assign(l.asTerm, '{ $l << 1 }.asTerm).asExpr}
-                    ${Assign(x.asTerm, growArray(x, i, l).asTerm).asExpr}
+                    ${resize(l, i)}
                   }
                   $x($i) = ${genReadVal(types1, genNullValue[t1](types1), isStringified, false, in)}
-                }, default.asInstanceOf[Expr[Array[t1]]], (x, i, l) => '{
-                  if ($i != $l) ${Assign(x.asTerm, shrinkArray(x, i).asTerm).asExpr}
+                }, default.asInstanceOf[Expr[Array[t1]]], (x, i, l, resize) => '{
+                  if ($i != $l) ${resize(i, i)}
                   $x
                 }.asInstanceOf[Expr[Array[t1]]], in)
               }).asInstanceOf[Expr[T]]
@@ -3827,27 +3935,35 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
         } else if (tpe <:< TypeRepr.of[BitSet]) withDecoderFor(methodKey, default, in) { (in, default) =>
           val readVal =
             genReadIntValue(isStringified, in)
-          '{
-            if ($in.isNextToken('[')) {
-              if ($in.isNextToken(']')) $default
-              else {
-                $in.rollbackToken()
-                var x = new Array[Long](2)
-                while ({
-                  val v = $readVal
-                  if (v < 0 || v >= ${Expr(cfg.bitSetValueLimit)}) $in.decodeError("illegal value for bit set")
-                  val i = v >>> 6
-                  if (i >= x.length) x = java.util.Arrays.copyOf(x, java.lang.Integer.highestOneBit(i) << 1)
-                  x(i) = x(i) | 1L << v
-                  $in.isNextToken(',')
-                }) ()
-                if ($in.isCurrentToken(']')) ${
-                  if (tpe <:< TypeRepr.of[mutable.BitSet]) '{ mutable.BitSet.fromBitMaskNoCopy(x) }
-                  else '{ immutable.BitSet.fromBitMaskNoCopy(x) }
-                } else $in.arrayEndOrCommaError()
-              }
-            } else ${genReadNullOrTokenError(default, Expr('['.toByte), in)}
-          }.asInstanceOf[Expr[T]]
+          withMutableArray[Long, T] { (x, setX) =>
+            withMutableArray[Long, T] { (ox, setOx) =>
+            '{
+              if ($in.isNextToken('[')) {
+                if ($in.isNextToken(']')) $default
+                else {
+                  $in.rollbackToken()
+                  ${setX('{ new Array[Long](2) })}
+                  while ({
+                    val v = $readVal
+                    if (v < 0 || v >= ${Expr(cfg.bitSetValueLimit)}) $in.decodeError("illegal value for bit set")
+                    val i = v >>> 6
+                    if (i >= $x.length) {
+                      ${setOx(x)}
+                      ${setX('{ new Array[Long](java.lang.Integer.highestOneBit(i) << 1) })}
+                      System.arraycopy($ox, 0, $x, 0, $ox.length)
+                    }
+                    $x(i) = $x(i) | 1L << v
+                    $in.isNextToken(',')
+                  }) ()
+                  if ($in.isCurrentToken(']')) ${
+                    if (tpe <:< TypeRepr.of[mutable.BitSet]) '{ mutable.BitSet.fromBitMaskNoCopy($x) }
+                    else '{ immutable.BitSet.fromBitMaskNoCopy($x) }
+                  }.asInstanceOf[T] else $in.arrayEndOrCommaError()
+                }
+              } else ${genReadNullOrTokenError(default, Expr('['.toByte), in)}
+            }
+            }
+          }
         } else if (tpe <:< TypeRepr.of[mutable.Set[?]]) withDecoderFor(methodKey, default, in) { (in, default) =>
           val tpe1 = typeArg1(tpe)
           tpe1.asType match
@@ -3909,7 +4025,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
           val tpe1 = typeArg1(tpe)
           tpe1.asType match
             case '[t1] =>
-              genReadCollection('{ new immutable.VectorBuilder[t1] }, x => genReadValForGrowable(tpe1 :: types, isStringified, x, in),
+              genReadCollection('{ immutable.Vector.newBuilder[t1] }, x => genReadValForGrowable(tpe1 :: types, isStringified, x, in),
                 default, x => '{ $x.result() }, in).asInstanceOf[Expr[T]]
         } else if (tpe <:< TypeRepr.of[mutable.Iterable[?] & mutable.Growable[?]]) withDecoderFor(methodKey, default, in) { (in, default) =>
           val tpe1 = typeArg1(tpe)
