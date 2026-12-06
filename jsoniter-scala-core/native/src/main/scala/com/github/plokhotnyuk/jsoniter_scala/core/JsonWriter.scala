@@ -1809,7 +1809,7 @@ final class JsonWriter private[jsoniter_scala](
   @tailrec
   private[this] def writeStringSWAR(s: String, len: Int, from: Int, pos: Int, buf: Array[Byte]): Int = {
     val d = pos - from // a single induction variable allows unrolling of the counted loop
-    val lim = Math.min(limit - d - 1, len) // leave a room for the closing quote
+    val lim = Math.min(limit - pos - 1, len - from) + from // leave a room for the closing quote, without overflow of `Int`
     val src = stringChars(s)
     val dst = bytePtr(buf, d)
     var i = from

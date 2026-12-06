@@ -73,6 +73,27 @@ class HugeStringSpec extends AnyWordSpec with Matchers {
     sb.toString
   }
 
+  // An output stream that counts written bytes and keeps the first and last of them, and fails on too many writes
+  // instead of hanging when no bytes are written after flushing
+  private[this] class CheckingOutputStream extends java.io.OutputStream {
+    var count = 0L
+    var first: Byte = 0
+    val last = new Array[Byte](8)
+    private[this] var writes = 0
+
+    override def write(b: Int): Unit = write(Array(b.toByte), 0, 1)
+
+    override def write(bs: Array[Byte], off: Int, len: Int): Unit = {
+      writes += 1
+      if (writes > 1000) throw new IllegalStateException("too many writes")
+      if (count == 0 && len > 0) first = bs(off)
+      val n = Math.min(len, 8)
+      System.arraycopy(last, n, last, 0, 8 - n)
+      System.arraycopy(bs, off + len - n, last, 8 - n, n)
+      count += len
+    }
+  }
+
   "JsonWriter.writeVal for strings" should {
     "write chars of strings at indexes that are greater than 2^30" in {
       assumeAvailableMemory(6)
@@ -92,6 +113,14 @@ class HugeStringSpec extends AnyWordSpec with Matchers {
       writeToString(s.substring(1 << 30))(stringCodec) shouldBe "\"" + "b" * 100 + "\""
       writeToString(s.substring((1 << 30) - 4, (1 << 30) + 4))(stringCodec) shouldBe "\"aaaabbbb\""
       writeToString(s.substring((1 << 30) + 5, (1 << 30) + 6))(stringCodec) shouldBe "\"b\""
+    }
+    "write strings to output streams after flushing of buffers at indexes of chars that are greater than 2^31 - buffer size" in {
+      assumeAvailableMemory(6)
+      val out = new CheckingOutputStream
+      writeToStream(hugeString, out, WriterConfig.withPreferredBufSize((1 << 30) + 100))(stringCodec)
+      out.count shouldBe hugeLen + 2L
+      out.first shouldBe '"'
+      new String(out.last, UTF_8) shouldBe "bbbbbbb\""
     }
   }
 }
