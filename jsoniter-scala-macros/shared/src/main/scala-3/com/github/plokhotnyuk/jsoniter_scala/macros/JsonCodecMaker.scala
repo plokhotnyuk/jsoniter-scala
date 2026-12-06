@@ -1324,7 +1324,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
           val vs = Array[AnyRef]($stableValueRefs*)
           val ns = Array[String]($stableNames*)
           var i = 0
-          while (i < vs.length && (vs(i) ne null)) i += 1
+          while (i < vs.length && (vs(i) != null)) i += 1
           if (i == vs.length) {
             var maxId = -1
             i = 0
@@ -1344,16 +1344,16 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
             }
             $indexes(0) = is
             is
-          } else null
+          } else null.asInstanceOf[Array[Int]]
         }.asTerm.changeOwner(indexesInitSym))))
         val indexesInit = Apply(Ref(indexesInitSym), Nil).asExpr.asInstanceOf[Expr[Array[Int]]]
         defs.addOne(DefDef(sym, params => {
           val x = params.head.head.asExpr.asInstanceOf[Expr[Enumeration#Value]]
           new Some('{
             var is = $indexes(0)
-            if (is eq null) is = $indexesInit
+            if (is == null) is = $indexesInit
             val i = $x.id
-            if ((is ne null) && i >= 0 && i < is.length) is(i)
+            if ((is != null) && i >= 0 && i < is.length) is(i)
             else 0
           }.asTerm.changeOwner(sym))
         }))
@@ -1395,7 +1395,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
         defs.addOne(DefDef(indexesInitSym, _ => new Some('{
           val vs = Array[java.lang.Enum[?]]($valueRefs*)
           var i = 0
-          while (i < vs.length && (vs(i) ne null)) i += 1
+          while (i < vs.length && (vs(i) != null)) i += 1
           if (i == vs.length) {
             var maxOrdinal = -1
             i = 0
@@ -1412,16 +1412,16 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
             }
             $indexes(0) = is
             is
-          } else null
+          } else null.asInstanceOf[Array[Int]]
         }.asTerm.changeOwner(indexesInitSym))))
         val indexesInit = Apply(Ref(indexesInitSym), Nil).asExpr.asInstanceOf[Expr[Array[Int]]]
         defs.addOne(DefDef(sym, params => {
           val x = params.head.head.asExpr.asInstanceOf[Expr[java.lang.Enum[?]]]
           new Some('{
             var is = $indexes(0)
-            if (is eq null) is = $indexesInit
+            if (is == null) is = $indexesInit
             val i = $x.ordinal
-            if ((is ne null) && i < is.length) is(i)
+            if ((is != null) && i < is.length) is(i)
             else 0
           }.asTerm.changeOwner(sym))
         }))
@@ -1465,13 +1465,13 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
           val i = params.head.head.asExpr.asInstanceOf[Expr[Int]]
           new Some('{
             var x = $cache.get($i)
-            if (x eq null) {
+            if (x == null) {
               val it = $e.values.iterator
-              while ((x eq null) && it.hasNext) {
+              while ((x == null) && it.hasNext) {
                 val v = it.next()
                 if (v.id == $i) x = v.asInstanceOf[E]
               }
-              if (x ne null) $cache.put($i, x)
+              if (x != null) $cache.put($i, x)
             }
             x
           }.asTerm.changeOwner(slowSym))
@@ -1486,7 +1486,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
           defs.addOne(DefDef(stableInitSym, _ => new Some('{
             val vs = Array[AnyRef]($stableValueRefs*)
             var i = 0
-            while (i < vs.length && (vs(i) ne null)) i += 1
+            while (i < vs.length && (vs(i) != null)) i += 1
             if (i == vs.length) {
               var maxId = -1
               i = 0
@@ -1505,7 +1505,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
               }
               $stable.set(es)
               es
-            } else null
+            } else null.asInstanceOf[Array[AnyRef]]
           }.asTerm.changeOwner(stableInitSym))))
           val stableInit = Apply(Ref(stableInitSym), Nil).asExpr.asInstanceOf[Expr[Array[AnyRef]]]
           defs.addOne(DefDef(sym, params => {
@@ -1513,10 +1513,10 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
             val slow = Apply(Ref(slowSym), i.asTerm :: Nil).asExpr.asInstanceOf[Expr[E]]
             new Some('{
               var vs = $stable.get
-              if (vs eq null) vs = $stableInit
+              if (vs == null) vs = $stableInit
               var x: E = null.asInstanceOf[E]
-              if ((vs ne null) && $i >= 0 && $i < vs.length) x = vs($i).asInstanceOf[E]
-              if (x eq null) x = $slow
+              if ((vs != null) && $i >= 0 && $i < vs.length) x = vs($i).asInstanceOf[E]
+              if (x == null) x = $slow
               x
             }.asTerm.changeOwner(sym))
           }))
@@ -1533,7 +1533,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
             val h = $in.charBufToHashCode($l)
             var x: E = null.asInstanceOf[E]
             val b = $cache.get(h)
-            if (b ne null) {
+            if (b != null) {
               var j = 0
               while (j < b.length) {
                 if ($in.isCharBufEqualsTo($l, b(j).asInstanceOf[String])) {
@@ -1542,15 +1542,15 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
                 } else j += 2
               }
             }
-            if (x eq null) {
+            if (x == null) {
               val it = $e.values.iterator
-              var s: String = null
-              while ((x eq null) && it.hasNext) {
+              var s: String = null.asInstanceOf[String]
+              while ((x == null) && it.hasNext) {
                 val v = it.next()
                 s = v.toString
                 if ($in.isCharBufEqualsTo($l, s)) x = v.asInstanceOf[E]
               }
-              if (x ne null) {
+              if (x != null) {
                 $cache.merge(h, Array[AnyRef](s, x), new java.util.function.BiFunction[Array[AnyRef], Array[AnyRef], Array[AnyRef]] {
                   def apply(ob: Array[AnyRef], nb: Array[AnyRef]): Array[AnyRef] = {
                     var j = 0
@@ -1581,7 +1581,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
             val vs = Array[AnyRef]($stableValueRefs*)
             val ns = Array[String]($stableNames*)
             var i = 0
-            while (i < vs.length && (vs(i) ne null)) i += 1
+            while (i < vs.length && (vs(i) != null)) i += 1
             if (i == vs.length) {
               val fs = new Array[Boolean](vs.length)
               i = 0
@@ -1591,7 +1591,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
               }
               $stable(0) = fs
               fs
-            } else null
+            } else null.asInstanceOf[Array[Boolean]]
           }.asTerm.changeOwner(stableInitSym))))
           val stableInit = Apply(Ref(stableInitSym), Nil).asExpr.asInstanceOf[Expr[Array[Boolean]]]
           defs.addOne(DefDef(sym, params => {
@@ -1626,10 +1626,10 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
             new Some('{
               val fs = {
                 val fs0 = $stable(0)
-                if (fs0 ne null) fs0
+                if (fs0 != null) fs0
                 else $stableInit
               }
-              if (fs eq null) $slow
+              if (fs == null) $slow
               else ${genReadStable('fs)}
             }.asTerm.changeOwner(sym))
           }))
@@ -2035,12 +2035,12 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       if (cfg.useScalaEnumValueId) '{
         val i = $in.readKeyAsInt()
         val x = ${genScala2EnumerationLookup[T & Enumeration#Value](tpe, 'i.asTerm :: Nil)}
-        if (x eq null) $in.enumValueError(i.toString)
+        if (x == null) $in.enumValueError(i.toString)
         x
       } else '{
         val l = $in.readKeyAsCharBuf()
         val x = ${genScala2EnumerationLookup[T & Enumeration#Value](tpe, in.asTerm :: 'l.asTerm :: Nil)}
-        if (x eq null) $in.enumValueError(l)
+        if (x == null) $in.enumValueError(l)
         x
       }
     } else if (isJavaEnum(tpe) && checkNestedKeyDerivation(tpe)) {
@@ -2236,8 +2236,8 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
         else {
           $in.rollbackToken()
           var x = $empty
-          var ks: Array[Long] = null
-          var vs: Array[AnyRef] = null
+          var ks: Array[Long] = null.asInstanceOf[Array[Long]]
+          var vs: Array[AnyRef] = null.asInstanceOf[Array[AnyRef]]
           var n = 0
           while ({
             if ($in.isNextToken('[')) {
@@ -2274,8 +2274,8 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
         else {
           $in.rollbackToken()
           var x = $empty
-          var ks: Array[Long] = null
-          var vs: Array[AnyRef] = null
+          var ks: Array[Long] = null.asInstanceOf[Array[Long]]
+          var vs: Array[AnyRef] = null.asInstanceOf[Array[AnyRef]]
           var n = 0
           while ({
             val k = $readKey
@@ -2349,8 +2349,8 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
         else {
           $in.rollbackToken()
           var x = $empty
-          var ks: Array[Long] = null
-          var vs: Array[AnyRef] = null
+          var ks: Array[Long] = null.asInstanceOf[Array[Long]]
+          var vs: Array[AnyRef] = null.asInstanceOf[Array[AnyRef]]
           var n = 0
           while ({
             if ($in.isNextToken('[')) {
@@ -2387,8 +2387,8 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
         else {
           $in.rollbackToken()
           var x = $empty
-          var ks: Array[Long] = null
-          var vs: Array[AnyRef] = null
+          var ks: Array[Long] = null.asInstanceOf[Array[Long]]
+          var vs: Array[AnyRef] = null.asInstanceOf[Array[AnyRef]]
           var n = 0
           while ({
             val k = $readKey
@@ -2762,7 +2762,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
             withEqualsFor(new EqualsMethodKey(tpe1), '{ $x1($i) }, '{ $x2($i) })((x1, x2) => genArrayEquals(tpe1, x1, x2))
 
           '{
-            ($x1 eq $x2) || (($x1 ne null) && ($x2 ne null) && {
+            ($x1 eq $x2) || (($x1 != null) && ($x2 != null) && {
               val l = $x1.length
               ($x2.length == l) && {
                 var i = 0
@@ -2781,7 +2781,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
             withEqualsFor(new EqualsMethodKey(tpe1), '{ $x1($i) }, '{ $x2($i) })((x1, x2) => genArrayEquals(tpe1, x1, x2))
 
           '{
-            ($x1 eq $x2.asInstanceOf[AnyRef]) || (($x1 ne null) && ($x2 ne null) && {
+            ($x1 eq $x2.asInstanceOf[AnyRef]) || (($x1.asInstanceOf[AnyRef] != null) && ($x2.asInstanceOf[AnyRef] != null) && {
               val l = $x1.length
               ($x2.length == l) && {
                 var i = 0
@@ -2800,7 +2800,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
             val x2 = x2t.asInstanceOf[Expr[IArray[t1]]]
 
             '{
-              ($x1 eq $x2.asInstanceOf[AnyRef]) || (($x1 ne null) && ($x2 ne null) && {
+              ($x1 eq $x2.asInstanceOf[AnyRef]) || (($x1.asInstanceOf[AnyRef] != null) && ($x2.asInstanceOf[AnyRef] != null) && {
                 val l = $x1.length
                 ($x2.length == l) && {
                   var i = 0
@@ -3440,8 +3440,8 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
                                in: Expr[JsonReader])(using Quotes): Expr[java.lang.Number] = {
     val scaleLimit = Expr(cfg.bigDecimalScaleLimit)
     val limit = Expr(digitsLimit)
-    genReadNumber(isStringified, in)('{ $in.readStringAsNumber(null, MathContext.UNLIMITED, $scaleLimit, $limit) },
-      '{ $in.readNumber(null, MathContext.UNLIMITED, $scaleLimit, $limit) })
+    genReadNumber(isStringified, in)('{ $in.readStringAsNumber(null.asInstanceOf[java.lang.Number], MathContext.UNLIMITED, $scaleLimit, $limit) },
+      '{ $in.readNumber(null.asInstanceOf[java.lang.Number], MathContext.UNLIMITED, $scaleLimit, $limit) })
   }
 
   private def genReadInteger[N: Type](tpe: TypeRepr, zero: Expr[N], isStringified: Boolean, in: Expr[JsonReader])
@@ -3876,7 +3876,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
               '{
                 if ($in.isNextToken('[')) {
                   if ($in.isNextToken(']')) {
-                    if ($tDefault ne null) $tDefault
+                    if ($tDefault != null) $tDefault
                     else $in.decodeError("expected non-empty JSON array")
                   } else {
                     $in.rollbackToken()
@@ -3889,7 +3889,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
                     else $in.arrayEndOrCommaError()
                   }
                 } else {
-                  if ($tDefault ne null) ${genReadNullOrTokenError(tDefault, Expr('['.toByte), in)}
+                  if ($tDefault != null) ${genReadNullOrTokenError(tDefault, Expr('['.toByte), in)}
                   else $in.decodeError("expected non-empty JSON array")
                 }
               }.asInstanceOf[Expr[T]]
@@ -3938,7 +3938,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
               $in.rollbackToken()
               val i = $in.readStringAsInt()
               val x = ${genScala2EnumerationLookup[T & Enumeration#Value](tpe, 'i.asTerm :: Nil)}
-              if (x eq null) $in.enumValueError(i.toString)
+              if (x == null) $in.enumValueError(i.toString)
               x
             } else $in.readNullOrTokenError($default, '"')
           } else '{
@@ -3947,7 +3947,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
               $in.rollbackToken()
               val i = $in.readInt()
               val x = ${genScala2EnumerationLookup[T & Enumeration#Value](tpe, 'i.asTerm :: Nil)}
-              if (x eq null) $in.decodeError("illegal enum value " + i)
+              if (x == null) $in.decodeError("illegal enum value " + i)
               x
             } else $in.readNullOrError($default, "expected digit")
           }
@@ -3956,7 +3956,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
             $in.rollbackToken()
             val l = $in.readStringAsCharBuf()
             val x = ${genScala2EnumerationLookup[T & Enumeration#Value](tpe, in.asTerm :: 'l.asTerm :: Nil)}
-            if (x eq null) $in.enumValueError(l)
+            if (x == null) $in.enumValueError(l)
             x
           } else $in.readNullOrTokenError($default, '"')
         }
