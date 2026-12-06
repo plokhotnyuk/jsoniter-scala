@@ -39,6 +39,18 @@ using Scala.js 1.23.0 to ES 2021 with Closure compiler v20240317 optimizations a
 Apple M5 Pro CPU @ 3.0GHz (max 4.6GHz, 18-cores), RAM 64Gb LPDDR5X-9600, macOS (Golden Gate 27.2) 
 and latest versions of web browsers.
 
+[**Latest results of benchmarks for Scala Native**](https://jmh.morethan.io/?source=https://raw.githubusercontent.com/plokhotnyuk/jsoniter-scala/refs/heads/gh-pages/scala-native.json)
+that compare performance of jsoniter-scala with: [borer](https://github.com/sirthias/borer), 
+[circe](https://github.com/circe/circe), 
+[circe with jsoniter-scala booster](https://github.com/plokhotnyuk/jsoniter-scala/tree/master/jsoniter-scala-circe),
+[play-json](https://github.com/playframework/play-json),
+[smithy4s-json](https://github.com/disneystreaming/smithy4s/tree/main/modules/json),
+[uPickle](https://github.com/lihaoyi/upickle), [zio-json](https://github.com/zio/zio-json), and
+[zio-schema-json](https://github.com/zio/zio-schema/tree/main/zio-schema-json)
+libraries compiled by Scala 3.9.0 with `-opt -opt-inline:**,!java.**` options for optimization and inlining
+using Scala Native 0.5.13 with LLVM 21 and `-march=native` option on Intel® Core™ Ultra 9 285K CPU @ 3.7GHz (max 5.7GHz, 200S Boost), 
+RAM 64Gb DDR5-6400, Ubuntu Server 25.04 (Linux 7.0).
+
 ## Contents
 
 - [Acknowledgments](#acknowledgments)
