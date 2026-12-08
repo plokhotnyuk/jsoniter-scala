@@ -3164,6 +3164,31 @@ class JsonCodecMakerSpec extends VerifyingSpec {
       verifyDeserError(codecOfInts, "[-2147483649]", "value is too large for int")
       verifyDeserError(codecOfInts, "[2147483648]", "value is too large for int")
     }
+    "serialize and deserialize case classes with default values nested in classes with codecs in their companions" in {
+      class Outer {
+        case class Inner(a: Int = 1)
+
+        object Inner {
+          implicit val codec: JsonValueCodec[Inner] = make
+        }
+      }
+
+      trait OuterTrait {
+        case class Inner(a: Int = 1)
+
+        object Inner {
+          implicit val codec: JsonValueCodec[Inner] = make
+        }
+      }
+
+      object OuterObject extends OuterTrait
+
+      val outer = new Outer
+      verifySerDeser(outer.Inner.codec, outer.Inner(), """{}""")
+      verifySerDeser(outer.Inner.codec, outer.Inner(2), """{"a":2}""")
+      verifySerDeser(OuterObject.Inner.codec, OuterObject.Inner(), """{}""")
+      verifySerDeser(OuterObject.Inner.codec, OuterObject.Inner(2), """{"a":2}""")
+    }
     "deserialize new default values of case classes without memorization" in {
       case class Defaults3(u: UUID = new UUID(ThreadLocalRandom.current().nextLong(), ThreadLocalRandom.current().nextLong()),
                            i: Int = ThreadLocalRandom.current().nextInt())
