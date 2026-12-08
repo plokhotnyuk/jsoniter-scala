@@ -1784,7 +1784,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     val primaryConstructor = tpeClassSym.primaryConstructor
     val caseFields = tpeClassSym.caseFields
     var fieldMembers: List[Symbol] = null
-    var companionRefAndClass: (Ref, Symbol) = null
+    var companionRefAndClass: (Term, Symbol) = null
     var methodMembers: List[Symbol] = null
     var i = 0 // default method index is counted through all parameter lists
 
@@ -1846,7 +1846,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
               case _ => tpe
             ) match // use the prefix of the class type to avoid `this` references to enclosing traits
               case TypeRef(_: NoPrefix, _) => Ref(companionModule)
-              case TypeRef(pre, _) => Ref.term(TermRef(pre, companionModule.name))
+              case TypeRef(pre, _) => Ident(TermRef(pre, companionModule.name))
               case _ => Ref(companionModule)
             companionRefAndClass = (companionRef, typeSymbol.companionClass)
           }

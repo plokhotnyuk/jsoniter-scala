@@ -134,6 +134,14 @@ class JsonCodecMakerNewKeywordSpec extends VerifyingSpec {
           "match type"
       })
     }
+    "serialize and deserialize case classes with default values nested in classes and defined with `derives` keyword" in {
+      class Outer:
+        case class Inner(a: Int = 1) derives ConfiguredJsonValueCodec
+
+      val outer = new Outer
+      verifySerDeser(summon[JsonValueCodec[outer.Inner]], outer.Inner(), """{}""")
+      verifySerDeser(summon[JsonValueCodec[outer.Inner]], outer.Inner(2), """{"a":2}""")
+    }
     "serialize and deserialize classes defined with `derives` keyword and different compile-time configurations" in {
       {
         enum TestEnum derives ConfiguredJsonValueCodec:
