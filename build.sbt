@@ -330,7 +330,7 @@ lazy val `jsoniter-scala-benchmark` = crossProject(JVMPlatform, JSPlatform, Nati
     }),
     //evictionErrorLevel := Level.Warn,
     libraryDependencies ++= Seq(
-      "com.disneystreaming.smithy4s" %%% "smithy4s-json" % "0.19.13",
+      "com.disneystreaming.smithy4s" %%% "smithy4s-json" % "0.19.14",
       "dev.zio" %%% "zio-json" % "1.1.3",
       "dev.zio" %%% "zio-schema-json" % "1.9.2",
       "io.circe" %%% "circe-generic" % "0.14.17",
