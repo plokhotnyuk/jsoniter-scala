@@ -237,7 +237,7 @@ lazy val `jsoniter-scala-macros` = crossProject(JVMPlatform, JSPlatform, NativeP
       )
       case _ => Seq()
     }) ++ Seq(
-      "dev.zio" %%% "zio" % "2.1.27" % Test,
+      "dev.zio" %%% "zio" % "2.1.28" % Test,
       "io.circe" %%% "circe-generic" % "0.14.17" % Test,
       "io.circe" %%% "circe-parser" % "0.14.17" % Test,
       "com.epam.deltix" % "dfp" % "1.0.10" % Test,
