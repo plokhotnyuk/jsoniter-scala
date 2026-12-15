@@ -341,7 +341,7 @@ lazy val `jsoniter-scala-benchmark` = crossProject(JVMPlatform, JSPlatform, Nati
       "io.github.json4s" %% "json4s-ext" % "4.1.1",
       "io.github.json4s" %% "json4s-jackson" % "4.1.1",
       "io.github.json4s" %% "json4s-native" % "4.1.1",
-      "tools.jackson.module" %% "jackson-module-scala" % "3.3.0",
+      "tools.jackson.module" %% "jackson-module-scala" % "3.3.1",
       "org.apache.fory" %% "fory-json-scala" % "1.7.8"
     ) ++ (crossProjectPlatform.value match {
       case NativePlatform => Seq( // FIXME: No Scala Native artifacts for latest versions of play-json, play-json-jsoniter and zio-blocks-schema
