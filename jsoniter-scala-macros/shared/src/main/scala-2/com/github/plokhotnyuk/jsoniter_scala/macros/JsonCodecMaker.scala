@@ -2605,7 +2605,8 @@ object JsonCodecMaker {
             val readKeyAsCharBuf =
               if (isMatchedByBytes) q"in.readKeyAsCharBufOrNonEscapedAsciiMatch(ns(i))"
               else q"in.readKeyAsCharBuf()"
-            if (readFields.isEmpty && cfg.skipUnexpectedFields) readKeyAsCharBuf :: Nil
+            // assign to _ to skip 'unused value of type Int' warnings
+            if (readFields.isEmpty && cfg.skipUnexpectedFields) q"val _ = $readKeyAsCharBuf" :: Nil
             else if (isShortObject || cfg.skipUnexpectedFields) q"val l = $readKeyAsCharBuf" :: q"val s = i" :: Nil
             else q"val l = $readKeyAsCharBuf" :: Nil
           }
