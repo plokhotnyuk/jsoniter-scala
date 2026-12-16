@@ -55,7 +55,9 @@ RAM 64Gb DDR5-6400, Ubuntu Server 25.04 (Linux 7.0).
 
 - [Acknowledgments](#acknowledgments)
 - [Goals](#goals)
-- [Features and limitations](#features-and-limitations)
+- [Features](#features)
+- [Limitations](#limitations)
+- [Configuration and releases](#configuration-and-releases)
 - [**How to use**](#how-to-use)
 - [Known issues](#known-issues)
 - [How to develop](#how-to-develop)
@@ -114,9 +116,8 @@ and to JetBrains for providing [excellent tooling](https://jb.gg/OpenSource) tha
    configurations, annotations, and implicits, pretty print JSON on demand, and show hex dumps in error messages to
    speed up viewing of the error context
 
-## Features and limitations
+## Features
 
-Features:
 - Parses JSON from `String`, `Array[Byte]`, `java.nio.ByteBuffer`, and `java.io.InputStream`/`java.io.FileInputStream`
 - Serializes JSON to `String`, `Array[Byte]`, `java.nio.ByteBuffer`, and `java.io.OutputStream`/`java.io.FileOutputStream`
 - Parses from and serializes to a part of `Array[Byte]` or `java.nio.ByteBuffer`, set by a position and a limit
@@ -173,7 +174,8 @@ Features:
   `java.time._` for Scala.js and Scala Native)
 - Keeps patch versions backward and forward compatible, and minor versions backward compatible
 
-Limitations:
+## Limitations
+
 - Requires UTF-8 for byte input and output; `String` input and output works for other encodings but is much slower
 - Doesn't parse escaped characters of strings mapped to byte arrays, numbers, and `java.time.*` types
 - Doesn't support cyclic graphs of class instances in generated codecs
@@ -186,7 +188,10 @@ Limitations:
 - Requires a time zone database for time zones other than `UTC` on Scala.js and Scala Native, see the
   [scala-java-time documentation](https://cquiroz.github.io/scala-java-time/#time-zones)
 
-Compile-time options of `CodecMakerConfig`:
+## Configuration and releases
+
+### Compile-time options of `CodecMakerConfig`
+
 - Reads and writes numbers as strings (`isStringified`)
 - Reads numbers from both JSON numbers and JSON strings, while writing them as before (`allowStringifiedNumbers`)
 - Reads integers from JSON numbers with fractions or exponents, like `1.0` or `1e0`, when they are whole numbers
@@ -233,7 +238,8 @@ Compile-time options of `CodecMakerConfig`:
 - Inlines codecs of non-value classes that have a one-argument primary constructor (`inlineOneValueClasses`)
 - Supports the `scala.transient` annotation (`scalaTransientSupport`)
 
-Runtime options of `ReaderConfig` and `WriterConfig`:
+### Runtime options of `ReaderConfig` and `WriterConfig`
+
 - Escapes non-ASCII chars for ASCII-only output (`escapeUnicode`)
 - Indents output with the given number of spaces per level, or writes compact output by default (`indentionStep`)
 - Turns on stack traces of exceptions for debugging, which are off by default for performance
@@ -248,7 +254,8 @@ Runtime options of `ReaderConfig` and `WriterConfig`:
 - Sets the preferred size of output buffers for all outputs except byte arrays and heap byte buffers passed as
   arguments (`preferredBufSize`: 32 KiB by default)
 
-Last releases for older platforms:
+### Last releases for older platforms
+
 - [**v2.13.5.2**](https://github.com/plokhotnyuk/jsoniter-scala/releases/tag/v2.13.5.2): support of JDK 8, and
   native images of earlier GraalVM versions
 - [**v2.13.3.2**](https://github.com/plokhotnyuk/jsoniter-scala/releases/tag/v2.13.3.2): support of Scala 2.11
