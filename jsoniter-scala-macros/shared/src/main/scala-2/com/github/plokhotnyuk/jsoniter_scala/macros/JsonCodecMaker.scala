@@ -934,6 +934,9 @@ object JsonCodecMaker {
       val typeInfos = new mutable.HashMap[Type, TypeInfo]
       val termNames = new mutable.HashMap[TermNameKey, TermName]
       val trees = new mutable.ArrayBuffer[Tree]
+      // Indices of unused parameters that are not generated for decoding and encoding methods, so arguments for them are
+      // removed from calls of these methods after generation of all trees
+      val unusedArgIndices = new mutable.HashMap[TermName, Int]
       var fieldNamesNum = 0
 
       def findImplicitKeyCodec(tpe: Type): Tree = inferredKeyCodecs.getOrElseUpdate(tpe, {
@@ -2136,9 +2139,18 @@ object JsonCodecMaker {
             }
             out.writeArrayEnd()"""
 
+      def isUsed(name: TermName, body: Tree): Boolean = body.exists {
+        case Ident(n) => n == name
+        case _ => false
+      }
+
+      // A lambda parameter that is not used in the body is named `_` to avoid 'parameter ... is never used' warnings
+      def genLambdaParam(name: TermName, body: Tree): ValDef =
+        ValDef(Modifiers(Flag.PARAM), if (isUsed(name, body)) name else c.universe.termNames.WILDCARD, TypeTree(), EmptyTree)
+
       def genWriteMapScala213(x: Tree, writeKey: Tree, writeVal: Tree): Tree =
         q"""out.writeObjectStart()
-            $x.foreachEntry { (k, v) =>
+            $x.foreachEntry { (${genLambdaParam(TermName("k"), writeKey)}, v) =>
               ..$writeKey
               ..$writeVal
             }
@@ -2146,7 +2158,7 @@ object JsonCodecMaker {
 
       def genWriteMapAsArrayScala213(x: Tree, writeKey: Tree, writeVal: Tree): Tree =
         q"""out.writeArrayStart()
-            $x.foreachEntry { (k, v) =>
+            $x.foreachEntry { (${genLambdaParam(TermName("k"), writeKey)}, v) =>
               out.writeArrayStart()
               ..$writeKey
               ..$writeVal
@@ -2270,8 +2282,15 @@ object JsonCodecMaker {
           val name = TermName(s"d${termNames.size}")
           termNames.update(termNameKey, name)
           val mTpe = termNameKey.tpe
-          trees +=
-            q"private[this] def $name(in: _root_.com.github.plokhotnyuk.jsoniter_scala.core.JsonReader, default: $mTpe): $mTpe = $f"
+          val body = f
+          trees += {
+            if (isUsed(TermName("default"), body)) {
+              q"private[this] def $name(in: _root_.com.github.plokhotnyuk.jsoniter_scala.core.JsonReader, default: $mTpe): $mTpe = $body"
+            } else {
+              unusedArgIndices.update(name, 1)
+              q"private[this] def $name(in: _root_.com.github.plokhotnyuk.jsoniter_scala.core.JsonReader): $mTpe = $body"
+            }
+          }
           name
         })
         q"$decodeMethodName(in, $arg)"
@@ -2282,7 +2301,15 @@ object JsonCodecMaker {
           val name = TermName(s"e${termNames.size}")
           termNames.update(termNameKey, name)
           val mTpe = termNameKey.tpe
-          trees += q"private[this] def $name(x: $mTpe, out: _root_.com.github.plokhotnyuk.jsoniter_scala.core.JsonWriter): _root_.scala.Unit = $f"
+          val body = f
+          trees += {
+            if (isUsed(TermName("x"), body)) {
+              q"private[this] def $name(x: $mTpe, out: _root_.com.github.plokhotnyuk.jsoniter_scala.core.JsonWriter): _root_.scala.Unit = $body"
+            } else {
+              unusedArgIndices.update(name, 0)
+              q"private[this] def $name(out: _root_.com.github.plokhotnyuk.jsoniter_scala.core.JsonWriter): _root_.scala.Unit = $body"
+            }
+          }
           name
         })
         q"$encodeMethodName($arg, out)"
@@ -2598,33 +2625,38 @@ object JsonCodecMaker {
         // Keys are expected in the order of writing: the discriminator (the last in the array) first, then fields in the
         // order of definition. The next expected key after the last one is the first key, so that `i` is always a valid
         // index of the expected key
-        val readFieldsLoop = {
-          // The length of the key `l` is not used when there are no fields and unexpected keys are skipped, and the index
-          // of the expected key `s` is used only for the cyclic search and for skipping of unexpected keys
-          val readKey = {
-            val readKeyAsCharBuf =
-              if (isMatchedByBytes) q"in.readKeyAsCharBufOrNonEscapedAsciiMatch(ns(i))"
-              else q"in.readKeyAsCharBuf()"
-            // assign to _ to skip 'unused value of type Int' warnings
-            if (readFields.isEmpty && cfg.skipUnexpectedFields) q"val _ = $readKeyAsCharBuf" :: Nil
-            else if (isShortObject || cfg.skipUnexpectedFields) q"val l = $readKeyAsCharBuf" :: q"val s = i" :: Nil
-            else q"val l = $readKeyAsCharBuf" :: Nil
-          }
-          val next =
-            q"""i += 1
-                if (i >= ${readFields.size}) i -= ${readFields.size}"""
-          q"""var i = -1
-              while (i < 0 || in.isNextToken(',')) {
-                ${
-                  // The discriminator key at the last index is expected first
-                  if (readFields.size > paramVarNum) q"if (i < 0) i = $paramVarNum else { ..$next }"
-                  else q"{ ..$next }"
+        val readFieldsLoop =
+          // Without fields any key is unexpected, so the loop is not generated to avoid 'dead code following this
+          // construct' warnings
+          if (readFields.isEmpty && !cfg.skipUnexpectedFields) q"in.unexpectedKeyError(in.readKeyAsCharBuf())"
+          else {
+            // The length of the key `l` is not used when there are no fields and unexpected keys are skipped, and the
+            // index of the expected key `s` is used only for the cyclic search and for skipping of unexpected keys
+            val readKey = {
+              val readKeyAsCharBuf =
+                if (isMatchedByBytes) q"in.readKeyAsCharBufOrNonEscapedAsciiMatch(ns(i))"
+                else q"in.readKeyAsCharBuf()"
+              // assign to _ to skip 'unused value of type Int' warnings
+              if (readFields.isEmpty) q"val _ = $readKeyAsCharBuf" :: Nil
+              else if (isShortObject || cfg.skipUnexpectedFields) q"val l = $readKeyAsCharBuf" :: q"val s = i" :: Nil
+              else q"val l = $readKeyAsCharBuf" :: Nil
+            }
+            val next =
+              q"""i += 1
+                  if (i >= ${readFields.size}) i -= ${readFields.size}"""
+            q"""var i = -1
+                while (i < 0 || in.isNextToken(',')) {
+                  ${
+                    // The discriminator key at the last index is expected first
+                    if (readFields.size > paramVarNum) q"if (i < 0) i = $paramVarNum else { ..$next }"
+                    else q"{ ..$next }"
+                  }
+                  ..$readKey
+                  $findFieldIndex
+                  $readFields_
                 }
-                ..$readKey
-                $findFieldIndex
-                $readFields_
-              }"""
-        }
+                if (!in.isCurrentToken('}')) in.objectEndOrCommaError()"""
+          }
         val discriminatorVar =
           if (discriminator.isEmpty || cfg.discriminatorFieldName.isEmpty || !cfg.checkFieldDuplication) EmptyTree
           else q"var pd = true"
@@ -2636,7 +2668,6 @@ object JsonCodecMaker {
               if (!in.isNextToken('}')) {
                 in.rollbackToken()
                 $readFieldsLoop
-                if (!in.isCurrentToken('}')) in.objectEndOrCommaError()
               }
               ..$checkReqVars
               ..${setDependentDefaultValues.toList}
@@ -3504,8 +3535,21 @@ object JsonCodecMaker {
         }
       }
 
+      // Calls can be generated before bodies of called methods (for recursive types), so arguments for unused parameters
+      // are removed after generation of all trees
+      def removeUnusedArgs(tree: Tree): Tree =
+        if (unusedArgIndices.isEmpty) tree
+        else new Transformer {
+          override def transform(tree: Tree): Tree = tree match {
+            case Apply(fun @ Ident(name: TermName), args) if unusedArgIndices.contains(name) =>
+              val i = unusedArgIndices(name)
+              treeCopy.Apply(tree, fun, transformTrees(args.take(i) ++ args.drop(i + 1)))
+            case _ => super.transform(tree)
+          }
+        }.transform(tree)
+
       val types = rootTpe :: Nil
-      val codec =
+      val codec = removeUnusedArgs(
         q"""{
               @_root_.java.lang.SuppressWarnings(_root_.scala.Array("org.wartremover.warts.All"))
               val x = new _root_.com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec[$rootTpe] {
@@ -3530,7 +3574,7 @@ object JsonCodecMaker {
                 ..$trees
               }
               x
-            }"""
+            }""")
       if (c.settings.contains("print-codecs") ||
         c.inferImplicitValue(c.typecheck(tq"com.github.plokhotnyuk.jsoniter_scala.macros.CodecMakerConfig.PrintCodec", c.TYPEmode).tpe) != EmptyTree) {
         c.info(c.enclosingPosition, s"Generated JSON codec for type '$rootTpe':\n${showCode(codec)}", force = true)
