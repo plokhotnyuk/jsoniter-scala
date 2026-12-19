@@ -21,6 +21,7 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
+import com.epam.deltix.dfp.Decimal64
 import com.github.plokhotnyuk.jsoniter_scala.benchmark.SuitEnum.SuitEnum
 import ujson.Obj
 import upickle.AttributeTagged
@@ -36,6 +37,11 @@ object UPickleReaderWriters extends AttributeTagged {
   implicit val bigDecimalWriter: Writer[BigDecimal] = numWriter[BigDecimal]
   implicit val bigIntReader: Reader[BigInt] = numReader(s => BigInt(s.toString))
   implicit val bigIntWriter: Writer[BigInt] = numWriter[BigInt]
+  implicit lazy val decimal64Reader: Reader[Decimal64] = // lazy to avoid linking of JVM-only classes for JS and Native
+    numReader(s => Decimal64.fromBigDecimal(new java.math.BigDecimal(s.toString)))
+  implicit lazy val decimal64Writer: Writer[Decimal64] = new Writer[Decimal64] {
+    def write0[R](out: Visitor[_, R], v: Decimal64): R = out.visitFloat64String(v.toBigDecimal.toString, -1)
+  }
   implicit val longWriter: Writer[Long] = new Writer[Long] {
     def write0[R](out: Visitor[_, R], v: Long): R =
       if (v > -4503599627370496L && v < 4503599627370496L) out.visitInt64(v, -1)

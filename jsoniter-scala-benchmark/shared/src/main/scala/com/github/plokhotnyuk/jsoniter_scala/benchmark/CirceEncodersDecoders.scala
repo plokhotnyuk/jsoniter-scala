@@ -21,6 +21,7 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
+import com.epam.deltix.dfp.Decimal64
 import com.github.plokhotnyuk.jsoniter_scala.benchmark.BitMask.toBitMask
 import com.github.plokhotnyuk.jsoniter_scala.benchmark.SuitEnum.SuitEnum
 import io.circe._
@@ -576,6 +577,9 @@ object CirceEncodersDecoders {
   implicit val mutableBitSetC3c: Codec[mutable.BitSet] =
     Codec.from(Decoder.decodeArray[Int].map(arr => mutable.BitSet.fromBitMaskNoCopy(toBitMask(arr, Int.MaxValue /* WARNING: It is an unsafe option for open systems */))),
       Encoder.encodeSeq[Int].contramapArray((m: mutable.BitSet) => m.toVector))
+  implicit lazy val decimal64C3c: Codec[Decimal64] = // lazy to avoid linking of JVM-only classes for JS and Native
+    Codec.from(Decoder.decodeJavaBigDecimal.map(x => Decimal64.fromBigDecimal(x)),
+      Encoder.encodeJavaBigDecimal.contramap((x: Decimal64) => x.toBigDecimal))
   implicit val distanceMatrixC3c: Codec[GoogleMapsAPI.DistanceMatrix] = {
     implicit val c1: Codec[GoogleMapsAPI.Value] = deriveCodec
     implicit val c2: Codec[GoogleMapsAPI.Elements] = deriveCodec

@@ -25,6 +25,7 @@ import java.time._
 import java.util.UUID
 import com.dslplatform.json._
 import com.dslplatform.json.runtime.Settings
+import com.epam.deltix.dfp.Decimal64
 import scala.collection.immutable.{ArraySeq, BitSet, Seq}
 import scala.collection.mutable
 import scala.reflect.runtime.universe.TypeTag
@@ -46,6 +47,13 @@ object DslPlatformJson {
     override def write(writer: JsonWriter, value: Char): Unit = writer.writeString(String.valueOf(value))
   })
 
+  dslJson.registerReader(classOf[Decimal64], new JsonReader.ReadObject[Decimal64] {
+    override def read(reader: JsonReader[?]): Decimal64 = Decimal64.fromBigDecimal(NumberConverter.deserializeDecimal(reader))
+  })
+  dslJson.registerWriter(classOf[Decimal64], new JsonWriter.WriteObject[Decimal64] {
+    override def write(writer: JsonWriter, value: Decimal64): Unit = NumberConverter.serialize(value.toBigDecimal, writer)
+  })
+
   private[this] val threadLocalJsonWriter = new ThreadLocal[JsonWriter] {
     override def initialValue(): JsonWriter = dslJson.newWriter
   }
@@ -61,6 +69,8 @@ object DslPlatformJson {
   arrayOfBigIntsDecoder: JsonReader.ReadObject[Array[BigInt]]) = codec[Array[BigInt]]
   implicit val (arrayOfBooleansEncoder: JsonWriter.WriteObject[Array[Boolean]],
   arrayOfBooleansDecoder: JsonReader.ReadObject[Array[Boolean]]) = codec[Array[Boolean]]
+  implicit val (arrayOfDecimal64sEncoder: JsonWriter.WriteObject[Array[Decimal64]],
+  arrayOfDecimal64sDecoder: JsonReader.ReadObject[Array[Decimal64]]) = codec[Array[Decimal64]]
   implicit val (arrayOfDoublesEncoder: JsonWriter.WriteObject[Array[Double]],
   arrayOfDoublesDecoder: JsonReader.ReadObject[Array[Double]]) = codec[Array[Double]]
   implicit val (arrayOfEnumADTsEncoder: JsonWriter.WriteObject[Array[SuitADT]],

@@ -21,6 +21,7 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
+import com.epam.deltix.dfp.Decimal64
 import com.fasterxml.jackson.core.json.JsonWriteFeature
 import com.fasterxml.jackson.core.{JsonFactoryBuilder, JsonGenerator, StreamReadFeature, StreamWriteFeature}
 import com.fasterxml.jackson.core.util.{DefaultIndenter, DefaultPrettyPrinter}
@@ -63,6 +64,10 @@ object WeePickleFromTos extends WeePickleFromTos1 with WeePickleFromTos2 {
   implicit val bigIntFrom: From[BigInt] = new From[BigInt] {
     def transform0[R](v: BigInt, out: Visitor[_, R]): R = out.visitFloat64String(v.toString)
   }
+  implicit val decimal64From: From[Decimal64] = new From[Decimal64] {
+    def transform0[R](v: Decimal64, out: Visitor[_, R]): R = out.visitFloat64String(v.toBigDecimal.toString)
+  }
+  implicit val decimal64To: To[Decimal64] = ToBigDecimal.map(x => Decimal64.fromBigDecimal(x.bigDecimal))
   implicit val durationFromTo: FromTo[Duration] = fromTo[String].bimap(_.toString, Duration.parse)
   implicit val enumADTFromTo: FromTo[SuitADT] = fromTo[String].bimap(_.toString, {
     val suite = Map(

@@ -21,6 +21,7 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
+import com.epam.deltix.dfp.Decimal64
 import com.fasterxml.jackson.annotation.{JsonFormat, JsonInclude, JsonTypeInfo}
 import tools.jackson.core.json.{JsonFactoryBuilder, JsonWriteFeature}
 import tools.jackson.core.util.{DefaultIndenter, DefaultPrettyPrinter, JsonRecyclerPools}
@@ -80,8 +81,10 @@ object JacksonSerDesers {
       .addModule(new SimpleModule()
         .addDeserializer(classOf[BitSet], new ImmutableBitSetDeserializer(scalaModuleConfig))
         .addDeserializer(classOf[mutable.BitSet], new MutableBitSetDeserializer(scalaModuleConfig))
+        .addSerializer(classOf[Decimal64], new Decimal64Serializer)
         .addSerializer(classOf[SuitADT], new SuitADTSerializer)
         .addSerializer(classOf[SuitEnum], new SuiteEnumSerializer)
+        .addDeserializer(classOf[Decimal64], new Decimal64Deserializer)
         .addDeserializer(classOf[SuitADT], new SuitADTDeserializer)
         .addDeserializer(classOf[SuitEnum], new SuiteEnumDeserializer))
       .configure(SerializationFeature.INDENT_OUTPUT, indentOutput)
@@ -127,6 +130,16 @@ class ByteArraySerializer extends StdSerializer[Array[Byte]](classOf[Array[Byte]
 class StringifiedBooleanSerializer extends ValueSerializer[Boolean] {
   override def serialize(value: Boolean, gen: JsonGenerator, ctxt: SerializationContext): Unit =
     gen.writeString(String.valueOf(value))
+}
+
+class Decimal64Serializer extends ValueSerializer[Decimal64] {
+  override def serialize(value: Decimal64, gen: JsonGenerator, ctxt: SerializationContext): Unit =
+    gen.writeNumber(value.toBigDecimal)
+}
+
+class Decimal64Deserializer extends ValueDeserializer[Decimal64] {
+  override def deserialize(p: JsonParser, ctxt: DeserializationContext): Decimal64 =
+    Decimal64.fromBigDecimal(p.getDecimalValue)
 }
 
 class SuiteEnumSerializer extends ValueSerializer[SuitEnum] {

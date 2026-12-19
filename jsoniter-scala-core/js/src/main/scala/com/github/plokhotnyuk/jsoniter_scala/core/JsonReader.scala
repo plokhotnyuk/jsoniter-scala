@@ -550,6 +550,22 @@ final class JsonReader private[jsoniter_scala](
   }
 
   /**
+    * Reads a JSON key into a `Long` value with bits of IEEE 754-2008 `Decimal64` in the binary
+    * integer significand format. Rounds half to even to 16 significant digits, overflows to infinity and underflows to
+    * zero. Keeps trailing zeros and the sign of zero.
+    *
+    * @return the bits of the parsed `Decimal64` value
+    * @throws JsonReaderException if the JSON key has an illegal format or the input ends unexpectedly
+    */
+  def readKeyAsDecimal64(): Long = {
+    nextTokenOrError('"', head)
+    val x = readDecimal64(isToken = false)
+    nextByteOrError('"', head)
+    nextTokenOrError(':', head)
+    x
+  }
+
+  /**
     * Reads a JSON key into a `BigInt` instance with the default digits limit.
     *
     * @return the parsed `BigInt` value
@@ -701,6 +717,17 @@ final class JsonReader private[jsoniter_scala](
     *                             ends unexpectedly
     */
   def readDouble(): Double = readDouble(isToken = true)
+
+  /**
+    * Reads a JSON number value into a `Long` value with bits of IEEE 754-2008 `Decimal64` in the binary
+    * integer significand format. Rounds half to even to 16 significant digits, overflows to infinity and underflows to
+    * zero. Keeps trailing zeros and the sign of zero.
+    *
+    * @return the bits of the parsed `Decimal64` value
+    * @throws JsonReaderException if the number has a leading zero, the JSON value has an illegal format, or the input
+    *                             ends unexpectedly
+    */
+  def readDecimal64(): Long = readDecimal64(isToken = true)
 
   /**
     * Reads a JSON number value into a `Float` value.
@@ -1113,6 +1140,21 @@ final class JsonReader private[jsoniter_scala](
   def readStringAsDouble(): Double = {
     nextTokenOrError('"', head)
     val x = readDouble(isToken = false)
+    nextByteOrError('"', head)
+    x
+  }
+
+  /**
+    * Reads a JSON string value into a `Long` value with bits of IEEE 754-2008 `Decimal64` in the binary
+    * integer significand format. Rounds half to even to 16 significant digits, overflows to infinity and underflows to
+    * zero. Keeps trailing zeros and the sign of zero.
+    *
+    * @return the bits of the parsed `Decimal64` value
+    * @throws JsonReaderException if the JSON value has an illegal format or the input ends unexpectedly
+    */
+  def readStringAsDecimal64(): Long = {
+    nextTokenOrError('"', head)
+    val x = readDecimal64(isToken = false)
     nextByteOrError('"', head)
     x
   }
@@ -3244,7 +3286,7 @@ final class JsonReader private[jsoniter_scala](
         b = buf(pos)
       }
       if (b < '0' || b > '9') numberError(pos)
-      var exp = b - '0'
+      var exp = (b - '0').toDouble // to avoid int overflow and slow operations with longs
       pos += 1
       while ((pos < tail || { // loads the remaining bytes of the number, keeping them with the mark
         val newFrom = loadNumber(from, pos)
@@ -3256,11 +3298,11 @@ final class JsonReader private[jsoniter_scala](
         b = buf(pos)
         b >= '0' && b <= '9'
       }) {
-        if (exp < 100000000) exp = exp * 10 + (b - '0') // saturate to avoid int overflow when adding to e10
+        exp = exp * 10 + (b - '0')
         pos += 1
       }
       if (sb == '-') exp = -exp
-      e10 += exp
+      e10 = (e10 + exp).toInt // saturates on int overflow
     }
     head = pos
     var x: Double =
@@ -3276,6 +3318,229 @@ final class JsonReader private[jsoniter_scala](
       } else toDouble(m10, e10, from, pos)
     if (isNeg) x = -x
     x
+  }
+
+  // The same scanning as in `readDouble`, but with tracking of dropped non-zero digits for correct rounding
+  private[this] def readDecimal64(isToken: Boolean): Long = {
+    var b =
+      if (isToken) nextToken(head)
+      else nextByte(head)
+    var sign = 0L
+    if (b == '-') {
+      b = nextByte(head)
+      sign = 0x8000000000000000L
+    }
+    if (b < '0' || b > '9') numberError()
+    var pos = head
+    var from = pos - 1
+    var buf = this.buf
+    var m10 = 0L
+    var e10 = 0
+    var digits = 1
+    var sticky = 0 // is not zero if any of dropped digits is not zero
+    if (isToken && b == '0') {
+      if ((pos < tail || { // loads the remaining bytes of the number, keeping them with the mark
+        val newFrom = loadNumber(from, pos)
+        pos += newFrom - from
+        from = newFrom
+        buf = this.buf
+        pos < tail
+      }) && {
+        b = buf(pos)
+        b >= '0' && b <= '9'
+      }) leadingZeroError(pos - 1)
+    } else {
+      var m = b - '0' // up to 9 first digits are accumulated in an int to avoid slow operations with longs
+      while (m < 100000000 && (pos < tail || { // loads the remaining bytes of the number, keeping them with the mark
+        val newFrom = loadNumber(from, pos)
+        pos += newFrom - from
+        from = newFrom
+        buf = this.buf
+        pos < tail
+      }) && {
+        b = buf(pos)
+        b >= '0' && b <= '9'
+      }) {
+        m = m * 10 + (b - '0')
+        digits += 1
+        pos += 1
+      }
+      m10 = m.toLong
+      while ((pos < tail || { // loads the remaining bytes of the number, keeping them with the mark
+        val newFrom = loadNumber(from, pos)
+        pos += newFrom - from
+        from = newFrom
+        buf = this.buf
+        pos < tail
+      }) && {
+        b = buf(pos)
+        b >= '0' && b <= '9'
+      }) {
+        if (m10 < 922337203685477580L) {
+          m10 = (m10 << 3) + (m10 << 1) + (b - '0')
+          digits += 1
+        } else {
+          e10 += 1
+          sticky |= b - '0'
+        }
+        pos += 1
+      }
+    }
+    if (b == '.') {
+      pos += 1
+      e10 += digits
+      if (m10 < 100000000L) {
+        var m = m10.toInt // up to 9 first digits are accumulated in an int to avoid slow operations with longs
+        while (m < 100000000 && (pos < tail || { // loads the remaining bytes of the number, keeping them with the mark
+          val newFrom = loadNumber(from, pos)
+          pos += newFrom - from
+          from = newFrom
+          buf = this.buf
+          pos < tail
+        }) && {
+          b = buf(pos)
+          b >= '0' && b <= '9'
+        }) {
+          m = m * 10 + (b - '0')
+          digits += 1
+          pos += 1
+        }
+        m10 = m.toLong
+        if (m >= 100000000) { // up to 9 next digits are accumulated in an int too, the 18-digit result is not truncated
+          var m2 = 0
+          var p10 = 1
+          while (p10 < 1000000000 && (pos < tail || { // loads the remaining bytes of the number, keeping them with the mark
+            val newFrom = loadNumber(from, pos)
+            pos += newFrom - from
+            from = newFrom
+            buf = this.buf
+            pos < tail
+          }) && {
+            b = buf(pos)
+            b >= '0' && b <= '9'
+          }) {
+            m2 = m2 * 10 + (b - '0')
+            p10 *= 10
+            digits += 1
+            pos += 1
+          }
+          if (p10 > 1) m10 = Math.multiplyFull(m, p10) + m2
+        }
+      }
+      while ((pos < tail || { // loads the remaining bytes of the number, keeping them with the mark
+        val newFrom = loadNumber(from, pos)
+        pos += newFrom - from
+        from = newFrom
+        buf = this.buf
+        pos < tail
+      }) && {
+        b = buf(pos)
+        b >= '0' && b <= '9'
+      }) {
+        if (m10 < 922337203685477580L) {
+          m10 = (m10 << 3) + (m10 << 1) + (b - '0')
+          digits += 1
+        } else sticky |= b - '0'
+        pos += 1
+      }
+      e10 -= digits
+      if (buf(pos - 1) == '.') numberError(pos)
+    }
+    if ((b | 0x20) == 'e') {
+      pos += 1
+      if (pos + 1 >= tail) { // loads the remaining bytes of the number, keeping them with the mark
+        val newFrom = loadNumber(from, pos)
+        pos += newFrom - from
+        from = newFrom
+        buf = this.buf
+      }
+      if (pos >= tail) endOfInputError()
+      b = buf(pos)
+      val sb = b
+      if (b == '-' || b == '+') {
+        pos += 1
+        if (pos >= tail) endOfInputError()
+        b = buf(pos)
+      }
+      if (b < '0' || b > '9') numberError(pos)
+      var exp = (b - '0').toDouble // to avoid int overflow and slow operations with longs
+      pos += 1
+      while ((pos < tail || { // loads the remaining bytes of the number, keeping them with the mark
+        val newFrom = loadNumber(from, pos)
+        pos += newFrom - from
+        from = newFrom
+        buf = this.buf
+        pos < tail
+      }) && {
+        b = buf(pos)
+        b >= '0' && b <= '9'
+      }) {
+        exp = exp * 10 + (b - '0')
+        pos += 1
+      }
+      if (sb == '-') exp = -exp
+      e10 = (e10 + exp).toInt // saturates on int overflow
+    }
+    head = pos
+    (if (m10 <= 9999999999999999L && e10 >= -398 && e10 <= 369) {
+      val e = (e10 + 398).toLong
+      if (m10 < 9007199254740992L) e << 53 | m10
+      else e << 51 | m10 & 0x7FFFFFFFFFFFFL | 0x6000000000000000L
+    } else roundToDecimal64(m10, e10, sticky)) | sign
+  }
+
+  // Rounds half to even once, also for results with exponents that are less than the minimal one
+  @noinline
+  private[this] def roundToDecimal64(m10: Long, e10: Int, sticky: Int): Long = {
+    var m = m10
+    var st = sticky
+    var e = Math.min(e10, 1000) + 398 // limited to avoid int overflow
+    var n = // number of digits to drop
+      if (m <= 9999999999999999L) 0
+      else if (m <= 99999999999999999L) 1
+      else if (m <= 999999999999999999L) 2
+      else 3
+    e += n
+    if (e < 0) { // drop more digits to get the minimal exponent
+      n -= e
+      e = 0
+      if (n > 19) {
+        m = 0L
+        n = 1
+      }
+      while (n > 3) {
+        val q = m / 1000L
+        st |= m.toInt - q.toInt * 1000
+        m = q
+        n -= 3
+      }
+    }
+    if (n > 0) {
+      var q = 0L
+      var p = 10
+      if (n == 1) q = m / 10L // divisions by constants are much more efficient than by variables
+      else if (n == 2) {
+        q = m / 100L
+        p = 100
+      } else {
+        q = m / 1000L
+        p = 1000
+      }
+      val lo = q.toInt
+      // Increment if the remainder is greater than the half, or equal to it when the quotient is odd or `st` is not zero
+      m = q + (((p >> 1) - (m.toInt - lo * p) - ((lo | -st >>> 31) & 1)) >>> 31)
+      if (m == 10000000000000000L) {
+        m = 1000000000000000L
+        e += 1
+      }
+    } else if (m == 0L) e = 767 // the exponent is always greater than the maximal one here and below
+    else while (e > 767 && m <= 999999999999999L) {
+      m = (m << 3) + (m << 1)
+      e -= 1
+    }
+    if (e > 767) 0x7800000000000000L // infinity
+    else if (m < 9007199254740992L) e.toLong << 53 | m
+    else e.toLong << 51 | m & 0x7FFFFFFFFFFFFL | 0x6000000000000000L
   }
 
   // Based on the 'Moderate Path' algorithm from the awesome library of Alexander Huszagh: https://github.com/Alexhuszagh/rust-lexical
@@ -3453,7 +3718,7 @@ final class JsonReader private[jsoniter_scala](
         b = buf(pos)
       }
       if (b < '0' || b > '9') numberError(pos)
-      var exp = b - '0'
+      var exp = (b - '0').toDouble // to avoid int overflow and slow operations with longs
       pos += 1
       while ((pos < tail || { // loads the remaining bytes of the number, keeping them with the mark
         val newFrom = loadNumber(from, pos)
@@ -3465,11 +3730,11 @@ final class JsonReader private[jsoniter_scala](
         b = buf(pos)
         b >= '0' && b <= '9'
       }) {
-        if (exp < 100000000) exp = exp * 10 + (b - '0') // saturate to avoid int overflow when adding to e10
+        exp = exp * 10 + (b - '0')
         pos += 1
       }
       if (sb == '-') exp = -exp
-      e10 += exp
+      e10 = (e10 + exp).toInt // saturates on int overflow
     }
     head = pos
     var x: Float =

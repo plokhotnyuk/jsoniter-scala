@@ -156,6 +156,20 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
+   * Writes a `Long` value with bits of IEEE 754-2008 `Decimal64` in the binary integer significand format as a JSON
+   * key. Uses the same representation as for `BigDecimal` values, so keeps trailing zeros and the exponent.
+   *
+   * @param x the bits of the `Decimal64` value to write
+   * @throws JsonWriterException if the value is non-finite
+   */
+  def writeDecimal64Key(x: Long): Unit = {
+    writeOptionalCommaAndIndentionBeforeKey()
+    writeBytes(0x22: Byte)
+    writeDecimal64(x)
+    writeParenthesesWithColon()
+  }
+
+  /**
    * Writes a timestamp value as a JSON key.
    *
    * @param epochSecond the epoch second of the timestamp to write
@@ -790,6 +804,18 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
+   * Writes a `Long` value with bits of IEEE 754-2008 `Decimal64` in the binary integer significand format as a JSON
+   * value. Uses the same representation as for `BigDecimal` values, so keeps trailing zeros and the exponent.
+   *
+   * @param x the bits of the `Decimal64` value to write
+   * @throws JsonWriterException if the value is non-finite
+   */
+  def writeDecimal64Val(x: Long): Unit = {
+    writeOptionalCommaAndIndentionBeforeValue()
+    writeDecimal64(x)
+  }
+
+  /**
    * Writes a timestamp value as a JSON value.
    *
    * @param epochSecond the epoch second of the timestamp to write
@@ -926,6 +952,20 @@ final class JsonWriter private[jsoniter_scala](
     writeOptionalCommaAndIndentionBeforeValue()
     writeBytes(0x22: Byte)
     writeDouble(x)
+    writeBytes(0x22: Byte)
+  }
+
+  /**
+   * Writes a `Long` value with bits of IEEE 754-2008 `Decimal64` in the binary integer significand format as a JSON
+   * string value. Uses the same representation as for `BigDecimal` values, so keeps trailing zeros and the exponent.
+   *
+   * @param x the bits of the `Decimal64` value to write
+   * @throws JsonWriterException if the value is non-finite
+   */
+  def writeDecimal64ValAsString(x: Long): Unit = {
+    writeOptionalCommaAndIndentionBeforeValue()
+    writeBytes(0x22: Byte)
+    writeDecimal64(x)
     writeBytes(0x22: Byte)
   }
 
@@ -2957,6 +2997,147 @@ final class JsonWriter private[jsoniter_scala](
     count = pos
   }
 
+  // The same layout of digits as was used for doubles before skipping of trailing zeros, because they are significant here:
+  // https://github.com/plokhotnyuk/jsoniter-scala/commit/714b45c6e
+  private[this] def writeDecimal64(x: Long): Unit = {
+    if ((x & 0x7800000000000000L) == 0x7800000000000000L) illegalDecimal64Error(x)
+    var pos = ensureBufCapacity(40) // up to 24 bytes, and the rest for writing by 8-byte words
+    val buf = this.buf
+    if (x < 0L) {
+      buf(pos) = '-'
+      pos += 1
+    }
+    var m10 = x & 0x1FFFFFFFFFFFFFL
+    var e10 = (x >>> 53).toInt & 0x3FF
+    if ((x & 0x6000000000000000L) == 0x6000000000000000L) {
+      m10 = x & 0x7FFFFFFFFFFFFL | 0x20000000000000L
+      e10 = (x >>> 51).toInt & 0x3FF
+      if (m10 > 9999999999999999L) m10 = 0L // non-canonical values are zeros
+    }
+    e10 -= 398
+    val ds = digits
+    var q0 = m10.toInt
+    var w2 = 0L // the last 8 digits if there are more than 8 digits
+    var len = 0
+    if (m10 >= 100000000L) { // split to the high part (up to 8 digits) and the last 8 digits, as in `writeDouble`
+      var q1 = Math.multiplyHigh(m10, 6189700196426901375L) >>> 25 // divide a positive long by 100000000
+      q0 = q1.toInt
+      // Based on James Anhalt's algorithm for 8 digits: https://jk-jeon.github.io/posts/2022/02/jeaiii-algorithm/
+      q1 = (m10 - q1 * 100000000L) * 140737489L
+      val m = 0x7FFFFFFFFFFFL
+      val q = 100L
+      val q2 = (q1 & m) * q
+      val q3 = (q2 & m) * q
+      val q4 = (q3 & m) * q
+      w2 = ds((q1 >>> 47).toInt) | ds((q2 >>> 47).toInt).toLong << 16 | ds((q3 >>> 47).toInt).toLong << 32 | ds((q4 >>> 47).toInt).toLong << 48
+      len = 8
+    }
+    var w = 0L // up to 8 digits of the high part starting from the lowest byte
+    if (q0 < 100) {
+      if (q0 < 10) {
+        w = q0 | '0'
+        len += 1
+      } else {
+        w = ds(q0)
+        len += 2
+      }
+    } else if (q0 < 10000) {
+      val q1 = q0 * 5243 >> 19 // divide a small positive int by 100
+      val d2 = ds(q0 - q1 * 100) << 8
+      if (q0 < 1000) {
+        w = q1 | d2 | '0'
+        len += 3
+      } else {
+        w = ds(q1) | d2 << 8
+        len += 4
+      }
+    } else if (q0 < 1000000) {
+      val q1 = q0 * 429497L
+      val m = 0xFFFFFFFFL
+      val q = 100L
+      val q2 = (q1 & m) * q
+      val q3 = (q2 & m) * q
+      val r1 = (q1 >>> 32).toInt
+      val d = ds((q2 >>> 32).toInt).toLong << 8 | ds((q3 >>> 32).toInt).toLong << 24
+      if (q0 < 100000) {
+        w = r1 | d | '0'
+        len += 5
+      } else {
+        w = ds(r1) | d << 8
+        len += 6
+      }
+    } else {
+      val q1 = q0 * 140737489L
+      val m = 0x7FFFFFFFFFFFL
+      val q = 100L
+      val q2 = (q1 & m) * q
+      val q3 = (q2 & m) * q
+      val q4 = (q3 & m) * q
+      val r1 = (q1 >>> 47).toInt
+      val d = ds((q2 >>> 47).toInt).toLong << 8 | ds((q3 >>> 47).toInt).toLong << 24 | ds((q4 >>> 47).toInt).toLong << 40
+      if (q0 < 10000000) {
+        w = r1 | d | '0'
+        len += 7
+      } else {
+        w = ds(r1) | d << 8
+        len += 8
+      }
+    }
+    // d1 is the first digit, w1 and w2 hold the rest digits (up to 15) without trimming of trailing zeros,
+    // only the lowest 6 bits of shift distances are used
+    val d1 = w.toInt & 0xFF
+    val w1 = w >>> 8 | w2 << (len - 1 << 3)
+    w2 = w2 >>> 8 >>> -(len << 3)
+    val exp = e10 + len - 1
+    if (e10 == 0) {
+      buf(pos) = d1.toByte
+      ByteArrayAccess.setLong(buf, pos + 1, w1)
+      ByteArrayAccess.setLong(buf, pos + 9, w2)
+      pos += len
+    } else if (e10 < 0 && exp >= -6) {
+      if (exp < 0) {
+        ByteArrayAccess.setLong(buf, pos, 0x3030303030302E30L)
+        pos += 1 - exp
+        buf(pos) = d1.toByte
+        ByteArrayAccess.setLong(buf, pos + 1, w1)
+        ByteArrayAccess.setLong(buf, pos + 9, w2)
+        pos += len
+      } else {
+        val s = exp << 3
+        val lm = -1L << s
+        buf(pos) = d1.toByte
+        if (exp < 8) {
+          ByteArrayAccess.setLong(buf, pos + 1, (w1 & ~lm) | (0x2EL << s) | (w1 & lm) << 8)
+          buf(pos + 9) = (w1 >>> 56).toByte
+          ByteArrayAccess.setLong(buf, pos + 10, w2)
+        } else { // only the lowest 6 bits of `s` are used for shifts
+          ByteArrayAccess.setLong(buf, pos + 1, w1)
+          ByteArrayAccess.setLong(buf, pos + 9, (w2 & ~lm) | (0x2EL << s) | (w2 & lm) << 8)
+        }
+        pos += len + 1
+      }
+    } else {
+      ByteArrayAccess.setShort(buf, pos, (d1 | 0x2E00).toShort)
+      ByteArrayAccess.setLong(buf, pos + 2, w1)
+      ByteArrayAccess.setLong(buf, pos + 10, w2)
+      pos += len
+      if (len > 1) pos += 1
+      if (exp != 0) {
+        ByteArrayAccess.setShort(buf, pos, (if (exp < 0) 0x2D45 else 0x2B45).toShort)
+        pos += 2
+        val absExp = Math.abs(exp)
+        if (absExp < 10) {
+          buf(pos) = (absExp | '0').toByte
+          pos += 1
+        } else if (absExp < 100) {
+          ByteArrayAccess.setShort(buf, pos, ds(absExp))
+          pos += 2
+        } else pos = write3Digits(absExp, pos, buf, ds)
+      }
+    }
+    count = pos
+  }
+
   // Based on the ingenious work of Xiang JunBo and Wang TieJun
   // "xjb: Fast Float to String Algorithm": https://github.com/xjb714/xjb/blob/main/xjb.pdf
   // Sources with the license are here: https://github.com/xjb714/xjb
@@ -3354,6 +3535,13 @@ final class JsonWriter private[jsoniter_scala](
 
   @noinline
   private[this] def illegalNumberError(x: Double): Nothing = encodeError("illegal number: " + x)
+
+  @noinline
+  private[this] def illegalDecimal64Error(x: Long): Nothing = encodeError {
+    if ((x & 0x7C00000000000000L) == 0x7C00000000000000L) "illegal number: NaN"
+    else if (x < 0L) "illegal number: -Infinity"
+    else "illegal number: Infinity"
+  }
 
   @inline
   private[this] def ensureBufCapacity(required: Int): Int = {

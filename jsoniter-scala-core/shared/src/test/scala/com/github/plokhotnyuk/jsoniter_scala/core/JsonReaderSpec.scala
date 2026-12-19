@@ -30,7 +30,7 @@ import java.util.{Base64, UUID}
 import com.github.plokhotnyuk.jsoniter_scala.core.GenUtils._
 import com.github.plokhotnyuk.jsoniter_scala.core.JsonReader._
 import org.scalacheck.Arbitrary.arbitrary
-import org.scalacheck.Gen
+import org.scalacheck.{Gen, Shrink}
 import org.scalacheck.Gen.choose
 import org.scalatest.wordspec.AnyWordSpec
 import org.scalatest.matchers.should.Matchers
@@ -3854,6 +3854,7 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
       }
       reader("12345678901234567890e12345678901234567890$").readFloat() shouldBe Float.PositiveInfinity
       reader("-12345678901234567890e12345678901234567890$").readFloat() shouldBe Float.NegativeInfinity
+      hugeNumberReader("0.", "1e1000000000").readFloat() shouldBe Float.PositiveInfinity
     }
     "parse zeroes on float underflow" in {
       forAll(genWhitespaces) { ws =>
@@ -3865,6 +3866,7 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
         check("-12345678901234567890e-12345678901234567890", -0.0f, ws)
         check("1.2345678901e-2147483639", 0.0f, ws)
       }
+      hugeNumberReader("1", "e-1000000000").readFloat() shouldBe 0.0f
     }
     "parse keys and strigified values with leading zeros in mantissas and exponents" in {
       forAll(arbitrary[Float], choose(1, 7), genWhitespaces, minSuccessful(1000)) { (x, z, ws) =>
@@ -3922,6 +3924,84 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
     "throw parsing exception on too long input" in {
       checkError(tooLongNumber, """too long part of input exceeded 'maxBufSize', offset: 0x02000000""",
         """too long part of input exceeded 'maxBufSize', offset: 0x02000001""")
+    }
+  }
+  "JsonReader.readDecimal64, JsonReader.readKeyAsDecimal64 and JsonReader.readStringAsDecimal64" should {
+    def check(s: String, bits: Long): Unit = {
+      reader(s).readDecimal64() shouldBe bits
+      reader(s""""$s":""").readKeyAsDecimal64() shouldBe bits
+      reader(s""""$s"""").readStringAsDecimal64() shouldBe bits
+    }
+
+    // an independent encoding that is based on `java.math.BigDecimal`
+    def toBits(s: String): Long = {
+      var x = new java.math.BigDecimal(s).abs
+      val n = Math.max(x.precision - 16, x.scale - 398)
+      if (n > 0) x = x.setScale(x.scale - n, java.math.RoundingMode.HALF_EVEN)
+      if (x.precision > 16) x = x.setScale(x.scale - 1)
+      if (x.signum == 0) x = x.setScale(Math.max(-369, Math.min(398, x.scale)))
+      else if (x.scale < -369 && x.precision - x.scale <= 385) x = x.setScale(-369)
+      val m = BigInt(x.unscaledValue)
+      val e = BigInt(398 - x.scale)
+      val sign = if (s.charAt(0) == '-') BigInt(1) << 63 else BigInt(0)
+      (sign + (
+        if (x.scale < -369) BigInt(30) << 58
+        else if (m.bitLength <= 53) (e << 53) + m
+        else (BigInt(3) << 61) + (e << 51) + m - (BigInt(1) << 53))).toLong
+    }
+
+    def checkError(s: String, error1: String, error2: String): Unit = {
+      assert(intercept[JsonReaderException](reader(s).readDecimal64()).getMessage.startsWith(error1))
+      assert(intercept[JsonReaderException](reader(s""""$s":""").readKeyAsDecimal64()).getMessage.startsWith(error2))
+      assert(intercept[JsonReaderException](reader(s""""$s"""").readStringAsDecimal64()).getMessage.startsWith(error2))
+    }
+
+    "parse valid values" in {
+      check("0", 0x31C0000000000000L)
+      check("-0.0", 0xB1A0000000000000L)
+      check("1", 0x31C0000000000001L)
+      check("0.1", 0x31A0000000000001L)
+      check("1.10", 0x318000000000006EL)
+      check("9007199254740991", 0x31DFFFFFFFFFFFFFL)
+      check("9007199254740992", 0x6C70000000000000L)
+      check("9.999999999999999e384", 0x77FB86F26FC0FFFFL)
+      check("1e384", 0x5FE38D7EA4C68000L)
+      check("1e-398", 1L)
+      check("0e999999999", 0x5FE0000000000000L)
+      check("0e-999999999", 0L)
+      Seq("1e370", "12345678901234565", "12345678901234575", "123456789012345650", "1234567890123456500000000000000001", "99999999999999995",
+        "9223372036854775807", "9223372036854775808", "9.2233720368547758070001", "15e-399", "25e-399", "5e-399", "51e-400", "9999999999999999e-414",
+        "9999999999999999999e-417", "9999999999999999e-415", "5000000000000000000e-417", "5000000000000000000000001e-423", "1e-399", "1234567890123456789e-400",
+        "9999999999999999.5e369", "9999999999999999.4e369", "1e385", "0." + "0" * 500 + "1e500", "1" + "0" * 400 + "e-400").foreach { s =>
+        check(s, toBits(s))
+        check("-" + s, toBits("-" + s))
+      }
+      chunkBoundaryNumbers.foreach { s =>
+        if (!new java.math.BigDecimal(s).toString.isEmpty) check(s, toBits(s))
+      }
+      implicit val noShrink: Shrink[String] = Shrink.shrinkAny // to report failed numbers as is
+      forAll(genDecimal64RoundingBoundary, minSuccessful(10000))(s => check(s, toBits(s)))
+      forAll(genDecimal64OverflowBoundary, minSuccessful(10000))(s => check(s, toBits(s)))
+      forAll(arbitrary[Long], Gen.choose(0, 1000), Gen.choose(-420, 400), minSuccessful(10000)) { (m, frac, e) =>
+        check(s"$m.${frac}e$e", toBits(s"$m.${frac}e$e"))
+        check(s"${m >> 10}e$e", toBits(s"${m >> 10}e$e"))
+      }
+    }
+    "parse values that are not representable as finite numbers" in {
+      check("1e999999999999", 0x7800000000000000L)
+      check("-1e999999999999", 0xF800000000000000L)
+      check("1e-999999999999", 0L)
+      hugeNumberReader("0.", "1e1000000000").readDecimal64() shouldBe 0x7800000000000000L
+      hugeNumberReader("1", "e-1000000000").readDecimal64() shouldBe 0L
+    }
+    "throw parsing exception on illegal or empty input" in {
+      checkError("", "unexpected end of input, offset: 0x00000000", "illegal number, offset: 0x00000001")
+      checkError("-", "unexpected end of input, offset: 0x00000001", "illegal number, offset: 0x00000002")
+      checkError("$", "illegal number, offset: 0x00000000", "illegal number, offset: 0x00000001")
+      checkError("NaN", "illegal number, offset: 0x00000000", "illegal number, offset: 0x00000001")
+      checkError("1. ", "illegal number, offset: 0x00000002", "illegal number, offset: 0x00000003")
+      checkError("1e+ ", "illegal number, offset: 0x00000003", "illegal number, offset: 0x00000004")
+      assert(intercept[JsonReaderException](reader("01").readDecimal64()).getMessage.startsWith("illegal number with leading zero, offset: 0x00000000"))
     }
   }
   "JsonReader.readDouble, JsonReader.readKeyAsDouble and JsonReader.readStringAsDouble" should {
@@ -4017,6 +4097,7 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
       }
       reader("12345678901234567890e12345678901234567890$").readDouble() shouldBe Double.PositiveInfinity
       reader("-12345678901234567890e12345678901234567890$").readDouble() shouldBe Double.NegativeInfinity
+      hugeNumberReader("0.", "1e1000000000").readDouble() shouldBe Double.PositiveInfinity
     }
     "parse zeroes on double underflow" in {
       forAll(genWhitespaces) { ws =>
@@ -4028,6 +4109,7 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
         check("-1234567890123456789e-12345678901234567890", -0.0, ws)
         check("1.2345678901e-2147483639", 0.0, ws)
       }
+      hugeNumberReader("1", "e-1000000000").readDouble() shouldBe 0.0
     }
     "parse keys and strigified values with leading zeros in mantissas and exponents" in {
       forAll(arbitrary[Double], choose(1, 7), genWhitespaces, minSuccessful(1000)) { (x, z, ws) =>
@@ -5107,6 +5189,15 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
 
   def arrayReader(json: String): JsonReader = {
     val bs = json.getBytes(UTF_8)
+    new JsonReader(bs, 0, bs.length, -1, new Array[Char](Random.nextInt(32)), null, null, 0, readerConfig)
+  }
+
+  // Reads a number with more than 10^8 zeros between the prefix and the suffix, avoiding huge strings for Scala.js
+  def hugeNumberReader(prefix: String, suffix: String): JsonReader = {
+    val bs = new Array[Byte](prefix.length + 100001000 + suffix.length)
+    java.util.Arrays.fill(bs, '0'.toByte)
+    System.arraycopy(prefix.getBytes(UTF_8), 0, bs, 0, prefix.length)
+    System.arraycopy(suffix.getBytes(UTF_8), 0, bs, bs.length - suffix.length, suffix.length)
     new JsonReader(bs, 0, bs.length, -1, new Array[Char](Random.nextInt(32)), null, null, 0, readerConfig)
   }
 

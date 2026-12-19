@@ -21,6 +21,7 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
+import com.epam.deltix.dfp.Decimal64
 import java.time._
 import java.util.Base64
 import play.api.libs.json._
@@ -128,6 +129,9 @@ object PlayJsonFormats extends PlatformSpecificPlayJsonFormats {
       "n" -> Json.toJson(x.n)
     )
   })
+  implicit lazy val decimal64Format: Format[Decimal64] = // lazy to avoid linking of JVM-only classes for JS and Native
+    Format(Reads.javaBigDecReads.map(x => Decimal64.fromBigDecimal(x)),
+      Writes((x: Decimal64) => new JsNumber(BigDecimal(x.toBigDecimal))))
   implicit val bitSetFormat: Format[BitSet] = Format(
     Reads(js => new JsSuccess(BitSet.fromBitMaskNoCopy(BitMask.toBitMask(js.as[Array[Int]], Int.MaxValue /* WARNING: It is an unsafe option for open systems */)))),
     Writes((es: BitSet) => new JsArray(es.toArray.map(v => new JsNumber(BigDecimal(v))))))

@@ -141,6 +141,26 @@ object GenUtils {
     msb <- arbitrary[Long]
     lsb <- arbitrary[Long]
   } yield new UUID(msb, lsb)
+  // Numbers at the middle and bounds of rounding intervals of `Decimal64` values or next to them, for all possible numbers
+  // of dropped digits including those that are caused by exponents which are less than the minimal one
+  val genDecimal64RoundingBoundary: Gen[String] = for {
+    n <- Gen.choose(1, 20)
+    q <- Gen.oneOf(Gen.choose(0L, 9L), Gen.choose(0L, 9999999999999999L), Gen.choose(9999999999999990L, 9999999999999999L),
+      Gen.choose(9007199254740982L, 9007199254741001L)) // the significand encoding is changed at 2^53
+    r <- Gen.oneOf(0, 5, 10)
+    d <- Gen.choose(-1, 1)
+    sign <- Gen.oneOf("", "-")
+    suffix <- Gen.oneOf(s"e${-398 - n}", s".0000000000000000000000001e${-398 - n}", "e0")
+  } yield s"$sign${(BigInt(10).pow(n - 1) * (BigInt(q) * 10 + r) + d).abs}$suffix"
+  // Numbers with exponents near the maximal one that are either scaled up by adding of trailing zeros or overflowed
+  val genDecimal64OverflowBoundary: Gen[String] = for {
+    n <- Gen.choose(1, 16)
+    max = BigInt(10).pow(n).toLong - 1
+    min = BigInt(10).pow(n - 1).toLong
+    m <- Gen.oneOf(Gen.const(min), Gen.const(max), Gen.choose(min, max), Gen.const(0L))
+    e <- Gen.choose(365, 390)
+    sign <- Gen.oneOf("", "-")
+  } yield s"$sign${m}e$e"
   val genFiniteDouble: Gen[Double] = arbitrary[Double].filter(java.lang.Double.isFinite)
   val genFiniteFloat: Gen[Float] = arbitrary[Float].filter(java.lang.Float.isFinite)
   val genNonFiniteDouble: Gen[Double] = Gen.oneOf(

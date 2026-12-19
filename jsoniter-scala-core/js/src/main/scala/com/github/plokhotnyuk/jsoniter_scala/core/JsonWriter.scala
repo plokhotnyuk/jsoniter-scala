@@ -154,6 +154,20 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
+   * Writes a `Long` value with bits of IEEE 754-2008 `Decimal64` in the binary integer significand format as a JSON
+   * key. Uses the same representation as for `BigDecimal` values, so keeps trailing zeros and the exponent.
+   *
+   * @param x the bits of the `Decimal64` value to write
+   * @throws JsonWriterException if the value is non-finite
+   */
+  def writeDecimal64Key(x: Long): Unit = {
+    writeOptionalCommaAndIndentionBeforeKey()
+    writeBytes(0x22: Byte)
+    writeDecimal64(x)
+    writeParenthesesWithColon()
+  }
+
+  /**
    * Writes a timestamp value as a JSON key.
    *
    * @param epochSecond the epoch second of the timestamp to write
@@ -803,6 +817,18 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
+   * Writes a `Long` value with bits of IEEE 754-2008 `Decimal64` in the binary integer significand format as a JSON
+   * value. Uses the same representation as for `BigDecimal` values, so keeps trailing zeros and the exponent.
+   *
+   * @param x the bits of the `Decimal64` value to write
+   * @throws JsonWriterException if the value is non-finite
+   */
+  def writeDecimal64Val(x: Long): Unit = {
+    writeOptionalCommaAndIndentionBeforeValue()
+    writeDecimal64(x)
+  }
+
+  /**
    * Writes a timestamp value as a JSON value.
    *
    * @param epochSecond the epoch second of the timestamp to write
@@ -943,6 +969,20 @@ final class JsonWriter private[jsoniter_scala](
     writeOptionalCommaAndIndentionBeforeValue()
     writeBytes(0x22: Byte)
     writeDouble(x)
+    writeBytes(0x22: Byte)
+  }
+
+  /**
+   * Writes a `Long` value with bits of IEEE 754-2008 `Decimal64` in the binary integer significand format as a JSON
+   * string value. Uses the same representation as for `BigDecimal` values, so keeps trailing zeros and the exponent.
+   *
+   * @param x the bits of the `Decimal64` value to write
+   * @throws JsonWriterException if the value is non-finite
+   */
+  def writeDecimal64ValAsString(x: Long): Unit = {
+    writeOptionalCommaAndIndentionBeforeValue()
+    writeBytes(0x22: Byte)
+    writeDecimal64(x)
     writeBytes(0x22: Byte)
   }
 
@@ -3048,6 +3088,107 @@ final class JsonWriter private[jsoniter_scala](
     count = pos
   }
 
+  private[this] def writeDecimal64(x: Long): Unit = {
+    if ((x & 0x7800000000000000L) == 0x7800000000000000L) illegalDecimal64Error(x)
+    var pos = ensureBufCapacity(24) // -0.000001234567890123456.toString.length
+    val buf = this.buf
+    if (x < 0L) {
+      buf(pos) = '-'
+      pos += 1
+    }
+    var m10 = x & 0x1FFFFFFFFFFFFFL
+    var e10 = (x >>> 53).toInt & 0x3FF
+    if ((x & 0x6000000000000000L) == 0x6000000000000000L) {
+      m10 = x & 0x7FFFFFFFFFFFFL | 0x20000000000000L
+      e10 = (x >>> 51).toInt & 0x3FF
+      if (m10 > 9999999999999999L) m10 = 0L // non-canonical values are zeros
+    }
+    e10 -= 398
+    // The significand as hi * 10^8 + lo, where hi < 10^8 and lo < 10^8 when hi > 0, otherwise lo holds the whole
+    // significand (< 2^31), to avoid slow operations with longs
+    var hi, lo, len = 0
+    if ((m10 & 0xFFFFFFFF80000000L) == 0L) {
+      lo = m10.toInt
+      len = digitCount(lo)
+    } else {
+      hi = ((m10 >>> 8) * 2.56e-6).toInt // divide a medium positive long by 100000000
+      lo = m10.toInt - hi * 100000000
+      // Count digits and pad `hi` (that is greater than 20 here) by trailing zeros up to 8 digits to write it without loops
+      if (hi < 10000) {
+        if (hi < 100) {
+          hi *= 1000000
+          len = 10
+        } else if (hi < 1000) {
+          hi *= 100000
+          len = 11
+        } else {
+          hi *= 10000
+          len = 12
+        }
+      } else if (hi < 1000000) {
+        if (hi < 100000) {
+          hi *= 1000
+          len = 13
+        } else {
+          hi *= 100
+          len = 14
+        }
+      } else if (hi < 10000000) {
+        hi *= 10
+        len = 15
+      } else len = 16
+    }
+    val exp = e10 + len - 1
+    val isPlain = e10 <= 0 && exp >= -6
+    var lastPos = pos + len // digits are written with an offset for the dot and leading zeros
+    if (isPlain && exp < 0) lastPos += 1 - exp
+    else if (e10 != 0 && (isPlain || len > 1)) lastPos += 1
+    val ds = digits
+    if (hi == 0) writePositiveIntDigits(lo, lastPos, buf, ds)
+    else {
+      write8Digits(hi, lastPos - len, buf, ds)
+      write8Digits(lo, lastPos - 8, buf, ds) // overwrites the padding zeros of `hi`
+    }
+    if (isPlain) {
+      if (exp < 0) {
+        val digitPos = lastPos - len
+        buf(pos) = '0'
+        buf(pos + 1) = '.'
+        pos += 2
+        while (pos < digitPos) {
+          buf(pos) = '0'
+          pos += 1
+        }
+      } else if (e10 != 0) {
+        val dotPos = pos + exp + 1
+        while (pos < dotPos) {
+          buf(pos) = buf(pos + 1)
+          pos += 1
+        }
+        buf(pos) = '.'
+      }
+    } else {
+      if (len > 1) {
+        buf(pos) = buf(pos + 1)
+        buf(pos + 1) = '.'
+      }
+      buf(lastPos) = 'E' // the exponent is never zero here
+      buf(lastPos + 1) = if (exp < 0) '-' else '+'
+      lastPos += 2
+      val absExp = Math.abs(exp)
+      if (absExp < 10) {
+        buf(lastPos) = (absExp | '0').toByte
+        lastPos += 1
+      } else if (absExp < 100) {
+        val d = ds(absExp)
+        buf(lastPos) = d.toByte
+        buf(lastPos + 1) = (d >> 8).toByte
+        lastPos += 2
+      } else lastPos = write3Digits(absExp, lastPos, buf, ds)
+    }
+    count = lastPos
+  }
+
   // Based on the ingenious work of Xiang JunBo and Wang TieJun
   // "xjb: Fast Float to String Algorithm": https://github.com/xjb714/xjb/blob/main/xjb.pdf
   // Sources with the license are here: https://github.com/xjb714/xjb
@@ -3326,6 +3467,13 @@ final class JsonWriter private[jsoniter_scala](
 
   @noinline
   private[this] def illegalNumberError(x: Double): Nothing = encodeError("illegal number: " + x)
+
+  @noinline
+  private[this] def illegalDecimal64Error(x: Long): Nothing = encodeError {
+    if ((x & 0x7C00000000000000L) == 0x7C00000000000000L) "illegal number: NaN"
+    else if (x < 0L) "illegal number: -Infinity"
+    else "illegal number: Infinity"
+  }
 
   @inline
   private[this] def ensureBufCapacity(required: Int): Int = {

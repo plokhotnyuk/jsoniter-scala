@@ -21,6 +21,7 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
+import com.epam.deltix.dfp.Decimal64
 import spray.json._
 import java.time._
 import java.util.{Base64, UUID}
@@ -70,6 +71,14 @@ object SprayFormats extends DefaultJsonProtocol {
     }
 
     def write(obj: Array[Byte]): JsValue = new JsString(Base64.getEncoder.encodeToString(obj))
+  }
+  implicit val decimal64JsonFormat: JsonFormat[Decimal64] = new JsonFormat[Decimal64] {
+    def read(json: JsValue): Decimal64 = json match {
+      case jn: JsNumber => Decimal64.fromBigDecimal(jn.value.bigDecimal)
+      case _ => deserializationError(s"Expected JSON number")
+    }
+
+    def write(obj: Decimal64): JsValue = new JsNumber(BigDecimal(obj.toBigDecimal))
   }
   implicit val durationJsonFormat: RootJsonFormat[Duration] = stringJsonFormat(Duration.parse)
   implicit val extractFieldsJsonFormat: RootJsonFormat[ExtractFields] = jsonFormat2(ExtractFields.apply)

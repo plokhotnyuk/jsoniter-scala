@@ -21,6 +21,7 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
+import com.epam.deltix.dfp.Decimal64
 import com.github.plokhotnyuk.jsoniter_scala.benchmark.BitMask.toBitMask
 import com.github.plokhotnyuk.jsoniter_scala.benchmark.SuitEnum.SuitEnum
 import com.github.plokhotnyuk.jsoniter_scala.circe.JsoniterScalaCodec
@@ -51,6 +52,9 @@ object CirceJsoniterCodecs {
   val base64C3c: Codec[Array[Byte]] =
     Codec.from(Decoder.decodeString.map[Array[Byte]](Base64.getDecoder.decode),
       Encoder.encodeString.contramap[Array[Byte]](Base64.getEncoder.encodeToString))
+  implicit lazy val decimal64C3c: Codec[Decimal64] = // lazy to avoid linking of JVM-only classes for JS and Native
+    Codec.from(bigDecimalC3C.map(x => Decimal64.fromBigDecimal(x.bigDecimal)),
+      bigDecimalC3C.contramap((x: Decimal64) => BigDecimal(x.toBigDecimal)))
   implicit val bidRequestC3c: Codec[OpenRTB.BidRequest] = {
     implicit val c21: Codec[OpenRTB.Segment] =
       Codec.from(deriveDecoder, (x: OpenRTB.Segment) => Util.toJObject(

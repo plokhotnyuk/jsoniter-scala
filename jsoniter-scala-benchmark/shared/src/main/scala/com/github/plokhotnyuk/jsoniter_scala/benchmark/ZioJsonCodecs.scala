@@ -21,6 +21,7 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
+import com.epam.deltix.dfp.Decimal64
 import com.github.plokhotnyuk.jsoniter_scala.benchmark.SuitEnum.SuitEnum
 import zio.json.JsonDecoder.JsonError
 import zio.json.internal.Lexer.error
@@ -119,6 +120,9 @@ object ZioJsonCodecs {
       out.write('"')
     },
     (trace: List[JsonError], in: RetractReader) => Base64.getDecoder.decode(Lexer.string(trace, in).toString))
+  implicit lazy val decimal64C3c: JsonCodec[Decimal64] = new JsonCodec[Decimal64]( // lazy to avoid linking of JVM-only classes for JS and Native
+    JsonEncoder.bigDecimal.contramap((x: Decimal64) => x.toBigDecimal),
+    JsonDecoder.bigDecimal.map(x => Decimal64.fromBigDecimal(x)))
   val bigDecimalC3c: JsonCodec[BigDecimal] = new JsonCodec[BigDecimal](
     (a: BigDecimal, _: Option[Int], out: Write) => SafeNumbers.write(a.bigDecimal, out),
     (trace: List[JsonError], in: RetractReader) => {

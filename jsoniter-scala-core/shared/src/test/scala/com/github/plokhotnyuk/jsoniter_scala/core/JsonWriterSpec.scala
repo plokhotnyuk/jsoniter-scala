@@ -847,6 +847,55 @@ class JsonWriterSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
       }
     }
   }
+  "JsonWriter.writeDecimal64Val and JsonWriter.writeDecimal64ValAsString and JsonWriter.writeDecimal64Key" should {
+    def check(bits: Long, s: String): Unit = {
+      withWriter(_.writeDecimal64Val(bits)) shouldBe s
+      withWriter(_.writeDecimal64ValAsString(bits)) shouldBe s""""$s""""
+      withWriter(_.writeDecimal64Key(bits)) shouldBe s""""$s":"""
+    }
+
+    "write finite values" in {
+      check(0x31C0000000000000L, "0")
+      check(0xB1A0000000000000L, "-0.0")
+      check(0x31C0000000000001L, "1")
+      check(0x318000000000006EL, "1.10")
+      check(0x6C70000000000000L, "9007199254740992")
+      check(0xF7FB86F26FC0FFFFL, "-9.999999999999999E+384")
+      check(1L, "1E-398")
+      check(0x6C7386F26FC10000L, "0") // a non-canonical value
+      val ms = (0 to 16).flatMap(n => Seq("1234567890123456", "9999999999999999", "1000000000000000").map(x => ("0" + x.take(n)).toLong))
+      def checkAll(m: Long, e: Int): Unit = {
+        val bits =
+          if (m < (1L << 53)) e + 398L << 53 | m
+          else 0x6000000000000000L | e + 398L << 51 | m - (1L << 53)
+        val s = java.math.BigDecimal.valueOf(m, -e).toString
+        check(bits, s)
+        check(bits | Long.MinValue, "-" + s)
+        readFromString(s)(new JsonValueCodec[Long] {
+          override def decodeValue(in: JsonReader, default: Long): Long = in.readDecimal64()
+
+          override def encodeValue(x: Long, out: JsonWriter): Unit = out.writeDecimal64Val(x)
+
+          override def nullValue: Long = 0L
+        }) shouldBe bits
+      }
+
+      for (m <- ms; e <- Seq(-398, -397, -100, -99) ++ (-30 to 12) ++ Seq(99, 100, 369)) checkAll(m, e)
+      forAll(Gen.choose(0L, 9999999999999999L), Gen.choose(0, 15), Gen.choose(-398, 369), Gen.choose(-25, 3), minSuccessful(10000)) {
+        (x, n, e1, e2) =>
+          val m = x / BigInt(10).pow(n).toLong
+          checkAll(m, e1)
+          checkAll(m, e2)
+      }
+    }
+    "throw i/o exception on non-finite numbers" in {
+      for ((x, s) <- Seq(0x7800000000000000L -> "Infinity", 0xF800000000000000L -> "-Infinity", 0x7C00000000000000L -> "NaN", -1L -> "NaN")) {
+        assert(intercept[JsonWriterException](withWriter(_.writeDecimal64Val(x))).getMessage.startsWith("illegal number: " + s))
+        assert(intercept[JsonWriterException](withWriter(_.writeDecimal64ValAsString(x))).getMessage.startsWith("illegal number: " + s))
+        assert(intercept[JsonWriterException](withWriter(_.writeDecimal64Key(x))).getMessage.startsWith("illegal number: " + s))
+      }
+    }
+  }
   "JsonWriter.writeVal and JsonWriter.writeValAsString and JsonWriter.writeKey for BigInt" should {
     "don't write null value" in {
       checkNullValue(_.writeVal(null.asInstanceOf[BigInt]))

@@ -21,6 +21,7 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
+import com.epam.deltix.dfp.Decimal64
 import org.json4s._
 import org.json4s.ext.{EnumNameSerializer, UUIDSerializer}
 import java.time._
@@ -50,6 +51,16 @@ object CommonJson4sFormats {
 
 object BigDecimalJson4sFormat {
   implicit val bigDecimalFormats: Formats = DefaultFormats.withBigDecimal.withBigInt
+}
+
+object Decimal64Json4sFormats {
+  implicit val decimal64Formats: Formats = DefaultFormats.withBigDecimal.withBigInt +
+    new CustomSerializer[Decimal64](_ => ({
+      case jd: JDecimal => Decimal64.fromBigDecimal(jd.num.bigDecimal)
+      case ji: JInt => Decimal64.fromBigDecimal(new java.math.BigDecimal(ji.num.bigInteger))
+    }, {
+      case x: Decimal64 => new JDecimal(BigDecimal(x.toBigDecimal))
+    }))
 }
 
 object JavaTimeJson4sFormats {
