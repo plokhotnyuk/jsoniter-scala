@@ -100,6 +100,32 @@ enum Side:
   @named("0") case Buy
   @named("1") case Sell
 
+enum JavaColor(val rgb: Int) extends Enum[JavaColor]: // extends Java enum
+  @named("r") case Red extends JavaColor(0xFF0000)
+  @named("🟩") case Green extends JavaColor(0x00FF00)
+  case Blue extends JavaColor(0x0000FF)
+
+enum DuplicatedNamedJava extends Enum[DuplicatedNamedJava]:
+  @named("x") @named("y") case A
+
+enum CollidedNamedJava extends Enum[CollidedNamedJava]:
+  @named("B") case A
+  case B
+
+object NamedConsts:
+  final val X = "x"
+  inline val Y = "y"
+
+enum ConstNamedJava extends Enum[ConstNamedJava]:
+  @named(NamedConsts.X) case A
+  @named(NamedConsts.Y) case B
+  @named(name = "z") case C
+  @named(name = NamedConsts.X + "1") case D
+
+enum ConstNamed:
+  @named(NamedConsts.X) case A
+  @named(name = "z") case B(@named(NamedConsts.Y) i: Int, @named(name = "s") j: Int)
+
 enum ClientOut(@transient val tpe: String):
   @named("p") case Ping(@named("l") timestamp: Long) extends ClientOut("p")
   @named("m") case Move(@named("m") move: Long) extends ClientOut("m")
@@ -197,6 +223,37 @@ class JsonCodecMakerNewEnumSpec extends VerifyingSpec {
     }
     "serialize and deserialize Scala3 enums with cases that use named annotation" in {
       verifySerDeser(makeWithoutDiscriminator[List[Side]], List(Side.Buy, Side.Sell), """["0","1"]""")
+    }
+    "serialize and deserialize Scala3 enums that extend java.lang.Enum with cases that use named annotation" in {
+      case class Colors(c: JavaColor, oc: Option[JavaColor])
+
+      val codecOfColors = make[List[JavaColor]]
+      verifySerDeser(codecOfColors, List(JavaColor.Red, JavaColor.Green, JavaColor.Blue), """["r","🟩","Blue"]""")
+      verifyDeserError(codecOfColors, """["Red"]""", """illegal enum value "Red", offset: 0x00000005""")
+      verifySerDeser(make[List[JavaColor]](CodecMakerConfig.withJavaEnumValueNameMapper(JsonCodecMaker.`enforce-kebab-case`)),
+        List(JavaColor.Red, JavaColor.Green, JavaColor.Blue), """["r","🟩","blue"]""")
+      verifySerDeser(make[Colors], Colors(JavaColor.Red, Some(JavaColor.Green)), """{"c":"r","oc":"🟩"}""")
+      verifySerDeser(make[Map[JavaColor, Int]], Map(JavaColor.Red -> 1, JavaColor.Green -> 2, JavaColor.Blue -> 3),
+        """{"r":1,"🟩":2,"Blue":3}""")
+    }
+    "serialize and deserialize Scala3 enums with constants and named arguments in named annotations" in {
+      verifySerDeser(make[List[ConstNamedJava]],
+        List(ConstNamedJava.A, ConstNamedJava.B, ConstNamedJava.C, ConstNamedJava.D), """["x","y","z","x1"]""")
+      verifySerDeser(makeWithoutDiscriminator[List[ConstNamed]], List(ConstNamed.A, ConstNamed.B(1, 2)),
+        """["x",{"z":{"y":1,"s":2}}]""")
+    }
+    "don't generate codecs for Scala3 enums that extend java.lang.Enum with duplicated named annotations or JSON values" in {
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[DuplicatedNamedJava]"""
+      }).getMessage.contains {
+        "Duplicated 'com.github.plokhotnyuk.jsoniter_scala.macros.named' defined for " +
+          "'com.github.plokhotnyuk.jsoniter_scala.macros.DuplicatedNamedJava.A'."
+      })
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[CollidedNamedJava]"""
+      }).getMessage.contains {
+        "Duplicated JSON value(s) defined for 'com.github.plokhotnyuk.jsoniter_scala.macros.CollidedNamedJava': 'B'."
+      })
     }
     "serialize and deserialize Scala3 enums with a transient field" in {
       verifySerDeser(make[List[ClientOut]](CodecMakerConfig.withDiscriminatorFieldName(Some("t"))),

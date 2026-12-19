@@ -1336,7 +1336,9 @@ object JsonCodecMaker {
           values =
             comp.typeSignature.members.sorted.collect { case m: MethodSymbol if m.isGetter && m.returnType.dealias =:= tpe =>
               val name = decodeName(m)
-              val transformedName = javaEnumValueNameMapper(name)
+              // Annotations of lazy, inherited from traits, or annotated with `@(named @getter)` values belong to getters
+              val transformedName = namedValueOfSymbol(m.accessed, tpe).orElse(namedValueOfSymbol(m, tpe))
+                .getOrElse(javaEnumValueNameMapper(name))
               hasTransformed |= name != transformedName
               doEncoding |= isEncodingRequired(transformedName)
               new JavaEnumValueInfo(q"$comp.${TermName(name)}", transformedName)
@@ -2201,6 +2203,12 @@ object JsonCodecMaker {
         }
       }
 
+      def namedValueOfSymbol(symbol: Symbol, tpe: Type): Option[String] = {
+        val named = symbol.annotations.filter(_.tree.tpe =:= typeOf[named])
+        if (named.size > 1) fail(s"Duplicated '${typeOf[named]}' defined for '$tpe'.")
+        namedValueOpt(named.headOption, tpe)
+      }
+
       val unexpectedFieldHandler =
         if (cfg.skipUnexpectedFields) q"in.skip()"
         else q"in.unexpectedKeyError(l)"
@@ -2212,11 +2220,8 @@ object JsonCodecMaker {
               } else ${genDuplicatedKeyError(cfg.discriminatorFieldName.getOrElse(""))}"""
         } else q"in.skip()"
 
-      def discriminatorValue(tpe: Type): String = {
-        val named = tpe.typeSymbol.annotations.filter(_.tree.tpe =:= typeOf[named])
-        if (named.size > 1) fail(s"Duplicated '${typeOf[named]}' defined for '$tpe'.")
-        namedValueOpt(named.headOption, tpe).getOrElse(cfg.adtLeafClassNameMapper(fullClassName(tpe.typeSymbol)))
-      }
+      def discriminatorValue(tpe: Type): String =
+        namedValueOfSymbol(tpe.typeSymbol, tpe).getOrElse(cfg.adtLeafClassNameMapper(fullClassName(tpe.typeSymbol)))
 
       // Full names of classes and objects that are passed to `adtLeafClassNameMapper`, e.g. `pkg.Outer.Inner`
       def fullClassName(symbol: Symbol): String = NameTransformer.decode(symbol.fullName)

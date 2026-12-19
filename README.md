@@ -145,7 +145,8 @@ Features:
 - Treats fields with default values of the constructor as optional and other fields as required, with no annotations
 - Skips serialization of fields with default values, or with empty options, collections, or arrays, for sparse output
 - Skips parsing and serialization of fields that are annotated with `@transient` or not defined in the constructor
-- Overrides field names with the `@named` annotation of constructor fields
+- Overrides names of constructor fields, ADT leaf classes, Scala 3 enum cases, and values of Java enums emulated in
+  Scala 2 with the `@named` annotation
 - Reads and writes numbers as strings for fields annotated with `@stringified`
 - Preserves the order of instance fields when serializing with generated codecs, and parses objects with keys in
   that order faster

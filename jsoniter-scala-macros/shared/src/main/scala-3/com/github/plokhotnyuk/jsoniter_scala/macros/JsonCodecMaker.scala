@@ -1708,9 +1708,10 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     val classSym = tpe.classSymbol.get
     var hasTransformed = false
     var doEncoding = false
-    val values = classSym.children.map { sym =>
+    // Java enums compiled for Java 17+ have anonymous classes of values with bodies among children
+    val values = classSym.children.filter(_.isTerm).map { sym =>
       val name = sym.name
-      val transformed = cfg.javaEnumValueNameMapper(name).getOrElse(name)
+      val transformed = namedValueOfSymbol(sym, sym.termRef).getOrElse(cfg.javaEnumValueNameMapper(name).getOrElse(name))
       hasTransformed |= name != transformed
       doEncoding |= isEncodingRequired(transformed)
       new JavaEnumValueInfo(sym, transformed)
@@ -2789,10 +2790,24 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     }(cause => s"Cannot use an implicit '${TypeRepr.of[JsonValueCodec[?]].show}' for '${types.head.show}': $cause."))
 
   private def namedValueOpt(namedAnnotation: Option[Term], tpe: TypeRepr): Option[String] = namedAnnotation.map {
-    case Apply(_, List(param)) => CompileTimeEval.evalExpr(param.asExpr.asInstanceOf[Expr[String]]).asTerm match
-      case Literal(StringConstant(s)) => s
-      case _ => fail(s"Cannot evaluate a parameter of the '@named' annotation in type '${tpe.show}': $param.")
+    case Apply(_, List(arg)) =>
+      val param = arg match
+        case NamedArg(_, value) => value
+        case _ => arg
+      param.tpe.widenTermRefByName match
+        case ConstantType(StringConstant(s)) => s
+        case _ => CompileTimeEval.evalExpr(param.asExpr.asInstanceOf[Expr[String]]).asTerm match
+          case Literal(StringConstant(s)) => s
+          case _ => fail(s"Cannot evaluate a parameter of the '@named' annotation in type '${tpe.show}': $param.")
   }
+
+  private def namedValueOfSymbol(symbol: Symbol, tpe: TypeRepr): Option[String] =
+    // Avoid loading of other annotations which can refer to classes that are missing in the classpath
+    if (symbol.hasAnnotation(namedTpe.typeSymbol)) {
+      val named = symbol.annotations.filter(_.tpe =:= namedTpe)
+      if (named.size > 1) fail(s"Duplicated '${namedTpe.show}' defined for '${tpe.show}'.")
+      namedValueOpt(named.headOption, tpe)
+    } else None
 
   private def unexpectedFieldHandler(in: Expr[JsonReader], l: Expr[Int])(using Quotes): Expr[Unit] =
     if (cfg.skipUnexpectedFields) '{ $in.skip() }
@@ -2803,11 +2818,9 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     val symbol =
       if (isEnumVal) tpe.termSymbol
       else tpe.typeSymbol
-    val named = symbol.annotations.filter(_.tpe =:= TypeRepr.of[named])
-    if (named ne Nil) {
-      if (named.size > 1) fail(s"Duplicated '${TypeRepr.of[named].show}' defined for '${tpe.show}'.")
-      namedValueOpt(named.headOption, tpe).get
-    } else cfg.adtLeafClassNameMapper(fullClassName(symbol)).getOrElse(fail(s"Discriminator is not defined for ${tpe.show}"))
+    namedValueOfSymbol(symbol, tpe).getOrElse {
+      cfg.adtLeafClassNameMapper(fullClassName(symbol)).getOrElse(fail(s"Discriminator is not defined for ${tpe.show}"))
+    }
 
   // Full names of classes and objects that are passed to `adtLeafClassNameMapper`, e.g. `pkg.Outer.Inner`. They are
   // built like in Scala 2: without `$` suffixes of objects and names of non-class owners (e.g. methods for local classes)

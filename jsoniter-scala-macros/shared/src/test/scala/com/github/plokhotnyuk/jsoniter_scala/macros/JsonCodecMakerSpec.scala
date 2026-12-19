@@ -787,6 +787,9 @@ class JsonCodecMakerSpec extends VerifyingSpec {
         case "LOW" => "lo"
         case "HIGH" => "hi"
       }), JavaEnums(Level.LOW, Levels.InnerLevel.HIGH), """{"l":"lo","il":"hi"}""")
+      verifySerDeser(make[List[JavaSide]], List(JavaSide.Buy, JavaSide.Sell, JavaSide.Short), """["0","1","Short"]""")
+      verifySerDeser(make[List[JavaSide]](CodecMakerConfig.withJavaEnumValueNameMapper(JsonCodecMaker.enforce_snake_case)),
+        List(JavaSide.Buy, JavaSide.Sell, JavaSide.Short), """["0","1","short"]""")
     }
     "don't generate codecs for Java enumerations when duplicated transformed names detected" in {
       assert(intercept[TestFailedException](assertCompiles {
@@ -807,6 +810,7 @@ class JsonCodecMakerSpec extends VerifyingSpec {
     }
     "serialize and deserialize Java enumerations as key in maps" in {
       verifySerDeser(make[Map[Level, Int]], Map(Level.HIGH -> 0), """{"HIGH":0}""")
+      verifySerDeser(make[Map[JavaSide, Int]], Map(JavaSide.Buy -> 1, JavaSide.Short -> 2), """{"0":1,"Short":2}""")
     }
     "serialize and deserialize option types using a custom codec to handle missing fields and 'null' values differently" in {
       case class Ex(opt: Option[String] = _root_.scala.Some("hiya"), level: Option[Int] = _root_.scala.Some(10))
