@@ -1710,7 +1710,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     var doEncoding = false
     val values = classSym.children.map { sym =>
       val name = sym.name
-      val transformed = cfg.javaEnumValueNameMapper(name).getOrElse(name)
+      val transformed = namedValueOfSymbol(sym, sym.termRef).getOrElse(cfg.javaEnumValueNameMapper(name).getOrElse(name))
       hasTransformed |= name != transformed
       doEncoding |= isEncodingRequired(transformed)
       new JavaEnumValueInfo(sym, transformed)
@@ -2794,6 +2794,11 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       case _ => fail(s"Cannot evaluate a parameter of the '@named' annotation in type '${tpe.show}': $param.")
   }
 
+  private def namedValueOfSymbol(symbol: Symbol, tpe: TypeRepr): Option[String] =
+    val named = symbol.annotations.filter(_.tpe =:= namedTpe)
+    if (named.size > 1) fail(s"Duplicated '${namedTpe.show}' defined for '${tpe.show}'.")
+    namedValueOpt(named.headOption, tpe)
+
   private def unexpectedFieldHandler(in: Expr[JsonReader], l: Expr[Int])(using Quotes): Expr[Unit] =
     if (cfg.skipUnexpectedFields) '{ $in.skip() }
     else '{ $in.unexpectedKeyError($l) }
@@ -2803,11 +2808,9 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     val symbol =
       if (isEnumVal) tpe.termSymbol
       else tpe.typeSymbol
-    val named = symbol.annotations.filter(_.tpe =:= TypeRepr.of[named])
-    if (named ne Nil) {
-      if (named.size > 1) fail(s"Duplicated '${TypeRepr.of[named].show}' defined for '${tpe.show}'.")
-      namedValueOpt(named.headOption, tpe).get
-    } else cfg.adtLeafClassNameMapper(fullClassName(symbol)).getOrElse(fail(s"Discriminator is not defined for ${tpe.show}"))
+    namedValueOfSymbol(symbol, tpe).getOrElse {
+      cfg.adtLeafClassNameMapper(fullClassName(symbol)).getOrElse(fail(s"Discriminator is not defined for ${tpe.show}"))
+    }
 
   // Full names of classes and objects that are passed to `adtLeafClassNameMapper`, e.g. `pkg.Outer.Inner`. They are
   // built like in Scala 2: without `$` suffixes of objects and names of non-class owners (e.g. methods for local classes)
