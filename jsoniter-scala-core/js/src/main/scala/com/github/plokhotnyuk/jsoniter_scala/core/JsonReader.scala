@@ -252,7 +252,7 @@ final class JsonReader private[jsoniter_scala](
     val pos = head
     val len = parseString(0, Math.min(tail - pos, charBuf.length), charBuf, pos)
     nextTokenOrError(':', head)
-    JsStrings.fromChars(charBuf, 0, len)
+    PlatformStrings.fromChars(charBuf, 0, len)
   }
 
   /**
@@ -834,7 +834,7 @@ final class JsonReader private[jsoniter_scala](
     if (isNextToken('"', head)) {
       val pos = head
       val len = parseString(0, Math.min(tail - pos, charBuf.length), charBuf, pos)
-      JsStrings.fromChars(charBuf, 0, len)
+      PlatformStrings.fromChars(charBuf, 0, len)
     } else readNullOrTokenError(default, '"')
 
   /**
@@ -2417,7 +2417,7 @@ final class JsonReader private[jsoniter_scala](
       i = appendString(", buf:", i)
       i = appendHexDump(pos, offset.toInt, i)
     }
-    throw new JsonReaderException(JsStrings.fromChars(charBuf, 0, i), cause, config.throwReaderExceptionWithStackTrace)
+    throw new JsonReaderException(PlatformStrings.fromChars(charBuf, 0, i), cause, config.throwReaderExceptionWithStackTrace)
   }
 
   @inline
@@ -6421,7 +6421,7 @@ private class Key {
   }
 
   @inline
-  override def toString: String = JsStrings.fromUtf8Bytes(bs, from, to - from)
+  override def toString: String = PlatformStrings.fromUtf8Bytes(bs, from, to - from)
 
   @inline
   private def bytes: Array[Byte] = bs

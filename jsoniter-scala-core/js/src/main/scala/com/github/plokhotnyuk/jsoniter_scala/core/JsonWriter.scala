@@ -1590,7 +1590,7 @@ final class JsonWriter private[jsoniter_scala](
       comma = false
       disableBufGrowing = false
       codec.encodeValue(x, this)
-      JsStrings.fromUtf8Bytes(buf, 0, count)
+      PlatformStrings.fromUtf8Bytes(buf, 0, count)
     } finally {
       if (limit > maxPreferredBufSize) reallocateBuf(maxPreferredBufSize)
     }
@@ -1624,7 +1624,7 @@ final class JsonWriter private[jsoniter_scala](
     comma = false
     disableBufGrowing = false
     codec.encodeValue(x, this)
-    JsStrings.fromUtf8Bytes(buf, 0, count)
+    PlatformStrings.fromUtf8Bytes(buf, 0, count)
   }
 
   /**
