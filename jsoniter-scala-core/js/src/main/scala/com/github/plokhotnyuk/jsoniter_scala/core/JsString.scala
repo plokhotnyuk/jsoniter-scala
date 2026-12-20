@@ -156,28 +156,4 @@ private[core] object JsStrings {
       s
     }
   }
-
-  def fromAsciiBytes(bs: Array[Byte], from: Int, len: Int): String = {
-    val limit = from + len
-    var s = ""
-    var i = from
-    while (i + 8 <= limit) {
-      s += JsString.fromCharCode(bs(i).toInt, bs(i + 1).toInt, bs(i + 2).toInt, bs(i + 3).toInt, bs(i + 4).toInt,
-        bs(i + 5).toInt, bs(i + 6).toInt, bs(i + 7).toInt)
-      i += 8
-    }
-    (limit - i: @switch) match {
-      case 0 => s
-      case 1 => s + JsString.fromCharCode(bs(i).toInt)
-      case 2 => s + JsString.fromCharCode(bs(i).toInt, bs(i + 1).toInt)
-      case 3 => s + JsString.fromCharCode(bs(i).toInt, bs(i + 1).toInt, bs(i + 2).toInt)
-      case 4 => s + JsString.fromCharCode(bs(i).toInt, bs(i + 1).toInt, bs(i + 2).toInt, bs(i + 3).toInt)
-      case 5 => s + JsString.fromCharCode(bs(i).toInt, bs(i + 1).toInt, bs(i + 2).toInt, bs(i + 3).toInt,
-        bs(i + 4).toInt)
-      case 6 => s + JsString.fromCharCode(bs(i).toInt, bs(i + 1).toInt, bs(i + 2).toInt, bs(i + 3).toInt,
-        bs(i + 4).toInt, bs(i + 5).toInt)
-      case _ => s + JsString.fromCharCode(bs(i).toInt, bs(i + 1).toInt, bs(i + 2).toInt, bs(i + 3).toInt,
-        bs(i + 4).toInt, bs(i + 5).toInt, bs(i + 6).toInt)
-    }
-  }
 }

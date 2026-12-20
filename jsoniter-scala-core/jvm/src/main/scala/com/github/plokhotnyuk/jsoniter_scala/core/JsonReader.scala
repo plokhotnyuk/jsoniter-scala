@@ -3908,12 +3908,219 @@ final class JsonReader private[jsoniter_scala](
         // overflows to infinity are handled without branches. The -1 of rounding down (added back after `min`) prevents
         // the sign bit overflow when the clamped exponent is combined with a carry to the next power of 2
         Math.min(((Math.min(e2 + truncatedBitNum, 972) + 1074).toLong << 52) + md, 0x7FEFFFFFFFFFFFFFL) + 1
-      } else toDouble(from, pos)
+      } else toDoubleExact(m10, e10, m2, e2, from, pos)
     }
 
+  // Selects from two adjacent values by exact comparison of the number with the halfway point between them. Parsing by
+  // `java.lang.Double.parseDouble` is not used because it calls `strtod` that can abort the process on macOS
   @noinline
-  private[this] def toDouble(from: Int, pos: Int): Double =
-    java.lang.Double.parseDouble(new String(buf, 0, from, pos - from))
+  private[this] def toDoubleExact(m10: Long, e10: Int, m2: Long, e2: Int, from: Int, pos: Int): Double = {
+    val truncatedBitNum = Math.max(-1074 - e2, 11)
+    val m =
+      if (truncatedBitNum < 64) m2 >>> truncatedBitNum
+      else 0L
+    val e = e2 + truncatedBitNum
+    if (e > 971) Double.PositiveInfinity
+    else java.lang.Double.longBitsToDouble(((e + 1074).toLong << 52) + m + roundUpBit(m10, e10, m, e, from, pos))
+  }
+
+  // Returns 1 if the number should be rounded up from `m * 2^e` to `(m + 1) * 2^e` or 0 otherwise, rounds half to even.
+  // Compares digits of the number with digits of the halfway point: first integer parts and then blocks of 18 digits of
+  // fractional parts. The `magnitude` array fits all cases: integer parts are less than 2^1024, and denominators of
+  // fractional parts are less than 2^896
+  private[this] def roundUpBit(m10: Long, e10: Int, m: Long, e: Int, from: Int, pos: Int): Int = {
+    val buf = this.buf
+    var p = skipZeros(buf, from, pos)
+    if (buf(p) == '.') p = skipZeros(buf, p + 1, pos)
+    var dot = -1 // position of the dot if it is between non-zero digits
+    var limit = skipDigits(buf, p, pos)
+    if (limit < pos && buf(limit) == '.') {
+      dot = limit
+      limit = skipDigits(buf, dot + 1, pos)
+    }
+    limit = dropTrailingZeros(buf, limit)
+    if (limit - 1 == dot) {
+      limit = dropTrailingZeros(buf, dot)
+      dot = -1
+    }
+    var magnitude = this.magnitude
+    if (magnitude eq null) {
+      magnitude = new Array[Byte](128)
+      this.magnitude = magnitude
+    }
+    // Adoption of a nice trick from Daniel Lemire's blog for counting of digits:
+    // https://lemire.me/blog/2021/06/03/computing-the-number-of-digits-of-an-integer-even-faster/
+    // `m10` is limited by 2^60 - 1, that has 19 digits too, to not overflow the fixed point at the 59th bit
+    val x = Math.min(m10, 0xFFFFFFFFFFFFFFFL)
+    var intDigits = // the number is in the range from 10^(intDigits - 1) to 10^intDigits
+      (offsets(java.lang.Long.numberOfLeadingZeros(x)) + x >>> 59).toInt + e10
+    val halfway = (m << 1) + 1 // the halfway point is `halfway * 2^shift`
+    var shift = e - 1
+    var fraction = halfway // numerator of the fractional part of the halfway point, it is always odd or 0
+    var len, cmp = 0 // number of used bytes of `magnitude` and the result of comparison of the number with the halfway point
+    if (intDigits > 0) {
+      while (intDigits > 0 && p < limit) {
+        val n = Math.min(intDigits, 18)
+        val end = digitsEnd(p, dot, limit, n)
+        len = multiplyAdd(magnitude, len, pow10Longs(n), toLong(buf, p, dot, end, n))
+        p = end
+        intDigits -= n
+      }
+      if (intDigits > 0) { // multiply by 5^intDigits and divide the halfway point by 2^intDigits instead of multiplying by 10^intDigits
+        len = multiplyByPow5(magnitude, len, intDigits)
+        shift -= intDigits
+        intDigits = 0
+      }
+      var i = len // the halfway point can have one more word
+      while (i >= 0 && cmp == 0) {
+        val s = shift - (i << 3)
+        cmp = java.lang.Long.compareUnsigned({
+          if (i < len) ByteArrayAccess.getLong(magnitude, i)
+          else 0L
+        }, {
+          if (s >= 64 || s <= -64) 0L
+          else if (s >= 0) halfway << s
+          else halfway >>> -s
+        })
+        i -= 8
+      }
+      if (shift >= 0) fraction = 0L
+      else fraction &= (1L << -shift) - 1
+    }
+    if (cmp == 0 && fraction != 0) {
+      // log2 of the denominator after skipping of leading zeros, it is equal to the number of rest digits
+      val fractionBits = intDigits - shift
+      val last = fractionBits >> 6 << 3 // offset of the word with the highest bits of the fractional part
+      ByteArrayAccess.setLong(magnitude, 0, fraction)
+      len = multiplyByPow5(magnitude, 8, -intDigits)
+      while (len < last + 16) {
+        ByteArrayAccess.setLong(magnitude, len, 0L)
+        len += 8
+      }
+      if ((ByteArrayAccess.getLong(magnitude, last) >>> fractionBits | ByteArrayAccess.getLong(magnitude, last + 8)) != 0) cmp = -1 // the halfway point has fewer leading zeros
+      var digits = 0 // number of compared digits, it is equal to the number of the lowest bits that became zeros
+      while (cmp == 0 && digits < fractionBits && p < limit) {
+        val hi = multiplyAdd(magnitude, digits >> 6 << 3, last + 8, 1000000000000000000L, 0L)
+        val lo = ByteArrayAccess.getLong(magnitude, last)
+        ByteArrayAccess.setLong(magnitude, last, lo & (1L << fractionBits) - 1)
+        val end = digitsEnd(p, dot, limit, 18)
+        cmp = java.lang.Long.compare(toLong(buf, p, dot, end, 18), lo >>> fractionBits | hi << 1 << ~fractionBits)
+        p = end
+        digits += 18
+      }
+      if (cmp == 0 && digits < fractionBits) cmp = -1 // the halfway point has more digits
+    }
+    if (cmp == 0 && p < limit) cmp = 1 // the number has more digits
+    if (cmp > 0 || cmp == 0 && (m & 1) != 0) 1
+    else 0
+  }
+
+  // Returns the position of the first byte that is not '0', such a byte should exist before the `limit` position
+  private[this] def skipZeros(buf: Array[Byte], from: Int, limit: Int): Int = {
+    var pos = from
+    var w = 0L
+    while (pos + 7 < limit && {
+      w = ByteArrayAccess.getLong(buf, pos) ^ 0x3030303030303030L
+      w == 0
+    }) pos += 8
+    if (w != 0) pos += java.lang.Long.numberOfTrailingZeros(w) >> 3
+    else while (buf(pos) == '0') pos += 1
+    pos
+  }
+
+  // Returns the position after the last byte that is not '0', such a byte should exist before the `limit` position
+  private[this] def dropTrailingZeros(buf: Array[Byte], limit: Int): Int = {
+    var pos = limit
+    var w = 0L
+    while (pos > 7 && {
+      w = ByteArrayAccess.getLong(buf, pos - 8) ^ 0x3030303030303030L
+      w == 0
+    }) pos -= 8
+    if (w != 0) pos -= java.lang.Long.numberOfLeadingZeros(w) >> 3
+    else while (buf(pos - 1) == '0') pos -= 1
+    pos
+  }
+
+  // Returns the position of the first byte that is not a digit or `limit`
+  private[this] def skipDigits(buf: Array[Byte], from: Int, limit: Int): Int = {
+    var pos = from
+    var m = 0L
+    while (pos + 7 < limit && {
+      val bs = ByteArrayAccess.getLong(buf, pos)
+      m = (bs + 0x4646464646464646L | bs - 0x3030303030303030L) & 0x8080808080808080L
+      m == 0
+    }) pos += 8
+    if (m != 0) pos += java.lang.Long.numberOfTrailingZeros(m) >> 3
+    else {
+      while (pos < limit && {
+        val b = buf(pos)
+        b >= '0' && b <= '9'
+      }) pos += 1
+    }
+    pos
+  }
+
+  // Returns the position after up to `n` digits, skipping the dot at the `dot` position if it is in the range
+  @inline
+  private[this] def digitsEnd(p: Int, dot: Int, limit: Int, n: Int): Int =
+    Math.min({
+      if (dot >= p && dot - p < n) n + 1
+      else n
+    }, limit - p) + p
+
+  // Parses up to `n` digits (up to 18), skipping the dot at the `dot` position if it is in the range, and adds zeros for
+  // missing digits
+  @inline
+  private[this] def toLong(buf: Array[Byte], p: Int, dot: Int, limit: Int, n: Int): Long = {
+    val hasDot = dot >= p && dot < limit
+    var len = limit - p
+    if (hasDot) len -= 1
+    if (len < 18) toLong(buf, p, dot, limit) * pow10Longs(n - len)
+    else if (hasDot) digits18(buf, p, dot)
+    else digits18(buf, p)
+  }
+
+  // Multiplies by 5^n, returns the new number of used bytes
+  private[this] def multiplyByPow5(magnitude: Array[Byte], l: Int, n: Int): Int = {
+    var len = l
+    var i = n
+    while (i >= 27) {
+      len = multiplyAdd(magnitude, len, 7450580596923828125L, 0L) // 5^27
+      i -= 27
+    }
+    while (i > 0) {
+      val k = Math.min(i, 18)
+      len = multiplyAdd(magnitude, len, pow10Longs(k) >>> k, 0L)
+      i -= k
+    }
+    len
+  }
+
+  // Multiplies by `q` and adds `a`, both should be non-negative, returns the new number of used bytes
+  @inline
+  private[this] def multiplyAdd(magnitude: Array[Byte], len: Int, q: Long, a: Long): Int = {
+    val x = multiplyAdd(magnitude, 0, len, q, a)
+    if (x == 0) len
+    else {
+      ByteArrayAccess.setLong(magnitude, len, x)
+      len + 8
+    }
+  }
+
+  // Multiplies by `q` and adds `a`, both should be non-negative, returns the highest word of the result
+  private[this] def multiplyAdd(magnitude: Array[Byte], from: Int, to: Int, q: Long, a: Long): Long = {
+    var x = a
+    var i = from
+    while (i < to) {
+      val m = ByteArrayAccess.getLong(magnitude, i)
+      val mq = m * q
+      x += mq
+      ByteArrayAccess.setLong(magnitude, i, x)
+      x = ByteArrayAccess.unsignedMultiplyHigh2(m, q) + ((~x & mq) >>> 63)
+      i += 8
+    }
+    x
+  }
 
   def readFloat(isToken: Boolean): Float = {
     var b =
@@ -4061,12 +4268,20 @@ final class JsonReader private[jsoniter_scala](
         // overflows to infinity are handled without branches. The -1 of rounding down (added back after `min`) prevents
         // the sign bit overflow when the clamped exponent is combined with a carry to the next power of 2
         Math.min((Math.min(e2 + truncatedBitNum, 105) + 149 << 23) + mf, 0x7F7FFFFF) + 1
-      } else toFloat(from, pos)
+      } else toFloatExact(m10, e10, m2, e2, from, pos)
     }
 
+  // See comments for `toDoubleExact`
   @noinline
-  private[this] def toFloat(from: Int, pos: Int): Float =
-    java.lang.Float.parseFloat(new String(buf, 0, from, pos - from))
+  private[this] def toFloatExact(m10: Long, e10: Int, m2: Long, e2: Int, from: Int, pos: Int): Float = {
+    val truncatedBitNum = Math.max(-149 - e2, 40)
+    val m =
+      if (truncatedBitNum < 64) m2 >>> truncatedBitNum
+      else 0L
+    val e = e2 + truncatedBitNum
+    if (e > 104) Float.PositiveInfinity
+    else java.lang.Float.intBitsToFloat((e + 149 << 23) + m.toInt + roundUpBit(m10, e10, m, e, from, pos))
+  }
 
   // Loads the remaining bytes of the number if needed, keeping them with the mark
   // starting from the `from` position, returns the `from` position after shifting of the buffer
@@ -4490,6 +4705,17 @@ final class JsonReader private[jsoniter_scala](
       (dec >> 8 & 0xFF000000FFL) * 42949672960001000L + (dec >> 24 & 0xFF000000FFL) * 429496729600010L >> 32
     } + buf(pos + 18) - 48000000048L
   }
+
+  // Parses 18 digits by 8-byte words
+  @inline
+  private[this] def digits18(buf: Array[Byte], pos: Int): Long =
+    ({ // Based on the fast parsing of numbers by 8-byte words: https://github.com/wrandelshofer/FastDoubleParser/blob/0903817a765b25e654f02a5a9d4f1476c98a80c9/src/main/java/ch.randelshofer.fastdoubleparser/ch/randelshofer/fastdoubleparser/FastDoubleSimd.java#L114-L130
+      val dec = (ByteArrayAccess.getLong(buf, pos) - 0x3030303030303030L) * 2561
+      (dec >> 8 & 0xFF000000FFL) * 42949672960001000L + (dec >> 24 & 0xFF000000FFL) * 429496729600010L >> 32
+    } + buf(pos + 8)) * 1000000000 + {
+      val dec = (ByteArrayAccess.getLong(buf, pos + 9) - 0x3030303030303030L) * 2561
+      (dec >> 8 & 0xFF000000FFL) * 42949672960001000L + (dec >> 24 & 0xFF000000FFL) * 429496729600010L >> 32
+    } + buf(pos + 17) - 48000000048L
 
   // Parses up to 18 digits, skipping the dot at the `dot` position if it is in the range
   private[this] def toLong(buf: Array[Byte], p: Int, dot: Int, limit: Int): Long =
@@ -6880,6 +7106,32 @@ object JsonReader {
   private final val pow10Longs: Array[Long] = Array(1L, 10L, 100L, 1000L, 10000L, 100000L, 1000000L, 10000000L,
     100000000L, 1000000000L, 10000000000L, 100000000000L, 1000000000000L, 10000000000000L, 100000000000000L,
     1000000000000000L, 10000000000000000L, 100000000000000000L, 1000000000000000000L)
+  /* Use the following code to generate `offsets` in Scala REPL:
+    val offsets = (0 to 63).map { nlz =>
+      val min = BigInt(1) << 63 - Math.max(nlz, 4)
+      val minLen = min.toString.length
+      val maxLen = (min * 2 - 1).toString.length
+      ((BigInt(maxLen) << 59) - (if (minLen == maxLen) BigInt(0) else BigInt(10).pow(minLen))).toLong
+    }
+    offsets.grouped(4).map(_.mkString("L, ").concat("L")).mkString("Array(\n", ",\n", ")")
+   */
+  private final val offsets: Array[Long] = Array(
+    -8493989779944505344L, -8493989779944505344L, -8493989779944505344L, -8493989779944505344L,
+    -8493989779944505344L, -8070450532247928832L, -8070450532247928832L, -8170450532247928832L,
+    -8646911284551352320L, -8646911284551352320L, -8656911284551352320L, -9223372036854775808L,
+    -9223372036854775808L, -9223372036854775808L, 9222372036854775808L, 8646911284551352320L,
+    8646911284551352320L, 8646811284551352320L, 8070450532247928832L, 8070450532247928832L,
+    8070440532247928832L, 7493989779944505344L, 7493989779944505344L, 7493989779944505344L,
+    7493988779944505344L, 6917529027641081856L, 6917529027641081856L, 6917528927641081856L,
+    6341068275337658368L, 6341068275337658368L, 6341068265337658368L, 5764607523034234880L,
+    5764607523034234880L, 5764607523034234880L, 5764607522034234880L, 5188146770730811392L,
+    5188146770730811392L, 5188146770630811392L, 4611686018427387904L, 4611686018427387904L,
+    4611686018417387904L, 4035225266123964416L, 4035225266123964416L, 4035225266123964416L,
+    4035225266122964416L, 3458764513820540928L, 3458764513820540928L, 3458764513820440928L,
+    2882303761517117440L, 2882303761517117440L, 2882303761517107440L, 2305843009213693952L,
+    2305843009213693952L, 2305843009213693952L, 2305843009213692952L, 1729382256910270464L,
+    1729382256910270464L, 1729382256910270364L, 1152921504606846976L, 1152921504606846976L,
+    1152921504606846966L, 576460752303423488L, 576460752303423488L, 576460752303423488L)
   /* Use the following code to generate `pow10Mantissas` in Scala REPL:
     val ms = new Array[Long](653)
     var pow10 = BigInt(10)

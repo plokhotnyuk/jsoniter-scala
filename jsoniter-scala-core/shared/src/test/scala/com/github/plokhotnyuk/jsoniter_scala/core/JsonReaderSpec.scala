@@ -801,9 +801,7 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
       }
     }
     "throw parsing exception for too long input" in {
-      val tooLongString = "\"" + "0" * ReaderConfig.maxBufSize + "\""
-      assert(intercept[JsonReaderException](reader(tooLongString).readBase16AsBytes(null))
-        .getMessage.startsWith("too long part of input exceeded 'maxBufSize'"))
+      checkTooLongNumberError(1)(_.readBase16AsBytes(null))
     }
     "throw parsing exception for empty input and illegal Base16 string" in {
       def checkError(json: String, error: String): Unit =
@@ -879,9 +877,7 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
       }
     }
     "throw parsing exception for too long input" in {
-      val tooLongString = "\"" + "0" * ReaderConfig.maxBufSize + "\""
-      assert(intercept[JsonReaderException](reader(tooLongString).readBase64AsBytes(null))
-        .getMessage.startsWith("too long part of input exceeded 'maxBufSize'"))
+      checkTooLongNumberError(1)(_.readBase64AsBytes(null))
     }
     "throw parsing exception for empty input and illegal base64 string" in {
       def checkError(json: String, error: String): Unit = {
@@ -3842,6 +3838,27 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
       forAll(genBigInt, genWhitespaces, minSuccessful(10000))((n, ws) => checkFloat(n.toString, ws))
       forAll(genBigDecimal, genWhitespaces, minSuccessful(10000))((n, ws) => checkFloat(n.toString, ws))
     }
+    "parse float values at halfway points and in their closest vicinity" in {
+      def checkHalfway(bits: Int): Unit = {
+        val x = java.lang.Float.intBitsToFloat(bits)
+        val next = java.lang.Float.intBitsToFloat(bits + 1)
+        val e = bits >> 23
+        val m =
+          if (e == 0) bits
+          else bits & 0x7FFFFF | 0x800000
+        foreachHalfwayNumber((m << 1) + 1, Math.max(e, 1) - 151) { (s, cmp) =>
+          check(s, if (cmp < 0 || cmp == 0 && (bits & 1) == 0) x else next, "")
+        }
+      }
+
+      Seq(0, 1, 0x7FFFFF, 0x800000, 0x7F7FFFFE, 0x7F7FFFFF).foreach(checkHalfway)
+      check("1.00000005960464477539062499", 1.0f, "") // Rounded to the halfway point when parsed to double
+      check("1.00000005960464477539062501", 1.0000001f, "")
+      check("340282356779733661637539395458142568447.9", Float.MaxValue, "")
+      check("340282356779733661637539395458142568448.1", Float.PositiveInfinity, "")
+      foreachHalfwayNumber((1L << 24) + 1, 104)((s, _) => check(s, Float.PositiveInfinity, "")) // Above 2^128
+      forAll(arbitrary[Int], minSuccessful(1000))(n => checkHalfway((n & 0x7FFFFFFF) % 0x7F800000))
+    }
     "parse infinities on float overflow" in {
       forAll(genWhitespaces) { ws =>
         check("12345e6789", Float.PositiveInfinity, ws)
@@ -3922,8 +3939,9 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
       checkError("-012345.6789", "illegal number with leading zero, offset: 0x00000001")
     }
     "throw parsing exception on too long input" in {
-      checkError(tooLongNumber, """too long part of input exceeded 'maxBufSize', offset: 0x02000000""",
-        """too long part of input exceeded 'maxBufSize', offset: 0x02000001""")
+      checkTooLongNumberError(0)(_.readFloat())
+      checkTooLongNumberError(1)(_.readKeyAsFloat())
+      checkTooLongNumberError(1)(_.readStringAsFloat())
     }
   }
   "JsonReader.readDecimal64, JsonReader.readKeyAsDecimal64 and JsonReader.readStringAsDecimal64" should {
@@ -4058,6 +4076,10 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
         checkDouble("2.4703282292062327209E-324", ws) // Just above the half of Double.MinValue with a truncated mantissa
         checkDouble("2.470328229206232720882844E-324", ws)
         checkDouble("7.190772539449262566324201788235034e308", ws) // Carry to 2^1026 after rounding with an overflown exponent
+        check("89344639806309259349145968692507459373236224.09003534035409", 8.934463980630927E43, ws) // Abort `strtod` of macOS
+        check("91917871641773021032583960801519434712743936.82244564638708", 9.191787164177303E43, ws)
+        check("90860250836211194589528357733147886967848960.00000000000009", 9.08602508362112E43, ws)
+        check("95186771663768961659693930135365858197766144.00000000000001", 9.518677166376897E43, ws)
         checkDouble("0.12345678", ws) // Boundaries of digit chunks
         checkDouble("0.123456789", ws)
         checkDouble("0.1234567891", ws)
@@ -4084,6 +4106,25 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
       }
       forAll(genBigInt, genWhitespaces, minSuccessful(10000))((n, ws) => checkDouble(n.toString, ws))
       forAll(genBigDecimal, genWhitespaces, minSuccessful(10000))((n, ws) => checkDouble(n.toString, ws))
+    }
+    "parse double values at halfway points and in their closest vicinity" in {
+      def checkHalfway(bits: Long): Unit = {
+        val x = java.lang.Double.longBitsToDouble(bits)
+        val next = java.lang.Double.longBitsToDouble(bits + 1)
+        val e = (bits >> 52).toInt
+        val m =
+          if (e == 0) bits
+          else bits & 0xFFFFFFFFFFFFFL | 0x10000000000000L
+        foreachHalfwayNumber((m << 1) + 1, Math.max(e, 1) - 1076) { (s, cmp) =>
+          check(s, if (cmp < 0 || cmp == 0 && (bits & 1) == 0) x else next, "")
+        }
+      }
+
+      Seq(0L, 1L, 0xFFFFFFFFFFFFFL, 0x10000000000000L, 0x7FEFFFFFFFFFFFFEL, 0x7FEFFFFFFFFFFFFFL).foreach(checkHalfway)
+      foreachHalfwayNumber((1L << 53) + 1, 971)((s, _) => check(s, Double.PositiveInfinity, "")) // Above 2^1024
+      Seq("1e126", "10e125", "0.1e127", "0.01e128").foreach(s => check(s, 1e126, "")) // Short numbers near the halfway point
+      check("0.99999999999999999999999e-163", 1e-163, "") // The halfway point is slightly greater than 1e-163
+      forAll(arbitrary[Long], minSuccessful(1000))(n => checkHalfway((n & 0x7FFFFFFFFFFFFFFFL) % 0x7FF0000000000000L))
     }
     "parse infinities on double overflow" in {
       forAll(genWhitespaces) { ws =>
@@ -4165,8 +4206,9 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
       checkError("-012345.6789", "illegal number with leading zero, offset: 0x00000001")
     }
     "throw parsing exception on too long input" in {
-      checkError(tooLongNumber, """too long part of input exceeded 'maxBufSize', offset: 0x02000000""",
-       """too long part of input exceeded 'maxBufSize', offset: 0x02000001""")
+      checkTooLongNumberError(0)(_.readDouble())
+      checkTooLongNumberError(1)(_.readKeyAsDouble())
+      checkTooLongNumberError(1)(_.readStringAsDouble())
     }
   }
   "JsonReader.readBigInt and JsonReader.readStringAsBigInt" should {
@@ -4279,8 +4321,9 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
       checkError("-012345", "illegal number with leading zero, offset: 0x00000001")
     }
     "throw parsing exception on too long input" in {
-      checkError(tooLongNumber, """too long part of input exceeded 'maxBufSize', offset: 0x02000000""",
-        """too long part of input exceeded 'maxBufSize', offset: 0x02000001""")
+      checkTooLongNumberError(0)(_.readBigInt(null))
+      checkTooLongNumberError(1)(_.readKeyAsBigInt())
+      checkTooLongNumberError(1)(_.readStringAsBigInt(null))
     }
   }
   "JsonReader.readBigDecimal and JsonReader.readStringAsBigDecimal" should {
@@ -4480,8 +4523,9 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
       checkError("-012345.6789", "illegal number with leading zero, offset: 0x00000001")
     }
     "throw parsing exception on too long input" in {
-      checkError(tooLongNumber, """too long part of input exceeded 'maxBufSize', offset: 0x02000000""",
-        """too long part of input exceeded 'maxBufSize', offset: 0x02000001""")
+      checkTooLongNumberError(0)(_.readBigDecimal(null))
+      checkTooLongNumberError(1)(_.readKeyAsBigDecimal())
+      checkTooLongNumberError(1)(_.readStringAsBigDecimal(null))
     }
   }
   "JsonReader.readNumber and JsonReader.readStringAsNumber" should {
@@ -4712,8 +4756,9 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
       checkError("-012345.6789", "illegal number with leading zero, offset: 0x00000001")
     }
     "throw parsing exception on too long input" in {
-      checkError(tooLongNumber, """too long part of input exceeded 'maxBufSize', offset: 0x02000000""",
-        """too long part of input exceeded 'maxBufSize', offset: 0x02000001""")
+      checkTooLongNumberError(0)(_.readNumber(null))
+      checkTooLongNumberError(1)(_.readKeyAsNumber())
+      checkTooLongNumberError(1)(_.readStringAsNumber(null))
     }
   }
   "JsonReader.setMark, JsonReader.rollbackToMark and JsonReader.resetMark" should {
@@ -5192,6 +5237,14 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
     new JsonReader(bs, 0, bs.length, -1, new Array[Char](Random.nextInt(32)), null, null, 0, readerConfig)
   }
 
+  // Checks reading of a number after `n` double quotes with the limit that is reduced to avoid allocation of huge buffers
+  def checkTooLongNumberError(n: Int)(f: JsonReader => Any): Unit = {
+    val in = new ByteArrayInputStream((fill('"', n) + fill('1', 65536)).getBytes(UTF_8))
+    val r = new JsonReader(new Array[Byte](12), 0, 0, -1, new Array[Char](0), null, in, 0, readerConfig.withMaxBufSize(65536))
+    assert(intercept[JsonReaderException](f(r)).getMessage
+      .startsWith(s"too long part of input exceeded 'maxBufSize', offset: 0x0001000$n"))
+  }
+
   // Reads a number with more than 10^8 zeros between the prefix and the suffix, avoiding huge strings for Scala.js
   def hugeNumberReader(prefix: String, suffix: String): JsonReader = {
     val bs = new Array[Byte](prefix.length + 100001000 + suffix.length)
@@ -5201,12 +5254,30 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
     new JsonReader(bs, 0, bs.length, -1, new Array[Char](Random.nextInt(32)), null, null, 0, readerConfig)
   }
 
+  // Calls the function for `m * 2^e` numbers and for numbers that are slightly less or greater, with the comparison result
+  def foreachHalfwayNumber(m: Long, e: Int)(f: (String, Int) => Unit): Unit = {
+    def withDot(digits: String, e10: Int): String = { // inserts the dot and zeros at random positions
+      val dot = Random.nextInt(digits.length)
+      if (dot == 0) {
+        val n = Random.nextInt(20)
+        s"0.${zeros(n)}${digits}e${e10 + n + digits.length}"
+      } else s"${digits.substring(0, dot)}.${digits.substring(dot)}e${e10 + digits.length - dot}"
+    }
+
+    val e10 = Math.min(e, 0)
+    val x = java.math.BigInteger.valueOf(m).multiply(java.math.BigInteger.valueOf(if (e < 0) 5 else 2).pow(Math.abs(e)))
+    val digits = x.toString
+    val n = Random.nextInt(40)
+    f(s"${digits}e$e10", 0)
+    f(withDot(digits + zeros(n), e10 - n), 0)
+    f(withDot(s"$digits${zeros(n)}1", e10 - n - 1), 1)
+    f(withDot(s"${x.subtract(java.math.BigInteger.ONE)}9", e10 - 1), -1)
+  }
+
   def readerConfig: ReaderConfig = ReaderConfig
     .withPreferredBufSize(Random.nextInt(20) + 12) // 12 is a minimal allowed length to test resizing of the buffer
     .withPreferredCharBufSize(Random.nextInt(32))
     .withThrowReaderExceptionWithStackTrace(!TestUtils.isNative) // capturing of stack traces with libunwind of Scala Native 0.5.13 is too slow on macOS
-
-  val tooLongNumber: String = fill('1', ReaderConfig.maxBufSize)
 
   val millionZeros: String = zeros(1000000)
 

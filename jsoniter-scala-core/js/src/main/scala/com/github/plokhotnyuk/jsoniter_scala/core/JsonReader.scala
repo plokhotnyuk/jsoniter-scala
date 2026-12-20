@@ -56,6 +56,7 @@ final class JsonReader private[jsoniter_scala](
     private[this] var totalRead: Long = 0,
     private[this] var config: ReaderConfig = null) {
   private[this] var magnitude: Array[Int] = _
+  private[this] var doubleMagnitude: Array[Double] = _ // 24-bit words for exact rounding of floats and doubles
   private[this] var zoneIdKey: Key = _
   private[this] var maxPreferredBufSize: Int = 0
   private[this] var maxPreferredCharBufSize: Int = 0
@@ -3573,12 +3574,195 @@ final class JsonReader private[jsoniter_scala](
         // overflows to infinity are handled without branches. The -1 of rounding down (added back after `min`) prevents
         // the sign bit overflow when the clamped exponent is combined with a carry to the next power of 2
         Math.min(((Math.min(e2 + truncatedBitNum, 972) + 1074).toLong << 52) + md, 0x7FEFFFFFFFFFFFFFL) + 1
-      } else toDouble(from, pos)
+      } else toDoubleExact(m10, e10, m2, e2, from, pos)
     }
 
+  // Selects from two adjacent values by exact comparison of the number with the halfway point between them without
+  // creation of strings
   @noinline
-  private[this] def toDouble(from: Int, pos: Int): Double =
-    java.lang.Double.parseDouble(JsStrings.fromAsciiBytes(buf, from, pos - from))
+  private[this] def toDoubleExact(m10: Long, e10: Int, m2: Long, e2: Int, from: Int, pos: Int): Double = {
+    val truncatedBitNum = Math.max(-1074 - e2, 11)
+    val m =
+      if (truncatedBitNum < 64) m2 >>> truncatedBitNum
+      else 0L
+    val e = e2 + truncatedBitNum
+    if (e > 971) Double.PositiveInfinity
+    else java.lang.Double.longBitsToDouble(((e + 1074).toLong << 52) + m + roundUpBit(m10, e10, m, e, from, pos))
+  }
+
+  // Returns 1 if the number should be rounded up from `m * 2^e` to `(m + 1) * 2^e` or 0 otherwise, rounds half to even.
+  // Compares digits of the number with digits of the halfway point: first integer parts and then blocks of 8 digits of
+  // fractional parts. The `magnitude` array holds 24-bit words here, so their products by values that are less than 2^28
+  // are exact in `Double`. It fits all cases: integer parts are less than 2^1024, and denominators of fractional parts
+  // are less than 2^896
+  private[this] def roundUpBit(m10: Long, e10: Int, m: Long, e: Int, from: Int, pos: Int): Int = {
+    val buf = this.buf
+    var p = from // position of the first non-zero digit
+    while ({
+      val b = buf(p)
+      b == '0' || b == '.'
+    }) p += 1
+    var dot = -1 // position of the dot if it is between non-zero digits
+    var limit = p
+    while (limit < pos && {
+      val b = buf(limit)
+      b >= '0' && b <= '9' || b == '.' && {
+        dot = limit
+        true
+      }
+    }) limit += 1
+    var intDigits = e10 + { // the number is in the range from 10^(intDigits - 1) to 10^intDigits
+      if (m10 >= 1000000000000000000L) 19
+      else Math.min(limit - p - (if (dot >= 0) 1 else 0), 18) // `m10` always accepts the first 18 significant digits
+    }
+    while ({ // drop trailing zeros
+      val b = buf(limit - 1)
+      b == '0' || b == '.' && {
+        dot = -1
+        true
+      }
+    }) limit -= 1
+    var magnitude = this.doubleMagnitude
+    if (magnitude eq null) {
+      magnitude = new Array[Double](44)
+      this.doubleMagnitude = magnitude
+    }
+    val halfway = (m << 1) + 1L // the halfway point is `halfway * 2^shift`
+    var shift = e - 1
+    var fraction = halfway // numerator of the fractional part of the halfway point, it is always odd or 0
+    var len, cmp = 0 // number of used words and the result of comparison of the number with the halfway point
+    if (intDigits > 0) {
+      while (intDigits > 0 && p < limit) {
+        val n = Math.min(intDigits, 8)
+        val end = digitsEnd(p, dot, limit, n)
+        len = multiplyAdd(magnitude, len, pow10Doubles(n + 22), toInt(buf, p, dot, limit, n))
+        p = end
+        intDigits -= n
+      }
+      if (intDigits > 0) { // multiply by 5^intDigits and divide the halfway point by 2^intDigits instead of multiplying by 10^intDigits
+        len = multiplyByPow5(magnitude, len, intDigits)
+        shift -= intDigits
+        intDigits = 0
+      }
+      var i = len // the halfway point can have one more word
+      while (i >= 0 && cmp == 0) {
+        val s = shift - i * 24
+        cmp = {
+          if (i < len) magnitude(i).toInt
+          else 0
+        } - {
+          if (s >= 24 || s <= -54) 0
+          else {
+            if (s >= 0) halfway << s
+            else halfway >>> -s
+          }.toInt & 0xFFFFFF
+        }
+        i -= 1
+      }
+      if (shift >= 0) fraction = 0L
+      else fraction &= (1L << -shift) - 1L
+    }
+    if (cmp == 0 && fraction != 0L) {
+      // log2 of the denominator after skipping of leading zeros, it is equal to the number of rest digits
+      val fractionBits = intDigits - shift
+      val last = fractionBits / 24 // index of the word with the highest bits of the fractional part
+      val lastBits = fractionBits - last * 24
+      magnitude(0) = (fraction.toInt & 0xFFFFFF).toDouble
+      magnitude(1) = ((fraction >>> 24).toInt & 0xFFFFFF).toDouble
+      magnitude(2) = (fraction >>> 48).toInt.toDouble
+      len = multiplyByPow5(magnitude, 3, -intDigits)
+      while (len <= last) {
+        magnitude(len) = 0
+        len += 1
+      }
+      var i = last + 1
+      while (i < len && cmp == 0) { // the halfway point has fewer leading zeros if some of the higher words is not zero
+        cmp = -magnitude(i).toInt
+        i += 1
+      }
+      if (magnitude(last).toInt >>> lastBits != 0) cmp = -1
+      var digits = 0 // number of compared digits, it is equal to the number of the lowest bits that became zeros
+      while (cmp == 0 && digits < fractionBits && p < limit) {
+        val hi = multiplyAdd(magnitude, digits / 24, last + 1, 100000000, 0)
+        val lo = magnitude(last).toInt
+        magnitude(last) = (lo & (1 << lastBits) - 1).toDouble
+        cmp = toInt(buf, p, dot, limit, 8) - (hi << 24 - lastBits | lo >>> lastBits)
+        p = digitsEnd(p, dot, limit, 8)
+        digits += 8
+      }
+      if (cmp == 0 && digits < fractionBits) cmp = -1 // the halfway point has more digits
+    }
+    if (cmp == 0 && p < limit) cmp = 1 // the number has more digits
+    if (cmp > 0 || cmp == 0 && (m.toInt & 1) != 0) 1
+    else 0
+  }
+
+  // Returns the position after up to `n` digits, skipping the dot at the `dot` position if it is in the range
+  @inline
+  private[this] def digitsEnd(p: Int, dot: Int, limit: Int, n: Int): Int =
+    Math.min({
+      if (dot >= p && dot - p < n) n + 1
+      else n
+    }, limit - p) + p
+
+  // Parses `n` digits (up to 8), skipping the dot at the `dot` position, uses zeros for missing digits after `limit`
+  private[this] def toInt(buf: Array[Byte], p: Int, dot: Int, limit: Int, n: Int): Int = {
+    var x = 0
+    var pos = p
+    var i = n
+    while (i > 0) {
+      if (pos == dot) pos += 1
+      x *= 10
+      if (pos < limit) x += buf(pos) - '0'
+      pos += 1
+      i -= 1
+    }
+    x
+  }
+
+  // Multiplies by 5^n, returns the new number of used words
+  private[this] def multiplyByPow5(magnitude: Array[Double], l: Int, n: Int): Int = {
+    var len = l
+    var i = n
+    while (i >= 12) {
+      len = multiplyAdd(magnitude, len, 244140625, 0) // 5^12
+      i -= 12
+    }
+    if (i > 0) {
+      var q = 5
+      while (i > 1) {
+        q *= 5
+        i -= 1
+      }
+      len = multiplyAdd(magnitude, len, q, 0)
+    }
+    len
+  }
+
+  // Multiplies by `q` and adds `a`, both should be non-negative and less than 2^28, returns the new number of used words
+  private[this] def multiplyAdd(magnitude: Array[Double], l: Int, q: Double, a: Int): Int = {
+    var len = l
+    var x = multiplyAdd(magnitude, 0, len, q, a)
+    while (x != 0) {
+      magnitude(len) = (x & 0xFFFFFF).toDouble
+      x >>>= 24
+      len += 1
+    }
+    len
+  }
+
+  // Multiplies by `q` and adds `a`, both should be non-negative and less than 2^28, returns the carry
+  private[this] def multiplyAdd(magnitude: Array[Double], from: Int, to: Int, q: Double, a: Int): Int = {
+    var x = a.toDouble
+    var i = from
+    while (i < to) {
+      val p = magnitude(i) * q + x
+      x = Math.floor(p * 5.9604644775390625E-8) // divide by 2^24
+      magnitude(i) = p - x * 16777216.0
+      i += 1
+    }
+    x.toInt
+  }
 
   def readFloat(isToken: Boolean): Float = {
     var b =
@@ -3776,12 +3960,20 @@ final class JsonReader private[jsoniter_scala](
         // overflows to infinity are handled without branches. The -1 of rounding down (added back after `min`) prevents
         // the sign bit overflow when the clamped exponent is combined with a carry to the next power of 2
         Math.min((Math.min(e2 + truncatedBitNum, 105) + 149 << 23) + mf, 0x7F7FFFFF) + 1
-      } else toFloat(from, pos)
+      } else toFloatExact(m10, e10, m2, e2, from, pos)
     }
 
+  // See comments for `toDoubleExact`
   @noinline
-  private[this] def toFloat(from: Int, pos: Int): Float =
-    java.lang.Float.parseFloat(JsStrings.fromAsciiBytes(buf, from, pos - from))
+  private[this] def toFloatExact(m10: Long, e10: Int, m2: Long, e2: Int, from: Int, pos: Int): Float = {
+    val truncatedBitNum = Math.max(-149 - e2, 40)
+    val m =
+      if (truncatedBitNum < 64) m2 >>> truncatedBitNum
+      else 0L
+    val e = e2 + truncatedBitNum
+    if (e > 104) Float.PositiveInfinity
+    else java.lang.Float.intBitsToFloat((e + 149 << 23) + m.toInt + roundUpBit(m10, e10, m, e, from, pos))
+  }
 
   // 64-bit unsigned multiplication was adopted from the great Hacker's Delight function
   // (Henry S. Warren, Hacker's Delight, Addison-Wesley, 2nd edition, Fig. 8.2)
