@@ -1048,6 +1048,11 @@ class JsonWriterSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
       check("é2345678\uD83D\uDE00")
       check("12345678é234567\uD83D\uDE00")
       check("12345678é2345678")
+      Seq(1020, 1023, 1024, 1025, 5000).foreach { n => // Boundaries of switching to `TextDecoder` in Scala.js
+        check("a" * n)
+        check("\uFEFF" + "a" * n + "\uFEFF") // The byte order mark should not be dropped
+        check("é€\uD83D\uDE00" + "a" * n + "é€\uD83D\uDE00")
+      }
       forAll(Gen.listOf(Gen.oneOf(Gen.alphaChar.map(_.toString), Gen.oneOf("é", "ü", "Я", "名", "€", "\uD83D\uDE00"))),
         minSuccessful(10000))(xs => check(xs.mkString))
     }
@@ -1080,6 +1085,11 @@ class JsonWriterSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
       check(bytes(0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0xFF, 0x41))
       check(bytes(0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0xC3, 0xA9, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37,
         0x38, 0xE2, 0x82, 0x41, 0xC3, 0xA9))
+      val ascii = Array.fill[Byte](1024)(0x41) // Enough for switching to `TextDecoder` in Scala.js
+      Seq(bytes(0xBB, 0xDF, 0xA0, 0xF3, 0xF1, 0xED, 0xA0), bytes(0xE2, 0x82), bytes(0xF0, 0x9F, 0x98), bytes(0xFF)).foreach { bs =>
+        check(ascii ++ bs)
+        check(bs ++ ascii)
+      }
       forAll(Gen.listOf(Gen.oneOf(Gen.choose(0, 255), Gen.oneOf(0x41, 0x80, 0xBF, 0xC2, 0xDF, 0xE0, 0xED, 0xEF, 0xF0,
         0xF4))), minSuccessful(10000))(xs => check(xs.map(_.toByte).toArray))
     }

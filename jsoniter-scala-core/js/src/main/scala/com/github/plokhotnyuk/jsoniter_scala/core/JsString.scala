@@ -23,8 +23,9 @@ package com.github.plokhotnyuk.jsoniter_scala.core
 
 import java.nio.charset.StandardCharsets.UTF_8
 import scala.annotation.switch
-import scala.scalajs.js
+import scala.scalajs.{LinkingInfo, js}
 import scala.scalajs.js.annotation.JSGlobal
+import scala.scalajs.js.typedarray._
 
 @js.native
 @JSGlobal("String")
@@ -32,17 +33,57 @@ private[core] object JsString extends js.Object {
   def fromCharCode(codes: Int*): String = js.native
 }
 
+@js.native
+@JSGlobal
+private[core] class TextDecoder(label: String, options: js.Object) extends js.Object {
+  def decode(input: ArrayBufferView): String = js.native
+}
+
 // In Scala.js `new String(...)` appends chars one by one, so here each `String.fromCharCode` call creates a chunk of
-// up to 8 chars
+// up to 8 chars. Strings from 1024 chars or bytes are decoded by `TextDecoder` when it is available
 private[core] object JsStrings {
   // A buffer for decoded chars that is shared between calls of `fromUtf8Bytes` because JS runtimes are single-threaded
   // and the method is not reentrant. It has space for 9 chars, so a surrogate pair can be added when it holds 7 chars
   private[this] val charBuf = new Array[Char](9)
 
+  // Decoders are `null` if they are not supported by the JS runtime or, for UTF-16, have a different byte order, and for
+  // WebAssembly, where copying of arrays to JS typed arrays is slower than creation of strings by chunks
+  private[this] val utf16Decoder =
+    if (LinkingInfo.isWebAssembly) null
+    else try {
+      val decoder = new TextDecoder("utf-16le", js.Dynamic.literal(ignoreBOM = true))
+      if (decoder.decode(Array('A').toTypedArray) == "A") decoder
+      else null
+    } catch {
+      case _: js.JavaScriptException => null
+    }
+  private[this] val utf8Decoder =
+    if (LinkingInfo.isWebAssembly) null
+    else try new TextDecoder("utf-8", js.Dynamic.literal(fatal = true, ignoreBOM = true))
+    catch {
+      case _: js.JavaScriptException => null
+    }
+
+  /**
+    * Creates a string from chars of the provided array.
+    *
+    * Surrogate chars are not validated here: the parser of JSON strings and keys accepts only valid surrogate pairs.
+    * Unpaired surrogate chars are possible only in error messages with strings supplied by callers, and when
+    * `TextDecoder` is used (from 1024 chars) they are replaced by the replacement character (U+FFFD).
+    *
+    * @param cs the array with chars
+    * @param from the start position
+    * @param len the number of chars
+    * @return a string with the specified chars
+    */
   def fromChars(cs: Array[Char], from: Int, len: Int): String = {
     val limit = from + len
     var s = ""
     var i = from
+    if (len >= 1024 && (utf16Decoder ne null)) {
+      s = utf16Decoder.decode(java.util.Arrays.copyOfRange(cs, from, limit).toTypedArray) // `toTypedArray` copies whole arrays
+      i = limit
+    }
     while (i + 8 <= limit) {
       s += JsString.fromCharCode(cs(i).toInt, cs(i + 1).toInt, cs(i + 2).toInt, cs(i + 3).toInt, cs(i + 4).toInt,
         cs(i + 5).toInt, cs(i + 6).toInt, cs(i + 7).toInt)
@@ -70,6 +111,14 @@ private[core] object JsStrings {
     val limit = from + len
     var s = ""
     var pos = from
+    if (len >= 1024 && (utf8Decoder ne null)) {
+      try {
+        s = utf8Decoder.decode(java.util.Arrays.copyOfRange(bs, from, limit).toTypedArray)
+        pos = limit
+      } catch {
+        case _: js.JavaScriptException => () // malformed input
+      }
+    }
     while (pos + 8 <= limit && (bs(pos) | bs(pos + 1) | bs(pos + 2) | bs(pos + 3) | bs(pos + 4) | bs(pos + 5) |
       bs(pos + 6) | bs(pos + 7)) >= 0) {
       s += JsString.fromCharCode(bs(pos).toInt, bs(pos + 1).toInt, bs(pos + 2).toInt, bs(pos + 3).toInt,

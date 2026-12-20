@@ -3198,6 +3198,11 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
       reader("null").readString("VVV") shouldBe "VVV"
     }
     "parse string with Unicode chars which are not escaped and are non-surrogate" in {
+      Seq(1020, 1023, 1024, 1025, 5000).foreach { n => // Boundaries of switching to `TextDecoder` in Scala.js
+        check("a" * n, "")
+        check("\uFEFF" + "a" * n + "\uFEFF", "") // The byte order mark should not be dropped
+        check("é€\uD83D\uDE00" + "a" * n + "é€\uD83D\uDE00", "")
+      }
       forAll(arbitrary[String], genWhitespaces, minSuccessful(10000)) { (s, ws) =>
         whenever(s.forall(ch => ch >= 32 && ch != '"' && ch != '\\' && !Character.isSurrogate(ch))) {
           check(s, ws)
@@ -3210,6 +3215,10 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
           check(new String(Array(hi, lo)), ws)
         }
       }
+    }
+    "throw parsing exception with long custom messages that have unpaired surrogate chars" in {
+      val error = "a" * 1024
+      assert(intercept[JsonReaderException](reader("null").decodeError(error + "\uD83D")).getMessage.startsWith(error))
     }
     "parse escaped chars of string value" in {
       forAll(genWhitespaces) { ws =>
