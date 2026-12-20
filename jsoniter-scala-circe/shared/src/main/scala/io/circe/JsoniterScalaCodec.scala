@@ -21,6 +21,7 @@
 
 package io.circe
 
+import com.github.plokhotnyuk.jsoniter_scala.circe.BigDecimalParser
 import com.github.plokhotnyuk.jsoniter_scala.core._
 import io.circe.Decoder.Result
 import io.circe.Json._
@@ -158,25 +159,22 @@ object JsoniterScalaCodec {
               if (b == l) return new Right(b)
             }
           case y =>
-            if (!hasTooManyDigits(y, JsonReader.bigDecimalDigitsLimit)) {
-              val ol = y.toLong
-              if (ol ne None) {
-                val l = ol.get
-                val b = l.toByte
-                if (b == l) return new Right(b)
-              }
+            val bd = intValueExact(parseBigDecimal(y.toString))
+            if (bd ne null) {
+              val l = bd.intValue
+              val b = l.toByte
+              if (b == l) return new Right(b)
             }
         }
         fail(c)
       case s: JString =>
         val v = s.value
         if (hasFractionOrExponent(v)) {
-          if (!hasTooManyDigits(v, JsonReader.bigDecimalDigitsLimit)) {
-            val on = JsonNumber.fromString(v)
-            if (on ne None) {
-              val ox = on.get.toByte
-              if (ox ne None) return new Right(ox.get)
-            }
+          val bd = intValueExact(parseBigDecimal(v))
+          if (bd ne null) {
+            val l = bd.intValue
+            val b = l.toByte
+            if (b == l) return new Right(b)
           }
           fail(c)
         } else try new Right(fromString(v)) catch {
@@ -207,25 +205,22 @@ object JsoniterScalaCodec {
               if (s == l) return new Right(s)
             }
           case y =>
-            if (!hasTooManyDigits(y, JsonReader.bigDecimalDigitsLimit)) {
-              val ol = y.toLong
-              if (ol ne None) {
-                val l = ol.get
-                val s = l.toShort
-                if (s == l) return new Right(s)
-              }
+            val bd = intValueExact(parseBigDecimal(y.toString))
+            if (bd ne null) {
+              val l = bd.intValue
+              val s = l.toShort
+              if (s == l) return new Right(s)
             }
         }
         fail(c)
       case s: JString =>
         val v = s.value
         if (hasFractionOrExponent(v)) {
-          if (!hasTooManyDigits(v, JsonReader.bigDecimalDigitsLimit)) {
-            val on = JsonNumber.fromString(v)
-            if (on ne None) {
-              val ox = on.get.toShort
-              if (ox ne None) return new Right(ox.get)
-            }
+          val bd = intValueExact(parseBigDecimal(v))
+          if (bd ne null) {
+            val l = bd.intValue
+            val s = l.toShort
+            if (s == l) return new Right(s)
           }
           fail(c)
         } else try new Right(fromString(v)) catch {
@@ -252,26 +247,15 @@ object JsoniterScalaCodec {
             val bd = intValueExact(jbd.value)
             if (bd ne null) return new Right(bd.intValue)
           case y =>
-            if (!hasTooManyDigits(y, JsonReader.bigDecimalDigitsLimit)) {
-              val ol = y.toLong
-              if (ol ne None) {
-                val l = ol.get
-                val i = l.toInt
-                if (i == l) return new Right(i)
-              }
-            }
+            val bd = intValueExact(parseBigDecimal(y.toString))
+            if (bd ne null) return new Right(bd.intValue)
         }
         fail(c)
       case s: JString =>
         val v = s.value
         if (hasFractionOrExponent(v)) {
-          if (!hasTooManyDigits(v, JsonReader.bigDecimalDigitsLimit)) {
-            val on = JsonNumber.fromString(v)
-            if (on ne None) {
-              val ox = on.get.toInt
-              if (ox ne None) return new Right(ox.get)
-            }
-          }
+          val bd = intValueExact(parseBigDecimal(v))
+          if (bd ne null) return new Right(bd.intValue)
           fail(c)
         } else try new Right(fromString(v)) catch {
           case e if NonFatal(e) => fail(c)
@@ -294,22 +278,15 @@ object JsoniterScalaCodec {
             val bd = longValueExact(jbd.value)
             if (bd ne null) return new Right(bd.longValue)
           case x =>
-            if (!hasTooManyDigits(x, JsonReader.bigDecimalDigitsLimit)) {
-              val ol = x.toLong
-              if (ol ne None) return new Right(ol.get)
-            }
+            val bd = longValueExact(parseBigDecimal(x.toString))
+            if (bd ne null) return new Right(bd.longValue)
         }
         fail(c)
       case s: JString =>
         val v = s.value
         if (hasFractionOrExponent(v)) {
-          if (!hasTooManyDigits(v, JsonReader.bigDecimalDigitsLimit)) {
-            val on = JsonNumber.fromString(v)
-            if (on ne None) {
-              val ox = on.get.toLong
-              if (ox ne None) return new Right(ox.get)
-            }
-          }
+          val bd = longValueExact(parseBigDecimal(v))
+          if (bd ne null) return new Right(bd.longValue)
           fail(c)
         } else try new Right(fromString(v)) catch {
           case e if NonFatal(e) => fail(c)
@@ -369,41 +346,17 @@ object JsoniterScalaCodec {
    * @return a codec for `BigInt` values
    */
   def bigIntCodec(fromString: String => BigInt, digitsLimit: Int): Codec[BigInt] = new Codec[BigInt] {
-    private[this] val maxDigits = java.math.BigInteger.valueOf(digitsLimit - 1)
-
     final def apply(c: HCursor): Result[BigInt] = try c.value match {
       case n: JNumber => n.value match {
         case jl: JsonLong => new Right(BigInt(jl.value))
-        case jbd: JsonBigDecimal =>
-          val bd = jbd.value
-          val s = bd.scale
-          val isZero = bd.signum == 0
-          if (isZero || bd.precision - s + Int.MaxValue < Int.MinValue + digitsLimit - 1) { // see `intValueExact`
-            new Right(new BigInt({
-              if (s == 0) bd.unscaledValue
-              else if (isZero) java.math.BigInteger.ZERO
-              else bd.toBigIntegerExact
-            }))
-          } else fail(c)
-        case x =>
-          val obi =
-            if (hasTooManyDigits(x, digitsLimit)) None
-            else x.toBiggerDecimal.toBigIntegerWithMaxDigits(maxDigits)
-          if (obi ne None) new Right(new BigInt(obi.get))
-          else fail(c)
+        case jbd: JsonBigDecimal => toBigInt(jbd.value, c)
+        case x: BiggerDecimalJsonNumber => toBigInt(parseBigDecimal(x.toString, digitsLimit), c)
+        case x => toBigInt(x.toBigDecimal.get.bigDecimal, c)
       }
       case s: JString =>
         val v = s.value
-        if (hasFractionOrExponent(v)) {
-          if (!hasTooManyDigits(v, digitsLimit)) {
-            val on = JsonNumber.fromString(v)
-            if (on ne None) {
-              val obi = on.get.toBiggerDecimal.toBigIntegerWithMaxDigits(maxDigits)
-              if (obi ne None) new Right(new BigInt(obi.get))
-              else fail(c)
-            } else fail(c)
-          } else fail(c)
-        } else new Right(fromString(v))
+        if (hasFractionOrExponent(v)) toBigInt(parseBigDecimal(v, digitsLimit), c)
+        else new Right(fromString(v))
       case _ => fail(c)
     } catch {
       case e if NonFatal(e) => fail(c)
@@ -414,6 +367,21 @@ object JsoniterScalaCodec {
       if (x.isValidLong) JsonNumber.fromLong(x.longValue)
       else new JNumber(new JsonBigDecimal(new java.math.BigDecimal(x.bigInteger)))
 
+    private[this] def toBigInt(bd: java.math.BigDecimal, c: HCursor): Result[BigInt] =
+      if (bd eq null) fail(c)
+      else {
+        val s = bd.scale
+        val isZero = bd.signum == 0
+        if (isZero || bd.precision - s + Int.MaxValue < Int.MinValue + digitsLimit - 1) { // see `intValueExact`
+          val w =
+            if (s == 0) bd
+            else if (isZero) java.math.BigDecimal.ZERO
+            else wholeOrNull(bd)
+          if (w ne null) new Right(new BigInt(w.unscaledValue))
+          else fail(c)
+        } else fail(c)
+      }
+
     private[this] def fail(c: HCursor): Result[BigInt] = new Left(DecodingFailure("BigInt", c.history))
   }
 
@@ -423,11 +391,9 @@ object JsoniterScalaCodec {
         case jl: JsonLong => new Right(new BigDecimal(new java.math.BigDecimal(jl.value)))
         case jbd: JsonBigDecimal => withScaleLimit(jbd.value, c)
         case x =>
-          if (hasTooManyDigits(x, JsonReader.bigDecimalDigitsLimit)) fail(c)
-          else x.toBigDecimal match {
-            case Some(v) => withScaleLimit(v.bigDecimal, c)
-            case _ => fail(c)
-          }
+          val bd = BigDecimalParser.parse(x.toString, JsonReader.bigDecimalMathContext, JsonReader.bigDecimalDigitsLimit)
+          if (bd ne null) new Right(new BigDecimal(bd, JsonReader.bigDecimalMathContext))
+          else fail(c)
       }
       case s: JString => try new Right(fromString(s.value)) catch {
         case e if NonFatal(e) => fail(c)
@@ -453,7 +419,8 @@ object JsoniterScalaCodec {
   }
 
   private[this] def intValueExact(x: java.math.BigDecimal): java.math.BigDecimal =
-    if (x.signum != 0) {
+    if (x eq null) null
+    else if (x.signum != 0) {
       val s = x.scale
       val p = x.precision
       var bd = x
@@ -466,7 +433,8 @@ object JsoniterScalaCodec {
     } else java.math.BigDecimal.ZERO
 
   private[this] def longValueExact(x: java.math.BigDecimal): java.math.BigDecimal =
-    if (x.signum != 0) {
+    if (x eq null) null
+    else if (x.signum != 0) {
       val s = x.scale
       val p = x.precision
       var bd = x
@@ -490,37 +458,17 @@ object JsoniterScalaCodec {
     i >= 0
   }
 
-  // checks the number of mantissa digits of string-based numbers before parsing them, like `JsonReader` does
-  private[this] def hasTooManyDigits(x: JsonNumber, digitsLimit: Int): Boolean = x match {
-    case bdjn: BiggerDecimalJsonNumber => hasTooManyDigits(bdjn.toString, digitsLimit)
-    case _ => false
-  }
+  // Returns `null` for malformed input or when limits are exceeded. The default precision is equal to the limit of digits,
+  // so values are never rounded
+  private[this] def parseBigDecimal(s: String, digitsLimit: Int = JsonReader.bigDecimalDigitsLimit): java.math.BigDecimal =
+    BigDecimalParser.parse(s, new java.math.MathContext(digitsLimit), digitsLimit)
 
-  // checks the number of mantissa digits before parsing, like `JsonReader` does, and the number of exponent digits
-  // without leading zeros to avoid slow parsing of the exponent to `BigInteger` by circe
-  private[this] def hasTooManyDigits(s: String, digitsLimit: Int): Boolean = {
-    val len = s.length
-    var digits, i = 0
-    while (i < len && digits < digitsLimit && {
-      val ch = s.charAt(i)
-      if (ch >= '0' && ch <= '9') digits += 1
-      (ch | 0x20) != 'e'
-    }) i += 1
-    digits >= digitsLimit || {
-      i += 1
-      while (i < len && {
-        val ch = s.charAt(i)
-        ch == '0' || ch == '+' || ch == '-'
-      }) i += 1
-      len - i > 19
-    }
+  // avoids `ArithmeticException`, which is expensive, especially for Scala Native
+  private[this] def wholeOrNull(x: java.math.BigDecimal): java.math.BigDecimal = {
+    val bd = x.setScale(0, RoundingMode.DOWN)
+    if (bd.compareTo(x) == 0) bd
+    else null
   }
-
-  private[this] def wholeOrNull(x: java.math.BigDecimal): java.math.BigDecimal =
-    try x.setScale(0, RoundingMode.UNNECESSARY)
-    catch {
-      case _: ArithmeticException => null
-    }
 }
 
 /**

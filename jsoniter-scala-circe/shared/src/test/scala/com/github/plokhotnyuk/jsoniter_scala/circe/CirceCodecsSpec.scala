@@ -28,6 +28,7 @@ import java.time._
 import com.github.plokhotnyuk.jsoniter_scala.circe.CirceCodecs._
 import com.github.plokhotnyuk.jsoniter_scala.core.JsonReader
 import org.scalacheck.Arbitrary.arbitrary
+import org.scalacheck.Gen
 import org.scalatestplus.scalacheck.ScalaCheckPropertyChecks
 
 class CirceCodecsSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyChecks {
@@ -90,6 +91,21 @@ class CirceCodecsSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyC
       Decoder[Byte].decodeJson(Json.fromBigDecimal(BigDecimal(new java.math.BigDecimal(java.math.BigInteger.TEN.pow(1000), 1000)))).map(_.toInt) shouldBe Right(1)
       Decoder[Byte].decodeJson(Json.fromBoolean(true)) shouldBe Left(DecodingFailure("Byte", Nil))
       Decoder[Byte].decodeJson(Json.Null) shouldBe Left(DecodingFailure("Byte", Nil))
+      Seq("1.0" -> 1, "12.0" -> 12, "-0.5e1" -> -5, "0.5E+1" -> 5, "00.50e01" -> 5, "100e-2" -> 1, "-0.0" -> 0, "0e5" -> 0).foreach {
+        case (s, x) =>
+          Decoder[Byte].decodeJson(Json.fromString(s)) shouldBe Right(x.toByte)
+          Decoder[Byte].decodeJson(Json.fromJsonNumber(JsonNumber.fromDecimalStringUnsafe(s))) shouldBe Right(x.toByte)
+      }
+      Seq("1.9", "1." + "0" * 40 + "1", ".5e1", "-.5e1", "0e99999999999", "-1.5", "15e-1", "100e-3", "1e-99999999999", "1e999999999", "1e2147483648", "0.1e2147483648", "1e99999999999", ".", "-.", "e1", "-e1", ".e1", "1.", "1.e1", "1e+", "1e1.0", "1.0.0", "+1.0", "--1.0", "1.0e1x", "1.0 ", "\uFF11.0", "\u0131.0").foreach { s =>
+        Decoder[Byte].decodeJson(Json.fromString(s)) shouldBe Left(DecodingFailure("Byte", Nil))
+        Decoder[Byte].decodeJson(Json.fromJsonNumber(JsonNumber.fromDecimalStringUnsafe(s))) shouldBe Left(DecodingFailure("Byte", Nil))
+      }
+      forAll(genDecimalString, minSuccessful(10000)) { s =>
+        Decoder[Byte].decodeJson(Json.fromString(s)).toOption shouldBe Decoder.decodeByte.decodeJson(Json.fromString(s)).toOption
+        JsonNumber.fromString(s).foreach { n =>
+          Decoder[Byte].decodeJson(Json.fromJsonNumber(n)).toOption shouldBe Decoder.decodeByte.decodeJson(Json.fromJsonNumber(n)).toOption
+        }
+      }
       forAll(arbitrary[Byte], minSuccessful(10000)) { x =>
         Decoder[Byte].decodeJson(Json.fromString(x.toString)) shouldBe Right(x)
       }
@@ -155,6 +171,21 @@ class CirceCodecsSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyC
       Decoder[Short].decodeJson(Json.fromBigDecimal(BigDecimal(new java.math.BigDecimal(java.math.BigInteger.TEN.pow(1000), 1000)))).map(_.toInt) shouldBe Right(1)
       Decoder[Short].decodeJson(Json.fromBoolean(true)) shouldBe Left(DecodingFailure("Short", Nil))
       Decoder[Short].decodeJson(Json.Null) shouldBe Left(DecodingFailure("Short", Nil))
+      Seq("1.0" -> 1, "12.0" -> 12, "-0.5e1" -> -5, "0.5E+1" -> 5, "00.50e01" -> 5, "100e-2" -> 1, "-0.0" -> 0, "0e5" -> 0).foreach {
+        case (s, x) =>
+          Decoder[Short].decodeJson(Json.fromString(s)) shouldBe Right(x.toShort)
+          Decoder[Short].decodeJson(Json.fromJsonNumber(JsonNumber.fromDecimalStringUnsafe(s))) shouldBe Right(x.toShort)
+      }
+      Seq("1.9", "1." + "0" * 40 + "1", ".5e1", "-.5e1", "0e99999999999", "-1.5", "15e-1", "100e-3", "1e-99999999999", "1e999999999", "1e2147483648", "0.1e2147483648", "1e99999999999", ".", "-.", "e1", "-e1", ".e1", "1.", "1.e1", "1e+", "1e1.0", "1.0.0", "+1.0", "--1.0", "1.0e1x", "1.0 ", "\uFF11.0", "\u0131.0").foreach { s =>
+        Decoder[Short].decodeJson(Json.fromString(s)) shouldBe Left(DecodingFailure("Short", Nil))
+        Decoder[Short].decodeJson(Json.fromJsonNumber(JsonNumber.fromDecimalStringUnsafe(s))) shouldBe Left(DecodingFailure("Short", Nil))
+      }
+      forAll(genDecimalString, minSuccessful(10000)) { s =>
+        Decoder[Short].decodeJson(Json.fromString(s)).toOption shouldBe Decoder.decodeShort.decodeJson(Json.fromString(s)).toOption
+        JsonNumber.fromString(s).foreach { n =>
+          Decoder[Short].decodeJson(Json.fromJsonNumber(n)).toOption shouldBe Decoder.decodeShort.decodeJson(Json.fromJsonNumber(n)).toOption
+        }
+      }
       forAll(arbitrary[Short], minSuccessful(10000)) { x =>
         Decoder[Short].decodeJson(Json.fromString(x.toString)) shouldBe Right(x)
       }
@@ -222,6 +253,21 @@ class CirceCodecsSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyC
       Decoder[Int].decodeJson(Json.fromBigDecimal(BigDecimal(new java.math.BigDecimal(java.math.BigInteger.TEN.pow(1000), 1000)))).map(_.toInt) shouldBe Right(1)
       Decoder[Int].decodeJson(Json.fromBoolean(true)) shouldBe Left(DecodingFailure("Int", Nil))
       Decoder[Int].decodeJson(Json.Null) shouldBe Left(DecodingFailure("Int", Nil))
+      Seq("1.0" -> 1, "12.0" -> 12, "-0.5e1" -> -5, "0.5E+1" -> 5, "00.50e01" -> 5, "100e-2" -> 1, "-0.0" -> 0, "0e5" -> 0).foreach {
+        case (s, x) =>
+          Decoder[Int].decodeJson(Json.fromString(s)) shouldBe Right(x)
+          Decoder[Int].decodeJson(Json.fromJsonNumber(JsonNumber.fromDecimalStringUnsafe(s))) shouldBe Right(x)
+      }
+      Seq("1.9", "1." + "0" * 40 + "1", ".5e1", "-.5e1", "0e99999999999", "-1.5", "15e-1", "100e-3", "1e-99999999999", "1e999999999", "1e2147483648", "0.1e2147483648", "1e99999999999", ".", "-.", "e1", "-e1", ".e1", "1.", "1.e1", "1e+", "1e1.0", "1.0.0", "+1.0", "--1.0", "1.0e1x", "1.0 ", "\uFF11.0", "\u0131.0").foreach { s =>
+        Decoder[Int].decodeJson(Json.fromString(s)) shouldBe Left(DecodingFailure("Int", Nil))
+        Decoder[Int].decodeJson(Json.fromJsonNumber(JsonNumber.fromDecimalStringUnsafe(s))) shouldBe Left(DecodingFailure("Int", Nil))
+      }
+      forAll(genDecimalString, minSuccessful(10000)) { s =>
+        Decoder[Int].decodeJson(Json.fromString(s)).toOption shouldBe Decoder.decodeInt.decodeJson(Json.fromString(s)).toOption
+        JsonNumber.fromString(s).foreach { n =>
+          Decoder[Int].decodeJson(Json.fromJsonNumber(n)).toOption shouldBe Decoder.decodeInt.decodeJson(Json.fromJsonNumber(n)).toOption
+        }
+      }
       forAll(arbitrary[Int], minSuccessful(10000)) { x =>
         Decoder[Int].decodeJson(Json.fromString(x.toString)) shouldBe Right(x)
       }
@@ -283,6 +329,21 @@ class CirceCodecsSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyC
       Decoder[Long].decodeJson(Json.fromBigDecimal(BigDecimal(new java.math.BigDecimal(java.math.BigInteger.TEN.pow(1000), 1000)))).map(_.toInt) shouldBe Right(1)
       Decoder[Long].decodeJson(Json.fromBoolean(true)) shouldBe Left(DecodingFailure("Long", Nil))
       Decoder[Long].decodeJson(Json.Null) shouldBe Left(DecodingFailure("Long", Nil))
+      Seq("1.0" -> 1, "12.0" -> 12, "-0.5e1" -> -5, "0.5E+1" -> 5, "00.50e01" -> 5, "100e-2" -> 1, "-0.0" -> 0, "0e5" -> 0).foreach {
+        case (s, x) =>
+          Decoder[Long].decodeJson(Json.fromString(s)) shouldBe Right(x.toLong)
+          Decoder[Long].decodeJson(Json.fromJsonNumber(JsonNumber.fromDecimalStringUnsafe(s))) shouldBe Right(x.toLong)
+      }
+      Seq("1.9", "1." + "0" * 40 + "1", ".5e1", "-.5e1", "0e99999999999", "-1.5", "15e-1", "100e-3", "1e-99999999999", "1e999999999", "1e2147483648", "0.1e2147483648", "1e99999999999", ".", "-.", "e1", "-e1", ".e1", "1.", "1.e1", "1e+", "1e1.0", "1.0.0", "+1.0", "--1.0", "1.0e1x", "1.0 ", "\uFF11.0", "\u0131.0").foreach { s =>
+        Decoder[Long].decodeJson(Json.fromString(s)) shouldBe Left(DecodingFailure("Long", Nil))
+        Decoder[Long].decodeJson(Json.fromJsonNumber(JsonNumber.fromDecimalStringUnsafe(s))) shouldBe Left(DecodingFailure("Long", Nil))
+      }
+      forAll(genDecimalString, minSuccessful(10000)) { s =>
+        Decoder[Long].decodeJson(Json.fromString(s)).toOption shouldBe Decoder.decodeLong.decodeJson(Json.fromString(s)).toOption
+        JsonNumber.fromString(s).foreach { n =>
+          Decoder[Long].decodeJson(Json.fromJsonNumber(n)).toOption shouldBe Decoder.decodeLong.decodeJson(Json.fromJsonNumber(n)).toOption
+        }
+      }
       forAll(arbitrary[Long], minSuccessful(10000)) { x =>
         Decoder[Long].decodeJson(Json.fromString(x.toString)) shouldBe Right(x)
       }
@@ -340,6 +401,11 @@ class CirceCodecsSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyC
       }
     }
     "decode and encode BigInt" in {
+      Seq("1234567890123456789012345678901234567890.0", "123456789012345678901234567890123456789.0e1").foreach { s =>
+        val x = BigInt("1234567890123456789012345678901234567890")
+        Decoder[BigInt].decodeJson(Json.fromString(s)) shouldBe Right(x)
+        Decoder[BigInt].decodeJson(Json.fromJsonNumber(JsonNumber.fromDecimalStringUnsafe(s))) shouldBe Right(x)
+      }
       Decoder[BigInt].decodeJson(Json.fromLong(1234567890123456789L)).getOrElse(null) shouldBe BigInt(1234567890123456789L)
       Decoder[BigInt].decodeJson(Json.fromFloatOrNull(12345678.0f)).getOrElse(null) shouldBe BigInt(12345678)
       Decoder[BigInt].decodeJson(Json.fromDoubleOrNull(1234567890123456.0)).getOrElse(null) shouldBe BigInt(1234567890123456L)
@@ -393,6 +459,21 @@ class CirceCodecsSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyC
       Decoder[BigInt].decodeJson(Json.fromBigDecimal(BigDecimal(new java.math.BigDecimal(java.math.BigInteger.TEN.pow(1000), 1000)))).map(_.toInt) shouldBe Right(1)
       Decoder[BigInt].decodeJson(Json.fromBoolean(true)) shouldBe Left(DecodingFailure("BigInt", Nil))
       Decoder[BigInt].decodeJson(Json.Null) shouldBe Left(DecodingFailure("BigInt", Nil))
+      Seq("1.0" -> 1, "12.0" -> 12, "-0.5e1" -> -5, "0.5E+1" -> 5, "00.50e01" -> 5, "100e-2" -> 1, "-0.0" -> 0, "0e5" -> 0).foreach {
+        case (s, x) =>
+          Decoder[BigInt].decodeJson(Json.fromString(s)) shouldBe Right(BigInt(x))
+          Decoder[BigInt].decodeJson(Json.fromJsonNumber(JsonNumber.fromDecimalStringUnsafe(s))) shouldBe Right(BigInt(x))
+      }
+      Seq("1.9", "1." + "0" * 40 + "1", ".5e1", "-.5e1", "0e99999999999", "-1.5", "15e-1", "100e-3", "1e-99999999999", "1e999999999", "1e2147483648", "0.1e2147483648", "1e99999999999", ".", "-.", "e1", "-e1", ".e1", "1.", "1.e1", "1e+", "1e1.0", "1.0.0", "+1.0", "--1.0", "1.0e1x", "1.0 ", "\uFF11.0", "\u0131.0").foreach { s =>
+        Decoder[BigInt].decodeJson(Json.fromString(s)) shouldBe Left(DecodingFailure("BigInt", Nil))
+        Decoder[BigInt].decodeJson(Json.fromJsonNumber(JsonNumber.fromDecimalStringUnsafe(s))) shouldBe Left(DecodingFailure("BigInt", Nil))
+      }
+      forAll(genDecimalString, minSuccessful(10000)) { s =>
+        Decoder[BigInt].decodeJson(Json.fromString(s)).toOption shouldBe Decoder.decodeBigInt.decodeJson(Json.fromString(s)).toOption
+        JsonNumber.fromString(s).foreach { n =>
+          Decoder[BigInt].decodeJson(Json.fromJsonNumber(n)).toOption shouldBe Decoder.decodeBigInt.decodeJson(Json.fromJsonNumber(n)).toOption
+        }
+      }
       forAll(arbitrary[BigInt], minSuccessful(10000)) { x =>
         Decoder[BigInt].decodeJson(Json.fromString(x.toString)).getOrElse(null) shouldBe x
       }
@@ -531,6 +612,17 @@ class CirceCodecsSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyC
       verifyEncoding[ZonedDateTime](ZonedDateTime.now())
     }
   }
+
+  // numeric strings with a fraction or an exponent, including malformed ones
+  val genDecimalString: Gen[String] = for {
+    sign <- Gen.oneOf("", "", "-", "+")
+    integral <- Gen.oneOf(Gen.numStr.map("0" + _.take(20)), Gen.oneOf("0", "00", "1", "127", "128", "32768", "2147483648", "9223372036854775807", "9223372036854775808"))
+    zeros <- Gen.choose(0, 5).map("0" * _)
+    fraction <- Gen.oneOf(Gen.const(""), Gen.const("."), Gen.numStr.map("." + _.take(20)), Gen.choose(1, 20).map("." + "0" * _))
+    exponent <- Gen.oneOf(Gen.oneOf("", "e", "E-", "e1.0"), Gen.choose(-25, 25).map("e" + _), Gen.choose(0, 25).map("E+0" + _))
+    s = sign + integral + zeros + fraction + exponent
+    if s.exists(ch => ch == '.' || ch == 'e' || ch == 'E')
+  } yield s
 
   def verifyDecoding[A: Decoder](name: String, x: A): Unit = {
     Decoder[A].decodeJson(Json.fromString(x.toString)).getOrElse(null) shouldBe x
