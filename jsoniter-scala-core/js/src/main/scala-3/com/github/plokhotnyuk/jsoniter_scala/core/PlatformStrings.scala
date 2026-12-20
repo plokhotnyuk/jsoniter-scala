@@ -21,7 +21,7 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.core
 
-// Scala 3.3 does not support `LinkingInfo.linkTimeIf` (its calls compile but throw an error at runtime), so linking of
+// The Scala 3.3 compiler does not support `LinkingInfo.linkTimeIf` (its calls compile but fail to link), so linking of
 // Wasm modules without JS is supported only for Scala 2
 private[core] object PlatformStrings {
   @inline
