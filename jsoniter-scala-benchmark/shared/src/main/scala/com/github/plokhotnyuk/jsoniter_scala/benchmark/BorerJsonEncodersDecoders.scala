@@ -24,7 +24,6 @@ package com.github.plokhotnyuk.jsoniter_scala.benchmark
 import java.math.MathContext
 import java.time._
 import java.util.UUID
-import com.epam.deltix.dfp.Decimal64
 import com.github.plokhotnyuk.jsoniter_scala.benchmark.SuitEnum.SuitEnum
 import io.bullet.borer.{AdtEncodingStrategy, Codec, Decoder, Encoder, Reader, Writer}
 import io.bullet.borer.Json.DecodingConfig
@@ -47,10 +46,6 @@ object BorerJsonEncodersDecoders {
   implicit val bigDecimalDec: Decoder[BigDecimal] =
     Decoder.forJBigDecimal(maxJsonNumberStringLength = 1000000).map(x => new BigDecimal(x, MathContext.UNLIMITED))
   /* WARNING: It is an unsafe option for open systems */
-  implicit lazy val decimal64Enc: Encoder[Decimal64] = // lazy to avoid linking of JVM-only classes for JS and Native
-    Encoder.forJBigDecimal.contramap((x: Decimal64) => x.toBigDecimal)
-  implicit lazy val decimal64Dec: Decoder[Decimal64] = // canonized because borer parses `1.2E+3` as an integer with trailing zeros
-    Decoder.forJBigDecimal().map(x => Decimal64.fromBigDecimal(x).canonize())
   implicit val flatAdtEncoding: AdtEncodingStrategy = AdtEncodingStrategy.flat(typeMemberName = "type")
   implicit val Codec(charEnc: Encoder[Char], charDec: Decoder[Char]) = stringCodec(_.charAt(0))
   implicit val Codec(extractFieldsEnc: Encoder[ExtractFields], extractFieldsDec: Decoder[ExtractFields]) =

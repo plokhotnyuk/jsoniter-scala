@@ -21,7 +21,6 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
-import com.epam.deltix.dfp.Decimal64
 import zio.blocks.schema.json._
 import zio.blocks.schema._
 import zio.blocks.typeid._
@@ -39,11 +38,6 @@ object ZioBlocksCodecs {
   val arrayOfBooleansCodec: JsonCodec[Array[Boolean]] = Schema.derived.jsonCodec
   val arrayOfBytesCodec: JsonCodec[Array[Byte]] = Schema.derived.jsonCodec
   val arrayOfCharsCodec: JsonCodec[Array[Char]] = Schema.derived.jsonCodec
-  lazy val arrayOfDecimal64sCodec: JsonCodec[Array[Decimal64]] = { // lazy to avoid linking of JVM-only classes for JS and Native
-    implicit val decimal64Schema: Schema[Decimal64] =
-      Schema[BigDecimal].transform(x => Decimal64.fromBigDecimal(x.bigDecimal), x => BigDecimal(x.toBigDecimal))
-    Schema.derived.jsonCodec
-  }
   val arrayOfDoublesCodec: JsonCodec[Array[Double]] = Schema.derived.jsonCodec
   val arrayOfDurationsCodec: JsonCodec[Array[Duration]] = Schema.derived.jsonCodec
   val arrayOfEnumADTsCodec: JsonCodec[Array[SuitADT]] = Schema.derived.jsonCodec

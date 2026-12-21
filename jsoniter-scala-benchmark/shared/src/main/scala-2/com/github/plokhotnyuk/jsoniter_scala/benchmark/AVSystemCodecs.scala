@@ -25,7 +25,6 @@ import com.avsystem.commons.serialization.GenCodec
 import com.avsystem.commons.serialization.GenCodec.{fromApplyUnapplyProvider, materialize, materializeRecursively, transformed}
 import com.avsystem.commons.serialization.json.JsonBinaryFormat.{Base64, HexString}
 import com.avsystem.commons.serialization.json.JsonOptions
-import com.epam.deltix.dfp.Decimal64
 import com.github.plokhotnyuk.jsoniter_scala.benchmark.BitMask.toBitMask
 import com.github.plokhotnyuk.jsoniter_scala.benchmark.SuitEnum.SuitEnum
 import java.math.MathContext
@@ -39,8 +38,6 @@ object AVSystemCodecs {
     JsonOptions.Default.copy(mathContext = MathContext.UNLIMITED /* WARNING: It is an unsafe option for open systems */)
   val jsonBase16Options: JsonOptions = JsonOptions.Default.copy(binaryFormat = HexString)
   val jsonBase64Options: JsonOptions = JsonOptions.Default.copy(binaryFormat = Base64())
-  implicit lazy val decimal64GenCodec: GenCodec[Decimal64] = // lazy to avoid linking of JVM-only classes for JS and Native
-    transformed[Decimal64, java.math.BigDecimal](_.toBigDecimal, x => Decimal64.fromBigDecimal(x))
   implicit val durationGenCodec: GenCodec[Duration] = transformed(_.toString, Duration.parse)
   implicit val suitEnumGenCodec: GenCodec[SuitEnum] = transformed(_.toString, SuitEnum.withName)
   implicit val instantGenCodec: GenCodec[Instant] = transformed(_.toString, Instant.parse)

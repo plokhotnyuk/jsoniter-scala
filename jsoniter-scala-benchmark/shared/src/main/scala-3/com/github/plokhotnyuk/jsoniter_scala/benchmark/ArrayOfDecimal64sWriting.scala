@@ -21,20 +21,13 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
+import microbench.{Platform, Platforms}
 import org.openjdk.jmh.annotations.Benchmark
 
 class ArrayOfDecimal64sWriting extends ArrayOfDecimal64sBenchmark {
   @Benchmark
-  def avSystemGenCodec(): Array[Byte] = {
-    import com.github.plokhotnyuk.jsoniter_scala.benchmark.AVSystemCodecs._
-    import com.avsystem.commons.serialization.json._
-    import java.nio.charset.StandardCharsets.UTF_8
-
-    JsonStringOutput.write(obj).getBytes(UTF_8)
-  }
-
-  @Benchmark
   def borer(): Array[Byte] = {
+    import com.github.plokhotnyuk.jsoniter_scala.benchmark.Decimal64Codecs.BorerCodecs.given
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.BorerJsonEncodersDecoders._
     import io.bullet.borer.Json
 
@@ -43,6 +36,7 @@ class ArrayOfDecimal64sWriting extends ArrayOfDecimal64sBenchmark {
 
   @Benchmark
   def circe(): Array[Byte] = {
+    import com.github.plokhotnyuk.jsoniter_scala.benchmark.Decimal64Codecs.CirceCodecs.given
     import java.nio.charset.StandardCharsets.UTF_8
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.CirceEncodersDecoders._
     import io.circe.syntax._
@@ -52,6 +46,7 @@ class ArrayOfDecimal64sWriting extends ArrayOfDecimal64sBenchmark {
 
   @Benchmark
   def circeJsoniter(): Array[Byte] = {
+    import com.github.plokhotnyuk.jsoniter_scala.benchmark.Decimal64Codecs.CirceJsoniterCodecs.given
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.CirceJsoniterCodecs._
     import com.github.plokhotnyuk.jsoniter_scala.circe.CirceCodecs._
     import com.github.plokhotnyuk.jsoniter_scala.core._
@@ -61,29 +56,25 @@ class ArrayOfDecimal64sWriting extends ArrayOfDecimal64sBenchmark {
   }
 
   @Benchmark
-  def dslJsonScala(): Array[Byte] = {
-    import com.github.plokhotnyuk.jsoniter_scala.benchmark.DslPlatformJson._
-
-    dslJsonEncode(obj)
-  }
-
-  @Benchmark
+  @Platforms(Array(Platform.JVM))
   def foryJsonScala(): Array[Byte] = {
-    import com.github.plokhotnyuk.jsoniter_scala.benchmark.Fory
+    import com.github.plokhotnyuk.jsoniter_scala.benchmark.Decimal64Codecs.ForyCodecs._
 
-    Fory.foryJson.toJsonBytes(obj)
+    foryJson.toJsonBytes(new Decimal64s(obj))
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def jacksonScala(): Array[Byte] = {
-    import com.github.plokhotnyuk.jsoniter_scala.benchmark.JacksonSerDesers._
+    import com.github.plokhotnyuk.jsoniter_scala.benchmark.Decimal64Codecs.JacksonSerDesers._
 
     jacksonMapper.writeValueAsBytes(obj)
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def json4sJackson(): Array[Byte] = {
-    import com.github.plokhotnyuk.jsoniter_scala.benchmark.Decimal64Json4sFormats._
+    import com.github.plokhotnyuk.jsoniter_scala.benchmark.Decimal64Codecs.Json4sFormats.given
     import org.json4s._
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.Json4sJacksonMappers._
 
@@ -91,8 +82,9 @@ class ArrayOfDecimal64sWriting extends ArrayOfDecimal64sBenchmark {
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def json4sNative(): Array[Byte] = {
-    import com.github.plokhotnyuk.jsoniter_scala.benchmark.Decimal64Json4sFormats._
+    import com.github.plokhotnyuk.jsoniter_scala.benchmark.Decimal64Codecs.Json4sFormats.given
     import org.json4s.native.Serialization._
     import java.nio.charset.StandardCharsets.UTF_8
 
@@ -102,7 +94,7 @@ class ArrayOfDecimal64sWriting extends ArrayOfDecimal64sBenchmark {
   @Benchmark
   def jsoniterScala(): Array[Byte] = {
     import com.github.plokhotnyuk.jsoniter_scala.core._
-    import com.github.plokhotnyuk.jsoniter_scala.benchmark.JsoniterScalaCodecs._
+    import com.github.plokhotnyuk.jsoniter_scala.benchmark.Decimal64Codecs.JsoniterScalaCodecs.given
 
     writeToArray(obj)
   }
@@ -110,7 +102,7 @@ class ArrayOfDecimal64sWriting extends ArrayOfDecimal64sBenchmark {
   @Benchmark
   def jsoniterScalaPrealloc(): Int = {
     import com.github.plokhotnyuk.jsoniter_scala.core._
-    import com.github.plokhotnyuk.jsoniter_scala.benchmark.JsoniterScalaCodecs._
+    import com.github.plokhotnyuk.jsoniter_scala.benchmark.Decimal64Codecs.JsoniterScalaCodecs.given
 
     writeToSubArray(obj, preallocatedBuf, 64, preallocatedBuf.length)
   }
@@ -118,15 +110,15 @@ class ArrayOfDecimal64sWriting extends ArrayOfDecimal64sBenchmark {
   /* FIXME: Play-JSON serializes numbers less than 1e20 in the plain notation with redundant trailing zeros
     @Benchmark
     def playJson(): Array[Byte] = {
-      import com.github.plokhotnyuk.jsoniter_scala.benchmark.PlayJsonFormats._
-      import play.api.libs.json.Json
+        import play.api.libs.json.Json
 
       Json.toBytes(Json.toJson(obj))
     }
   */
   @Benchmark
+  @Platforms(Array(Platform.JVM, Platform.JS))
   def playJsonJsoniter(): Array[Byte] = {
-    import com.github.plokhotnyuk.jsoniter_scala.benchmark.PlayJsonFormats._
+    import com.github.plokhotnyuk.jsoniter_scala.benchmark.Decimal64Codecs.PlayJsonFormats.given
     import com.evolutiongaming.jsonitertool.PlayJsonJsoniter._
     import play.api.libs.json.Json
     import com.github.plokhotnyuk.jsoniter_scala.core._
@@ -136,14 +128,16 @@ class ArrayOfDecimal64sWriting extends ArrayOfDecimal64sBenchmark {
 
   @Benchmark
   def smithy4sJson(): Array[Byte] = {
-    import com.github.plokhotnyuk.jsoniter_scala.benchmark.Smithy4sJCodecs._
+    import com.github.plokhotnyuk.jsoniter_scala.benchmark.Decimal64Codecs.Smithy4sJCodecs.given
     import com.github.plokhotnyuk.jsoniter_scala.core._
 
     writeToArray(obj)
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def sprayJson(): Array[Byte] = {
+    import com.github.plokhotnyuk.jsoniter_scala.benchmark.Decimal64Codecs.SprayFormats.given
     import spray.json._
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.SprayFormats._
     import java.nio.charset.StandardCharsets.UTF_8
@@ -153,13 +147,16 @@ class ArrayOfDecimal64sWriting extends ArrayOfDecimal64sBenchmark {
 
   @Benchmark
   def uPickle(): Array[Byte] = {
+    import com.github.plokhotnyuk.jsoniter_scala.benchmark.Decimal64Codecs.UPickleReaderWriters.given
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.UPickleReaderWriters._
 
     writeToByteArray(obj)
   }
 
   @Benchmark
+  @Platforms(Array(Platform.JVM))
   def weePickle(): Array[Byte] = {
+    import com.github.plokhotnyuk.jsoniter_scala.benchmark.Decimal64Codecs.WeePickleFromTos.given
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.WeePickleFromTos._
     import com.rallyhealth.weepickle.v1.WeePickle.FromScala
 
@@ -167,10 +164,12 @@ class ArrayOfDecimal64sWriting extends ArrayOfDecimal64sBenchmark {
   }
 
   @Benchmark
-  def zioBlocks(): Array[Byte] = ZioBlocksCodecs.arrayOfDecimal64sCodec.encode(obj)
+  @Platforms(Array(Platform.JVM, Platform.JS))
+  def zioBlocks(): Array[Byte] = Decimal64Codecs.ZioBlocksCodecs.arrayCodec.encode(obj)
 
   @Benchmark
   def zioJson(): Array[Byte] = {
+    import com.github.plokhotnyuk.jsoniter_scala.benchmark.Decimal64Codecs.ZioJsonCodecs.given
     import com.github.plokhotnyuk.jsoniter_scala.benchmark.ZioJsonCodecs._
     import zio.json.EncoderOps
     import java.nio.charset.StandardCharsets.UTF_8
@@ -180,9 +179,8 @@ class ArrayOfDecimal64sWriting extends ArrayOfDecimal64sBenchmark {
 
   @Benchmark
   def zioSchemaJson(): Array[Byte] = {
-    import com.github.plokhotnyuk.jsoniter_scala.benchmark.ZioSchemaJsonCodecs._
     import java.nio.charset.StandardCharsets.UTF_8
 
-    arrayOfDecimal64sCodec.encodeJson(obj, None).toString.getBytes(UTF_8)
+    Decimal64Codecs.ZioSchemaJsonCodecs.arrayCodec.encodeJson(obj, None).toString.getBytes(UTF_8)
   }
 }
