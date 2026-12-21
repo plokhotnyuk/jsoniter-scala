@@ -615,11 +615,26 @@ git remote add upstream git@github.com:plokhotnyuk/jsoniter-scala.git
 git fetch --tags upstream
 ```
 
-Building of Scala.js and Scala Native modules requires Clang 18.x and Node.js 20.x. These commands work for me:
+Building of Scala.js modules requires Node.js 20.x. Building of Scala Native modules requires Clang 15+, but 17+ is
+recommended because Scala Native warns about bugs of earlier versions (CI uses 18.x).
+
+For Ubuntu 24.04+:
 ```sh
-sudo apt install clang libstdc++-12-dev libgc-dev 
-curl https://raw.githubusercontent.com/creationix/nvm/master/install.sh | bash 
+sudo apt install clang libstdc++-12-dev libgc-dev
+clang --version
+curl https://raw.githubusercontent.com/creationix/nvm/master/install.sh | bash
 source ~/.bashrc
+nvm install 20
+node -v
+```
+
+For macOS (`xcode-select --install` provides Clang as a part of Xcode Command Line Tools):
+```sh
+xcode-select --install
+clang --version
+touch ~/.zshrc
+curl https://raw.githubusercontent.com/creationix/nvm/master/install.sh | bash
+source ~/.zshrc
 nvm install 20
 node -v
 ```
@@ -838,6 +853,13 @@ sbt ++3.9.0! jsoniter-scala-benchmarkNative/test
 Build the `jsoniter-scala-benchmarkNative` module with `release-full` mode and thin LTO optimizations:
 ```sh
 sbt ++3.9.0! jsoniter-scala-benchmarkNative/nativeLink
+```
+
+Compact object headers are used by default for 64-bit targets. To compare with 16-byte headers of multithreaded builds,
+copy the built binary to another place, then rebuild it with compact object headers turned off (shut down a running sbt
+server before, because the option is read by its JVM):
+```sh
+sbt -Dscalanative.internal.compactObjectHeaders=false ++3.9.0! jsoniter-scala-benchmarkNative/nativeLink
 ```
 
 List available benchmarks with platforms where they can be run:

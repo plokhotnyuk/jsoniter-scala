@@ -31,8 +31,7 @@ import com.github.plokhotnyuk.jsoniter_scala.core.JsonWriter._
 import scala.annotation.tailrec
 import scala.{specialized => sp}
 import scala.scalanative.annotation.alwaysinline
-import scala.scalanative.meta.LinktimeInfo.isMultithreadingEnabled
-import scala.scalanative.runtime.{Intrinsics => SNI, LLVMIntrinsics => LLVMI, RawPtr}
+import scala.scalanative.runtime.{Array => SNA, Intrinsics => SNI, LLVMIntrinsics => LLVMI, RawPtr}
 import java.lang.Long.compareUnsigned
 
 /**
@@ -1850,12 +1849,18 @@ final class JsonWriter private[jsoniter_scala](
   private[this] def writeStringSWAR(s: String, len: Int, from: Int, pos: Int, buf: Array[Byte]): Int = {
     val d = pos - from // a single induction variable allows unrolling of the counted loop
     val lim = Math.min(limit - pos - 1, len - from) + from // leave a room for the closing quote, without overflow of `Int`
-    val src = stringChars(s)
+    val coder = stringCoder(s)
+    val src = stringChars(s, coder)
     val dst = bytePtr(buf, d)
     var i = from
     // bytes of special chars will be overwritten by the slow path
-    while (i < lim - 15 && narrow16(charPtr(src, i), SNI.elemRawPtr(dst, i))) i += 16
-    if (i < lim - 7 && narrow8(charPtr(src, i), SNI.elemRawPtr(dst, i))) i += 8
+    if (coder == 0) {
+      while (i < lim - 15 && copy16(SNI.elemRawPtr(src, i), SNI.elemRawPtr(dst, i))) i += 16
+      if (i < lim - 7 && copy8(SNI.elemRawPtr(src, i), SNI.elemRawPtr(dst, i))) i += 8
+    } else {
+      while (i < lim - 15 && narrow16(charPtr(src, i), SNI.elemRawPtr(dst, i))) i += 16
+      if (i < lim - 7 && narrow8(charPtr(src, i), SNI.elemRawPtr(dst, i))) i += 8
+    }
     while (i < lim && {
       val ch = charAt(s, i)
       buf(i + d) = ch.toByte
@@ -3517,60 +3522,66 @@ final class JsonWriter private[jsoniter_scala](
 
 object JsonWriter {
 
-  // Layout of objects and arrays, borrowed from https://github.com/scala-native/scala-native/blob/2bb9cc6f032a5b00083d0a6bbc96aba2632f61d4/nativelib/src/main/scala/scala/scalanative/runtime/MemoryLayout.scala
+  // Layouts of objects and arrays are resolved by Scala Native at linking, because they depend on its version and build
+  // settings, like multithreading and compact object headers
   @alwaysinline
-  private def PtrSize: Int = SNI.castRawSizeToInt(SNI.sizeOf[RawPtr])
-
-  @alwaysinline
-  private def FieldsOffset: Int =
-    if (isMultithreadingEnabled) PtrSize + PtrSize
-    else PtrSize
-
-  @alwaysinline
-  private def ArrayValuesOffset: Int = FieldsOffset + 8
-
-  @alwaysinline
-  private def bytePtr(buf: Array[Byte], pos: Int): RawPtr = // separated offsets to avoid overflow of `Int`
-    SNI.elemRawPtr(SNI.elemRawPtr(SNI.castObjectToRawPtr(buf), ArrayValuesOffset), pos)
+  private def bytePtr(buf: Array[Byte], pos: Int): RawPtr = SNA.unsafeElemRawPtr(buf, pos, 0)
 
   // A raw pointer to the char at the given index, with a 64-bit offset in bytes to avoid overflow of `i << 1` for
   // indexes that are greater than 2^30
   @alwaysinline
   private def charPtr(p: RawPtr, i: Int): RawPtr = SNI.elemRawPtr(p, SNI.castLongToRawSize(i.toLong << 1))
 
-  // A raw pointer to the first char of a string, using `value: Array[Char]` and `offset: Int` fields of
-  // `java.lang._String`, to avoid non-inlined calls of `String.charAt` and slow per-char copying loops with bounds
-  // checks and GC yieldpoints in `String.getBytes`
+  // Access to fields of `java.lang._String`, to avoid non-inlined calls of `String.charAt` with bounds checks:
+  // `value: AnyRef`, `offset: Int`, `count: Int`, `cachedHashCode: Int`, and `coder: Byte`, where `value` is
+  // `Array[Byte]` when `coder` is 0 (all chars are Latin-1 ones) or `Array[Char]` when `coder` is 1 (UTF-16)
   @alwaysinline
-  private def stringChars(s: String): RawPtr = {
-    val p = SNI.castObjectToRawPtr(s)
-    val value = SNI.loadRawPtr(SNI.elemRawPtr(p, FieldsOffset))
-    val offset = SNI.loadInt(SNI.elemRawPtr(p, FieldsOffset + PtrSize))
-    charPtr(SNI.elemRawPtr(value, ArrayValuesOffset), offset)
-  }
+  private def PtrSize: Int = SNI.castRawSizeToInt(SNI.sizeOf[RawPtr])
+
+  // Objects and arrays have the same header, but values of arrays go after 2 additional `Int` fields: length and stride
+  @alwaysinline
+  private def stringFieldPtr(s: String, offset: Int): RawPtr = SNA.unsafeElemRawPtr(s, offset - 8, 0)
 
   @alwaysinline
-  private def charAt(s: String, i: Int): Char = SNI.loadChar(charPtr(stringChars(s), i))
+  private def stringCoder(s: String): Int = SNI.loadByte(stringFieldPtr(s, PtrSize + 12)).toInt
+
+  // A raw pointer to the first char of a string, that has a size of `1 << coder` bytes
+  @alwaysinline
+  private def stringChars(s: String, coder: Int): RawPtr =
+    SNA.unsafeElemRawPtr(SNI.loadObject(stringFieldPtr(s, 0)), SNI.loadInt(stringFieldPtr(s, PtrSize)), coder)
+
+  @alwaysinline
+  private def charAt(s: String, i: Int): Char = {
+    val coder = stringCoder(s)
+    val src = stringChars(s, coder)
+    if (coder == 0) (SNI.loadByte(SNI.elemRawPtr(src, i)) & 0xFF).toChar
+    else SNI.loadChar(charPtr(src, i))
+  }
 
   // The same as the deprecated `String.getBytes(Int, Int, Array[Byte], Int)` without range checks: copies lower bytes
   private def getBytes(s: String, from: Int, to: Int, buf: Array[Byte], pos: Int): Unit = {
-    val src = stringChars(s)
-    val dst = bytePtr(buf, pos - from)
-    var i = from
-    while (i < to - 15) {
-      copyLowBytes16(charPtr(src, i), SNI.elemRawPtr(dst, i))
-      i += 16
-    }
-    if (i < to - 7) {
-      copyLowBytes8(charPtr(src, i), SNI.elemRawPtr(dst, i))
-      i += 8
-    }
-    while (i < to) {
-      SNI.storeByte(SNI.elemRawPtr(dst, i), SNI.loadChar(charPtr(src, i)).toByte)
-      i += 1
+    val coder = stringCoder(s)
+    if (coder == 0) {
+      val offset = SNI.loadInt(stringFieldPtr(s, PtrSize))
+      System.arraycopy(SNI.loadObject(stringFieldPtr(s, 0)), offset + from, buf, pos, to - from)
+    } else {
+      val src = stringChars(s, coder)
+      val dst = bytePtr(buf, pos - from)
+      var i = from
+      while (i < to - 15) {
+        copyLowBytes16(charPtr(src, i), SNI.elemRawPtr(dst, i))
+        i += 16
+      }
+      if (i < to - 7) {
+        copyLowBytes8(charPtr(src, i), SNI.elemRawPtr(dst, i))
+        i += 8
+      }
+      while (i < to) {
+        SNI.storeByte(SNI.elemRawPtr(dst, i), SNI.loadChar(charPtr(src, i)).toByte)
+        i += 1
+      }
     }
   }
-
 
   // Raw loads and stores of Scala Native are atomic (`unordered`) when multithreading is enabled, so LLVM cannot
   // vectorize them and SWAR with 64-bit words of 4 chars is used instead. The highest bit of 16-bit lanes is set for
@@ -3586,6 +3597,26 @@ object JsonWriter {
     val y = (x | x >>> 8) & 0x0000FFFF0000FFFFL
     (y | y >>> 16) & 0xFFFFFFFFL
   }
+
+  // The same check for 8 Latin-1 chars: the 1st term is for control chars and '\\', the 2nd one is for '"', and the last
+  // one is for 0x7F and non-ASCII chars. False borrows and carries come only from lanes that are detected already
+  @alwaysinline
+  private def isPlainBytes(x: Long): Boolean =
+    (((x - 0x2020202020202020L ^ 0x3C3C3C3C3C3C3C3CL) - 0x101010101010101L | (x ^ 0x5D5D5D5D5D5D5D5DL) + 0x101010101010101L |
+      x + 0x101010101010101L) & 0x8080808080808080L) == 0
+
+  // Copies 8 Latin-1 chars, returns `true` if all of them are ASCII chars that don't require escaping
+  @alwaysinline
+  private def copy8(src: RawPtr, dst: RawPtr): Boolean = {
+    val x = SNI.loadLong(src)
+    SNI.storeLong(dst, x)
+    isPlainBytes(x)
+  }
+
+  // Copies 16 Latin-1 chars, returns `true` if all of them are ASCII chars that don't require escaping
+  @alwaysinline
+  private def copy16(src: RawPtr, dst: RawPtr): Boolean =
+    copy8(src, dst) & copy8(SNI.elemRawPtr(src, 8), SNI.elemRawPtr(dst, 8))
 
   // Copies lower bytes of 8 chars, returns `true` if all of them are ASCII chars that don't require escaping
   @alwaysinline

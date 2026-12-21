@@ -23,8 +23,8 @@ jobs:
           - 17
           - 25
         os:
-          - ubuntu-22.04-arm
-          - ubuntu-22.04
+          - ubuntu-24.04-arm
+          - ubuntu-24.04
       fail-fast: false
     steps:
       - name: Configure git
@@ -51,6 +51,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Setup Clang for Scala Native
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang
+          clang --version
+        shell: bash
       - name: Test with Scala Next
         run: "sbt ++3.10.1 jsoniter-scala-macrosJVM/test jsoniter-scala-next-testsJVM/test"
         shell: bash    

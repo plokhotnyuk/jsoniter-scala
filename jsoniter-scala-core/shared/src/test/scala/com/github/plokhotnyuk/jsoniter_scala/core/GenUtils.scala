@@ -206,7 +206,9 @@ object GenUtils {
 
   // Substrings that are equal to the given string, but taken from longer strings at different offsets with special
   // chars around: substrings of Scala Native share chars of the original string and have non-zero offsets
-  def substrings(s: String): Seq[String] = Seq(1, 2, 3, 7, 8, 15, 17).map { offset =>
-    (("\"\\\u0000ó" * 5).substring(0, offset) + s + "\"ЄŁ\u0000ó\\").substring(offset, offset + s.length)
+  def substrings(s: String): Seq[String] = Seq(1, 2, 3, 7, 8, 15, 17).flatMap { offset =>
+    Seq("\"ЄŁ\u0000ó\\", "\"\u0000ó\\").map { suffix => // UTF-16 and Latin-1 (if `s` allows) representations of strings
+      (("\"\\\u0000ó" * 5).substring(0, offset) + s + suffix).substring(offset, offset + s.length)
+    }
   }
 }

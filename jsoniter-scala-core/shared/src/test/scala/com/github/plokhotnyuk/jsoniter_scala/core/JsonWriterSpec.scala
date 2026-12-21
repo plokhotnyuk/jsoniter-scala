@@ -417,7 +417,7 @@ class JsonWriterSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
       }
 
       (0 to 40).foreach { i =>
-        Seq("", "\"", "\\", "\b", "\u0000", "\u001f", "\u007f", "ó", "Є", "Ł", "\ud83d\ude00").foreach { cs =>
+        Seq("", "\"", "\\", "\b", "\u0000", "\u001f", "\u007f", "\u0080", "ó", "\u00ff", "Є", "Ł", "\ud83d\ude00").foreach { cs =>
           check("a" * i + cs + "b" * (40 - i), escapeUnicode = false)
           check("a" * i + cs + "b" * (40 - i), escapeUnicode = true)
         }
