@@ -29,25 +29,15 @@ class ArrayOfDecimal64sWritingSpec extends BenchmarkSpecBase {
   "ArrayOfDecimal64sWriting" should {
     "write properly" in {
       val b = benchmark
-      check(toString(b.avSystemGenCodec()), b.jsonString)
       check(toString(b.borer()), b.jsonString)
       check(toString(b.circe()), b.jsonString)
       check(toString(b.circeJsoniter()), b.jsonString)
-      check(toString(b.dslJsonScala()), b.jsonString)
-      check(toString(b.foryJsonScala()), b.jsonString)
-      check(toString(b.jacksonScala()), b.jsonString)
-      check(toString(b.json4sJackson()), b.jsonString)
-      check(toString(b.json4sNative()), b.jsonString)
       check(toString(b.jsoniterScala()), b.jsonString)
       check(toString(b.preallocatedBuf, 64, b.jsoniterScalaPrealloc()), b.jsonString)
       // FIXME: Play-JSON serializes numbers less than 1e20 in the plain notation with redundant trailing zeros
       // check(toString(b.playJson()), b.jsonString)
-      check(toString(b.playJsonJsoniter()), b.jsonString)
       check(toString(b.smithy4sJson()), b.jsonString)
-      check(toString(b.sprayJson()), b.jsonString)
       check(toString(b.uPickle()), b.jsonString)
-      check(toString(b.weePickle()), b.jsonString)
-      check(toString(b.zioBlocks()), b.jsonString)
       check(toString(b.zioJson()), b.jsonString)
       check(toString(b.zioSchemaJson()), b.jsonString)
     }

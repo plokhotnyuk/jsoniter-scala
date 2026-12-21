@@ -21,7 +21,6 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
-import com.epam.deltix.dfp.Decimal64
 import java.nio.charset.StandardCharsets.UTF_8
 
 class ArrayOfDecimal64sReadingSpec extends BenchmarkSpecBase {
@@ -33,46 +32,26 @@ class ArrayOfDecimal64sReadingSpec extends BenchmarkSpecBase {
     "read properly" in {
       val b = benchmark
       val expected = bits(b.obj)
-      bits(b.avSystemGenCodec()) shouldBe expected
       bits(b.borer()) shouldBe expected
       bits(b.circe()) shouldBe expected
       bits(b.circeJsoniter()) shouldBe expected
-      bits(b.dslJsonScala()) shouldBe expected
-      bits(b.foryJsonScala()) shouldBe expected
-      bits(b.jacksonScala()) shouldBe expected
-      bits(b.json4sJackson()) shouldBe expected
-      bits(b.json4sNative()) shouldBe expected
       bits(b.jsoniterScala()) shouldBe expected
       bits(b.playJson()) shouldBe expected
-      bits(b.playJsonJsoniter()) shouldBe expected
       bits(b.smithy4sJson()) shouldBe expected
-      bits(b.sprayJson()) shouldBe expected
       bits(b.uPickle()) shouldBe expected
-      bits(b.weePickle()) shouldBe expected
-      bits(b.zioBlocks()) shouldBe expected
       bits(b.zioJson()) shouldBe expected
       bits(b.zioSchemaJson()) shouldBe expected
     }
     "fail on invalid input" in {
       val b = benchmark
       b.jsonBytes = "[true]".getBytes(UTF_8)
-      intercept[Throwable](b.avSystemGenCodec())
       intercept[Throwable](b.borer())
       intercept[Throwable](b.circe())
       intercept[Throwable](b.circeJsoniter())
-      intercept[Throwable](b.dslJsonScala())
-      intercept[Throwable](b.foryJsonScala())
-      intercept[Throwable](b.jacksonScala())
-      intercept[Throwable](b.json4sJackson())
-      intercept[Throwable](b.json4sNative())
       intercept[Throwable](b.jsoniterScala())
       intercept[Throwable](b.playJson())
-      intercept[Throwable](b.playJsonJsoniter())
       intercept[Throwable](b.smithy4sJson())
-      intercept[Throwable](b.sprayJson())
       intercept[Throwable](b.uPickle())
-      intercept[Throwable](b.weePickle())
-      intercept[Throwable](b.zioBlocks())
       intercept[Throwable](b.zioJson())
       intercept[Throwable](b.zioSchemaJson())
     }

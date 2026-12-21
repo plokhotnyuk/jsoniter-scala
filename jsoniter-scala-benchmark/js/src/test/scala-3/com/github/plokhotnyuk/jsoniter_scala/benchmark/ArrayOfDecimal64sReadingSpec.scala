@@ -1,0 +1,67 @@
+/*
+ * Copyright (c) 2017-2026 Andriy Plokhotnyuk, and respective contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to
+ * use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+ * the Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+ * IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+ * CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+
+package com.github.plokhotnyuk.jsoniter_scala.benchmark
+
+import java.nio.charset.StandardCharsets.UTF_8
+
+class ArrayOfDecimal64sReadingSpec extends BenchmarkSpecBase {
+  def benchmark: ArrayOfDecimal64sReading = new ArrayOfDecimal64sReading {
+    setup()
+  }
+
+  "ArrayOfDecimal64sReading" should {
+    "read properly" in {
+      val b = benchmark
+      val expected = bits(b.obj)
+      bits(b.borer()) shouldBe expected
+      bits(b.circe()) shouldBe expected
+      bits(b.circeJsoniter()) shouldBe expected
+      bits(b.jsoniterScala()) shouldBe expected
+      // FIXME: play-json parses numbers through `Double` values
+      // bits(b.playJson()) shouldBe expected
+      bits(b.playJsonJsoniter()) shouldBe expected
+      bits(b.smithy4sJson()) shouldBe expected
+      bits(b.uPickle()) shouldBe expected
+      bits(b.zioBlocks()) shouldBe expected
+      bits(b.zioJson()) shouldBe expected
+      bits(b.zioSchemaJson()) shouldBe expected
+    }
+    "fail on invalid input" in {
+      val b = benchmark
+      b.jsonBytes = "[true]".getBytes(UTF_8)
+      intercept[Throwable](b.borer())
+      intercept[Throwable](b.circe())
+      intercept[Throwable](b.circeJsoniter())
+      intercept[Throwable](b.jsoniterScala())
+      intercept[Throwable](b.playJson())
+      intercept[Throwable](b.playJsonJsoniter())
+      intercept[Throwable](b.smithy4sJson())
+      intercept[Throwable](b.uPickle())
+      intercept[Throwable](b.zioBlocks())
+      intercept[Throwable](b.zioJson())
+      intercept[Throwable](b.zioSchemaJson())
+    }
+  }
+
+  private[this] def bits(xs: Array[Decimal64]): Array[Long] = // to be stricter than numeric equality of `Decimal64.equals`
+    xs.map(x => Decimal64.toUnderlying(x))
+}

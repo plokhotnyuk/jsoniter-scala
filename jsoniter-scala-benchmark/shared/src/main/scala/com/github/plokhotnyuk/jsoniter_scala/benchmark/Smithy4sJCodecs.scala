@@ -22,7 +22,6 @@
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
 import alloy.Discriminated
-import com.epam.deltix.dfp.Decimal64
 import com.github.plokhotnyuk.jsoniter_scala.core.{JsonCodec, JsonReader, JsonWriter, ReaderConfig, WriterConfig}
 import smithy4s.{Bijection, Blob, Schema}
 import smithy4s.time._
@@ -59,24 +58,6 @@ object Smithy4sJCodecs {
       case x: ArraySeq[Byte] => x.unsafeArray.asInstanceOf[Array[Byte]]
       case x => x.toArray
     }, (x: Array[Byte]) => ArraySeq.unsafeWrapArray(x)))
-  implicit lazy val arrayOfDecimal64sJCodec: JsonCodec[Array[Decimal64]] = { // lazy to avoid linking of JVM-only classes for JS and Native
-    val decimal64Bijection = Bijection[Long, Decimal64](x => Decimal64.fromUnderlying(x), x => Decimal64.toUnderlying(x))
-    val decimal64JCodec = new JsonCodec[Decimal64] {
-      override def decodeValue(in: JsonReader, default: Decimal64): Decimal64 = Decimal64.fromUnderlying(in.readDecimal64())
-
-      override def encodeValue(x: Decimal64, out: JsonWriter): Unit = out.writeDecimal64Val(Decimal64.toUnderlying(x))
-
-      override def nullValue: Decimal64 = null
-
-      override def decodeKey(in: JsonReader): Decimal64 = Decimal64.fromUnderlying(in.readKeyAsDecimal64())
-
-      override def encodeKey(x: Decimal64, out: JsonWriter): Unit = out.writeDecimal64Key(Decimal64.toUnderlying(x))
-    }
-    Util.deriveJsonCodec(bijection(indexedSeq(long.biject(decimal64Bijection)), (x: IndexedSeq[Decimal64]) => x match {
-      case x: ArraySeq[Decimal64] => x.unsafeArray.asInstanceOf[Array[Decimal64]]
-      case x => x.toArray
-    }, (x: Array[Decimal64]) => ArraySeq.unsafeWrapArray(x)), decimal64Bijection, decimal64JCodec)
-  }
   implicit val arrayOfDoublesJCodec: JsonCodec[Array[Double]] =
     Json.deriveJsonCodec(bijection(indexedSeq(double), (x: IndexedSeq[Double]) => x match {
       case x: ArraySeq[Double] => x.unsafeArray.asInstanceOf[Array[Double]]

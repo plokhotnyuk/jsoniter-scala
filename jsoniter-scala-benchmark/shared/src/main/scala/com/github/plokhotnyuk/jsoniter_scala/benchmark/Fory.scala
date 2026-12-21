@@ -21,7 +21,6 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
-import com.epam.deltix.dfp.Decimal64
 import com.github.plokhotnyuk.jsoniter_scala.benchmark.TwitterAPI.Tweet
 import org.apache.fory.json.ForyJson
 import org.apache.fory.json.annotation.{JsonByteArray, JsonFormat, JsonInclude, JsonMixin, JsonSubTypes}
@@ -92,23 +91,12 @@ object Fory {
     new JsonSubTypes.Type(value = classOf[GeoJSON.MultiPolygon], name = "MultiPolygon")))
   abstract class SimpleGeometryMixin
 
-  class Decimal64Codec extends AbstractJsonValueCodec[Decimal64] {
-    override def write(writer: JsonWriter, value: Decimal64): Unit =
-      if (value eq null) writer.writeNull()
-      else writer.writeBigDecimal(value.toBigDecimal)
-
-    override def read(reader: JsonReader): Decimal64 =
-      if (reader.tryReadNullToken()) null
-      else Decimal64.fromBigDecimal(reader.readBigDecimal())
-  }
-
   val foryJson: ForyJson = ForyJsonScala.builder()
     .maxDepth(Int.MaxValue) // WARNING: It is an unsafe option for open systems
     .writeNullFields(false)
     .failOnMissingRequiredProperties(true)
     .defaultPropertyInclusion(Include.NON_EMPTY)
     .registerCodec(classOf[SuitADT], ScalaJsonCodec.stringEnum[SuitADT])
-    .registerCodec(classOf[Decimal64], new Decimal64Codec)
     // These model defaults are stable constants; authorize their evaluation for omission.
     .registerMixin(classOf[ArtifactMixin])
     .registerMixin(classOf[BidRequestMixin])

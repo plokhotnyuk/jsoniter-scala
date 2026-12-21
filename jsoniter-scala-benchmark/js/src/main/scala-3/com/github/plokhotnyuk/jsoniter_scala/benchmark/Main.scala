@@ -185,6 +185,37 @@ object Main {
       B("zioSchemaJson")(benchmark.zioSchemaJson())
     ))
   }, {
+    val benchmark = new ArrayOfDecimal64sReading { size = 512; setup() }
+    GS(S(s"$packageName.ArrayOfDecimal64sReading")(
+      B("borer")(benchmark.borer()),
+      B("circe")(benchmark.circe()),
+      B("circeJsoniter")(benchmark.circeJsoniter()),
+      B("jsoniterScala")(benchmark.jsoniterScala()),
+      // FIXME: play-json parses numbers through `Double` values
+      // B("playJson")(benchmark.playJson()),
+      B("playJsonJsoniter")(benchmark.playJsonJsoniter()),
+      B("smithy4sJson")(benchmark.smithy4sJson()),
+      B("uPickle")(benchmark.uPickle()),
+      B("zioBlocks")(benchmark.zioBlocks()),
+      B("zioJson")(benchmark.zioJson()),
+      B("zioSchemaJson")(benchmark.zioSchemaJson())
+    ))
+  }, {
+    val benchmark = new ArrayOfDecimal64sWriting { size = 512; setup() }
+    GS(S(s"$packageName.ArrayOfDecimal64sWriting")(
+      B("borer")(benchmark.borer()),
+      B("circe")(benchmark.circe()),
+      B("circeJsoniter")(benchmark.circeJsoniter()),
+      B("jsoniterScala")(benchmark.jsoniterScala()),
+      B("jsoniterScalaPrealloc")(benchmark.jsoniterScalaPrealloc()),
+      B("playJsonJsoniter")(benchmark.playJsonJsoniter()),
+      B("smithy4sJson")(benchmark.smithy4sJson()),
+      B("uPickle")(benchmark.uPickle()),
+      B("zioBlocks")(benchmark.zioBlocks()),
+      B("zioJson")(benchmark.zioJson()),
+      B("zioSchemaJson")(benchmark.zioSchemaJson())
+    ))
+  }, {
     val benchmark = new ArrayOfDoublesReading { size = 512; setup() }
     GS(S(s"$packageName.ArrayOfDoublesReading")(
       B("borer")(benchmark.borer()),

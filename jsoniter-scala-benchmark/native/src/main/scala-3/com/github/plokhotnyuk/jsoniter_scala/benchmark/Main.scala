@@ -35,6 +35,8 @@ object Main {
     suite[ArrayOfBytesWriting],
     suite[ArrayOfCharsReading],
     suite[ArrayOfCharsWriting],
+    suite[ArrayOfDecimal64sReading],
+    suite[ArrayOfDecimal64sWriting],
     suite[ArrayOfDoublesReading],
     suite[ArrayOfDoublesWriting],
     suite[ArrayOfDurationsReading],

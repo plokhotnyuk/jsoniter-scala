@@ -23,7 +23,6 @@ package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
 import java.time._
 import java.util.UUID
-import com.epam.deltix.dfp.Decimal64
 import com.github.plokhotnyuk.jsoniter_scala.core._
 import com.github.plokhotnyuk.jsoniter_scala.benchmark.SuitEnum.SuitEnum
 import com.github.plokhotnyuk.jsoniter_scala.macros.JsonCodecMaker._
@@ -65,16 +64,6 @@ object JsoniterScalaCodecs {
   implicit val booleanVectorCodec: JsonValueCodec[Vector[Boolean]] = make
   implicit val byteArrayCodec: JsonValueCodec[Array[Byte]] = make
   implicit val charArrayCodec: JsonValueCodec[Array[Char]] = make
-  implicit lazy val decimal64ArrayCodec: JsonValueCodec[Array[Decimal64]] = { // lazy to avoid linking of JVM-only classes for JS and Native
-    implicit val decimal64Codec: JsonValueCodec[Decimal64] = new JsonValueCodec[Decimal64] {
-      override def decodeValue(in: JsonReader, default: Decimal64): Decimal64 = Decimal64.fromUnderlying(in.readDecimal64())
-
-      override def encodeValue(x: Decimal64, out: JsonWriter): Unit = out.writeDecimal64Val(Decimal64.toUnderlying(x))
-
-      override val nullValue: Decimal64 = null
-    }
-    make
-  }
   implicit val doubleArrayCodec: JsonValueCodec[Array[Double]] = make
   implicit val durationArrayCodec: JsonValueCodec[Array[Duration]] = make
   implicit val enumArrayCodec: JsonValueCodec[Array[SuitEnum]] = make
