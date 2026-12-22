@@ -21,6 +21,8 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
+import com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64
+
 class Decimal64OperationsSpec extends BenchmarkSpecBase {
   "Decimal64Operations" should {
     "calculate the same numbers by all implementations" in {
@@ -32,6 +34,8 @@ class Decimal64OperationsSpec extends BenchmarkSpecBase {
         b.digits = digits
         b.trailingZeros = trailingZeros
         b.setup()
+        val n = new Decimal64Numbers
+        n.setup(b)
         (b.xs ++ b.ys).forall(x => canonize(x) == x) shouldBe (trailingZeros == 0)
         b.bigDecimals.forall(x => x.precision == digits && x.precision - x.stripTrailingZeros.precision == trailingZeros) shouldBe true
         b.addDecimal64().clone() shouldBe b.addDFP().map(canonize)
@@ -52,6 +56,12 @@ class Decimal64OperationsSpec extends BenchmarkSpecBase {
         b.toBigDecimalDFP().map(_.stripTrailingZeros).toSeq shouldBe b.bigDecimals.map(_.stripTrailingZeros).toSeq
         b.fromBigDecimalDecimal64().clone() shouldBe b.xs
         b.fromBigDecimalDFP().map(canonize) shouldBe b.xs.map(canonize)
+        b.fromIntDecimal64(n).map(canonize) shouldBe b.fromIntDFP(n).map(canonize)
+        b.fromLongDecimal64(n).map(canonize) shouldBe b.fromLongDFP(n).map(canonize)
+        b.fromDoubleDecimal64(n).clone() shouldBe n.doubles.map(x => fromBigDecimal(new java.math.BigDecimal(x)))
+        b.toIntDecimal64().clone() shouldBe b.bigDecimals.map(x => BigDecimal(x).toBigInt.max(Int.MinValue).min(Int.MaxValue).toInt)
+        b.toLongDecimal64().clone() shouldBe b.bigDecimals.map(x => BigDecimal(x).toBigInt.max(Long.MinValue).min(Long.MaxValue).toLong)
+        b.toDoubleDecimal64(n).clone() shouldBe b.bigDecimals.map(_.toString.toDouble)
       }
     }
   }

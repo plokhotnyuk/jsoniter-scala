@@ -21,6 +21,7 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
+import com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64
 import com.epam.deltix.dfp.Decimal64Utils
 import org.openjdk.jmh.annotations._
 import java.math.{BigDecimal, BigInteger, MathContext}
@@ -411,5 +412,166 @@ class Decimal64Operations extends CommonParams {
       i += 1
     }
     zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def fromIntDecimal64(numbers: Decimal64Numbers): Array[Long] = {
+    val (xs, zs) = (numbers.ints, this.zs)
+    var i = 0
+    while (i < size) {
+      zs(i) = Decimal64.toUnderlying(Decimal64.fromInt(xs(i)))
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def fromIntDFP(numbers: Decimal64Numbers): Array[Long] = {
+    val (xs, zs) = (numbers.ints, this.zs)
+    var i = 0
+    while (i < size) {
+      zs(i) = Decimal64Utils.fromInt(xs(i))
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def fromLongDecimal64(numbers: Decimal64Numbers): Array[Long] = {
+    val (xs, zs) = (numbers.longs, this.zs)
+    var i = 0
+    while (i < size) {
+      zs(i) = Decimal64.toUnderlying(Decimal64.fromLong(xs(i)))
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def fromLongDFP(numbers: Decimal64Numbers): Array[Long] = {
+    val (xs, zs) = (numbers.longs, this.zs)
+    var i = 0
+    while (i < size) {
+      zs(i) = Decimal64Utils.fromLong(xs(i))
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def fromDoubleDecimal64(numbers: Decimal64Numbers): Array[Long] = {
+    val (xs, zs) = (numbers.doubles, this.zs)
+    var i = 0
+    while (i < size) {
+      zs(i) = Decimal64.toUnderlying(Decimal64.fromDouble(xs(i)))
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def fromDoubleDFP(numbers: Decimal64Numbers): Array[Long] = {
+    val (xs, zs) = (numbers.doubles, this.zs)
+    var i = 0
+    while (i < size) {
+      zs(i) = Decimal64Utils.fromDouble(xs(i))
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def toIntDecimal64(): Array[Int] = {
+    val (xs, zs) = (this.xs, this.intResults)
+    var i = 0
+    while (i < size) {
+      zs(i) = Decimal64.fromUnderlying(xs(i)).toInt
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def toIntDFP(): Array[Int] = {
+    val (xs, zs) = (this.xs, this.intResults)
+    var i = 0
+    while (i < size) {
+      zs(i) = Decimal64Utils.toInt(xs(i))
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def toLongDecimal64(): Array[Long] = {
+    val (xs, zs) = (this.xs, this.zs)
+    var i = 0
+    while (i < size) {
+      zs(i) = Decimal64.fromUnderlying(xs(i)).toLong
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def toLongDFP(): Array[Long] = {
+    val (xs, zs) = (this.xs, this.zs)
+    var i = 0
+    while (i < size) {
+      zs(i) = Decimal64Utils.toLong(xs(i))
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def toDoubleDecimal64(numbers: Decimal64Numbers): Array[Double] = {
+    val (xs, zs) = (this.xs, numbers.doubleResults)
+    var i = 0
+    while (i < size) {
+      zs(i) = Decimal64.fromUnderlying(xs(i)).toDouble
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def toDoubleDFP(numbers: Decimal64Numbers): Array[Double] = {
+    val (xs, zs) = (this.xs, numbers.doubleResults)
+    var i = 0
+    while (i < size) {
+      zs(i) = Decimal64Utils.toDouble(xs(i))
+      i += 1
+    }
+    zs
+  }
+}
+
+// Is separated from `Decimal64Operations` to not affect JIT profiles of `BigDecimal` methods in other benchmarks
+@State(Scope.Thread)
+class Decimal64Numbers {
+  var ints: Array[Int] = _ // up to 9 digits
+  var longs: Array[Long] = _
+  var doubles: Array[Double] = _ // the nearest values to `xs`
+  var doubleResults: Array[Double] = _
+
+  @Setup
+  def setup(operations: Decimal64Operations): Unit = {
+    longs = operations.bigDecimals.map(_.unscaledValue.longValue)
+    ints = longs.map(x => (x % 1000000000L).toInt)
+    doubles = operations.bigDecimals.map(_.doubleValue)
+    doubleResults = new Array[Double](operations.bigDecimals.length)
   }
 }

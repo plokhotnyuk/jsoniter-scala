@@ -21,6 +21,7 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
+import com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64
 import java.nio.charset.StandardCharsets.UTF_8
 
 class ArrayOfDecimal64sReadingSpec extends BenchmarkSpecBase {

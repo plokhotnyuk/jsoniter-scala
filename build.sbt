@@ -1,3 +1,4 @@
+import com.jsuereth.sbtpgp.PgpKeys
 import com.typesafe.tools.mima.core.*
 import org.scalajs.linker.interface.{CheckedBehavior, ESVersion}
 import sbt.*
@@ -167,6 +168,9 @@ lazy val `jsoniter-scala` = project.in(file("."))
     `jsoniter-scala-coreJVM`,
     `jsoniter-scala-coreJS`,
     `jsoniter-scala-coreNative`,
+    `jsoniter-scala-decimal64JVM`,
+    `jsoniter-scala-decimal64JS`,
+    `jsoniter-scala-decimal64Native`,
     `jsoniter-scala-circeJVM`,
     `jsoniter-scala-circeJS`,
     `jsoniter-scala-circeNative`,
@@ -216,12 +220,50 @@ lazy val `jsoniter-scala-coreNative` = `jsoniter-scala-core`.native
     )
   )
 
-lazy val `jsoniter-scala-macros` = crossProject(JVMPlatform, JSPlatform, NativePlatform)
+// Has sources for Scala 3 only, it's an empty and unpublished module for Scala 2 to be a dependency of `jsoniter-scala-macros`
+lazy val `jsoniter-scala-decimal64` = crossProject(JVMPlatform, JSPlatform, NativePlatform)
   .crossType(CrossType.Full)
-  .dependsOn(`jsoniter-scala-core`)
+  .dependsOn(`jsoniter-scala-core` % Test)
   .settings(commonSettings)
   .settings(publishSettings)
   .settings(
+    crossScalaVersions := Seq("3.3.9", "2.13.18", "2.12.21"),
+    scalacOptions ++= (CrossVersion.partialVersion(scalaVersion.value) match {
+      case Some((2, _)) => Seq()
+      case _ => Seq(
+        "-source:3.3"
+      )
+    }),
+    publish / skip := scalaVersion.value.startsWith("2."),
+    PgpKeys.publishSigned / skip := (publish / skip).value,
+    mimaPreviousArtifacts := {
+      if (scalaVersion.value.startsWith("2.") || oldVersion == "2.45.0") Set() // wasn't published for 2.45.0
+      else mimaPreviousArtifacts.value
+    },
+    libraryDependencies ++= Seq(
+      "org.scalatestplus" %%% "scalacheck-1-19" % "3.2.20.0" % Test
+    )
+  )
+
+lazy val `jsoniter-scala-decimal64JVM` = `jsoniter-scala-decimal64`.jvm
+
+lazy val `jsoniter-scala-decimal64JS` = `jsoniter-scala-decimal64`.js
+  .settings(jsSettings)
+
+lazy val `jsoniter-scala-decimal64Native` = `jsoniter-scala-decimal64`.native
+  .settings(nativeSettings)
+
+lazy val `jsoniter-scala-macros` = crossProject(JVMPlatform, JSPlatform, NativePlatform)
+  .crossType(CrossType.Full)
+  .dependsOn(`jsoniter-scala-core`, `jsoniter-scala-decimal64`)
+  .settings(commonSettings)
+  .settings(publishSettings)
+  .settings(
+    projectDependencies := { // `jsoniter-scala-decimal64` is published for Scala 3 only
+      val dependencies = projectDependencies.value
+      if (scalaVersion.value.startsWith("2.")) dependencies.filterNot(_.name == "jsoniter-scala-decimal64")
+      else dependencies
+    },
     crossScalaVersions := Seq("3.3.9", "2.13.18", "2.12.21"),
     scalacOptions ++= (CrossVersion.partialVersion(scalaVersion.value) match {
       case Some((2, _)) => Seq()

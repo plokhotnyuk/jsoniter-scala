@@ -22,6 +22,7 @@
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
 import com.github.plokhotnyuk.jsoniter_scala.core.{JsonReader, JsonValueCodec, JsonWriter}
+import com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64
 import scala.collection.mutable.ArrayBuilder
 
 // Separate objects are used to link codecs only for libraries that are supported by the target platform.
@@ -154,13 +155,6 @@ object Decimal64Codecs {
   object JsoniterScalaCodecs {
     import com.github.plokhotnyuk.jsoniter_scala.macros.JsonCodecMaker
 
-    private given JsonValueCodec[Decimal64] = new JsonValueCodec[Decimal64] {
-      override def decodeValue(in: JsonReader, default: Decimal64): Decimal64 = Decimal64.fromUnderlying(in.readDecimal64())
-
-      override def encodeValue(x: Decimal64, out: JsonWriter): Unit = out.writeDecimal64Val(Decimal64.toUnderlying(x))
-
-      override val nullValue: Decimal64 = Decimal64.fromUnderlying(0L)
-    }
     given arrayCodec: JsonValueCodec[Array[Decimal64]] = JsonCodecMaker.make
   }
 

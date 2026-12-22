@@ -25,6 +25,7 @@ import java.nio.charset.StandardCharsets.UTF_8
 import java.time._
 import java.util.{LinkedHashMap, Objects, UUID}
 import com.github.plokhotnyuk.jsoniter_scala.core._
+import com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64
 import com.github.plokhotnyuk.jsoniter_scala.macros.JsonCodecMaker._
 import org.scalatest.exceptions.TestFailedException
 import scala.annotation.switch
@@ -61,6 +62,14 @@ object Year {
   given Conversion[Year, Int] with
     inline def apply(year: Year): Int = year
 }
+
+opaque type Price = Decimal64
+
+object Price {
+  inline def apply(x: Decimal64): Price = x
+}
+
+type Amount = Decimal64
 
 case class Point(x: Int, y: Int)
 
@@ -245,6 +254,29 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
       verifySerDeser(make[Map[Meter, Gram]](CodecMakerConfig.withDeriveNestedClasses(false)),
         Map(Meter(6.37814e6) -> Gram(5.976e+27)), """{"6378140.0":5.976E27}""")
     }
+    "serialize and deserialize Decimal64 values and opaque types or type aliases of them" in {
+      def d(x: String): Decimal64 = Decimal64.fromBigDecimal(new java.math.BigDecimal(x))
+
+      case class Order(price: Price, @stringified amount: Amount = d("1"), discount: Option[Decimal64] = None)
+
+      verifySerDeser(make[Decimal64], d("-1.10"), "-1.10")
+      verifySerDeser(make[Decimal64](CodecMakerConfig.withIsStringified(true)), d("1.10"), """"1.10"""")
+      verifyDeser(make[Decimal64](CodecMakerConfig.withAllowStringifiedNumbers(true)), d("1.10"), """"1.10"""")
+      verifyDeser(make[Decimal64], d("1.234567890123456"), "1.2345678901234565")
+      verifySerDeser(make[Price], Price(d("9999999999999999")), "9999999999999999")
+      verifySerDeser(make[Array[Decimal64]], Array(d("0.1"), d("0")), "[0.1,0]")
+      verifySerDeser(make[List[Price]], List(Price(d("0.1"))), "[0.1]")
+      verifySerDeser(make[Map[Decimal64, Price]], Map(d("1.5") -> Price(d("2.50"))), """{"1.5":2.50}""")
+      verifySerDeser(make[Map[Price, Amount]], Map(Price(d("1.5")) -> d("2.50")), """{"1.5":2.50}""")
+      verifySerDeser(make[scala.collection.immutable.SortedMap[Decimal64, Int]],
+        scala.collection.immutable.SortedMap(d("10") -> 2, d("9.5") -> 1), """{"9.5":1,"10":2}""")
+      verifySerDeser(make[Order], Order(Price(d("9.99")), d("3"), Some(d("0.05"))),
+        """{"price":9.99,"amount":"3","discount":0.05}""")
+      verifySerDeser(make[Order], Order(Price(d("9.99"))), """{"price":9.99}""")
+      verifySerDeser(make[Order](CodecMakerConfig.withDeriveNestedClasses(false)), Order(Price(d("9.99"))), """{"price":9.99}""")
+      Decimal64.toUnderlying(make[Decimal64].nullValue) shouldBe Decimal64.toUnderlying(Decimal64.fromInt(0))
+      verifyDeserError(make[Decimal64], """"1.10"""", "illegal number, offset: 0x00000000")
+    }
     "serialize and deserialize Scala3 opaque types using custom value codecs" in {
       case class Period(start: Year, end: Year)
 
@@ -279,6 +311,15 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
 
       verifySerDeser(make[Route](CodecMakerConfig.withDeriveNestedClasses(false)), Route(List(Point(1, 2))),
         """{"points":[{"x":1,"y":2}]}""")
+
+      given JsonValueCodec[Decimal64] = new JsonValueCodec[Decimal64] {
+        def decodeValue(in: JsonReader, default: Decimal64): Decimal64 = Decimal64.fromInt(in.readInt())
+
+        def encodeValue(x: Decimal64, out: JsonWriter): Unit = out.writeVal(x.toInt)
+
+        val nullValue: Decimal64 = Decimal64.fromInt(0)
+      }
+      verifySer(make[List[Price]], List(Price(Decimal64.fromLong(1L))), "[1]")
     }
     "don't generate codecs for opaque types of nested classes without implicit codecs when derivation of nested classes is turned off" in {
       def message(tpe: String): String =

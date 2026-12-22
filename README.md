@@ -133,6 +133,9 @@ Features:
   of a JSON object)
 - Supports map keys of primitives, boxed primitives, enums, `String`, `BigInt`, `BigDecimal`, `java.util.UUID`,
   `java.time.*`, literal types, and value classes of them
+- Provides `Decimal64` for Scala 3 in the separate `jsoniter-scala-decimal64` module: an opaque type for IEEE 754-2008
+  decimal numbers of up to 16 digits, stored without boxing, with fast arithmetic and comparison operations. Codecs for
+  it, including map keys, are derived automatically
 - Supports first-order and higher-kinded types, and type aliases of all types above
 - Supports 2 representations of ADTs with a sealed trait or a Scala class as a base type and non-abstract classes or
   objects as leaf classes: a discriminator field with a string value, or string values for objects and wrapper JSON
@@ -276,6 +279,10 @@ libraryDependencies ++= Seq(
   // Use the "provided" scope instead when the "compile-internal" scope is not supported  
   "com.github.plokhotnyuk.jsoniter-scala" %% "jsoniter-scala-macros" % "2.45.0" % "compile-internal"
 )
+```
+To use `Decimal64` with Scala 3, also add its module with a "compile" scope:
+```sbt
+libraryDependencies += "com.github.plokhotnyuk.jsoniter-scala" %% "jsoniter-scala-decimal64" % "2.45.0"
 ```
 At the start of a Scala CLI script, use the "dep" scope for the core library and the "compileOnly.dep" scope for the
 macros library:

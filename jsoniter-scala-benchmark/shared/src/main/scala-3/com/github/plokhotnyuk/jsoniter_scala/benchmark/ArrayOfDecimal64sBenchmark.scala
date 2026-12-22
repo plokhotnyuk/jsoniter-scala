@@ -21,6 +21,7 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
+import com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64
 import org.openjdk.jmh.annotations.{Param, Setup}
 import java.math.MathContext
 import java.nio.charset.StandardCharsets.UTF_8

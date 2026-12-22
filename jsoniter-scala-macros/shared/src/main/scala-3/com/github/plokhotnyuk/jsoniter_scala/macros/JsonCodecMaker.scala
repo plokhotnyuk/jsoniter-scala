@@ -27,6 +27,7 @@ import java.math.MathContext
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicReference
 import com.github.plokhotnyuk.jsoniter_scala.core._
+import com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64
 import com.github.plokhotnyuk.jsoniter_scala.macros.CompileTimeEval._
 import scala.annotation._
 import scala.annotation.meta.field
@@ -994,6 +995,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
   private val iteratorOfWildcardTpe = Symbol.requiredClass("scala.collection.Iterator").typeRef.appliedTo(wildcardBounds)
   private val tupleTpe = Symbol.requiredClass("scala.Tuple").typeRef
   private val iArrayOfAnyRefTpe = TypeRepr.of[IArray[AnyRef]]
+  private val decimal64Tpe = TypeRepr.of[Decimal64]
   private val namedTpe = Symbol.requiredClass("com.github.plokhotnyuk.jsoniter_scala.macros.named").typeRef
   private val stringifiedTpe = Symbol.requiredClass("com.github.plokhotnyuk.jsoniter_scala.macros.stringified").typeRef
   private val transientTpe = Symbol.requiredClass("com.github.plokhotnyuk.jsoniter_scala.macros.transient").typeRef
@@ -1075,10 +1077,14 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
 
   private def isOpaque(tpe: TypeRepr): Boolean = tpe.typeSymbol.flags.is(Flags.Opaque)
 
+  // Stops at `Decimal64` because its underlying `Long` value should be parsed and serialized in a different way
   @tailrec
   private def opaqueDealias(tpe: TypeRepr): TypeRepr = tpe match
-    case trTpe: TypeRef if trTpe.isOpaqueAlias => opaqueDealias(trTpe.translucentSuperType.dealias)
+    case trTpe: TypeRef if trTpe.isOpaqueAlias && !isDecimal64(trTpe) => opaqueDealias(trTpe.translucentSuperType.dealias)
     case _ => tpe
+
+  // Generated code casts bits of `Decimal64` values instead of calling methods of the `Decimal64` object
+  private def isDecimal64(tpe: TypeRepr): Boolean = tpe =:= decimal64Tpe
 
   private def isTypeRef(tpe: TypeRepr): Boolean = tpe match
     case trTpe: TypeRef =>
@@ -2136,7 +2142,8 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
         case ConstantType(CharConstant(v)) =>
           '{ if ($in.readKeyAsChar() != ${Expr(v)}) $in.decodeError(${Expr(s"expected key: \"$v\"")}); ${Expr(v)} }
         case _ => cannotFindKeyCodecError(tpe)
-    } else if (isOpaque(tpe)) {
+    } else if (isDecimal64(tpe)) '{ $in.readKeyAsDecimal64().asInstanceOf[Decimal64] }
+    else if (isOpaque(tpe)) {
       val sTpe = opaqueDealias(tpe)
       sTpe.asType match { case '[s] => '{ ${genReadKey[s](sTpe :: types.tail, in)}.asInstanceOf[T] } }
     } else if (isTypeRef(tpe)) {
@@ -2705,7 +2712,8 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
         case ConstantType(DoubleConstant(v)) => '{ $out.writeKey(${Expr(v)}) }
         case ConstantType(CharConstant(v)) => '{ $out.writeKey(${Expr(v)}) }
         case _ => cannotFindKeyCodecError(tpe)
-    } else if (isOpaque(tpe)) {
+    } else if (isDecimal64(tpe)) '{ $out.writeDecimal64Key($x.asInstanceOf[Long]) }
+    else if (isOpaque(tpe)) {
       val sTpe = opaqueDealias(tpe)
       sTpe.asType match { case '[s] => genWriteKey('{ $x.asInstanceOf[s] }, sTpe :: types.tail, out) }
     } else if (isTypeRef(tpe)) {
@@ -3063,6 +3071,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       } else '{ null.asInstanceOf[T] }
     } else if (isEnumOrModuleValue(tpe)) enumOrModuleValueRef(tpe).asExpr
     else if (nullTpe <:< tpe) Literal(NullConstant()).asExpr
+    else if (isDecimal64(tpe)) '{ 0x31C0000000000000L.asInstanceOf[Decimal64] } // zero with the zero scale
     else if (isOpaque(tpe) && !isNamedTuple(tpe)) {
       val sTpe = opaqueDealias(tpe)
       sTpe.asType match { case '[st] => '{ ${genNullValue[st](sTpe :: types.tail)}.asInstanceOf[T] } }
@@ -4167,6 +4176,9 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
         withDecoderFor(new DecoderMethodKey(tpe, false, useDiscr), default, in) { (in, default) =>
           genReadNonAbstractScalaClass(getClassInfo(tpe), types, useDiscr, in, default)
         }
+      } else if (isDecimal64(tpe)) {
+        genReadNumber(isStringified, in)('{ $in.readStringAsDecimal64().asInstanceOf[Decimal64] },
+          '{ $in.readDecimal64().asInstanceOf[Decimal64] })
       } else if (isOpaque(tpe)) {
         val sTpe = opaqueDealias(tpe)
         sTpe.asType match
@@ -4724,7 +4736,10 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       } else if (isNonAbstractScalaClass(tpe) && checkNestedClassDerivation(types, isAdtLeaf)) withEncoderFor(methodKey, m, out) { (out, x) =>
         genWriteNonAbstractScalaClass(x, getClassInfo(tpe), types, optWriteDiscriminator, out)
       } else if (isConstType(tpe)) getWriteConstType(tpe, isStringified, out)
-      else if (isOpaque(tpe)) {
+      else if (isDecimal64(tpe)) {
+        if (isStringified) '{ $out.writeDecimal64ValAsString($m.asInstanceOf[Long]) }
+        else '{ $out.writeDecimal64Val($m.asInstanceOf[Long]) }
+      } else if (isOpaque(tpe)) {
         val sTpe = opaqueDealias(tpe)
         sTpe.asType match
           case '[s] =>
