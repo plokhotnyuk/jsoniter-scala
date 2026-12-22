@@ -45,9 +45,13 @@ object Decimal64Codecs {
 
   object CirceJsoniterCodecs {
     import com.github.plokhotnyuk.jsoniter_scala.circe.CirceCodecs.bigDecimalC3C
-    import io.circe.Codec
+    import io.circe.{Codec, Decoder, DecodingFailure}
 
-    given Codec[Decimal64] = Codec.from(bigDecimalC3C.map(x => Decimal64.fromBigDecimal(x.bigDecimal)),
+    given Codec[Decimal64] = Codec.from( // `bigDecimalC3C` isn't used for decoding because it rounds to 34 digits before
+      Decoder.instance(c => c.value.asNumber.flatMap(_.toBigDecimal) match {
+        case Some(x) => new Right(Decimal64.fromBigDecimal(x.bigDecimal))
+        case _ => new Left(DecodingFailure("expected number", c.history))
+      }),
       bigDecimalC3C.contramap((x: Decimal64) => BigDecimal(x.toBigDecimal)))
   }
 
@@ -163,6 +167,8 @@ object Decimal64Codecs {
   object PlayJsonFormats {
     import play.api.libs.json._
 
+    // FIXME: Play-JSON parsers round to 34 digits before, that can be changed by global settings only, so numbers that have
+    // more digits and are close to the middle between adjacent `Decimal64` values can be rounded to the wrong one
     given Format[Decimal64] = Format(Reads.javaBigDecReads.map(x => Decimal64.fromBigDecimal(x)),
       Writes((x: Decimal64) => new JsNumber(BigDecimal(x.toBigDecimal))))
   }
@@ -234,6 +240,7 @@ object Decimal64Codecs {
     import zio.blocks.schema.Schema
     import zio.blocks.schema.json.{JsonCodec, JsonCodecDeriver, JsonReader, JsonWriter}
     import zio.blocks.typeid.TypeId
+    import java.math.MathContext
 
     // FIXME: zio-blocks fails with an out of bounds error when parsing arrays of opaque types, so the codec is derived for
     // `Array[Long]` (the same `long[]` in runtime) with a custom codec that treats `Long` values as bits of `Decimal64`
@@ -243,7 +250,8 @@ object Decimal64Codecs {
         TypeId.long,
         new JsonCodec[Long] {
           override def decodeValue(in: JsonReader): Long =
-            Decimal64.toUnderlying(Decimal64.fromBigDecimal(JsonCodec.bigDecimalCodec.decodeValue(in).bigDecimal))
+            Decimal64.toUnderlying(Decimal64.fromBigDecimal(in.readBigDecimal(MathContext.UNLIMITED, // to not round twice
+              JsonReader.bigDecimalScaleLimit, JsonReader.bigDecimalDigitsLimit).bigDecimal))
 
           override def encodeValue(x: Long, out: JsonWriter): Unit =
             JsonCodec.bigDecimalCodec.encodeValue(BigDecimal(Decimal64.fromUnderlying(x).toBigDecimal), out)

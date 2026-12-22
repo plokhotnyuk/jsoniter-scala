@@ -1320,6 +1320,6 @@ object PlayJsonFormats extends PlatformSpecificPlayJsonFormats {
 
   @inline
   private[this] def toJson[T](x: T, d: T)(implicit tjs: Writes[T]): JsValue =
-    if (x == d) JsNull
+    if (x.equals(d)) JsNull
     else tjs.writes(x)
 }

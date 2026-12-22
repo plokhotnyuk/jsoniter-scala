@@ -707,6 +707,6 @@ object CirceJsoniterCodecs {
 
   @inline
   private[this] def toJson[T: Encoder](x: T, d: T): Json =
-    if (x == d) Json.Null
+    if (x.equals(d)) Json.Null
     else x.asJson
 }

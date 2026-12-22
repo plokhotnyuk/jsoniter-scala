@@ -127,7 +127,7 @@ object ZioJsonCodecs {
         in.retract()
         i
       } catch {
-        case UnsafeNumbers.UnsafeNumber => error("expected number", trace)
+        case _: UnsafeNumbers.UnsafeNumber.type => error("expected number", trace)
       }
     })
   val bigIntC3c: JsonCodec[BigInt] = new JsonCodec[BigInt](
@@ -141,7 +141,7 @@ object ZioJsonCodecs {
         in.retract()
         i
       } catch {
-        case UnsafeNumbers.UnsafeNumber => error("expected number", trace)
+        case _: UnsafeNumbers.UnsafeNumber.type => error("expected number", trace)
       }
     })
   implicit val extractFieldsC3c: JsonCodec[ExtractFields] = DeriveJsonCodec.gen

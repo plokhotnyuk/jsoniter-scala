@@ -967,6 +967,6 @@ object Smithy4sJCodecs {
 
   @inline
   private[this] def toOpt[A](x: A, default: A): Option[A] =
-    if (x == default) None
+    if (x.equals(default)) None
     else new Some(x)
 }

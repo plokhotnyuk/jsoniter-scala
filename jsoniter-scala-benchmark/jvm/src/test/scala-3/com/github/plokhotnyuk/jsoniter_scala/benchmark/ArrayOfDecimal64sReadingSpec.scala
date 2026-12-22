@@ -49,6 +49,25 @@ class ArrayOfDecimal64sReadingSpec extends BenchmarkSpecBase {
       bits(b.zioBlocks()) shouldBe expected
       bits(b.zioJson()) shouldBe expected
       bits(b.zioSchemaJson()) shouldBe expected
+      Seq("1.0000000000000005", "1000000000000000500000000000000000000").foreach { tie => // `playJson` rounds to 34 digits before
+        b.jsonBytes = s"[${tie}000000000000000000000001]".getBytes(UTF_8)
+        val rounded = bits(b.jsoniterScala())
+        rounded(0) & 1L shouldBe 1L // up instead of half to even
+        bits(b.borer()) shouldBe rounded
+        bits(b.circe()) shouldBe rounded
+        bits(b.circeJsoniter()) shouldBe rounded
+        bits(b.foryJsonScala()) shouldBe rounded
+        bits(b.jacksonScala()) shouldBe rounded
+        bits(b.json4sJackson()) shouldBe rounded
+        bits(b.json4sNative()) shouldBe rounded
+        bits(b.smithy4sJson()) shouldBe rounded
+        bits(b.sprayJson()) shouldBe rounded
+        bits(b.uPickle()) shouldBe rounded
+        bits(b.weePickle()) shouldBe rounded
+        bits(b.zioBlocks()) shouldBe rounded
+        bits(b.zioJson()) shouldBe rounded
+        bits(b.zioSchemaJson()) shouldBe rounded
+      }
     }
     "fail on invalid input" in {
       val b = benchmark

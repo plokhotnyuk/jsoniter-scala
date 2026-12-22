@@ -384,7 +384,17 @@ lazy val `jsoniter-scala-benchmark` = crossProject(JVMPlatform, JSPlatform, Nati
 lazy val `jsoniter-scala-benchmarkJVM` = `jsoniter-scala-benchmark`.jvm
   .enablePlugins(JmhPlugin)
   .settings(
+    libraryDependencies ++= (CrossVersion.partialVersion(scalaVersion.value) match {
+      case Some((2, _)) => Seq()
+      case _ => Seq("com.epam.deltix" % "dfp" % "1.0.10")
+    }),
+    Compile / scalacOptions ++= (CrossVersion.partialVersion(scalaVersion.value) match {
+      case Some((2, _)) => Seq()
+      case _ => Seq("-language:strictEquality") // forbids `==` and `!=` for `Decimal64`, use `===` and `!==` instead
+    }),
+    Test / scalacOptions -= "-language:strictEquality", // is inherited from `Compile`, but isn't supported by matchers of ScalaTest
     assembly / assemblyJarName := "benchmarks.jar",
+    assembly / packageOptions += Package.ManifestAttributes("Multi-Release" -> "true"), // is used by DFP, Fory, and Jackson
     assembly / mainClass := Some("org.openjdk.jmh.Main"),
     assembly / fullClasspath := (Jmh / fullClasspath).value,
     ThisBuild / assemblyMergeStrategy := {

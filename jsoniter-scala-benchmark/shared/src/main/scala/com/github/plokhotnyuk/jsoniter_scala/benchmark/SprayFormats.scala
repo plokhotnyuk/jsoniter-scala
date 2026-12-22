@@ -1259,7 +1259,7 @@ object SprayFormats extends DefaultJsonProtocol {
 
   @inline
   private[this] def toJson[T: JsonWriter](x: T, d: T): JsValue =
-    if (x == d) JsNull
+    if (x.equals(d)) JsNull
     else x.toJson
 
   private[this] def toJsObject(fields: (String, JsValue)*): JsObject = JsObject {
