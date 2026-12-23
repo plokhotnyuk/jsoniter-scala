@@ -259,6 +259,8 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
 
       case class Order(price: Price, @stringified amount: Amount = d("1"), discount: Option[Decimal64] = None)
 
+      case class Arrays(a: Array[Decimal64] = Array(d("1.0")), aa: Array[Array[Decimal64]] = Array(Array(d("2"))))
+
       verifySerDeser(make[Decimal64], d("-1.10"), "-1.10")
       verifySerDeser(make[Decimal64](CodecMakerConfig.withIsStringified(true)), d("1.10"), """"1.10"""")
       verifyDeser(make[Decimal64](CodecMakerConfig.withAllowStringifiedNumbers(true)), d("1.10"), """"1.10"""")
@@ -274,6 +276,9 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
         """{"price":9.99,"amount":"3","discount":0.05}""")
       verifySerDeser(make[Order], Order(Price(d("9.99"))), """{"price":9.99}""")
       verifySerDeser(make[Order](CodecMakerConfig.withDeriveNestedClasses(false)), Order(Price(d("9.99"))), """{"price":9.99}""")
+      val codecOfArrays: JsonValueCodec[Arrays] = make
+      verifySer(codecOfArrays, Arrays(), "{}")
+      verifySer(codecOfArrays, Arrays(Array(d("1.00")), Array(Array(d("2"), d("3")))), """{"a":[1.00],"aa":[[2,3]]}""")
       Decimal64.toUnderlying(make[Decimal64].nullValue) shouldBe Decimal64.toUnderlying(Decimal64.fromInt(0))
       verifyDeserError(make[Decimal64], """"1.10"""", "illegal number, offset: 0x00000000")
     }

@@ -3013,6 +3013,11 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       '{ java.util.Arrays.equals(${x1t.asInstanceOf[Expr[Array[Int]]]}, ${x2t.asInstanceOf[Expr[Array[Int]]]}) }
     } else if (tpe1 =:= longTpe) {
       '{ java.util.Arrays.equals(${x1t.asInstanceOf[Expr[Array[Long]]]}, ${x2t.asInstanceOf[Expr[Array[Long]]]}) }
+    } else if (isDecimal64(tpe1)) {
+      '{
+        java.util.Arrays.equals(${x1t.asInstanceOf[Expr[Array[Decimal64]]]}.asInstanceOf[Array[Long]],
+          ${x2t.asInstanceOf[Expr[Array[Decimal64]]]}.asInstanceOf[Array[Long]])
+      }
     } else if (tpe1 =:= floatTpe) {
       '{ java.util.Arrays.equals(${x1t.asInstanceOf[Expr[Array[Float]]]}, ${x2t.asInstanceOf[Expr[Array[Float]]]}) }
     } else if (tpe1 =:= doubleTpe) {
