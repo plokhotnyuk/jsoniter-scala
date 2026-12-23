@@ -49,6 +49,15 @@ class Decimal64OperationsSpec extends BenchmarkSpecBase {
         b.remainderBigDecimal().map(fromBigDecimal) shouldBe b.remainderDecimal64()
         b.fmaBigDecimal().map(fromBigDecimal) shouldBe b.fmaDecimal64()
         b.roundBigDecimal().map(fromBigDecimal) shouldBe b.roundDecimal64()
+        b.minDecimal64().clone() shouldBe b.minDFP().map(canonize)
+        b.maxDecimal64().clone() shouldBe b.maxDFP().map(canonize)
+        b.minBigDecimal().map(fromBigDecimal) shouldBe b.minDecimal64()
+        b.maxBigDecimal().map(fromBigDecimal) shouldBe b.maxDecimal64()
+        b.clampBigDecimal().map(fromBigDecimal) shouldBe b.clampDecimal64()
+        b.toIntExactDecimal64(n).clone() shouldBe n.ints
+        b.toIntExactBigDecimal(n).clone() shouldBe n.ints
+        b.toLongExactDecimal64(n).clone() shouldBe n.longs
+        b.toLongExactBigDecimal(n).clone() shouldBe n.longs
         b.compareToBigDecimal().clone() shouldBe b.compareToDecimal64()
         b.lessBigDecimal().clone() shouldBe b.lessDecimal64()
         b.equalBigDecimal().clone() shouldBe b.equalDecimal64()

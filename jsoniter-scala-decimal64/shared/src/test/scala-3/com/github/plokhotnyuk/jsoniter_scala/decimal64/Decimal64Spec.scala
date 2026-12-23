@@ -104,6 +104,7 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
         Decimal64.toUnderlying(d) shouldBe x
         Decimal64.toUnderlying(d.abs) shouldBe (x & 0x7FFFFFFFFFFFFFFFL)
         Decimal64.toUnderlying(-d) shouldBe (x ^ 0x8000000000000000L)
+        d.isNaN shouldBe (x & nan) == nan
       }
     }
     "store values in arrays of primitives" in {
@@ -136,6 +137,9 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
         d.unscaledValue shouldBe expected.unscaledValue.longValue
         d.scale shouldBe expected.scale
         d.isFinite shouldBe true
+        d.isNaN shouldBe false
+        d.isZero shouldBe expected.signum == 0
+        d.signum shouldBe expected.signum
       }
     }
     "throw an exception on conversion of non-finite values to BigDecimal" in {
@@ -145,6 +149,13 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
         intercept[IllegalArgumentException](d.unscaledValue).getStackTrace shouldBe empty
         intercept[IllegalArgumentException](d.scale).getStackTrace shouldBe empty
         d.isFinite shouldBe false
+        d.isNaN shouldBe (x & nan) == nan
+        d.isZero shouldBe false
+        d.signum shouldBe {
+          if ((x & nan) == nan) 0
+          else if (x < 0L) -1
+          else 1
+        }
       }
     }
     "convert from BigDecimal in the same way as jsoniter-scala does" in {
@@ -214,6 +225,11 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
         val expected = BigInt(d.toBigDecimal.toBigInteger)
         d.toInt shouldBe expected.max(Int.MinValue).min(Int.MaxValue).toInt
         d.toLong shouldBe expected.max(Long.MinValue).min(Long.MaxValue).toLong
+        val isInteger = d.toBigDecimal.compareTo(new BigDecimal(expected.bigInteger)) == 0
+        if (isInteger && expected.isValidInt) d.toIntExact shouldBe expected.toInt
+        else intercept[ArithmeticException](d.toIntExact).getStackTrace shouldBe empty
+        if (isInteger && expected.isValidLong) d.toLongExact shouldBe expected.toLong
+        else intercept[ArithmeticException](d.toLongExact).getStackTrace shouldBe empty
       }
 
       forAll(Gen.oneOf(genFiniteBits, arbitrary[Long].filter(isFinite)), minSuccessful(10000))(check)
@@ -229,7 +245,21 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
           else Double.PositiveInfinity
         d.toInt shouldBe expected.toInt
         d.toLong shouldBe expected.toLong
+        intercept[ArithmeticException](d.toIntExact).getStackTrace shouldBe empty
+        intercept[ArithmeticException](d.toLongExact).getStackTrace shouldBe empty
       }
+      for { // integers with fractional zeros, including limits, and with the least fractions
+        x <- Seq(0L, 1L, -1L, Int.MaxValue.toLong, Int.MinValue.toLong, Int.MaxValue + 1L, Int.MinValue - 1L, (1L << 53) - 1L, 1L << 53, maxSignificand)
+        scale <- 0 to 16
+      } {
+        val m = BigInteger.valueOf(x).multiply(BigInteger.TEN.pow(scale))
+        if (m.abs.compareTo(BigInteger.valueOf(maxSignificand)) <= 0) {
+          check(Decimal64.toUnderlying(Decimal64.fromUnscaledExact(m.longValue, scale)))
+          if (m.abs.longValue < maxSignificand) check(Decimal64.toUnderlying(Decimal64.fromUnscaledExact(m.longValue + 1L, scale)))
+        }
+      }
+      check(toBits(0L, 9223372036854775L, -3))
+      check(toBits(0x8000000000000000L, 9223372036854776L, -3))
     }
     "convert from Double with rounding half to even and canonization of results" in {
       def exact(x: Double): BigDecimal = { // doesn't depend on `new BigDecimal(x)` that is used by the implementation
@@ -450,6 +480,16 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
         Decimal64.===(a)(b) shouldBe expected == 0 // to not use operators of ScalaTest
         Decimal64.!==(a)(b) shouldBe expected != 0
         (a.canonize == b.canonize) shouldBe expected == 0
+        val (least, greatest) =
+          if (expected < 0) (a.canonize, b.canonize)
+          else (b.canonize, a.canonize)
+        Decimal64.toUnderlying(a.min(b)) shouldBe Decimal64.toUnderlying(least)
+        Decimal64.toUnderlying(a.max(b)) shouldBe Decimal64.toUnderlying(greatest)
+        Decimal64.toUnderlying(a.clamp(b, b)) shouldBe Decimal64.toUnderlying(b.canonize)
+        Decimal64.toUnderlying(a.clamp(Decimal64.NegativeInfinity, b)) shouldBe Decimal64.toUnderlying(least)
+        Decimal64.toUnderlying(a.clamp(b, Decimal64.PositiveInfinity)) shouldBe Decimal64.toUnderlying(greatest)
+        if (expected > 0) intercept[IllegalArgumentException](b.clamp(a, b)).getStackTrace shouldBe empty
+        else Decimal64.toUnderlying(b.clamp(a, b)) shouldBe Decimal64.toUnderlying(b.canonize)
       }
 
       forAll(genFinitePair, minSuccessful(100000)) { case (x, y) =>
@@ -482,6 +522,7 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
           }
           (a < b || a <= b || a > b || a >= b || Decimal64.===(a)(b)) shouldBe false
           Decimal64.!==(a)(b) shouldBe true
+          Seq(a.min(b), a.max(b), a.clamp(b, b), b.clamp(a, b), b.clamp(b, a)).foreach(z => Decimal64.toUnderlying(z) shouldBe nan)
         }
       }
     }

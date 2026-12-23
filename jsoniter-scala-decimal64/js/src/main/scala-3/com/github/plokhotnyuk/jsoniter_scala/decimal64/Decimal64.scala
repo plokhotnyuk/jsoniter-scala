@@ -347,9 +347,10 @@ object Decimal64 {
           val r = m - q * pow10 // exact
           val half = pow10 * 0.5
           var threshold = half // the minimal remainder to round away from zero
-          if (roundingMode eq RoundingMode.HALF_EVEN) {
+          val mode = roundingMode.ordinal
+          if (mode == 6) { // RoundingMode.HALF_EVEN
             if ((low32(q) & 1) == 0) threshold += 1.0
-          } else if (roundingMode ne RoundingMode.HALF_UP) threshold = roundingThreshold(sign, r, half, roundingMode)
+          } else if (mode != 4) threshold = roundingThreshold(sign, r, half, mode) // RoundingMode.HALF_UP
           if (r >= threshold) q += 1.0
           packDouble(sign, q, minExponent)
         }
@@ -446,6 +447,85 @@ object Decimal64 {
     def !==(y: Decimal64): Boolean = !Decimal64.===(x)(y)
 
     /**
+      * Returns the numerically least of two values.
+      *
+      * @param y the value to compare with
+      * @return the canonized least value, or NaN if any argument is NaN
+      */
+    def min(y: Decimal64): Decimal64 = {
+      var z = y
+      if (isLarge(x, y)) {
+        if (isLess(x, y, 0) || Decimal64.isNaN(x)) z = x
+      } else if (isLessFinite(x, y)) z = x
+      Decimal64.canonize(z)
+    }
+
+    /**
+      * Returns the numerically greatest of two values.
+      *
+      * @param y the value to compare with
+      * @return the canonized greatest value, or NaN if any argument is NaN
+      */
+    def max(y: Decimal64): Decimal64 = {
+      var z = x
+      if (isLarge(x, y)) {
+        if (isLess(x, y, 0) || Decimal64.isNaN(y)) z = y
+      } else if (isLessFinite(x, y)) z = y
+      Decimal64.canonize(z)
+    }
+
+    /**
+      * Limits this value by the provided range.
+      *
+      * @param min the least value of the range
+      * @param max the greatest value of the range
+      * @return the canonized nearest value of the range, or NaN if any argument is NaN
+      * @throws java.lang.IllegalArgumentException if `min` is greater than `max`
+      */
+    def clamp(min: Decimal64, max: Decimal64): Decimal64 =
+      if (isLarge(x, min) || isLarge(max, max)) clampAny(x, min, max)
+      else {
+        if (isLessFinite(max, min)) illegalRangeError()
+        var z = x
+        if (isLessFinite(x, min)) z = min
+        else if (isLessFinite(max, x)) z = max
+        Decimal64.canonize(z)
+      }
+
+    /**
+      * Checks if this value is NaN.
+      *
+      * @return the result of the check
+      */
+    def isNaN: Boolean = ((x >>> 32).toInt & 0x7C000000) == 0x7C000000
+
+    /**
+      * Checks if this value is zero with any sign and scale.
+      *
+      * @return the result of the check
+      */
+    def isZero: Boolean = {
+      val h = (x >>> 32).toInt
+      if ((h & 0x60000000) == 0x60000000) (h & 0x78000000) != 0x78000000 && isNonCanonical(h & 0x7FFFF | 0x200000, x.toInt)
+      else (h & 0x1FFFFF | x.toInt) == 0
+    }
+
+    /**
+      * Returns the sign of this value.
+      *
+      * @return -1, 0, or 1 if this value is less than, equal to, or greater than zero, or 0 for NaN
+      */
+    def signum: Int = {
+      val h = (x >>> 32).toInt
+      if ((h & 0x60000000) == 0x60000000) largeSignum(x)
+      else {
+        var s = 0
+        if ((h & 0x1FFFFF | x.toInt) != 0) s = h >> 31 | 1
+        s
+      }
+    }
+
+    /**
       * Checks if this value is neither infinite nor NaN.
       *
       * @return the result of the check
@@ -480,6 +560,43 @@ object Decimal64 {
         if (Math.abs(z) < 9007199254740992.0) z.toLong
         else truncateToLong(x)
       }
+    }
+
+    /**
+      * Converts to `Int` exactly.
+      *
+      * @return the same number
+      * @throws java.lang.ArithmeticException if the value has a non-zero fractional part, overflows `Int`, is infinite or NaN
+      */
+    def toIntExact: Int = {
+      val h = (x >>> 32).toInt
+      val e = h >>> 21 & 0x3FF
+      if (e <= 398 && e > 375) {
+        val z = truncateExact(h, x.toInt, e)
+        val r = low32(z)
+        if (r.toDouble != z) overflowOrUnderflowError()
+        r
+      } else {
+        val z = toAnyLongExact(x)
+        val r = z.toInt
+        if (r.toLong != z) overflowOrUnderflowError()
+        r
+      }
+    }
+
+    /**
+      * Converts to `Long` exactly.
+      *
+      * @return the same number
+      * @throws java.lang.ArithmeticException if the value has a non-zero fractional part, overflows `Long`, is infinite or NaN
+      */
+    def toLongExact: Long = {
+      val h = (x >>> 32).toInt
+      val e = h >>> 21 & 0x3FF
+      if (e <= 398 && e > 375) {
+        val z = truncateExact(h, x.toInt, e)
+        long(low32(Math.floor(z * 2.3283064365386963E-10)), low32(z))
+      } else toAnyLongExact(x)
     }
 
     /**
@@ -818,6 +935,66 @@ object Decimal64 {
   private inline def bits(hi: Int, lo: Int): Int =
     if (hi != 0) 64 - Integer.numberOfLeadingZeros(hi)
     else 32 - Integer.numberOfLeadingZeros(lo)
+
+  // Returns an exact quotient for significands that are less than 2^53 and up to 22 dropped digits
+  private def truncateExact(h: Int, l: Int, e: Int): Double = {
+    var z = ((h & 0x1FFFFF) * dp(DP32) + unsigned(l)) / dp(398 - e)
+    if (Math.floor(z) != z) roundingError()
+    if (h < 0) z = -z
+    z
+  }
+
+  // Supports large significands, positive exponents, and any numbers of fractional digits
+  @noinline
+  private def toAnyLongExact(x: Long): Long = {
+    val largeMask = 0x6000000000000000L
+    val infinity = 0x7800000000000000L
+    var m = x & 0x1FFFFFFFFFFFFFL
+    var offset = 53
+    if ((x & largeMask) == largeMask) {
+      if ((x & infinity) == infinity) overflowOrUnderflowError()
+      m = largeSignificand(x)
+      offset = 51
+    }
+    val digits = 398 - ((x >>> offset).toInt & 0x3FF)
+    if (m != 0L) {
+      if (digits > 0) {
+        if (digits > 16) roundingError()
+        val q = dropDigits(m, digits)
+        if (pow10s(digits) * q != m) roundingError()
+        m = q
+      } else {
+        if (digits < -18 || 9223372036854775807L / pow10s(-digits) < m) overflowOrUnderflowError()
+        m *= pow10s(-digits)
+      }
+    }
+    if (x < 0L) m = -m
+    m
+  }
+
+  @noinline
+  private def largeSignum(x: Long): Int = {
+    var s = 0
+    if (!(Decimal64.isNaN(x) || Decimal64.isZero(x))) s = (x >> 63).toInt | 1
+    s
+  }
+
+  // Requires finite values with significands that are less than 2^53
+  private inline def isLessFinite(x: Long, y: Long): Boolean = {
+    val de = biasedExponent(x) - biasedExponent(y)
+    signedSignificand(x) * dp(Math.min(Math.max(de, 0), 16)) < signedSignificand(y) * dp(Math.min(Math.max(-de, 0), 16))
+  }
+
+  @noinline
+  private def clampAny(x: Long, min: Long, max: Long): Decimal64 =
+    if (Decimal64.isNaN(x) || Decimal64.isNaN(min) || Decimal64.isNaN(max)) 0x7C00000000000000L
+    else {
+      if (isLess(max, min, 0)) illegalRangeError()
+      var z = x
+      if (isLess(x, min, 0)) z = min
+      else if (isLess(max, x, 0)) z = max
+      Decimal64.canonize(z)
+    }
 
   // Checks if any of arguments has a significand that is not less than 2^53 or is non-finite
   private inline def isLarge(x: Long, y: Long): Boolean = {
@@ -1887,13 +2064,11 @@ object Decimal64 {
     }
 
   // Returns the minimal remainder to round away from zero for all rounding modes except `RoundingMode.HALF_EVEN`
-  private def roundingThreshold(sign: Int, r: Double, half: Double, roundingMode: RoundingMode): Double =
-    if (roundingMode eq RoundingMode.HALF_UP) half
-    else if (roundingMode eq RoundingMode.HALF_DOWN) half + 1.0
-    else if ((roundingMode eq RoundingMode.UP) || (roundingMode eq RoundingMode.CEILING) && sign == 0 ||
-      (roundingMode eq RoundingMode.FLOOR) && sign != 0) 1.0
+  private def roundingThreshold(sign: Int, r: Double, half: Double, mode: Int): Double =
+    if (mode == 0 || mode == 2 && sign == 0 || mode == 3 && sign != 0) 1.0 // RoundingMode.UP, CEILING, and FLOOR
+    else if (mode == 5) half + 1.0 // RoundingMode.HALF_DOWN
     else {
-      if ((roundingMode eq RoundingMode.UNNECESSARY) && r != 0.0) roundingError()
+      if (mode == 7 && r != 0.0) roundingError() // RoundingMode.UNNECESSARY
       4.611686018427388E18 // is greater than any remainder
     }
 
@@ -2445,6 +2620,9 @@ object Decimal64 {
 
   @noinline
   private def roundingError(): Nothing = throw new ArithmeticException("rounding necessary") with NoStackTrace
+
+  @noinline
+  private def illegalRangeError(): Nothing = throw new IllegalArgumentException("`min` is greater than `max`") with NoStackTrace
 
   @noinline
   private def nonFiniteNumberError(): Nothing = throw new IllegalArgumentException("non-finite number") with NoStackTrace

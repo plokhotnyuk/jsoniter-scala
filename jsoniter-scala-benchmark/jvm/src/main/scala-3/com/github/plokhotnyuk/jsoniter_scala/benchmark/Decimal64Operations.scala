@@ -34,7 +34,7 @@ import java.util.SplittableRandom
  * Results of arithmetic operations of `Decimal64` are always canonized, while DFP can keep trailing zeros in them and requires
  * a separate call of `Decimal64Utils.canonize` to remove them. Results of `BigDecimal` can have trailing zeros too, and are
  * rounded using `MathContext.DECIMAL64` to have the same precision and rounding mode. DFP doesn't have an operation for
- * remainders. Benchmarks for `round` drop from 1 to `digits - 1` digits of each value.
+ * remainders, limiting by a range, and exact conversions to integers. Benchmarks for `round` drop from 1 to `digits - 1` digits of each value.
  *
  * How to run from the root directory of the project (Scala 3 is required, because `Decimal64` is an opaque type):
  *
@@ -86,6 +86,10 @@ class Decimal64Operations extends CommonParams {
   var bigDecimals2: Array[BigDecimal] = _ // the same values as in `ys`
   var bigDecimals3: Array[BigDecimal] = _ // the same values as in `ws`
   var scales: Array[Int] = _ // to round values of `xs`
+  var minimums: Array[Long] = _ // ordered pairs of values from `ys` and `ws`
+  var maximums: Array[Long] = _
+  var bigDecimalMinimums: Array[BigDecimal] = _
+  var bigDecimalMaximums: Array[BigDecimal] = _
   var bigDecimalResults: Array[BigDecimal] = _
   var intResults: Array[Int] = _
 
@@ -112,6 +116,10 @@ class Decimal64Operations extends CommonParams {
     bigDecimals3 = Array.fill(size)(value())
     ws = bigDecimals3.map(x => Decimal64.toUnderlying(Decimal64.fromBigDecimalExact(x)))
     scales = bigDecimals.map(x => x.scale - rnd.nextInt(1, digits))
+    bigDecimalMinimums = bigDecimals2.zip(bigDecimals3).map { case (y, w) => y.min(w) }
+    bigDecimalMaximums = bigDecimals2.zip(bigDecimals3).map { case (y, w) => y.max(w) }
+    minimums = bigDecimalMinimums.map(x => Decimal64.toUnderlying(Decimal64.fromBigDecimalExact(x)))
+    maximums = bigDecimalMaximums.map(x => Decimal64.toUnderlying(Decimal64.fromBigDecimalExact(x)))
     zs = new Array[Long](size)
   }
 
@@ -314,6 +322,102 @@ class Decimal64Operations extends CommonParams {
     var i = 0
     while (i < size) {
       zs(i) = xs(i).setScale(scales(i), RoundingMode.HALF_EVEN)
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def minDecimal64(): Array[Long] = {
+    val (xs, ys, zs) = (this.xs, this.ys, this.zs)
+    var i = 0
+    while (i < size) {
+      zs(i) = Decimal64.toUnderlying(Decimal64.fromUnderlying(xs(i)).min(Decimal64.fromUnderlying(ys(i))))
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def minDFP(): Array[Long] = {
+    val (xs, ys, zs) = (this.xs, this.ys, this.zs)
+    var i = 0
+    while (i < size) {
+      zs(i) = Decimal64Utils.min(xs(i), ys(i))
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def minBigDecimal(): Array[BigDecimal] = {
+    val (xs, ys, zs) = (this.bigDecimals, this.bigDecimals2, this.bigDecimalResults)
+    var i = 0
+    while (i < size) {
+      zs(i) = xs(i).min(ys(i))
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def maxDecimal64(): Array[Long] = {
+    val (xs, ys, zs) = (this.xs, this.ys, this.zs)
+    var i = 0
+    while (i < size) {
+      zs(i) = Decimal64.toUnderlying(Decimal64.fromUnderlying(xs(i)).max(Decimal64.fromUnderlying(ys(i))))
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def maxDFP(): Array[Long] = {
+    val (xs, ys, zs) = (this.xs, this.ys, this.zs)
+    var i = 0
+    while (i < size) {
+      zs(i) = Decimal64Utils.max(xs(i), ys(i))
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def maxBigDecimal(): Array[BigDecimal] = {
+    val (xs, ys, zs) = (this.bigDecimals, this.bigDecimals2, this.bigDecimalResults)
+    var i = 0
+    while (i < size) {
+      zs(i) = xs(i).max(ys(i))
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def clampDecimal64(): Array[Long] = {
+    val (xs, minimums, maximums, zs) = (this.xs, this.minimums, this.maximums, this.zs)
+    var i = 0
+    while (i < size) {
+      zs(i) = Decimal64.toUnderlying(Decimal64.fromUnderlying(xs(i)).clamp(Decimal64.fromUnderlying(minimums(i)), Decimal64.fromUnderlying(maximums(i))))
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def clampBigDecimal(): Array[BigDecimal] = {
+    val (xs, minimums, maximums, zs) = (this.bigDecimals, this.bigDecimalMinimums, this.bigDecimalMaximums, this.bigDecimalResults)
+    var i = 0
+    while (i < size) {
+      zs(i) = xs(i).max(minimums(i)).min(maximums(i))
       i += 1
     }
     zs
@@ -639,6 +743,54 @@ class Decimal64Operations extends CommonParams {
 
   @Benchmark
   @OperationsPerInvocation(65536)
+  def toIntExactDecimal64(numbers: Decimal64Numbers): Array[Int] = {
+    val (xs, zs) = (numbers.exactInts, this.intResults)
+    var i = 0
+    while (i < size) {
+      zs(i) = Decimal64.fromUnderlying(xs(i)).toIntExact
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def toIntExactBigDecimal(numbers: Decimal64Numbers): Array[Int] = {
+    val (xs, zs) = (numbers.exactBigDecimalInts, this.intResults)
+    var i = 0
+    while (i < size) {
+      zs(i) = xs(i).intValueExact
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def toLongExactDecimal64(numbers: Decimal64Numbers): Array[Long] = {
+    val (xs, zs) = (numbers.exactLongs, this.zs)
+    var i = 0
+    while (i < size) {
+      zs(i) = Decimal64.fromUnderlying(xs(i)).toLongExact
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def toLongExactBigDecimal(numbers: Decimal64Numbers): Array[Long] = {
+    val (xs, zs) = (numbers.exactBigDecimalLongs, this.zs)
+    var i = 0
+    while (i < size) {
+      zs(i) = xs(i).longValueExact
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
   def toDoubleDecimal64(numbers: Decimal64Numbers): Array[Double] = {
     val (xs, zs) = (this.xs, numbers.doubleResults)
     var i = 0
@@ -669,6 +821,10 @@ class Decimal64Numbers {
   var longs: Array[Long] = _
   var doubles: Array[Double] = _ // the nearest values to `xs`
   var doubleResults: Array[Double] = _
+  var exactInts: Array[Long] = _ // the same values as in `ints` with up to 4 fractional zeros
+  var exactLongs: Array[Long] = _ // the same values as in `longs` with up to 4 fractional zeros
+  var exactBigDecimalInts: Array[BigDecimal] = _
+  var exactBigDecimalLongs: Array[BigDecimal] = _
 
   @Setup
   def setup(operations: Decimal64Operations): Unit = {
@@ -676,5 +832,16 @@ class Decimal64Numbers {
     ints = longs.map(x => (x % 1000000000L).toInt)
     doubles = operations.bigDecimals.map(_.doubleValue)
     doubleResults = new Array[Double](operations.bigDecimals.length)
+    val rnd = new SplittableRandom(42)
+
+    def withZeros(x: Long): BigDecimal = {
+      val y = BigDecimal.valueOf(x)
+      y.setScale(Math.min(rnd.nextInt(0, 5), 16 - y.precision))
+    }
+
+    exactBigDecimalInts = ints.map(x => withZeros(x.toLong))
+    exactBigDecimalLongs = longs.map(withZeros)
+    exactInts = exactBigDecimalInts.map(x => Decimal64.toUnderlying(Decimal64.fromBigDecimalExact(x)))
+    exactLongs = exactBigDecimalLongs.map(x => Decimal64.toUnderlying(Decimal64.fromBigDecimalExact(x)))
   }
 }
