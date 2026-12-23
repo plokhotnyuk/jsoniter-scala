@@ -519,7 +519,7 @@ object DeResultCodecs extends DeResultCodecs
 import DeResultCodecs.given
 ```
 
-7. `JsonCodecMaker.make` calls fail to derive codecs for Scala 3 union types or complex opaque types.
+7. `JsonCodecMaker.make` calls fail to derive codecs for Scala 3 union types, including opaque types of them.
 
 Workaround: define custom codecs for these types with `implicit val` before the `JsonCodecMaker.make` call, like [here](https://github.com/plokhotnyuk/jsoniter-scala/blob/7da4af1c45e11f3877708ab6d394dad9f92a3766/jsoniter-scala-macros/shared/src/test/scala-3/com/github/plokhotnyuk/jsoniter_scala/macros/JsonCodeMakerNewTypeSpec.scala#L16-L45)
 and [here](https://github.com/plokhotnyuk/jsoniter-scala/blob/7da4af1c45e11f3877708ab6d394dad9f92a3766/jsoniter-scala-macros/shared/src/test/scala-3/com/github/plokhotnyuk/jsoniter_scala/macros/JsonCodeMakerNewTypeSpec.scala#L47-L137).

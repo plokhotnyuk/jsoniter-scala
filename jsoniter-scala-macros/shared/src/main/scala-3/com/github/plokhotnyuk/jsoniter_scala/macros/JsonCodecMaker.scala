@@ -1075,13 +1075,35 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     !(flags.is(Flags.Abstract) || flags.is(Flags.JavaDefined) || flags.is(Flags.Trait))
   }
 
-  private def isOpaque(tpe: TypeRepr): Boolean = tpe.typeSymbol.flags.is(Flags.Opaque)
+  // Excludes `Decimal64`, `IArray`, and named tuples because they are parsed and serialized in a different way than their
+  // underlying types. Intersections with opaque types, like `Int & Tagged[Int, Tag]`, are supported when one of the
+  // underlying types is a subtype of the other
+  private def isOpaque(tpe: TypeRepr): Boolean = tpe match
+    case trTpe: TypeRef => trTpe.isOpaqueAlias && !isDecimal64(trTpe)
+    case AppliedType(trTpe: TypeRef, _) => trTpe.isOpaqueAlias && !isIArray(tpe) && !isNamedTuple(tpe)
+    case AndType(left, right) =>
+      val lTpe = left.dealias
+      val rTpe = right.dealias
+      (isOpaque(lTpe) || isOpaque(rTpe)) && {
+        val slTpe = opaqueDealias(lTpe)
+        val srTpe = opaqueDealias(rTpe)
+        slTpe <:< srTpe || srTpe <:< slTpe
+      }
+    case _ => false
 
-  // Stops at `Decimal64` because its underlying `Long` value should be parsed and serialized in a different way
   @tailrec
-  private def opaqueDealias(tpe: TypeRepr): TypeRepr = tpe match
-    case trTpe: TypeRef if trTpe.isOpaqueAlias && !isDecimal64(trTpe) => opaqueDealias(trTpe.translucentSuperType.dealias)
-    case _ => tpe
+  private def opaqueDealias(tpe: TypeRepr): TypeRepr =
+    if (isOpaque(tpe)) opaqueDealias(tpe match {
+      case trTpe: TypeRef => trTpe.translucentSuperType.dealias
+      case AppliedType(trTpe: TypeRef, typeArgs) => trTpe.translucentSuperType.appliedTo(typeArgs).dealias
+      case AndType(left, right) => underlyingSubtype(left.dealias, right.dealias)
+    }) else tpe
+
+  private def underlyingSubtype(tpe1: TypeRepr, tpe2: TypeRepr): TypeRepr =
+    val sTpe1 = opaqueDealias(tpe1)
+    val sTpe2 = opaqueDealias(tpe2)
+    if (sTpe1 <:< sTpe2) sTpe1
+    else sTpe2
 
   // Generated code casts bits of `Decimal64` values instead of calling methods of the `Decimal64` object
   private def isDecimal64(tpe: TypeRepr): Boolean = tpe =:= decimal64Tpe
@@ -2112,7 +2134,10 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     val tpe = types.head
     val implKeyCodec = findImplicitKeyCodec(tpe)
     if (implKeyCodec.isDefined) '{ ${implKeyCodec.get}.decodeKey($in) }
-    else if (tpe =:= stringTpe) '{ $in.readKeyAsString() }
+    else if (isOpaque(tpe)) {
+      val sTpe = opaqueDealias(tpe)
+      sTpe.asType match { case '[s] => '{ ${genReadKey[s](sTpe :: types.tail, in)}.asInstanceOf[T] } }
+    } else if (tpe =:= stringTpe) '{ $in.readKeyAsString() }
     else if (tpe =:= booleanTpe) '{ $in.readKeyAsBoolean() }
     else if (tpe =:= byteTpe) '{ $in.readKeyAsByte() }
     else if (tpe =:= shortTpe) '{ $in.readKeyAsShort() }
@@ -2194,10 +2219,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
           '{ if ($in.readKeyAsChar() != ${Expr(v)}) $in.decodeError(${Expr(s"expected key: \"$v\"")}); ${Expr(v)} }
         case _ => cannotFindKeyCodecError(tpe)
     } else if (isDecimal64(tpe)) '{ $in.readKeyAsDecimal64().asInstanceOf[Decimal64] }
-    else if (isOpaque(tpe)) {
-      val sTpe = opaqueDealias(tpe)
-      sTpe.asType match { case '[s] => '{ ${genReadKey[s](sTpe :: types.tail, in)}.asInstanceOf[T] } }
-    } else if (isTypeRef(tpe)) {
+    else if (isTypeRef(tpe)) {
       val sTpe = typeRefDealias(tpe)
       sTpe.asType match { case '[s] => '{ ${genReadKey[s](sTpe :: types.tail, in)}.asInstanceOf[T] } }
     } else cannotFindKeyCodecError(tpe)
@@ -2696,7 +2718,10 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     val tpe = types.head
     val implKeyCodec = findImplicitKeyCodec(tpe)
     if (implKeyCodec.isDefined) '{ ${implKeyCodec.get.asInstanceOf[Expr[JsonKeyCodec[T]]]}.encodeKey($x, $out) }
-    else if (tpe =:= stringTpe) '{ $out.writeKey(${x.asInstanceOf[Expr[String]]}) }
+    else if (isOpaque(tpe)) {
+      val sTpe = opaqueDealias(tpe)
+      sTpe.asType match { case '[s] => genWriteKey('{ $x.asInstanceOf[s] }, sTpe :: types.tail, out) }
+    } else if (tpe =:= stringTpe) '{ $out.writeKey(${x.asInstanceOf[Expr[String]]}) }
     else if (tpe =:= booleanTpe) '{ $out.writeKey(${x.asInstanceOf[Expr[Boolean]]}) }
     else if (tpe =:= byteTpe) '{ $out.writeKey(${x.asInstanceOf[Expr[Byte]]}) }
     else if (tpe =:= shortTpe) '{ $out.writeKey(${x.asInstanceOf[Expr[Short]]}) }
@@ -2764,10 +2789,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
         case ConstantType(CharConstant(v)) => '{ $out.writeKey(${Expr(v)}) }
         case _ => cannotFindKeyCodecError(tpe)
     } else if (isDecimal64(tpe)) '{ $out.writeDecimal64Key($x.asInstanceOf[Long]) }
-    else if (isOpaque(tpe)) {
-      val sTpe = opaqueDealias(tpe)
-      sTpe.asType match { case '[s] => genWriteKey('{ $x.asInstanceOf[s] }, sTpe :: types.tail, out) }
-    } else if (isTypeRef(tpe)) {
+    else if (isTypeRef(tpe)) {
       val sTpe = typeRefDealias(tpe)
       sTpe.asType match { case '[s] => genWriteKey('{ $x.asInstanceOf[s] }, sTpe :: types.tail, out) }
     } else cannotFindKeyCodecError(tpe)
@@ -3064,7 +3086,10 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     val tpe = types.head
     val implValueCodec = findImplicitValueCodec(tpe, isAdtLeaf)
     if (implValueCodec.isDefined) '{ ${implValueCodec.get}.nullValue }
-    else if (tpe =:= stringTpe) '{ null.asInstanceOf[String] }
+    else if (isOpaque(tpe)) {
+      val sTpe = opaqueDealias(tpe)
+      sTpe.asType match { case '[st] => '{ ${genNullValue[st](sTpe :: types.tail)}.asInstanceOf[T] } }
+    } else if (tpe =:= stringTpe) '{ null.asInstanceOf[String] }
     else if (tpe =:= booleanTpe) Literal(BooleanConstant(false)).asExpr
     else if (tpe =:= byteTpe) Literal(ByteConstant(0)).asExpr
     else if (tpe =:= shortTpe) Literal(ShortConstant(0)).asExpr
@@ -3128,10 +3153,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     } else if (isEnumOrModuleValue(tpe)) enumOrModuleValueRef(tpe).asExpr
     else if (nullTpe <:< tpe) Literal(NullConstant()).asExpr
     else if (isDecimal64(tpe)) '{ 0x31C0000000000000L.asInstanceOf[Decimal64] } // zero with the zero scale
-    else if (isOpaque(tpe) && !isNamedTuple(tpe)) {
-      val sTpe = opaqueDealias(tpe)
-      sTpe.asType match { case '[st] => '{ ${genNullValue[st](sTpe :: types.tail)}.asInstanceOf[T] } }
-    } else if (isTypeRef(tpe)) {
+    else if (isTypeRef(tpe)) {
       val sTpe = typeRefDealias(tpe)
       sTpe.asType match { case '[st] => '{ ${genNullValue[st](sTpe :: types.tail)}.asInstanceOf[T] } }
     } else if (isConstType(tpe)) tpe match { case ConstantType(c) => Literal(c).asExpr }
@@ -3781,7 +3803,13 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     val tpe = types.head
     val implValueCodec = findImplicitValueCodec(tpe, isAdtLeaf)
     if (implValueCodec.isDefined) '{ ${implValueCodec.get.asInstanceOf[Expr[JsonValueCodec[T]]]}.decodeValue($in, $default) }
-    else if (tpe =:= stringTpe) '{ $in.readString(${default.asInstanceOf[Expr[String]]}) }
+    else if (isOpaque(tpe)) {
+      val sTpe = opaqueDealias(tpe)
+      sTpe.asType match
+        case '[s] =>
+          val newDefault = '{ $default.asInstanceOf[s] }.asInstanceOf[Expr[s]]
+          '{ ${genReadVal[s](sTpe :: types.tail, newDefault, isStringified, useDiscriminator, in)}.asInstanceOf[T] }
+    } else if (tpe =:= stringTpe) '{ $in.readString(${default.asInstanceOf[Expr[String]]}) }
     else if (tpe =:= booleanTpe) {
       if (isStringified) '{ $in.readStringAsBoolean() }
       else '{ $in.readBoolean() }
@@ -3877,7 +3905,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
           // Immutable arrays are copied without `Arrays.copyOf` to pass separation checking of Scala 3
           val newArrayOnChange = isIArray(tpe) || tpe <:< TypeRepr.of[immutable.ArraySeq[?]] || (tpe1 match
             case _: AppliedType => true
-            case _ => isValueClass(tpe1) || isOpaque(tpe1) || isTypeRef(tpe1))
+            case _ => isValueClass(tpe1) || isOpaque(tpe1) || isDecimal64(tpe1) || isTypeRef(tpe1))
           tpe1.asType match
             case '[t1] =>
               (if (tpe <:< TypeRepr.of[immutable.ArraySeq[?]]) {
@@ -4235,12 +4263,6 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       } else if (isDecimal64(tpe)) {
         genReadNumber(isStringified, in)('{ $in.readStringAsDecimal64().asInstanceOf[Decimal64] },
           '{ $in.readDecimal64().asInstanceOf[Decimal64] })
-      } else if (isOpaque(tpe)) {
-        val sTpe = opaqueDealias(tpe)
-        sTpe.asType match
-          case '[s] =>
-            val newDefault = '{ $default.asInstanceOf[s] }.asInstanceOf[Expr[s]]
-            '{ ${genReadVal[s](sTpe :: types.tail, newDefault, isStringified, useDiscriminator, in)}.asInstanceOf[T] }
       } else if (isTypeRef(tpe)) {
         val sTpe = typeRefDealias(tpe)
         sTpe.asType match
@@ -4458,7 +4480,12 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     val tpe = types.head
     val implValueCodec = findImplicitValueCodec(tpe, isAdtLeaf)
     if (implValueCodec.isDefined) '{ ${implValueCodec.get.asInstanceOf[Expr[JsonValueCodec[T]]]}.encodeValue($m, $out) }
-    else if (tpe =:= stringTpe) '{ $out.writeVal(${m.asInstanceOf[Expr[String]]}) }
+    else if (isOpaque(tpe)) {
+      val sTpe = opaqueDealias(tpe)
+      sTpe.asType match
+        case '[s] =>
+          genWriteVal[s]('{ $m.asInstanceOf[s] }, sTpe :: types.tail, isStringified, optWriteDiscriminator, out)
+    } else if (tpe =:= stringTpe) '{ $out.writeVal(${m.asInstanceOf[Expr[String]]}) }
     else if (tpe =:= booleanTpe) {
       if (isStringified) '{ $out.writeValAsString(${m.asInstanceOf[Expr[Boolean]]}) }
       else '{ $out.writeVal(${m.asInstanceOf[Expr[Boolean]]}) }
@@ -4795,11 +4822,6 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       else if (isDecimal64(tpe)) {
         if (isStringified) '{ $out.writeDecimal64ValAsString($m.asInstanceOf[Long]) }
         else '{ $out.writeDecimal64Val($m.asInstanceOf[Long]) }
-      } else if (isOpaque(tpe)) {
-        val sTpe = opaqueDealias(tpe)
-        sTpe.asType match
-          case '[s] =>
-            genWriteVal[s]('{ $m.asInstanceOf[s] }, sTpe :: types.tail, isStringified, optWriteDiscriminator, out)
       } else if (isTypeRef(tpe)) {
         val sTpe = typeRefDealias(tpe)
         sTpe.asType match

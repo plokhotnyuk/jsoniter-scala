@@ -89,6 +89,42 @@ object ReqId {
   given JsonValueCodec[ReqId] = JsonCodecMaker.make[Option[String]]
 }
 
+opaque type TypedId[T] = Long
+
+object TypedId {
+  inline def apply[T](x: Long): TypedId[T] = x
+}
+
+opaque type Chain[A] <: List[A] = List[A]
+
+object Chain {
+  inline def apply[A](x: A*): Chain[A] = x.toList
+}
+
+opaque type Coordinates <: (Int, Int) = (Int, Int)
+
+object Coordinates {
+  inline def apply(x: (Int, Int)): Coordinates = x
+}
+
+opaque type Scores <: Map[String, Int] = Map[String, Int]
+
+object Scores {
+  inline def apply(x: Map[String, Int]): Scores = x
+}
+
+opaque type Place <: Point = Point
+
+object Place {
+  inline def apply(x: Point): Place = x
+}
+
+opaque type OptCount <: Option[Int] = Option[Int]
+
+object OptCount {
+  inline def apply(x: Option[Int]): OptCount = x
+}
+
 case class IArrays(aa: IArray[IArray[Int]], a: IArray[BigInt])
 
 case class IArrayDefaults(aa: IArray[IArray[Int]] = IArray(IArray[Int](1)), a: IArray[BigInt] = IArray[BigInt](2))
@@ -253,6 +289,40 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
         """{"radius":"6378140.0","mass":5.976E27}""")
       verifySerDeser(make[Map[Meter, Gram]](CodecMakerConfig.withDeriveNestedClasses(false)),
         Map(Meter(6.37814e6) -> Gram(5.976e+27)), """{"6378140.0":5.976E27}""")
+    }
+    "serialize and deserialize generic Scala3 opaque types" in {
+      case class User(id: TypedId[User], friends: Chain[TypedId[User]], names: Map[TypedId[User], String], @stringified ref: TypedId[User])
+
+      verifySerDeser(make[TypedId[String]], TypedId[String](1L), "1")
+      verifySerDeser(make[Array[TypedId[String]]], Array(TypedId[String](1L), TypedId[String](2L)), "[1,2]")
+      verifySerDeser(make[Chain[Int]], Chain(1, 2), "[1,2]")
+      verifySerDeser(make[User], User(TypedId(1L), Chain(TypedId(2L)), Map(TypedId[User](2L) -> "VVV"), TypedId(3L)),
+        """{"id":1,"friends":[2],"names":{"2":"VVV"},"ref":"3"}""")
+    }
+    "serialize and deserialize Scala3 opaque types with upper bounds of tuples, collections, classes, and options" in {
+      case class Game(at: Coordinates, scores: Scores, place: Place, count: OptCount, max: OptCount = OptCount(Some(3)))
+
+      verifySerDeser(make[Coordinates], Coordinates((1, 2)), "[1,2]")
+      verifySerDeser(make[Scores], Scores(Map("VVV" -> 1)), """{"VVV":1}""")
+      verifySerDeser(make[Place], Place(Point(1, 2)), """{"x":1,"y":2}""")
+      verifySerDeser(make[OptCount], OptCount(Some(1)), "1")
+      verifySerDeser(make[Game], Game(Coordinates((1, 2)), Scores(Map("VVV" -> 1)), Place(Point(3, 4)), OptCount(Some(5))),
+        """{"at":[1,2],"scores":{"VVV":1},"place":{"x":3,"y":4},"count":5}""")
+      verifySerDeser(make[Game], Game(Coordinates((1, 2)), Scores(Map.empty), Place(Point(3, 4)), OptCount(None), OptCount(Some(6))),
+        """{"at":[1,2],"place":{"x":3,"y":4},"max":6}""")
+    }
+    "serialize and deserialize intersections with Scala3 opaque types that are used for tagging" in {
+      import Tags._
+
+      trait Tag
+
+      case class Node(id: Int @@ Tag, name: String @@ Tag, point: Point @@ Tag, weights: Map[String @@ Tag, Long @@ Tag],
+                      parentId: Option[Int @@ Tag] = None)
+
+      verifySerDeser(make[Int @@ Tag], tag[Tag](1), "1")
+      verifySerDeser(make[List[Int @@ Tag]], List(tag[Tag](1), tag[Tag](2)), "[1,2]")
+      verifySerDeser(make[Node], Node(tag[Tag](1), tag[Tag]("VVV"), tag[Tag](Point(1, 2)), Map(tag[Tag]("WWW") -> tag[Tag](3L)),
+        Some(tag[Tag](4))), """{"id":1,"name":"VVV","point":{"x":1,"y":2},"weights":{"WWW":3},"parentId":4}""")
     }
     "serialize and deserialize Decimal64 values and opaque types or type aliases of them" in {
       def d(x: String): Decimal64 = Decimal64.fromBigDecimal(new java.math.BigDecimal(x))
