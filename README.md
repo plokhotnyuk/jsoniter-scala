@@ -280,7 +280,7 @@ libraryDependencies ++= Seq(
   "com.github.plokhotnyuk.jsoniter-scala" %% "jsoniter-scala-macros" % "2.45.0" % "compile-internal"
 )
 ```
-To use `Decimal64` with Scala 3, also add its module with a "compile" scope:
+To use `Decimal64` with Scala 3, also add its module with a "compile" scope (available since 2.46.0):
 ```sbt
 libraryDependencies += "com.github.plokhotnyuk.jsoniter-scala" %% "jsoniter-scala-decimal64" % "2.45.0"
 ```

@@ -37,9 +37,9 @@ import scala.util.control.NoStackTrace
   * There are no implicit conversions from or to other numeric types, because they can round silently.
   *
   * `==`, `!=`, `hashCode`, and `toString` cannot be redefined for opaque types, so they work with bits as for `Long`.
-  * Use `===` and `!==` to compare numeric values, and `toBigDecimal.toString` to print them. To forbid `==` and `!=` at
-  * compile time, use `import scala.language.strictEquality` or the `-language:strictEquality` compiler option: an
-  * instance of `CanEqual` isn't provided intentionally.
+  * Use `===` and `!==` to compare numeric values, and `toPlainString` or `toScientificString` to print them. To forbid
+  * `==` and `!=` at compile time, use `import scala.language.strictEquality` or the `-language:strictEquality` compiler
+  * option: an instance of `CanEqual` isn't provided intentionally.
   */
 opaque type Decimal64 = Long
 
@@ -501,7 +501,7 @@ object Decimal64 {
       * @param min the least value of the range
       * @param max the greatest value of the range
       * @return the canonized nearest value of the range, or NaN if any argument is NaN
-      * @throws java.lang.IllegalArgumentException if `min` is greater than `max`
+      * @throws java.lang.IllegalArgumentException if `min` is greater than `max` and this value is not NaN
       */
     def clamp(min: Decimal64, max: Decimal64): Decimal64 =
       if (isLarge(x, min) || isLarge(max, max)) clampAny(x, min, max)
