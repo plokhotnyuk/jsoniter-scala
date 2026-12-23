@@ -28,14 +28,8 @@ import java.nio.ByteOrder;
 class ByteArrayAccess {
     private static final VarHandle VH_LONG =
             MethodHandles.byteArrayViewVarHandle(long[].class, ByteOrder.LITTLE_ENDIAN);
-    private static final VarHandle VH_SHORT =
-            MethodHandles.byteArrayViewVarHandle(short[].class, ByteOrder.LITTLE_ENDIAN);
 
     static void setLong(byte[] buf, int pos, long value) {
         VH_LONG.set(buf, pos, value);
-    }
-
-    static void setShort(byte[] buf, int pos, short value) {
-        VH_SHORT.set(buf, pos, value);
     }
 }

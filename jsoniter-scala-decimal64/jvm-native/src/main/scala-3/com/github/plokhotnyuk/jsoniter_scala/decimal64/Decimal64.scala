@@ -1545,33 +1545,43 @@ object Decimal64 {
       w2 = to8Digits(m - q * 100000000L)
       len = 16
     }
-    val w = toDigits(q0)
-    len -= java.lang.Long.numberOfLeadingZeros(w) >> 3
+    val hi = toDigits(q0)
+    len -= java.lang.Long.numberOfLeadingZeros(hi) >> 3
     // d1 is the first digit, w1 and w2 hold the rest digits (up to 15), only the lowest 6 bits of shift distances are used
-    val d1 = w.toInt & 0xFF
-    val w1 = w >>> 8 | w2 << (len - 1 << 3)
+    val d1 = hi.toInt & 0xFF
+    val w1 = hi >>> 8 | w2 << (len - 1 << 3)
     w2 = w2 >>> 8 >>> -(len << 3)
-    ByteArrayAccess.setShort(buf, pos, (d1 | 0x2E00).toShort)
-    ByteArrayAccess.setLong(buf, pos + 2, w1)
-    ByteArrayAccess.setLong(buf, pos + 10, w2)
-    var to = pos + len
-    if (len > 1) to += 1
     val exp = len - 1 - scale
     val signMask = exp >> 31
     val absExp = (exp ^ signMask) - signMask
-    w2 = 0x2B45L - (signMask << 9) // "E+" or "E-"
-    len = 3
-    if (absExp < 10) w2 |= absExp + '0' << 16
-    else if (absExp < 100) {
-      w2 |= digitPairs(absExp) << 16
-      len = 4
-    } else {
+    var w = 0x2B45L - (signMask << 9) // "E+" or "E-"
+    val end = pos + len
+    var to = end + 5
+    if (absExp < 10) {
+      w |= absExp + '0' << 16
+      to = end + 4
+    } else if (absExp < 100) w |= digitPairs(absExp) << 16
+    else {
       val q = absExp * 41 >>> 12 // divide a small positive int by 100
-      w2 |= digitPairs(absExp - q * 100).toLong << 24 | q + '0' << 16
-      len = 5
+      w |= digitPairs(absExp - q * 100).toLong << 24 | q + '0' << 16
+      to = end + 6
     }
-    ByteArrayAccess.setLong(buf, to, w2)
-    new String(buf, 0, 0, to + len) // the fastest way for ASCII characters
+    // combine digits with the exponent to have non-overlapping writes for faster subsequent copying of the result
+    val lo = w1 << 16 | d1 | 0x2E00L
+    val s = len + 1 << 3 // only the lowest 6 bits are used for shifts
+    if (len == 1) {
+      ByteArrayAccess.setLong(buf, pos, w << 8 | d1)
+      to -= 1
+    } else if (len < 7) {
+      ByteArrayAccess.setLong(buf, pos, w << s | lo)
+      ByteArrayAccess.setLong(buf, pos + 8, w >>> -s)
+    } else {
+      ByteArrayAccess.setLong(buf, pos, lo)
+      ByteArrayAccess.setLong(buf, pos + 8, w2 << 16 | w1 >>> 48)
+      if (len > 14) ByteArrayAccess.setLong(buf, pos + 16, w << s | w2 >>> 48)
+      else ByteArrayAccess.setLong(buf, end + 1, w)
+    }
+    new String(buf, 0, 0, to) // the fastest way for ASCII characters
   }
 
   // Returns up to 8 digits without leading zeros, the first one is in the lowest byte

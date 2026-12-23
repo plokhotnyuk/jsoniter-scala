@@ -635,6 +635,18 @@ class Decimal64Operations extends CommonParams {
 
   @Benchmark
   @OperationsPerInvocation(65536)
+  def toPlainStringDFP(strings: Decimal64Strings): Array[String] = {
+    val (xs, zs) = (this.xs, strings.stringResults)
+    var i = 0
+    while (i < size) {
+      zs(i) = Decimal64Utils.toFloatString(xs(i))
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
   def toPlainStringBigDecimal(strings: Decimal64Strings): Array[String] = {
     val (xs, zs) = (this.bigDecimals, strings.stringResults)
     var i = 0
@@ -664,18 +676,6 @@ class Decimal64Operations extends CommonParams {
     var i = 0
     while (i < size) {
       zs(i) = Decimal64Utils.toScientificString(xs(i))
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
-  @OperationsPerInvocation(65536)
-  def toScientificStringBigDecimal(strings: Decimal64Strings): Array[String] = {
-    val (xs, zs) = (this.bigDecimals, strings.stringResults)
-    var i = 0
-    while (i < size) {
-      zs(i) = xs(i).toString
       i += 1
     }
     zs

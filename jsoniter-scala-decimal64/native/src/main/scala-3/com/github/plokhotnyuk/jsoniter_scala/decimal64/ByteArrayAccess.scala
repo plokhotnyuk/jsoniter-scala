@@ -28,8 +28,4 @@ private[decimal64] object ByteArrayAccess {
   @alwaysinline
   def setLong(buf: Array[Byte], pos: Int, value: Long): Unit =
     Intrinsics.storeLong(buf.asInstanceOf[ByteArray].atRawUnsafe(pos), value)
-
-  @alwaysinline
-  def setShort(buf: Array[Byte], pos: Int, value: Short): Unit =
-    Intrinsics.storeShort(buf.asInstanceOf[ByteArray].atRawUnsafe(pos), value)
 }

@@ -64,8 +64,9 @@ class Decimal64OperationsSpec extends BenchmarkSpecBase {
         b.fromStringDFP(s).map(canonize) shouldBe b.xs.map(canonize)
         b.fromStringBigDecimal(s).toSeq shouldBe b.bigDecimals.toSeq
         b.toPlainStringDecimal64(s).toSeq shouldBe b.toPlainStringBigDecimal(s).toSeq
+        b.toPlainStringDFP(s).map(_.contains('E')).toSet shouldBe Set(false)
+        b.toPlainStringDFP(s).map(new java.math.BigDecimal(_).stripTrailingZeros).toSeq shouldBe b.bigDecimals.map(_.stripTrailingZeros).toSeq
         b.toScientificStringDecimal64(s).map(new java.math.BigDecimal(_)).toSeq shouldBe b.bigDecimals.toSeq
-        b.toScientificStringBigDecimal(s).map(new java.math.BigDecimal(_)).toSeq shouldBe b.bigDecimals.toSeq
         b.toScientificStringDFP(s).map(new java.math.BigDecimal(_).stripTrailingZeros).toSeq shouldBe b.bigDecimals.map(_.stripTrailingZeros).toSeq
         b.compareToBigDecimal().clone() shouldBe b.compareToDecimal64()
         b.lessBigDecimal().clone() shouldBe b.lessDecimal64()
