@@ -678,18 +678,18 @@ object Decimal64 {
       */
     def toLongExact: Long = {
       val digits = 398 - ((x >>> 53).toInt & 0x3FF)
-      if (Integer.compareUnsigned(digits, 16) > 0) toAnyLongExact(x)
-      else {
-        val sign = x >> 63
-        var m = x & 0x1FFFFFFFFFFFFFL
-        if (digits != 0) { // see comments in `roundSignificand`
-          val s = (digits * 217706 >>> 16) + 8
-          val p = Math.multiplyHigh(m << 9, reciprocals(digits) + 1L)
-          if (((1L << s) - 1L & p) > 1L) roundingError()
-          m = p >>> s
-        }
-        (m ^ sign) - sign
+      val sign = x >> 63
+      var m = x & 0x1FFFFFFFFFFFFFL
+      if (Integer.compareUnsigned(digits, 16) > 0) {
+        if (digits < -18 || digits > 0) return toAnyLongExact(x)
+        m = scaleUpExact(m, -digits)
+      } else if (digits != 0) { // see comments in `roundSignificand`
+        val s = (digits * 217706 >>> 16) + 8
+        val p = Math.multiplyHigh(m << 9, reciprocals(digits) + 1L)
+        if (((1L << s) - 1L & p) > 1L) roundingError()
+        m = p >>> s
       }
+      (m ^ sign) - sign
     }
 
     /**
@@ -893,7 +893,7 @@ object Decimal64 {
       d = 19
     }
     val pow10 = pow10s(d)
-    val q = java.lang.Long.divideUnsigned(m, pow10)
+    val q = divideByPow10(m, d)
     val r = m - q * pow10
     val half = pow10 >>> 1
     var threshold = half + (~q & 1L)
@@ -912,13 +912,14 @@ object Decimal64 {
     if (java.lang.Long.compareUnsigned(m, maxSignificand) > 0) {
       // 1 for numbers that are less than 10^17, 2 for less than 10^18, or 3 for others
       val digits = ((99999999999999999L - m >>> 63) + (999999999999999999L - m >>> 63)).toInt + 1
-      val pow10 = pow10s(digits)
-      val q = java.lang.Long.divideUnsigned(m, pow10)
-      val r = m - q * pow10
-      val half = pow10 >>> 1
-      var threshold = half + (~q & 1L) // the minimal remainder to round away from zero
-      if (roundingMode ne RoundingMode.HALF_EVEN) threshold = roundingThreshold(sign, r, half, roundingMode)
-      m = (threshold - r - 1L >>> 63) + q
+      if (digits > 2) m = dropThreeDigits(sign, m, roundingMode)
+      else { // the product has the quotient in high bits and its fraction in 8 low ones, see comments in `roundSignificand`
+        val p = Math.multiplyHigh(m << 9 - digits * 3, reciprocals(digits) + 1L)
+        var increment = 128L
+        if (roundingMode eq RoundingMode.HALF_EVEN) increment += ((p >>> 8 & 1L) << 1) - 2L
+        else if (roundingMode ne RoundingMode.HALF_UP) increment = roundingIncrement(sign, p, 128L, roundingMode)
+        m = p + increment >>> 8
+      }
       e += digits
       if (m > maxSignificand) { // rounded up to 10^16
         m = 1000000000000000L
@@ -928,6 +929,32 @@ object Decimal64 {
     if (m < 0x20000000000000L) e << 53 | m | sign
     else e << 51 | m & 0x7FFFFFFFFFFFFL | sign | 0x6000000000000000L
   }
+
+  // Rounds off 3 digits of numbers up to 2^63
+  private def dropThreeDigits(sign: Long, m: Long, roundingMode: RoundingMode): Long = {
+    val q = Math.multiplyHigh(m >>> 3, 4722366482869645214L) >>> 5 // divide an unsigned long by 1000
+    val r = m - q * 1000L
+    var threshold = 500L + (~q & 1L) // the minimal remainder to round away from zero
+    if (roundingMode ne RoundingMode.HALF_EVEN) threshold = roundingThreshold(sign, r, 500L, roundingMode)
+    (threshold - r - 1L >>> 63) + q
+  }
+
+  // Rounds down to an integer after dropping from 1 to 19 digits of numbers up to 2^63
+  private def divideByPow10(m: Long, digits: Int): Long = {
+    var q = m
+    var d = digits
+    if (d > 16) {
+      q = dropUpTo16Digits(q, 16)
+      d -= 16
+    }
+    dropUpTo16Digits(q, d)
+  }
+
+  // Rounds down to an integer after dropping from 1 to 16 digits of numbers up to 2^63. Halves of the dividend and the
+  // divisor have the same quotient. The reciprocal is rounded up, that adds less than the reciprocal of the halved divisor
+  // to the product, so gives the exact quotient
+  private def dropUpTo16Digits(m: Long, digits: Int): Long =
+    Math.multiplyHigh(m >>> 1, reciprocals(digits) + 1L) >>> ((digits * 217706 >>> 16) - 2)
 
   // Supports any numbers, including zeros, non-finite ones, and those that are close to ties
   @noinline
@@ -959,11 +986,11 @@ object Decimal64 {
     val scale = x.scale
     var e = 398 - scale
     if (digits <= 0 || digits > 64 || Integer.compareUnsigned(e, 700) > 0) roundExtreme(x, roundingMode)
+    else if (digits < 3) fromLargeLong(x.scaleByPowerOfTen(scale).longValue, e, roundingMode)
     else {
       var m =
         if (digits > 18) roundBig(x, digits, roundingMode)
-        else if (digits > 2) round(x.unscaledValue, pow10s(digits), roundingMode)
-        else round(0L, Math.abs(x.scaleByPowerOfTen(scale).longValue), pow10s(digits), roundingMode)
+        else round(x.unscaledValue, digits, roundingMode)
       e += digits
       if (m > 9999999999999999L) { // rounded up to 10^16
         m = 1000000000000000L
@@ -995,11 +1022,11 @@ object Decimal64 {
       val digits = (e - exponent).toInt // number of digits to round (including for subnormal values) or of zeros to add if negative
       val m =
         if (digits > 18) roundBig(x, digits, roundingMode)
-        else if (precision > 18) round(x.unscaledValue, pow10s(digits), roundingMode)
+        else if (precision > 18) round(x.unscaledValue, digits, roundingMode)
         else {
           val m = Math.abs(x.scaleByPowerOfTen(scale).longValue)
-          if (digits < 0) pow10s(-digits) * m
-          else round(0L, m, pow10s(digits), roundingMode)
+          if (digits <= 0) pow10s(-digits) * m
+          else roundDigits(m, digits, roundingMode)
         }
       if (m < 0x20000000000000L) e << 53 | m | sign
       else if (m <= 9999999999999999L) e << 51 | m & 0x7FFFFFFFFFFFFL | sign | 0x6000000000000000L
@@ -1011,7 +1038,9 @@ object Decimal64 {
   // Rounds off more than 18 digits, avoids slow division of `BigInteger` values if the estimated quotient isn't close to a tie
   @noinline
   private def roundBig(x: BigDecimal, digits: Int, roundingMode: RoundingMode): Long = {
-    if (digits < 1024 && (roundingMode ne RoundingMode.UNNECESSARY)) {
+    if (roundingMode eq RoundingMode.UNNECESSARY) { // multiples of 10^n are multiples of 2^n too
+      if (x.unscaledValue.getLowestSetBit < digits) roundingError()
+    } else if (digits < 1024) {
       val u = x.unscaledValue
       val bits = u.bitLength
       var m = u.shiftRight(bits - 63).longValue // is rounded down
@@ -1032,28 +1061,36 @@ object Decimal64 {
 
   // Avoids slow division of `BigInteger` values
   @noinline
-  private def round(x: BigInteger, pow10: Long, roundingMode: RoundingMode): Long = {
+  private def round(x: BigInteger, digits: Int, roundingMode: RoundingMode): Long = {
+    val pow10 = pow10s(digits)
     // The error of the estimated quotient is less than 4, so after subtraction of 3 it isn't greater than the exact one
     val q = (Math.abs(x.doubleValue) / pow10.toDouble).toLong - 3L
     var m = x.longValue
     if (x.signum < 0) m = -m
     val r = m - q * pow10 // less than 7 * 10^18, exact in spite of overflows
-    round(q, r, pow10, roundingMode)
+    val dq = r / pow10 // up to 6, CPUs divide faster when quotients are small
+    roundHalfEven(q + dq, r - dq * pow10, pow10, roundingMode)
   }
 
+  // Rounds off from 1 to 18 digits
   @noinline
-  private def round(quotient: Long, remainder: Long, pow10: Long, roundingMode: RoundingMode): Long = {
-    val q = remainder / pow10
-    val r = remainder - q * pow10
-    var m = quotient + q
+  private def roundDigits(m: Long, digits: Int, roundingMode: RoundingMode): Long = {
+    val pow10 = pow10s(digits)
+    val q = divideByPow10(m, digits)
+    roundHalfEven(q, m - q * pow10, pow10, roundingMode)
+  }
+
+  private def roundHalfEven(q: Long, r: Long, pow10: Long, roundingMode: RoundingMode): Long = {
+    var m = q
     if (r != 0L) {
       if (roundingMode eq RoundingMode.UNNECESSARY) roundingError()
-      if ((r << 1) + (m & 1L) > pow10) m += 1L // rounds half to even
+      if ((r << 1) + (m & 1L) > pow10) m += 1L
     }
     m
   }
 
-  // Operations are split to methods that don't exceed the limit of the bytecode size for inlining on JVM
+  // Operations, except conversions to strings, are split to methods that don't exceed the limit of the bytecode size for
+  // inlining on JVM
 
   // Checks if `x < y + bias` for numbers that have the same order as arguments, so 0 is for `<` and 1 is for `<=`
   @inline
@@ -1155,10 +1192,12 @@ object Decimal64 {
   private def divide(sign: Long, m1: Long, m2: Long, exponent: Int): Long = {
     val inv = 1.0 / m2.toDouble // the only division
     val ratio = m1.toDouble * inv
-    val bits = java.lang.Double.doubleToRawLongBits(ratio)
-    val k = (powersFor16Digits((bits >>> 52).toInt - 960) - bits >> 53).toInt // from 0 to 32
+    // Is decreased by 6 units in the last place, so in spite of the error of the ratio it is scaled to 10^15 at least, but
+    // can slightly exceed 10^16
+    val bits = java.lang.Double.doubleToRawLongBits(ratio) - 6L
+    val k = (powersForDoubles((bits >>> 52).toInt - 895) - bits >> 53).toInt // from 0 to 32
     // The error of the estimated quotient is less than 8, so after subtraction of 8 it isn't greater than the exact one
-    val q0 = (doublePow10s(k) * ratio).toLong - 8L
+    val q0 = (preciseDoublePow10s((k << 1) + 128) * ratio).toLong - 8L
     val r0 = pow10s(k) * m1 - q0 * m2 // not greater than 17 * m2, exact in spite of overflows
     // Gives either the right correction or the next one, then the exact remainder selects from them
     val dq = (r0.toDouble * inv + 0.5000001).toInt
@@ -1184,10 +1223,10 @@ object Decimal64 {
       // used for a greater scaled one
       val k = de & ~(de >> 31)
       val j = Math.min(k - de, 17)
-      val large = java.lang.Double.doubleToRawLongBits(1.1E16 - doublePow10s(j) * m2.toDouble) >> 63
+      val large = java.lang.Double.doubleToRawLongBits(1.1E16 - preciseDoublePow10s((j << 1) + 128) * m2.toDouble) >> 63
       val d = pow10s(j) * m2 & ~large | 20000000000000000L & large
       val inv = 1.0 / d.toDouble // the only division
-      val pow10 = doublePow10s(k)
+      val pow10 = preciseDoublePow10s((k << 1) + 128)
       val e = Math.min(e1, e2)
       if (pow10 * m1.toDouble * inv > 9.0E18) remainderFar(sign, m1, d, k, e)
       else {
@@ -1221,7 +1260,7 @@ object Decimal64 {
         n -= 15
       }
     }
-    r = multiplyModulo(r, pow10s(n), doublePow10s(n), d, inv)
+    r = multiplyModulo(r, pow10s(n), preciseDoublePow10s((n << 1) + 128), d, inv)
     pack(sign, (r >> 63 & d) + r, e)
   }
 
@@ -1294,6 +1333,14 @@ object Decimal64 {
     s
   }
 
+  // Requires a non-negative number and up to 18 digits to add
+  private def scaleUpExact(m: Long, digits: Int): Long = {
+    val pow10 = pow10s(digits)
+    val p = pow10 * m
+    if ((Math.multiplyHigh(pow10, m) | p >>> 63) != 0L) overflowOrUnderflowError()
+    p
+  }
+
   // Supports large significands, positive exponents, and any numbers of fractional digits
   @noinline
   private def toAnyLongExact(x: Long): Long = {
@@ -1314,8 +1361,8 @@ object Decimal64 {
         if (pow10s(digits) * q != m) roundingError()
         m = q
       } else {
-        if (digits < -18 || 9223372036854775807L / pow10s(-digits) < m) overflowOrUnderflowError()
-        m *= pow10s(-digits)
+        if (digits < -18) overflowOrUnderflowError()
+        m = scaleUpExact(m, -digits)
       }
     }
     if (x < 0L) m = -m
@@ -1356,7 +1403,7 @@ object Decimal64 {
       scale = pos - dot
       count += scale
     }
-    if (pos == to && len > to && s.charAt(pos) < ':') parseLong(s, roundingMode) // can have more digits or the point
+    if (pos == to && len > to && s.charAt(pos) < ':') parseLong(s, pos, scale, m, sign, roundingMode) // can have more digits or the point
     else if (count == 0) parseNonFinite(s, from, sign)
     else {
       if (pos < len) scale = Math.max(Math.min(scale - parseExponent(s, pos), 2147483647L), -2147483648L).toInt
@@ -1365,52 +1412,35 @@ object Decimal64 {
     }
   }
 
-  // Keeps up to 17 significant digits, the rest of them are replaced by one digit that is 1 if any of them isn't 0
+  // Continues parsing of the significand, keeps up to 18 significant digits. The last of them is made odd if any of dropped
+  // digits isn't 0, that doesn't affect rounding because 2 digits are rounded off at least
   @noinline
-  private def parseLong(s: String, roundingMode: RoundingMode): Decimal64 = {
+  private def parseLong(s: String, from: Int, fractionalDigits: Int, significand: Long, sign: Long, roundingMode: RoundingMode): Decimal64 = {
     val len = s.length
-    var pos = 0
+    var pos = from
+    var dot = -1 // the position after the point
+    if (fractionalDigits > 0 || s.charAt(pos - 1) == '.') dot = pos - fractionalDigits
+    var m = significand
     var ch = 0
-    if (len > 0) ch = s.charAt(0)
-    var sign = 0L
-    if (ch == '-') sign = 0x8000000000000000L
-    if (ch == '-' || ch == '+') pos = 1
-    val from = pos
-    var dot = -1
-    var m = 0L
-    var digits = 0
     var dropped = 0
     var sticky = 0L
     while (pos < len && {
       ch = s.charAt(pos)
       ch >= '0' && ch <= '9' || ch == '.' && dot < 0
     }) {
+      pos += 1
       if (ch == '.') dot = pos
-      else if (digits < 17) {
-        m = m * 10L + (ch - '0')
-        if (m != 0L) digits += 1
-      } else {
+      else if (m < 100000000000000000L) m = m * 10L + (ch - '0')
+      else {
         dropped += 1
         if (ch != '0') sticky = 1L
       }
-      pos += 1
     }
-    var scale = 0L
-    var count = pos - from
-    if (dot >= 0) {
-      scale = pos - dot - 1
-      count -= 1
-    }
-    if (count == 0) parseNonFinite(s, from, sign)
-    else {
-      if (pos < len) scale -= parseExponent(s, pos)
-      if (dropped > 0) {
-        m = m * 10L + sticky
-        scale -= dropped - 1
-      }
-      val z: Long = Decimal64.fromUnscaled(m, Math.max(Math.min(scale, 2147483647L), -2147483648L).toInt, roundingMode)
-      z | sign
-    }
+    var scale = -dropped.toLong
+    if (dot >= 0) scale += pos - dot
+    if (pos < len) scale -= parseExponent(s, pos)
+    val z: Long = Decimal64.fromUnscaled(m | sticky, Math.max(Math.min(scale, 2147483647L), -2147483648L).toInt, roundingMode)
+    z | sign
   }
 
   private def parseExponent(s: String, from: Int): Long = {
@@ -2406,60 +2436,6 @@ object Decimal64 {
   private val scalesTo16Digits: Array[Long] = Array(
     10000000000000000L, 1000000000000000L, 100000000000000L, 10000000000000L, 1000000000000L, 100000000000L,
     10000000000L, 1000000000L, 100000000L, 10000000L, 1000000L, 100000L, 10000L, 1000L, 100L, 10L, 1L
-  )
-
-  /**
-    * Exact powers of 10 up to 10^22 and the nearest doubles for others. Is precalculated by:
-    * {{{
-    * val doublePow10s: Array[Double] = Array.tabulate(33)(i => BigInteger.TEN.pow(i).doubleValue)
-    * }}}
-    */
-  private val doublePow10s: Array[Double] = Array(
-    1.0, 10.0, 100.0, 1000.0, 10000.0, 100000.0, 1000000.0, 1.0E7, 1.0E8, 1.0E9, 1.0E10, 1.0E11, 1.0E12, 1.0E13, 1.0E14,
-    1.0E15, 1.0E16, 1.0E17, 1.0E18, 1.0E19, 1.0E20, 1.0E21, 1.0E22, 1.0E23, 1.0E24, 1.0E25, 1.0E26, 1.0E27, 1.0E28,
-    1.0E29, 1.0E30, 1.0E31, 1.0E32
-  )
-
-  /**
-    * For the high bits `i` of positive doubles from 2^-63 to 2^64: (powersFor16Digits(i) - bits) >> 53 is the power of 10
-    * to scale the double to the range from 10^15 to 10^16. Thresholds are greater than powers of 10 by 6 units in the
-    * last place, so doubles with the relative error up to 2^-51 are scaled to 10^15 at least, but can slightly exceed
-    * 10^16. Is precalculated by:
-    * {{{
-    * val powersFor16Digits: Array[Long] = Array.tabulate(127) { i =>
-    *   val min = i + 960L << 52
-    *   val n = Iterator.from(-20).find(n => java.lang.Double.doubleToRawLongBits(s"1e$n".toDouble) + 6L > min).get
-    *   Math.min(java.lang.Double.doubleToRawLongBits(s"1e$n".toDouble) + 6L, (1L << 52) + min) + (16L - n << 53) - 1L
-    * }
-    * }}}
-    */
-  private val powersFor16Digits: Array[Long] = Array(
-    4634204016564240383L, 4638707616191610879L, 4643211215818981375L, 4643899913050145713L, 4643211215818981375L,
-    4647714815446351871L, 4649701586892149916L, 4647714815446351871L, 4652218415073722367L, 4655827779287812545L,
-    4652218415073722367L, 4656722014701092863L, 4661225614328463359L, 4661792617102005787L, 4661225614328463359L,
-    4665729213955833855L, 4667563867329604512L, 4665729213955833855L, 4670232813583204351L, 4673652030207260295L,
-    4670232813583204351L, 4674736413210574847L, 4679240012837945343L, 4679688173367716374L, 4679240012837945343L,
-    4683743612465315839L, 4685429713034372250L, 4683743612465315839L, 4688247212092686335L, 4691480737710849472L,
-    4688247212092686335L, 4692750811720056831L, 4697254411347427327L, 4697586514998515354L, 4697254411347427327L,
-    4701758010974797823L, 4703299040445500479L, 4701758010974797823L, 4706261610602168319L, 4709313797347389261L,
-    4706261610602168319L, 4710765210229538815L, 4715268809856909311L, 4715487576712408466L, 4715268809856909311L,
-    4719772409484279807L, 4721171767960496374L, 4719772409484279807L, 4724276009111650303L, 4727151107113763634L,
-    4724276009111650303L, 4728779608739020799L, 4733283208366391295L, 4733391294757448193L, 4733283208366391295L,
-    4737786807993761791L, 4739047815889425536L, 4737786807993761791L, 4742290407621132287L, 4744992567397554591L,
-    4742290407621132287L, 4746794007248502783L, 4751297606875873279L, 4751297606875873285L, 4751297606875873279L,
-    4755801206503243775L, 4756927106410086405L, 4755801206503243775L, 4760304806130614271L, 4762838080921010181L,
-    4760304806130614271L, 4764808405757984767L, 4769100899152822277L, 4764808405757984767L, 4769312005385355263L,
-    4773815605012725759L, 4774809563524235269L, 4773815605012725759L, 4778319204640096255L, 4780687552686325765L,
-    4778319204640096255L, 4782822804267466751L, 4786909139232096261L, 4782822804267466751L, 4787326403894837247L,
-    4791830003522207743L, 4792695113014837253L, 4791830003522207743L, 4796333603149578239L, 4798540889922207749L,
-    4796333603149578239L, 4800837202776948735L, 4804722211149578245L, 4800837202776948735L, 4805340802404319231L,
-    4809844402031689727L, 4810583682404319237L, 4809844402031689727L, 4814348001659060223L, 4816398002031689733L,
-    4814348001659060223L, 4818851601286430719L, 4822540001659060229L, 4818851601286430719L, 4823355200913801215L,
-    4827858800541171711L, 4828475200913801221L, 4827858800541171711L, 4832362400168542207L, 4834258800541171717L,
-    4832362400168542207L, 4836865999795912703L, 4840362400168542213L, 4836865999795912703L, 4841369599423283199L,
-    4845873199050653695L, 4846369599423283205L, 4845873199050653695L, 4850376798678024191L, 4852123199050653701L,
-    4850376798678024191L, 4854880398305394687L, 4858189298678024197L, 4854880398305394687L, 4859383997932765183L,
-    4863887597560135679L, 4864266810432765189L
   )
 
   /**
