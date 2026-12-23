@@ -417,17 +417,11 @@ and [here](https://github.com/plokhotnyuk/play/blob/master/src/main/scala/micros
   this error. Find them with `dependencyTree`/[`dependencyGraph`](https://www.scala-sbt.org/sbt-dependency-graph) and
   remove them with [exclusionRules](https://www.scala-sbt.org/1.x/docs/Library-Management.html#Exclude+Transitive+Dependencies)
 
-3. Compilation fails with [unexpected errors](https://github.com/plokhotnyuk/jsoniter-scala/issues/551) for ADT
-definitions or their derived codecs nested in classes or functions, like
-[here](https://github.com/plokhotnyuk/jsoniter-scala/commit/db52782e6c426b73efac6c5ecaa4c28c9d128f48).
-
-Workaround: define ADTs and their codecs in an outer _object_, not in _classes_, _traits_, or _functions_.
-
-4. Compilation of `make` calls in Scala 3 fails for some expressions of name mappers in the configuration.
+3. Compilation of `make` calls in Scala 3 fails for some expressions of name mappers in the configuration.
 
 Workaround: use the supported expressions from examples of `CodecMakerConfig` usage in [unit tests](https://github.com/plokhotnyuk/jsoniter-scala/blob/master/jsoniter-scala-macros/shared/src/test/scala/com/github/plokhotnyuk/jsoniter_scala/macros/JsonCodecMakerSpec.scala).   
 
-5. Nested parsing or serialization routines fail with
+4. Nested parsing or serialization routines fail with
    [unexpected errors](https://github.com/plokhotnyuk/jsoniter-scala/issues/923), because they reuse the same
    `JsonReader` or `JsonWriter` instance:
 ```scala
@@ -444,7 +438,7 @@ scanJsonValuesFromStreamReentrant[String](in) { s =>
 }
 ```
 
-6. Scala.js doesn't support Java enums compiled from Java sources, so linking fails with errors like:
+5. Scala.js doesn't support Java enums compiled from Java sources, so linking fails with errors like:
 ```
 [error] Referring to non-existent class com.github.plokhotnyuk.jsoniter_scala.macros.Level
 [error]   called from private com.github.plokhotnyuk.jsoniter_scala.macros.JsonCodecMakerSpec.$anonfun$new$24()void
@@ -488,7 +482,7 @@ enum Level extends Enum[Level] {
 }
 ```
 
-7. The Scala 3 compiler fails to derive anonymous codecs for generic types with concrete type parameters:
+6. The Scala 3 compiler fails to derive anonymous codecs for generic types with concrete type parameters:
 ```scala
 case class DeResult[T](isSucceed: Boolean, data: T, message: String)
 
@@ -525,12 +519,12 @@ object DeResultCodecs extends DeResultCodecs
 import DeResultCodecs.given
 ```
 
-8. `JsonCodecMaker.make` calls fail to derive codecs for Scala 3 union types or complex opaque types.
+7. `JsonCodecMaker.make` calls fail to derive codecs for Scala 3 union types or complex opaque types.
 
 Workaround: define custom codecs for these types with `implicit val` before the `JsonCodecMaker.make` call, like [here](https://github.com/plokhotnyuk/jsoniter-scala/blob/7da4af1c45e11f3877708ab6d394dad9f92a3766/jsoniter-scala-macros/shared/src/test/scala-3/com/github/plokhotnyuk/jsoniter_scala/macros/JsonCodeMakerNewTypeSpec.scala#L16-L45)
 and [here](https://github.com/plokhotnyuk/jsoniter-scala/blob/7da4af1c45e11f3877708ab6d394dad9f92a3766/jsoniter-scala-macros/shared/src/test/scala-3/com/github/plokhotnyuk/jsoniter_scala/macros/JsonCodeMakerNewTypeSpec.scala#L47-L137).
 
-9. The default name mapper strips simple names of ADT leaf classes or objects up to the last dot, if they contain dots.
+8. The default name mapper strips simple names of ADT leaf classes or objects up to the last dot, if they contain dots.
 
 Workaround: use the `@named` annotation, like here:
 ```scala
@@ -543,7 +537,7 @@ object Version {
 }
 ```
 
-10. Parsing of JSON strings to numbers or `java.time.*` values fails for escaped ASCII characters.
+9. Parsing of JSON strings to numbers or `java.time.*` values fails for escaped ASCII characters.
 
 Workaround: use custom codecs that parse those values as strings and then convert them, like here:
 ```scala
@@ -572,7 +566,7 @@ implicit val customCodecOfOffsetDateTime: JsonValueCodec[OffsetDateTime] = new J
 }
 ```
 
-11. `implicit def` and `inline given` methods that generate custom codecs duplicate codec instances. Scala 3.5.0+ warns
+10. `implicit def` and `inline given` methods that generate custom codecs duplicate codec instances. Scala 3.5.0+ warns
 with `New anonymous class definition will be duplicated at each inline site` for some `inline given` cases, and
 silently duplicates codec instances in other cases.
 

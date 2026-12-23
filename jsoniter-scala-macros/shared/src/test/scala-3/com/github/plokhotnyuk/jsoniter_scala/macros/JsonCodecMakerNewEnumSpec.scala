@@ -130,6 +130,13 @@ enum ClientOut(@transient val tpe: String):
   @named("p") case Ping(@named("l") timestamp: Long) extends ClientOut("p")
   @named("m") case Move(@named("m") move: Long) extends ClientOut("m")
 
+class NestedEnums:
+  enum Shape:
+    case Circle(radius: Int = 1)
+    case Empty
+
+  val codec: JsonValueCodec[List[Shape]] = make
+
 class JsonCodecMakerNewEnumSpec extends VerifyingSpec {
   "JsonCodecMaker.make generate codecs which" should {
     "serialize and deserialize Scala3 enums" in {
@@ -169,6 +176,13 @@ class JsonCodecMakerNewEnumSpec extends VerifyingSpec {
     "serialize and deserialize Scala3 enums with multiple parameters" in {
       verifySerDeser(make[List[Planet]](CodecMakerConfig.withDiscriminatorFieldName(None)),
         List(Planet.Mercury, Planet.Mars), """["Mercury","Mars"]""")
+    }
+    "serialize and deserialize Scala3 enums nested in classes" in {
+      val nested = new NestedEnums
+      val obj = List(nested.Shape.Circle(), nested.Shape.Circle(2), nested.Shape.Empty)
+      verifySerDeser(nested.codec, obj, """[{"type":"Circle"},{"type":"Circle","radius":2},{"type":"Empty"}]""")
+      verifySerDeser(make[List[nested.Shape]](CodecMakerConfig.withDiscriminatorFieldName(None)), obj,
+        """[{"Circle":{}},{"Circle":{"radius":2}},"Empty"]""")
     }
     "serialize and deserialize Scala3 enums using a custom codec" in {
       given codecOfMediaType: JsonValueCodec[MediaType] = new JsonValueCodec[MediaType] {

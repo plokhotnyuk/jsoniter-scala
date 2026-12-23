@@ -1109,9 +1109,21 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
 
   private def isEnumOrModuleValue(tpe: TypeRepr): Boolean = isEnumValue(tpe) || tpe.typeSymbol.flags.is(Flags.Module)
 
-  private def enumOrModuleValueRef(tpe: TypeRepr): Term = Ref {
-    if (isEnumValue(tpe)) tpe.termSymbol
-    else tpe.typeSymbol.companionModule
+  // Uses the prefix of the type to avoid `this` references to enclosing traits, classes, and objects
+  private def enumOrModuleValueRef(tpe: TypeRepr): Term = {
+    val isEnum = isEnumValue(tpe)
+    val sym =
+      if (isEnum) tpe.termSymbol
+      else tpe.typeSymbol.companionModule
+
+    def ref(prefix: TypeRepr): Term =
+      if (prefix.isSingleton) Ident(prefix.select(sym).asInstanceOf[TermRef])
+      else Ref(sym)
+
+    (if (isEnum) tpe.dealias else tpe.baseType(tpe.typeSymbol)) match
+      case TermRef(pre, _) => ref(pre)
+      case TypeRef(pre, _) => ref(pre)
+      case _ => Ref(sym)
   }
 
   private def isOption(tpe: TypeRepr, types: List[TypeRepr]): Boolean = tpe <:< optionOfWildcardTpe &&
@@ -1776,8 +1788,17 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
         }))
   }).asInstanceOf[NamedTupleInfo]
 
+  private def isStatic(sym: Symbol): Boolean = sym.isPackageDef || sym.flags.is(Flags.Module) && isStatic(sym.owner)
+
+  private def hasNonStaticThis(prefix: TypeRepr): Boolean = prefix match
+    case ThisType(tpe) => !isStatic(tpe.typeSymbol)
+    case TermRef(pre, _) => hasNonStaticThis(pre)
+    case _ => false
+
   private def hasThisTypeMember(tpe: TypeRepr): Boolean = tpe match
-    case TypeRef(_: ThisType, _) => !tpe.typeSymbol.isClassDef
+    case TypeRef(_: ThisType, _) if !tpe.typeSymbol.isClassDef => true
+    case TypeRef(pre, _) => hasNonStaticThis(pre)
+    case TermRef(pre, _) => hasNonStaticThis(pre)
     case AppliedType(tycon, args) => hasThisTypeMember(tycon) || args.exists(hasThisTypeMember)
     case _ => false
 
@@ -1814,7 +1835,8 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
           fail(s"Getter or field '$name' of '${tpe.show}' is private. It should be defined as 'val' or 'var' in the primary constructor.")
         }
         var fieldTpe = tpe.memberType(symbol).dealias
-        // Types of class members are seen from `tpe`, so abstract type members resolved in a self-type are resolved too
+        // Types of class members are seen from `tpe`, so abstract type members resolved in a self-type are resolved too,
+        // and classes nested in other classes are referred by paths that are accessible from the place of the macro call
         if (getterOrField.isValDef && hasThisTypeMember(fieldTpe)) fieldTpe = tpe.memberType(getterOrField).dealias
         if (tpeTypeArgs ne Nil) fieldTpe = fieldTpe.substituteTypes(typeParams, tpeTypeArgs)
         fieldTpe match
@@ -1957,6 +1979,35 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       case Some(dv) => new Some(genApply(dv, reversedPrecedingArgss))
       case _ => None
 
+  // Returns a type of the child class, object, or enum value that is accessible from the place of the macro call: `this`
+  // references to classes and objects are replaced by the prefix of the parent type if they enclose it, or by paths to
+  // these objects otherwise
+  private def adtChildType(tpe: TypeRepr, child: Symbol): TypeRepr = {
+    @tailrec
+    def parentPrefix(tpe: TypeRepr, sym: Symbol, owner: Symbol): Option[TypeRepr] = (tpe.baseType(sym) match
+      case AppliedType(tycon, _) => tycon
+      case baseTpe => baseTpe
+    ) match
+      case TypeRef(pre, _) if pre.isSingleton =>
+        if (pre.derivesFrom(owner)) new Some(pre)
+        else if (sym.owner.isClassDef) parentPrefix(pre, sym.owner, owner)
+        else None
+      case _ => None
+
+    def ownerPath(owner: Symbol): TypeRepr = parentPrefix(tpe, tpe.typeSymbol, owner).getOrElse {
+      if (owner.flags.is(Flags.Module)) {
+        val module = owner.companionModule
+        if (owner.owner.isClassDef) ownerPath(owner.owner).select(module)
+        else module.termRef
+      } else This(owner).tpe
+    }
+
+    val owner = child.owner
+    if (owner.isClassDef && !isStatic(owner)) ownerPath(owner).select(child)
+    else if (child.isType) child.typeRef
+    else Ref(child).tpe
+  }
+
   private def adtChildren(tpe: TypeRepr): Seq[TypeRepr] = {
     def resolveParentTypeArg(child: Symbol, fromNudeChildTarg: TypeRepr, parentTarg: TypeRepr,
                              binding: Map[String, TypeRepr]): Map[String, TypeRepr] = {
@@ -1994,7 +2045,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
           )
             fail(s"Local child symbols are not supported, please consider change '${tpe.show}' or implement a " +
               "custom implicitly accessible codec")
-        val nudeSubtype = sym.typeRef
+        val nudeSubtype = adtChildType(tpe, sym)
         val tpeArgsFromChild = typeArgs(nudeSubtype.baseType(typeSymbol))
         nudeSubtype.memberType(sym.primaryConstructor) match
           case _: MethodType => nudeSubtype
@@ -2013,7 +2064,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
               case AnnotatedType(AppliedType(base, _), annot) => AnnotatedType(base.appliedTo(ctArgs), annot)
               case _ => polyRes.appliedTo(ctArgs)
           case other => fail(s"Primary constructor for '${tpe.show}' is not 'MethodType' or 'PolyType' but '$other''")
-      } else if (sym.isTerm) Ref(sym).tpe
+      } else if (sym.isTerm) adtChildType(tpe, sym)
       else fail("Only concrete (no free type parameters) Scala classes & objects are supported for ADT leaf classes. " +
         s"Please consider using of them for ADT with base '${tpe.show}' or provide a custom implicitly accessible codec for the ADT base.")
     }

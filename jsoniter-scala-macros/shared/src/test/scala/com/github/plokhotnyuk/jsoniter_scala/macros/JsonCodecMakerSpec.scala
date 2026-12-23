@@ -441,6 +441,44 @@ object NestedDefaults extends NestedDefaults {
   implicit val boxCodec: JsonValueCodec[Box[Int]] = make
 }
 
+class NestedGADTs { // See https://github.com/plokhotnyuk/jsoniter-scala/issues/551
+  sealed trait GADT[A] extends Product with Serializable
+
+  object GADT {
+    case class Path(value: String = "/")
+
+    case class ReadBytes(path: Path) extends GADT[Array[Byte]]
+
+    case class CopyOver(src: Seq[Byte], path: Path = Path()) extends GADT[Int]
+
+    case object Exit extends GADT[Unit]
+  }
+
+  val codec: JsonValueCodec[Array[GADT[?]]] = make
+}
+
+trait InheritedAdts {
+  sealed trait Base extends Product with Serializable
+
+  object Base {
+    sealed trait Nested extends Base
+
+    object Nested {
+      case class A(i: Int = 1) extends Nested
+
+      case object B extends Nested
+    }
+  }
+
+  case class C(s: String) extends Base
+
+  case object D extends Base
+}
+
+object InheritedAdts extends InheritedAdts {
+  val codec: JsonValueCodec[List[Base]] = make
+}
+
 class JsonCodecMakerSpec extends VerifyingSpec {
   import com.github.plokhotnyuk.jsoniter_scala.macros.NamespacePollutions._
 
@@ -4228,6 +4266,31 @@ class JsonCodecMakerSpec extends VerifyingSpec {
       verifySerDeser(make[Array[GADT2[?]]],
         _root_.scala.Array[GADT2[_]](GADT2.Exists("WWW"), GADT2.ReadBytes("QQQ"), GADT2.CopyOver("AAA".getBytes.toSeq, "OOO")),
         """[{"type":"Exists","path":"WWW"},{"type":"ReadBytes","path":"QQQ"},{"type":"CopyOver","src":[65,65,65],"path":"OOO"}]""")
+    }
+    "serialize and deserialize ADTs with leaf classes and objects defined in companions nested in classes" in {
+      val nested = new NestedGADTs
+      val obj = _root_.scala.Array[nested.GADT[_]](nested.GADT.ReadBytes(nested.GADT.Path("QQQ")),
+        nested.GADT.CopyOver("AAA".getBytes.toSeq), nested.GADT.Exit)
+      val json = """[{"type":"ReadBytes","path":{"value":"QQQ"}},{"type":"CopyOver","src":[65,65,65]},{"type":"Exit"}]"""
+      verifySerDeser(nested.codec, obj, json)
+      verifySerDeser(make[Array[nested.GADT[?]]], obj, json)
+    }
+    "serialize and deserialize ADTs with leaf classes and objects defined in companions inherited from traits" in {
+      val obj = List[InheritedAdts.Base](InheritedAdts.Base.Nested.A(), InheritedAdts.Base.Nested.B,
+        InheritedAdts.C("VVV"), InheritedAdts.D)
+      verifySerDeser(InheritedAdts.codec, obj, """[{"type":"A"},{"type":"B"},{"type":"C","s":"VVV"},{"type":"D"}]""")
+      verifySerDeser(makeWithoutDiscriminator[List[InheritedAdts.Base]], obj, """[{"A":{}},"B",{"C":{"s":"VVV"}},"D"]""")
+    }
+    "serialize and deserialize ADTs with leaf classes and objects defined in companions nested in methods" in {
+      sealed trait Base extends Product with Serializable
+
+      object Base {
+        case class A(i: Int = 1) extends Base
+
+        case object B extends Base
+      }
+
+      verifySerDeser(make[List[Base]], List(Base.A(), Base.B), """[{"type":"A"},{"type":"B"}]""")
     }
     "serialize and deserialize higher-kinded types" in {
       sealed trait Foo[A[_]] extends Product with Serializable
