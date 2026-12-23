@@ -46,11 +46,13 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
     max = maxSignificand / pow10
     x <- Gen.oneOf(Gen.choose(1L, max), Gen.choose(1L, Math.min(max, 99L)), Gen.const(max))
   } yield x * pow10
+  private val genNonCanonicalSignificand: Gen[Long] = // is treated as zero
+    Gen.choose(maxSignificand + 1L, (1L << 53) + (1L << 51) - 1L)
   private val genScale: Gen[Int] = // including minimal and maximal scales of finite values
     Gen.oneOf(Gen.choose(-369, 398), Gen.choose(-369, -350), Gen.choose(380, 398))
   private val genFiniteBits: Gen[Long] = for {
     sign <- Gen.oneOf(0L, 0x8000000000000000L)
-    significand <- Gen.frequency((9, genSignificand), (1, Gen.const(0L)))
+    significand <- Gen.frequency((18, genSignificand), (1, Gen.const(0L)), (1, genNonCanonicalSignificand))
     scale <- genScale
   } yield toBits(sign, significand, scale)
   private val genOperandSignificand: Gen[Long] = Gen.frequency(
@@ -64,8 +66,8 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
   private val genFinitePair: Gen[(Long, Long)] = for {
     s1 <- Gen.oneOf(0L, 0x8000000000000000L)
     s2 <- Gen.oneOf(0L, 0x8000000000000000L)
-    m1 <- genOperandSignificand
-    m2 <- Gen.frequency((9, genOperandSignificand), (1, Gen.choose(-2L, 2L).map(d => Math.max(0L, Math.min(m1 + d, maxSignificand)))))
+    m1 <- Gen.frequency((19, genOperandSignificand), (1, genNonCanonicalSignificand))
+    m2 <- Gen.frequency((17, genOperandSignificand), (1, genNonCanonicalSignificand), (2, Gen.choose(-2L, 2L).map(d => Math.max(0L, Math.min(m1 + d, maxSignificand)))))
     scale1 <- genScale
     scale2 <- Gen.oneOf(genScale, // including close scales, and near to limits for sums, products, and quotients
       Gen.oneOf(scale1, 398 - scale1, scale1 - 398, -369 - scale1, scale1 + 369)
@@ -133,7 +135,7 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
         d.toScientificString shouldBe
           s"${if (isNeg) "-" else ""}${digits.head}${if (digits.length > 1) "." + digits.tail else ""}E${if (e < 0) "-" else "+"}${Math.abs(e)}"
         Seq(d.toPlainString, d.toScientificString).foreach { s =>
-          if (scale >= 0 || (s ne d.toPlainString) && s.contains('E')) Decimal64.toUnderlying(Decimal64.fromStringExact(s)) shouldBe bits
+          if (scale >= 0 || s.contains('E')) Decimal64.toUnderlying(Decimal64.fromStringExact(s)) shouldBe bits
           else Decimal64.toUnderlying(Decimal64.fromStringExact(s).canonize) shouldBe Decimal64.toUnderlying(d.canonize)
         }
       }
@@ -553,6 +555,7 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
       check(positiveInfinity, 0xF800000000000000L, 1)
       check(0xF800000000000000L, positiveInfinity, -1)
       check(0xF800000000000000L, 0xF800000000000000L, 0)
+      Decimal64.toUnderlying(Decimal64.NaN.clamp(Decimal64.Ten, Decimal64.One)) shouldBe nan // NaN has priority over the illegal range
       forAll(genNonFiniteBits.map(_ | nan), Gen.oneOf(genFiniteBits, genNonFiniteBits), minSuccessful(10000)) { (x, y) =>
         Seq((x, y), (y, x)).foreach { case (x, y) =>
           val (a, b) = (Decimal64.fromUnderlying(x), Decimal64.fromUnderlying(y))
