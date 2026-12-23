@@ -623,6 +623,102 @@ class Decimal64Operations extends CommonParams {
 
   @Benchmark
   @OperationsPerInvocation(65536)
+  def toPlainStringDecimal64(strings: Decimal64Strings): Array[String] = {
+    val (xs, zs) = (this.xs, strings.stringResults)
+    var i = 0
+    while (i < size) {
+      zs(i) = Decimal64.fromUnderlying(xs(i)).toPlainString
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def toPlainStringBigDecimal(strings: Decimal64Strings): Array[String] = {
+    val (xs, zs) = (this.bigDecimals, strings.stringResults)
+    var i = 0
+    while (i < size) {
+      zs(i) = xs(i).toPlainString
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def toScientificStringDecimal64(strings: Decimal64Strings): Array[String] = {
+    val (xs, zs) = (this.xs, strings.stringResults)
+    var i = 0
+    while (i < size) {
+      zs(i) = Decimal64.fromUnderlying(xs(i)).toScientificString
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def toScientificStringDFP(strings: Decimal64Strings): Array[String] = {
+    val (xs, zs) = (this.xs, strings.stringResults)
+    var i = 0
+    while (i < size) {
+      zs(i) = Decimal64Utils.toScientificString(xs(i))
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def toScientificStringBigDecimal(strings: Decimal64Strings): Array[String] = {
+    val (xs, zs) = (this.bigDecimals, strings.stringResults)
+    var i = 0
+    while (i < size) {
+      zs(i) = xs(i).toString
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def fromStringDecimal64(strings: Decimal64Strings): Array[Long] = {
+    val (xs, zs) = (strings.strings, this.zs)
+    var i = 0
+    while (i < size) {
+      zs(i) = Decimal64.toUnderlying(Decimal64.fromString(xs(i)))
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def fromStringDFP(strings: Decimal64Strings): Array[Long] = {
+    val (xs, zs) = (strings.strings, this.zs)
+    var i = 0
+    while (i < size) {
+      zs(i) = Decimal64Utils.parse(xs(i))
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def fromStringBigDecimal(strings: Decimal64Strings): Array[BigDecimal] = {
+    val (xs, zs) = (strings.strings, this.bigDecimalResults)
+    var i = 0
+    while (i < size) {
+      zs(i) = new BigDecimal(xs(i), MathContext.DECIMAL64)
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
   def fromIntDecimal64(numbers: Decimal64Numbers): Array[Long] = {
     val (xs, zs) = (numbers.ints, this.zs)
     var i = 0
@@ -843,5 +939,18 @@ class Decimal64Numbers {
     exactBigDecimalLongs = longs.map(withZeros)
     exactInts = exactBigDecimalInts.map(x => Decimal64.toUnderlying(Decimal64.fromBigDecimalExact(x)))
     exactLongs = exactBigDecimalLongs.map(x => Decimal64.toUnderlying(Decimal64.fromBigDecimalExact(x)))
+  }
+}
+
+// Is separated from `Decimal64Operations` to not affect JIT profiles of `BigDecimal` methods in other benchmarks
+@State(Scope.Thread)
+class Decimal64Strings {
+  var strings: Array[String] = _ // the same values as in `xs`, about a half of them have exponents
+  var stringResults: Array[String] = _
+
+  @Setup
+  def setup(operations: Decimal64Operations): Unit = {
+    strings = operations.bigDecimals.map(_.toString)
+    stringResults = new Array[String](operations.bigDecimals.length)
   }
 }

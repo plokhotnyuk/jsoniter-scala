@@ -127,6 +127,15 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
         Decimal64.toUnderlying(Decimal64.fromUnscaledExact(d.unscaledValue, scale)) shouldBe bits
         Decimal64.toUnderlying(Decimal64.fromBigDecimal(x)) shouldBe bits
         Decimal64.toUnderlying(Decimal64.fromBigDecimalExact(x)) shouldBe bits
+        val digits = significand.toString
+        val e = digits.length - 1 - scale
+        d.toPlainString shouldBe x.toPlainString
+        d.toScientificString shouldBe
+          s"${if (isNeg) "-" else ""}${digits.head}${if (digits.length > 1) "." + digits.tail else ""}E${if (e < 0) "-" else "+"}${Math.abs(e)}"
+        Seq(d.toPlainString, d.toScientificString).foreach { s =>
+          if (scale >= 0 || (s ne d.toPlainString) && s.contains('E')) Decimal64.toUnderlying(Decimal64.fromStringExact(s)) shouldBe bits
+          else Decimal64.toUnderlying(Decimal64.fromStringExact(s).canonize) shouldBe Decimal64.toUnderlying(d.canonize)
+        }
       }
     }
     "convert to BigDecimal in the same way as jsoniter-scala does" in {
@@ -138,6 +147,8 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
         d.scale shouldBe expected.scale
         d.isFinite shouldBe true
         d.isNaN shouldBe false
+        d.toPlainString shouldBe expected.toPlainString
+        new BigDecimal(d.toScientificString) shouldBe expected
         d.isZero shouldBe expected.signum == 0
         d.signum shouldBe expected.signum
       }
@@ -151,6 +162,14 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
         d.isFinite shouldBe false
         d.isNaN shouldBe (x & nan) == nan
         d.isZero shouldBe false
+        val s =
+          if ((x & nan) == nan) "NaN"
+          else if (x < 0L) "-Infinity"
+          else "Infinity"
+        d.toPlainString shouldBe s
+        d.toScientificString shouldBe s
+        Decimal64.toUnderlying(Decimal64.fromString(s)) shouldBe Decimal64.toUnderlying(d.canonize)
+        Decimal64.toUnderlying(Decimal64.fromStringExact(s)) shouldBe Decimal64.toUnderlying(d.canonize)
         d.signum shouldBe {
           if ((x & nan) == nan) 0
           else if (x < 0L) -1
@@ -160,7 +179,14 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
     }
     "convert from BigDecimal in the same way as jsoniter-scala does" in {
       forAll(genBigDecimal, minSuccessful(10000)) { x =>
-        Decimal64.toUnderlying(Decimal64.fromBigDecimal(x)) shouldBe readFromString(x.toString)(bitsCodec)
+        val bits = readFromString[Long](x.toString)(using bitsCodec)
+        Decimal64.toUnderlying(Decimal64.fromBigDecimal(x)) shouldBe bits
+        Seq(x.toString, x.toEngineeringString, x.toPlainString, s"000${x.abs.toPlainString}", s"${x.unscaledValue}.E${-x.scale}", s"${x.unscaledValue}e${-x.scale}").foreach { s =>
+          val expected = Decimal64.fromBigDecimal(new BigDecimal(s))
+          var actual = Decimal64.fromString(s)
+          if (x.signum == 0) actual = actual.abs
+          Decimal64.toUnderlying(actual) shouldBe Decimal64.toUnderlying(expected)
+        }
       }
     }
     "convert from BigDecimal exactly or throw an exception" in {
@@ -168,8 +194,21 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
         val d = Decimal64.fromBigDecimal(x)
         if (isFinite(Decimal64.toUnderlying(d)) && d.toBigDecimal.compareTo(x) == 0) {
           Decimal64.toUnderlying(Decimal64.fromBigDecimalExact(x)) shouldBe Decimal64.toUnderlying(d)
-        } else intercept[ArithmeticException](Decimal64.fromBigDecimalExact(x)).getStackTrace shouldBe empty
+          Decimal64.toUnderlying(Decimal64.fromStringExact(x.toString)) shouldBe Decimal64.toUnderlying(d)
+        } else {
+          intercept[ArithmeticException](Decimal64.fromBigDecimalExact(x)).getStackTrace shouldBe empty
+          intercept[ArithmeticException](Decimal64.fromStringExact(x.toString)).getStackTrace shouldBe empty
+        }
       }
+      Seq("", "+", "-", ".", "-.", "e1", ".e1", "1e", "1e+", "1e-", "1e1.", "1e1e1", "1.2.3", "--1", "+-1", " 1", "1 ", "1_0", "0x1", "1f", "1/", "1:",
+        "nan", "-NaN", "+NaN", "NaN ", "infinity", "Inf", "--Infinity", "Infinity1", "1Infinity", "\u0661").foreach { s =>
+        intercept[NumberFormatException](Decimal64.fromString(s)).getStackTrace shouldBe empty
+        intercept[NumberFormatException](Decimal64.fromStringExact(s)).getStackTrace shouldBe empty
+      }
+      Seq(("+1", toBits(0L, 1L, 0)), ("-0.00", toBits(0x8000000000000000L, 0L, 2)), (".5", toBits(0L, 5L, 1)), ("5.", toBits(0L, 5L, 0)),
+        ("+Infinity", positiveInfinity), ("1e99999999999999999999", positiveInfinity), ("-1e-99999999999999999999", toBits(0x8000000000000000L, 0L, 398)),
+        ("0e99999999999999999999", toBits(0L, 0L, -369)), ("0." + "0" * 500 + "1e501", toBits(0L, 1L, 0)), ("1" + "0" * 500 + "e-500", toBits(0L, 1000000000000000L, 15)))
+        .foreach { case (s, bits) => Decimal64.toUnderlying(Decimal64.fromString(s)) shouldBe bits }
     }
     "convert from Int exactly" in {
       forAll(Gen.oneOf(arbitrary[Int], Gen.oneOf(0, Int.MinValue, Int.MaxValue)), minSuccessful(10000)) { x =>

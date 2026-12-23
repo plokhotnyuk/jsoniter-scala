@@ -111,6 +111,27 @@ object Decimal64 {
   def fromUnderlying(value: Long): Decimal64 = value
 
   /**
+    * Parses a decimal number with an optional sign, fraction, and exponent, like `-1.23E+4`, rounding half to even to 16
+    * significant digits (or less for subnormal values). Keeps trailing zeros of numbers that have up to 16 digits, and signs
+    * of zeros. Overflows to infinity and underflows to zero. Also, supports `NaN`, and `Infinity` with an optional sign.
+    *
+    * @param s the string to parse
+    * @return the nearest value
+    * @throws java.lang.NumberFormatException if the string has another format
+    */
+  def fromString(s: String): Decimal64 = parse(s, RoundingMode.HALF_EVEN)
+
+  /**
+    * Parses in the same way as `fromString` does, but exactly.
+    *
+    * @param s the string to parse
+    * @return a numerically equal value
+    * @throws java.lang.NumberFormatException if the string has another format
+    * @throws java.lang.ArithmeticException if the number cannot be represented exactly
+    */
+  def fromStringExact(s: String): Decimal64 = parse(s, RoundingMode.UNNECESSARY)
+
+  /**
     * Converts from `Int`, always exactly. Keeps trailing zeros.
     *
     * @param x the number to convert
@@ -639,6 +660,64 @@ object Decimal64 {
     }
 
     /**
+      * Converts to a string without an exponent, keeping trailing zeros, as `BigDecimal.toPlainString` does. The sign of
+      * negative zeros is lost.
+      *
+      * @return the exact decimal representation that has up to 401 characters, or `NaN`, `Infinity`, or `-Infinity`
+      */
+    def toPlainString: String = {
+      val largeMask = 0x6000000000000000L
+      val infinity = 0x7800000000000000L
+      var m = x & 0x1FFFFFFFFFFFFFL
+      var offset = 53
+      if ((x & largeMask) == largeMask) {
+        if ((x & infinity) == infinity) return nonFiniteToString(x)
+        m = largeSignificand(x)
+        offset = 51
+      }
+      val scale = 398 - ((x >>> offset).toInt & 0x3FF)
+      val digits = m.toString
+      var s = digits
+      if (scale <= 0) {
+        if (m != 0L) s += zeros(-scale)
+      } else {
+        val n = digits.length - scale
+        if (n > 0) s = digits.substring(0, n) + "." + digits.substring(n)
+        else s = "0." + zeros(-n) + digits
+      }
+      if (x < 0L && m != 0L) s = "-" + s
+      s
+    }
+
+    /**
+      * Converts to a string that has one digit before the decimal point and always has an exponent, like `1.230E+4`, keeping
+      * trailing zeros. The sign of negative zeros is lost.
+      *
+      * @return the exact decimal representation that has up to 23 characters, or `NaN`, `Infinity`, or `-Infinity`
+      */
+    def toScientificString: String = {
+      val largeMask = 0x6000000000000000L
+      val infinity = 0x7800000000000000L
+      var m = x & 0x1FFFFFFFFFFFFFL
+      var offset = 53
+      if ((x & largeMask) == largeMask) {
+        if ((x & infinity) == infinity) return nonFiniteToString(x)
+        m = largeSignificand(x)
+        offset = 51
+      }
+      val scale = 398 - ((x >>> offset).toInt & 0x3FF)
+      val digits = m.toString
+      val n = digits.length - 1
+      val e = n - scale
+      var s = digits
+      if (n > 0) s = digits.substring(0, 1) + "." + digits.substring(1)
+      if (e < 0) s = s + "E" + e
+      else s = s + "E+" + e
+      if (x < 0L && m != 0L) s = "-" + s
+      s
+    }
+
+    /**
       * Returns the signed significand without removing of trailing zeros, so the value is `unscaledValue * 10^-scale`. The
       * sign of negative zeros is lost.
       *
@@ -978,6 +1057,90 @@ object Decimal64 {
     if (!(Decimal64.isNaN(x) || Decimal64.isZero(x))) s = (x >> 63).toInt | 1
     s
   }
+
+  // Keeps up to 17 significant digits, the rest of them are replaced by one digit that is 1 if any of them isn't 0
+  private def parse(s: String, roundingMode: RoundingMode): Decimal64 = {
+    val len = s.length
+    var pos = 0
+    var ch = 0
+    if (len > 0) ch = s.charAt(0)
+    var sign = 0L
+    if (ch == '-') sign = 0x8000000000000000L
+    if (ch == '-' || ch == '+') pos = 1
+    val from = pos
+    var dot = -1
+    var m = 0L
+    var digits = 0
+    var dropped = 0
+    var sticky = 0L
+    while (pos < len && {
+      ch = s.charAt(pos)
+      ch >= '0' && ch <= '9' || ch == '.' && dot < 0
+    }) {
+      if (ch == '.') dot = pos
+      else if (digits < 17) {
+        m = m * 10L + (ch - '0')
+        if (m != 0L) digits += 1
+      } else {
+        dropped += 1
+        if (ch != '0') sticky = 1L
+      }
+      pos += 1
+    }
+    var scale = 0L
+    var count = pos - from
+    if (dot >= 0) {
+      scale = pos - dot - 1
+      count -= 1
+    }
+    if (count == 0) parseNonFinite(s, from, sign)
+    else {
+      if (pos < len) scale -= parseExponent(s, pos)
+      if (dropped > 0) {
+        m = m * 10L + sticky
+        scale -= dropped - 1
+      }
+      val z: Long = Decimal64.fromUnscaled(m, Math.max(Math.min(scale, 2147483647L), -2147483648L).toInt, roundingMode)
+      z | sign
+    }
+  }
+
+  private def parseExponent(s: String, from: Int): Long = {
+    val len = s.length
+    var pos = from
+    var ch = s.charAt(pos)
+    pos += 1
+    if (ch != 'e' && ch != 'E' || pos == len) numberFormatError()
+    ch = s.charAt(pos)
+    val isNeg = ch == '-'
+    if (isNeg || ch == '+') pos += 1
+    if (pos == len) numberFormatError()
+    var e = 0L
+    while (pos < len) {
+      ch = s.charAt(pos)
+      if (ch < '0' || ch > '9') numberFormatError()
+      if (e < 100000000000L) e = e * 10L + (ch - '0') // greater exponents give the same results for strings of any length
+      pos += 1
+    }
+    if (isNeg) e = -e
+    e
+  }
+
+  @noinline
+  private def parseNonFinite(s: String, from: Int, sign: Long): Decimal64 =
+    if (s.length == from + 8 && s.endsWith("Infinity")) sign | 0x7800000000000000L
+    else {
+      if (s != "NaN") numberFormatError()
+      0x7C00000000000000L
+    }
+
+  @noinline
+  private def nonFiniteToString(x: Long): String =
+    if (Decimal64.isNaN(x)) "NaN"
+    else if (x < 0L) "-Infinity"
+    else "Infinity"
+
+  private def zeros(n: Int): String = "0".asInstanceOf[js.Dynamic].repeat(n).asInstanceOf[String]
 
   // Requires finite values with significands that are less than 2^53
   private inline def isLessFinite(x: Long, y: Long): Boolean = {
@@ -2623,6 +2786,9 @@ object Decimal64 {
 
   @noinline
   private def illegalRangeError(): Nothing = throw new IllegalArgumentException("`min` is greater than `max`") with NoStackTrace
+
+  @noinline
+  private def numberFormatError(): Nothing = throw new NumberFormatException("illegal number") with NoStackTrace
 
   @noinline
   private def nonFiniteNumberError(): Nothing = throw new IllegalArgumentException("non-finite number") with NoStackTrace

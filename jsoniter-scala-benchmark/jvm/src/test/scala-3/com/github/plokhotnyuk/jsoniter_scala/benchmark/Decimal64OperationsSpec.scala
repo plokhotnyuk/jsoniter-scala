@@ -36,6 +36,8 @@ class Decimal64OperationsSpec extends BenchmarkSpecBase {
         b.setup()
         val n = new Decimal64Numbers
         n.setup(b)
+        val s = new Decimal64Strings
+        s.setup(b)
         (b.xs ++ b.ys).forall(x => canonize(x) == x) shouldBe (trailingZeros == 0)
         b.bigDecimals.forall(x => x.precision == digits && x.precision - x.stripTrailingZeros.precision == trailingZeros) shouldBe true
         b.addDecimal64().clone() shouldBe b.addDFP().map(canonize)
@@ -58,6 +60,13 @@ class Decimal64OperationsSpec extends BenchmarkSpecBase {
         b.toIntExactBigDecimal(n).clone() shouldBe n.ints
         b.toLongExactDecimal64(n).clone() shouldBe n.longs
         b.toLongExactBigDecimal(n).clone() shouldBe n.longs
+        b.fromStringDecimal64(s).clone() shouldBe b.xs
+        b.fromStringDFP(s).map(canonize) shouldBe b.xs.map(canonize)
+        b.fromStringBigDecimal(s).toSeq shouldBe b.bigDecimals.toSeq
+        b.toPlainStringDecimal64(s).toSeq shouldBe b.toPlainStringBigDecimal(s).toSeq
+        b.toScientificStringDecimal64(s).map(new java.math.BigDecimal(_)).toSeq shouldBe b.bigDecimals.toSeq
+        b.toScientificStringBigDecimal(s).map(new java.math.BigDecimal(_)).toSeq shouldBe b.bigDecimals.toSeq
+        b.toScientificStringDFP(s).map(new java.math.BigDecimal(_).stripTrailingZeros).toSeq shouldBe b.bigDecimals.map(_.stripTrailingZeros).toSeq
         b.compareToBigDecimal().clone() shouldBe b.compareToDecimal64()
         b.lessBigDecimal().clone() shouldBe b.lessDecimal64()
         b.equalBigDecimal().clone() shouldBe b.equalDecimal64()
