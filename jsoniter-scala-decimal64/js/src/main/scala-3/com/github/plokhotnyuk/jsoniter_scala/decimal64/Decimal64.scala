@@ -476,7 +476,7 @@ object Decimal64 {
     def min(y: Decimal64): Decimal64 = {
       var z = y
       if (isLarge(x, y)) {
-        if (isLess(x, y, 0) || Decimal64.isNaN(x)) z = x
+        if (isLess(x, y, 0) || ((x >>> 32).toInt & 0x7C000000) == 0x7C000000) z = x
       } else if (isLessFinite(x, y)) z = x
       Decimal64.canonize(z)
     }
@@ -490,7 +490,7 @@ object Decimal64 {
     def max(y: Decimal64): Decimal64 = {
       var z = x
       if (isLarge(x, y)) {
-        if (isLess(x, y, 0) || Decimal64.isNaN(y)) z = y
+        if (isLess(x, y, 0) || ((y >>> 32).toInt & 0x7C000000) == 0x7C000000) z = y
       } else if (isLessFinite(x, y)) z = y
       Decimal64.canonize(z)
     }
@@ -1054,7 +1054,7 @@ object Decimal64 {
   @noinline
   private def largeSignum(x: Long): Int = {
     var s = 0
-    if (!(Decimal64.isNaN(x) || Decimal64.isZero(x))) s = (x >> 63).toInt | 1
+    if (((x >>> 32).toInt & 0x7C000000) != 0x7C000000 && !Decimal64.isZero(x)) s = (x >> 63).toInt | 1
     s
   }
 
@@ -1192,9 +1192,10 @@ object Decimal64 {
       0x7C00000000000000L
     }
 
+  // Requires infinity or NaN, that differ by one bit
   @noinline
   private def nonFiniteToString(x: Long): String =
-    if (Decimal64.isNaN(x)) "NaN"
+    if ((x & 0x400000000000000L) != 0L) "NaN"
     else if (x < 0L) "-Infinity"
     else "Infinity"
 
@@ -1215,8 +1216,9 @@ object Decimal64 {
   }
 
   @noinline
-  private def clampAny(x: Long, min: Long, max: Long): Decimal64 =
-    if (Decimal64.isNaN(x) || Decimal64.isNaN(min) || Decimal64.isNaN(max)) 0x7C00000000000000L
+  private def clampAny(x: Long, min: Long, max: Long): Decimal64 = {
+    val nan = 0x7C000000
+    if (((x >>> 32).toInt & nan) == nan || ((min >>> 32).toInt & nan) == nan || ((max >>> 32).toInt & nan) == nan) 0x7C00000000000000L
     else {
       if (isLess(max, min, 0)) illegalRangeError()
       var z = x
@@ -1224,6 +1226,7 @@ object Decimal64 {
       else if (isLess(max, x, 0)) z = max
       Decimal64.canonize(z)
     }
+  }
 
   // Checks if any of arguments has a significand that is not less than 2^53 or is non-finite
   private inline def isLarge(x: Long, y: Long): Boolean = {

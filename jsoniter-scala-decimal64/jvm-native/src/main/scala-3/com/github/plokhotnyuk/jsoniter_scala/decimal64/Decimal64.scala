@@ -601,8 +601,10 @@ object Decimal64 {
       */
     def isZero: Boolean = {
       val largeMask = 0x6000000000000000L
-      if ((x & largeMask) == largeMask) isLargeZero(x)
-      else (x & 0x1FFFFFFFFFFFFFL) == 0L
+      if ((x & largeMask) == largeMask) {
+        val infinity = 0x7800000000000000L
+        (x & infinity) != infinity && largeSignificand(x) == 0L
+      } else (x & 0x1FFFFFFFFFFFFFL) == 0L
     }
 
     /**
@@ -1266,32 +1268,30 @@ object Decimal64 {
     k
   }
 
+  // Requires infinity or NaN, that differ by one bit
   @noinline
   private def nonFiniteOrder(x: Long, nanOrder: Long): Long = {
     var k = nanOrder
-    if (!Decimal64.isNaN(x)) k = 0x7FFFFFFFFFFFFFFEL ^ x >> 63 // is between orders of finite values and NaN
+    if ((x & 0x400000000000000L) == 0L) k = 0x7FFFFFFFFFFFFFFEL ^ x >> 63 // is between orders of finite values and NaN
     k
   }
 
   // Returns NaN if any argument is NaN, otherwise throws an exception
   @noinline
   private def clampByIllegalRange(x: Long, min: Long, max: Long): Decimal64 = {
-    if (!(Decimal64.isNaN(x) || Decimal64.isNaN(min) || Decimal64.isNaN(max))) illegalRangeError()
-    0x7C00000000000000L
-  }
-
-  @noinline
-  private def largeSignum(x: Long): Int = {
-    var s = 0
-    if (!(Decimal64.isNaN(x) || isLargeZero(x))) s = (x >> 63).toInt | 1
-    s
+    val nan = 0x7C00000000000000L
+    if ((x & nan) != nan && (min & nan) != nan && (max & nan) != nan) illegalRangeError()
+    nan
   }
 
   // Supports non-canonical encodings and non-finite values
   @noinline
-  private def isLargeZero(x: Long): Boolean = {
-    val infinity = 0x7800000000000000L
-    (x & infinity) != infinity && largeSignificand(x) == 0L
+  private def largeSignum(x: Long): Int = {
+    val nan = 0x7C00000000000000L
+    val bits = x & nan
+    var s = 0
+    if (bits == 0x7800000000000000L || bits != nan && largeSignificand(x) != 0L) s = (x >> 63).toInt | 1
+    s
   }
 
   // Supports large significands, positive exponents, and any numbers of fractional digits
@@ -1442,9 +1442,10 @@ object Decimal64 {
       0x7C00000000000000L
     }
 
+  // Requires infinity or NaN, that differ by one bit
   @noinline
   private def nonFiniteToString(x: Long): String =
-    if (Decimal64.isNaN(x)) "NaN"
+    if ((x & 0x400000000000000L) != 0L) "NaN"
     else if (x < 0L) "-Infinity"
     else "Infinity"
 
