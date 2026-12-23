@@ -25,6 +25,22 @@ import com.github.plokhotnyuk.jsoniter_scala.macros.JsonCodecMaker.make
 
 case class LiteralTypes(s: "VVV", b: true, c: '1', i: 2, l: 3L, f: 4.0f, d: 5.0)
 
+type Hue = "red" | "green" | "blue"
+
+type Digit = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+
+type Weekday = "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday"
+
+type Day = Weekday | "Saturday" | "Sunday" | "\u041d\u0435\u0434\u0456\u043b\u044f" | "AaAa" | "BBBB"
+
+opaque type Grade = "low" | "high"
+
+object Grade {
+  def apply(x: "low" | "high"): Grade = x
+}
+
+case class LiteralUnions(c: Hue, d: Digit, day: Day, l: Grade, o: Option[Hue], @stringified s: Digit, w: Hue = "red")
+
 case class LiteralAnyVal(v: 7) extends AnyVal
 
 class JsonCodecMakerLiteralTypesSpec extends VerifyingSpec {
@@ -45,6 +61,25 @@ class JsonCodecMakerLiteralTypesSpec extends VerifyingSpec {
       verifySerDeser(make[4.0f], 4.0f, "4.0")
       verifySerDeser(make[5.0], 5.0, "5.0")
     }
+    "serialize and deserialize unions of literal types" in {
+      verifySerDeser(make[Hue], "green", "\"green\"")
+      verifySerDeser(make[Digit], 7, "7")
+      verifySerDeser(make[true | false], false, "false")
+      verifySerDeser(make['1' | '2'], '2', "\"2\"")
+      verifySerDeser(make[3L | 4L], 4L, "4")
+      verifySerDeser(make[4.5f | 5.5f], 5.5f, "5.5")
+      verifySerDeser(make[5.5 | 6.5], 6.5, "6.5")
+      verifySerDeser(make[List[Day]], List[Day]("Monday", "Sunday", "AaAa", "BBBB", "\u041d\u0435\u0434\u0456\u043b\u044f"),
+        "[\"Monday\",\"Sunday\",\"AaAa\",\"BBBB\",\"\u041d\u0435\u0434\u0456\u043b\u044f\"]")
+      verifySerDeser(make[Array[Hue]], Array[Hue]("red", "blue"), "[\"red\",\"blue\"]")
+      verifySerDeser(make[Array[Digit]], Array[Digit](1, 2), "[1,2]")
+      verifySerDeser(make[LiteralUnions], LiteralUnions("red", 1, "Friday", Grade("high"), Some("blue"), 2, "green"),
+        """{"c":"red","d":1,"day":"Friday","l":"high","o":"blue","s":"2","w":"green"}""")
+      verifySerDeser(make[LiteralUnions], LiteralUnions("red", 1, "Friday", Grade("low"), None, 2),
+        """{"c":"red","d":1,"day":"Friday","l":"low","s":"2"}""")
+      verifyDeser(make[LiteralUnions], LiteralUnions("red", 1, "Friday", Grade("low"), None, 2),
+        """{"c":"\u0072ed","d":1,"day":"Friday","l":"low","o":null,"s":"2","w":null}""")
+    }
     "serialize and deserialize stringifeid top-level literal types" in {
       verifySerDeser(make["VVV"](CodecMakerConfig.withIsStringified(true)), "VVV", "\"VVV\"")
       verifySerDeser(make[true](CodecMakerConfig.withIsStringified(true)), true, "\"true\"")
@@ -53,6 +88,8 @@ class JsonCodecMakerLiteralTypesSpec extends VerifyingSpec {
       verifySerDeser(make[3L](CodecMakerConfig.withIsStringified(true)), 3L, "\"3\"")
       verifySerDeser(make[4.0f](CodecMakerConfig.withIsStringified(true)), 4.0f, "\"4.0\"")
       verifySerDeser(make[5.0](CodecMakerConfig.withIsStringified(true)), 5.0, "\"5.0\"")
+      verifySerDeser(make[Digit](CodecMakerConfig.withIsStringified(true)), 7, "\"7\"")
+      verifySerDeser(make[true | false](CodecMakerConfig.withIsStringified(true)), true, "\"true\"")
     }
     "deserialize integer literal types from JSON numbers with fractions or exponents when the allowDecimalNotationForIntegers flag is on" in {
       verifyDeser(make[2](CodecMakerConfig.withAllowDecimalNotationForIntegers(true)), 2, "2.0")
@@ -72,6 +109,11 @@ class JsonCodecMakerLiteralTypesSpec extends VerifyingSpec {
       verifyDeserError(make[3L], "0", "expected value: 3, offset: 0x00000000")
       verifyDeserError(make[4.0f], "0.0", "expected value: 4.0, offset: 0x00000002")
       verifyDeserError(make[5.0], "0.0", "expected value: 5.0, offset: 0x00000002")
+      verifyDeserError(make[Hue], "\"pink\"", "illegal enum value \"pink\", offset: 0x00000005")
+      verifyDeserError(make[Hue], "null", "expected '\"', offset: 0x00000000")
+      verifyDeserError(make[Day], "\"C#Aa\"", "illegal enum value \"C#Aa\", offset: 0x00000005")
+      verifyDeserError(make[1 | 2], "[3]", "illegal number, offset: 0x00000000")
+      verifyDeserError(make[List[1 | 2]], "[3]", "illegal enum value \"3\", offset: 0x00000001")
     }
     "serialize and deserialize literal types as keys" in {
       verifySerDeser(make[Map["VVV", Int]], Map["VVV", Int](("VVV", 0)), "{\"VVV\":0}")
@@ -81,6 +123,9 @@ class JsonCodecMakerLiteralTypesSpec extends VerifyingSpec {
       verifySerDeser(make[Map[3L, Int]], Map[3L, Int]((3L, 0)), "{\"3\":0}")
       verifySerDeser(make[Map[4.0f, Int]], Map[4.0f, Int]((4.0f, 0)), "{\"4.0\":0}")
       verifySerDeser(make[Map[5.0, Int]], Map[5.0, Int]((5.0, 0)), "{\"5.0\":0}")
+      verifySerDeser(make[Map[Hue, Int]], Map[Hue, Int]("red" -> 1, "blue" -> 2), "{\"red\":1,\"blue\":2}")
+      verifySerDeser(make[Map[Digit, Int]], Map[Digit, Int](1 -> 1, 9 -> 2), "{\"1\":1,\"9\":2}")
+      verifySerDeser(make[Map[true | false, Int]], Map[true | false, Int](true -> 1, false -> 2), "{\"true\":1,\"false\":2}")
     }
     "throw parse exception with expected key in case of illegal input" in {
       verifyDeserError(make[Map["VVV", Int]], "{\"XXX\":0}", "expected key: \"VVV\", offset: 0x00000006")
@@ -95,6 +140,8 @@ class JsonCodecMakerLiteralTypesSpec extends VerifyingSpec {
       verifyDeserError(make[Map[3L, Int]], "{\"0\":0}", "expected key: \"3\", offset: 0x00000004")
       verifyDeserError(make[Map[4.0f, Int]], "{\"0.0\":0}", "expected key: \"4.0\", offset: 0x00000006")
       verifyDeserError(make[Map[5.0, Int]], "{\"0.0\":0}", "expected key: \"5.0\", offset: 0x00000006")
+      verifyDeserError(make[Map[Hue, Int]], "{\"pink\":0}", "illegal enum value \"pink\", offset: 0x00000007")
+      verifyDeserError(make[Map[1 | 2, Int]], "{\"3\":0}", "illegal enum value \"3\", offset: 0x00000004")
     }
   }
 }

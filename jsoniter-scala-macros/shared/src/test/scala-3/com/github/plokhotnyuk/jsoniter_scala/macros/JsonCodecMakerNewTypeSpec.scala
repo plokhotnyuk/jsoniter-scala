@@ -268,12 +268,12 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
       verifySerDeser(make[collection.mutable.ArraySeq[String]],
         collection.mutable.ArraySeq.untagged[String]("VVV", "WWW"), """["VVV","WWW"]""")
     }
-    "don't generate codecs for union types with proper compilation error" in {
+    "don't generate codecs for union types, except unions of literals of the same type, with proper compilation error" in {
       assert(intercept[TestFailedException](assertCompiles {
-        """type ABC = "A" | "B" | "C"
-          |JsonCodecMaker.make[ABC]""".stripMargin
+        """type AB1 = "A" | "B" | 1
+          |JsonCodecMaker.make[AB1]""".stripMargin
       }).getMessage.contains {
-        """No implicit 'com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec[_ >: scala.Nothing <: scala.Any]' defined for '"A" | "B" | "C"'."""
+        """No implicit 'com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec[_ >: scala.Nothing <: scala.Any]' defined for '"A" | "B" | 1'."""
       })
     }
     "serialize and deserialize Scala3 opaque types" in {

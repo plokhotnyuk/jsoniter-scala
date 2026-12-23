@@ -125,14 +125,15 @@ Features:
 - Parses escaped characters in JSON keys and string values
 - Derives codecs for primitives, boxed primitives, Java enums, Scala enumerations, Scala 3 enums, tuples, `String`,
   `BigInt`, `BigDecimal`, `Option`, `Either`, `java.util.UUID`, `java.time.*` (ISO-8601 representation only), Scala
-  collections, iterators, arrays (including immutable arrays in Scala 3), module classes, literal types, value classes,
-  and case classes with fields of these types
+  collections, iterators, arrays (including immutable arrays in Scala 3), module classes, literal types
+  (including Scala 3 unions of literals of the same type), value classes, and case classes with fields of these types
 - Derives codecs for non-case Scala classes that have getters for all arguments of the primary constructor
 - Supports primary constructors with multiple parameter lists and default values, including default values in
   non-first parameter lists that depend on preceding parameters (evaluated for missing fields after parsing all fields
   of a JSON object)
 - Supports map keys of primitives, boxed primitives, enums, `String`, `BigInt`, `BigDecimal`, `java.util.UUID`,
-  `java.time.*`, literal types, and value classes of them
+  `java.time.*`, literal types (including Scala 3 unions of literals of the same type), and value classes of
+  them
 - Provides `Decimal64` for Scala 3 in the separate `jsoniter-scala-decimal64` module: an opaque type for IEEE 754-2008
   decimal numbers of up to 16 digits, stored without boxing, with fast arithmetic and comparison operations. Codecs for
   it, including map keys, are derived automatically
@@ -519,7 +520,8 @@ object DeResultCodecs extends DeResultCodecs
 import DeResultCodecs.given
 ```
 
-7. `JsonCodecMaker.make` calls fail to derive codecs for Scala 3 union types, including opaque types of them.
+7. `JsonCodecMaker.make` calls fail to derive codecs for Scala 3 union types (except unions of literals of the
+same type, like `"A" | "B"`), including opaque types of them.
 
 Workaround: define custom codecs for these types with `implicit val` before the `JsonCodecMaker.make` call, like [here](https://github.com/plokhotnyuk/jsoniter-scala/blob/7da4af1c45e11f3877708ab6d394dad9f92a3766/jsoniter-scala-macros/shared/src/test/scala-3/com/github/plokhotnyuk/jsoniter_scala/macros/JsonCodeMakerNewTypeSpec.scala#L16-L45)
 and [here](https://github.com/plokhotnyuk/jsoniter-scala/blob/7da4af1c45e11f3877708ab6d394dad9f92a3766/jsoniter-scala-macros/shared/src/test/scala-3/com/github/plokhotnyuk/jsoniter_scala/macros/JsonCodeMakerNewTypeSpec.scala#L47-L137).

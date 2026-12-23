@@ -867,9 +867,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
 
   private case class JavaEnumValueInfo(value: Symbol, name: String)
 
-  private case class JavaEnumInfo(valueInfos: List[JavaEnumValueInfo], hasTransformed: Boolean, doEncoding: Boolean) extends TypeInfo {
-    val doLinearSearch: Boolean = valueInfos.size <= 8 && valueInfos.foldLeft(0)(_ + _.name.length) <= 64
-  }
+  private case class JavaEnumInfo(valueInfos: List[JavaEnumValueInfo], hasTransformed: Boolean, doEncoding: Boolean) extends TypeInfo
 
   // Values that are defined as public non-lazy `val`s of the Scala enumeration object with their `val` names
   private case class ScalaEnumInfo(stableValues: List[(Term, String)]) extends TypeInfo
@@ -1126,6 +1124,20 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
   private def isConstType(tpe: TypeRepr): Boolean = tpe match
     case _: ConstantType => true
     case _ => false
+
+  private def unionTypes(tpe: TypeRepr): List[TypeRepr] = tpe match
+    case OrType(left, right) => unionTypes(left.dealias) ::: unionTypes(right.dealias)
+    case _ => tpe :: Nil
+
+  // Only unions of literals of the same type are supported, so each JSON value is unambiguously parsed to one of them
+  private def isLiteralUnion(tpe: TypeRepr): Boolean = tpe match
+    case _: OrType =>
+      val types = unionTypes(tpe)
+      val wTpe = types.head.widen
+      types.forall(x => isConstType(x) && x.widen =:= wTpe)
+    case _ => false
+
+  private def isStringLiteralUnion(tpe: TypeRepr): Boolean = unionTypes(tpe).head.widen =:= stringTpe
 
   private def isEnumValue(tpe: TypeRepr): Boolean = tpe.termSymbol.flags.is(Flags.Enum)
 
@@ -1767,22 +1779,68 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
   }).asInstanceOf[JavaEnumInfo]
 
   private def genReadJavaEnumValue[E: Type](enumInfo: JavaEnumInfo, unexpectedEnumValueHandler: Expr[E],
-                                            in: Expr[JsonReader], l: Expr[Int])(using Quotes): Expr[E] = {
-    def genReadCollisions(es: collection.Seq[JavaEnumValueInfo]): Expr[E] =
-      es.foldRight(unexpectedEnumValueHandler)((e, acc) => '{
-        if ($in.isCharBufEqualsTo($l, ${Expr(e.name)})) ${Ref(e.value).asExpr.asInstanceOf[Expr[E]]}
-        else $acc
-      })
+                                            in: Expr[JsonReader], l: Expr[Int])(using Quotes): Expr[E] =
+    genMatchCharBuf(enumInfo.valueInfos.map(e => (e.name, Ref(e.value))), unexpectedEnumValueHandler, in, l)
 
-    if (enumInfo.doLinearSearch) genReadCollisions(enumInfo.valueInfos)
+  // Generates selection of the value by its name that is stored in the internal char buffer
+  private def genMatchCharBuf[E: Type](values: List[(String, Term)], unexpectedValueHandler: Expr[E],
+                                       in: Expr[JsonReader], l: Expr[Int])(using Quotes): Expr[E] = {
+    def genReadCollisions(vs: collection.Seq[(String, Term)]): Expr[E] =
+      vs.foldRight(unexpectedValueHandler) { case ((name, value), acc) => '{
+        if ($in.isCharBufEqualsTo($l, ${Expr(name)})) ${value.asExpr.asInstanceOf[Expr[E]]}
+        else $acc
+      }}
+
+    if (values.size <= 8 && values.foldLeft(0)(_ + _._1.length) <= 64) genReadCollisions(values)
     else {
-      val hashCode = (e: JavaEnumValueInfo) => JsonReader.toHashCode(e.name.toCharArray, e.name.length)
-      val cases = groupByOrdered(enumInfo.valueInfos)(hashCode).map { case (hash, fs) =>
+      val cases = groupByOrdered(values)(v => JsonReader.toHashCode(v._1.toCharArray, v._1.length)).map { case (hash, vs) =>
         val sym = Symbol.newBind(Symbol.spliceOwner, s"b$hash", Flags.EmptyFlags, intTpe)
-        CaseDef(Bind(sym, Literal(IntConstant(hash))), None, genReadCollisions(fs).asTerm)
-      } :+ CaseDef(Wildcard(), None, unexpectedEnumValueHandler.asTerm)
+        CaseDef(Bind(sym, Literal(IntConstant(hash))), None, genReadCollisions(vs).asTerm)
+      } :+ CaseDef(Wildcard(), None, unexpectedValueHandler.asTerm)
       Match('{ $in.charBufToHashCode($l) }.asTerm, cases.toList).asExpr.asInstanceOf[Expr[E]]
     }
+  }
+
+  private def genMatchStringLiteral[T: Type](tpe: TypeRepr, in: Expr[JsonReader], l: Expr[Int])(using Quotes): Expr[T] =
+    genMatchCharBuf[T](unionTypes(tpe).distinct.collect {
+      case ConstantType(c @ StringConstant(v)) => (v, Literal(c))
+    }, '{ $in.enumValueError($l) }, in, l)
+
+  // Generates checking that the parsed value is one of literals of the union
+  private def genMatchLiteral[T: Type, W: Type](tpe: TypeRepr, readVal: Expr[W], in: Expr[JsonReader])(using Quotes): Expr[T] = '{
+    val x = $readVal
+    ${
+      unionTypes(tpe).distinct.foldRight('{ $in.enumValueError(x.toString) }.asInstanceOf[Expr[T]]) {
+        case (ConstantType(c), acc) =>
+          '{ if (${genEqualsToLiteral('x.asTerm, c)}) ${Literal(c).asExpr.asInstanceOf[Expr[T]]} else $acc }
+        case _ => cannotFindValueCodecError(tpe)
+      }
+    }
+  }
+
+  private def genEqualsToLiteral(x: Term, c: Constant)(using Quotes): Expr[Boolean] =
+    Select.overloaded(x, "==", Nil, Literal(c) :: Nil).asExpr.asInstanceOf[Expr[Boolean]]
+
+  // Generates selection of the literal of the union that is equal to the provided value to write it
+  private def genWriteLiteral[T: Type](tpe: TypeRepr, x: Expr[T], writeLiteral: Quotes ?=> TypeRepr => Expr[Unit])
+                                      (using Quotes): Expr[Unit] = {
+    val types = unionTypes(tpe).distinct
+    types.head.widen.asType match
+      case '[w] => '{
+        val v = $x.asInstanceOf[w]
+        ${
+          types.init.foldRight(writeLiteral(types.last)) {
+            case (cTpe @ ConstantType(c), acc) =>
+              '{ if (${genEqualsToLiteral('v.asTerm, c)}) ${writeLiteral(cTpe)} else $acc }
+            case _ => cannotFindValueCodecError(tpe)
+          }
+        }
+      }
+  }
+
+  private def isEncodingRequiredForUnion(tpe: TypeRepr): Boolean = unionTypes(tpe).exists {
+    case ConstantType(StringConstant(v)) => isEncodingRequired(v)
+    case _ => true
   }
 
   private def getNamedTupleInfo(tpe: TypeRepr): NamedTupleInfo = typeInfos.getOrElseUpdate(tpe, {
@@ -2130,6 +2188,20 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       l < 0 || $in.isCharBufEqualsTo(l, ${Expr(name)})
     }
 
+  private def genReadLiteralUnionKey[T: Type](tpe: TypeRepr, in: Expr[JsonReader])(using Quotes): Expr[T] =
+    unionTypes(tpe).head match
+      case ConstantType(StringConstant(_)) => '{
+        val l = $in.readKeyAsCharBuf()
+        ${genMatchStringLiteral[T](tpe, in, 'l)}
+      }
+      case ConstantType(BooleanConstant(_)) => genMatchLiteral(tpe, '{ $in.readKeyAsBoolean() }, in)
+      case ConstantType(IntConstant(_)) => genMatchLiteral(tpe, '{ $in.readKeyAsInt() }, in)
+      case ConstantType(LongConstant(_)) => genMatchLiteral(tpe, '{ $in.readKeyAsLong() }, in)
+      case ConstantType(FloatConstant(_)) => genMatchLiteral(tpe, '{ $in.readKeyAsFloat() }, in)
+      case ConstantType(DoubleConstant(_)) => genMatchLiteral(tpe, '{ $in.readKeyAsDouble() }, in)
+      case ConstantType(CharConstant(_)) => genMatchLiteral(tpe, '{ $in.readKeyAsChar() }, in)
+      case _ => cannotFindKeyCodecError(tpe)
+
   private def genReadKey[T: Type](types: List[TypeRepr], in: Expr[JsonReader])(using Quotes): Expr[T] = {
     val tpe = types.head
     val implKeyCodec = findImplicitKeyCodec(tpe)
@@ -2137,7 +2209,8 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     else if (isOpaque(tpe)) {
       val sTpe = opaqueDealias(tpe)
       sTpe.asType match { case '[s] => '{ ${genReadKey[s](sTpe :: types.tail, in)}.asInstanceOf[T] } }
-    } else if (tpe =:= stringTpe) '{ $in.readKeyAsString() }
+    } else if (isLiteralUnion(tpe)) genReadLiteralUnionKey[T](tpe, in)
+    else if (tpe =:= stringTpe) '{ $in.readKeyAsString() }
     else if (tpe =:= booleanTpe) '{ $in.readKeyAsBoolean() }
     else if (tpe =:= byteTpe) '{ $in.readKeyAsByte() }
     else if (tpe =:= shortTpe) '{ $in.readKeyAsShort() }
@@ -2721,6 +2794,10 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     else if (isOpaque(tpe)) {
       val sTpe = opaqueDealias(tpe)
       sTpe.asType match { case '[s] => genWriteKey('{ $x.asInstanceOf[s] }, sTpe :: types.tail, out) }
+    } else if (isLiteralUnion(tpe)) {
+      if (!isStringLiteralUnion(tpe)) genWriteLiteral(tpe, x, genWriteConstTypeKey(_, out))
+      else if (isEncodingRequiredForUnion(tpe)) '{ $out.writeKey($x.asInstanceOf[String]) }
+      else '{ $out.writeNonEscapedAsciiKey($x.asInstanceOf[String]) }
     } else if (tpe =:= stringTpe) '{ $out.writeKey(${x.asInstanceOf[Expr[String]]}) }
     else if (tpe =:= booleanTpe) '{ $out.writeKey(${x.asInstanceOf[Expr[Boolean]]}) }
     else if (tpe =:= byteTpe) '{ $out.writeKey(${x.asInstanceOf[Expr[Byte]]}) }
@@ -2776,23 +2853,25 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
         else if (enumInfo.doEncoding) '{ $out.writeKey($tx.name) }
         else '{ $out.writeNonEscapedAsciiKey($tx.name) }
       })
-    } else if (isConstType(tpe)) {
-      tpe match
-        case ConstantType(StringConstant(v)) => genWriteConstantKey(v, out)
-        case ConstantType(BooleanConstant(v)) => '{ $out.writeKey(${Expr(v)}) }
-        case ConstantType(ByteConstant(v)) => '{ $out.writeKey(${Expr(v)}) }
-        case ConstantType(ShortConstant(v)) => '{ $out.writeKey(${Expr(v)}) }
-        case ConstantType(IntConstant(v)) => '{ $out.writeKey(${Expr(v)}) }
-        case ConstantType(LongConstant(v)) => '{ $out.writeKey(${Expr(v)}) }
-        case ConstantType(FloatConstant(v)) => '{ $out.writeKey(${Expr(v)}) }
-        case ConstantType(DoubleConstant(v)) => '{ $out.writeKey(${Expr(v)}) }
-        case ConstantType(CharConstant(v)) => '{ $out.writeKey(${Expr(v)}) }
-        case _ => cannotFindKeyCodecError(tpe)
-    } else if (isDecimal64(tpe)) '{ $out.writeDecimal64Key($x.asInstanceOf[Long]) }
+    } else if (isConstType(tpe)) genWriteConstTypeKey(tpe, out)
+    else if (isDecimal64(tpe)) '{ $out.writeDecimal64Key($x.asInstanceOf[Long]) }
     else if (isTypeRef(tpe)) {
       val sTpe = typeRefDealias(tpe)
       sTpe.asType match { case '[s] => genWriteKey('{ $x.asInstanceOf[s] }, sTpe :: types.tail, out) }
     } else cannotFindKeyCodecError(tpe)
+
+  private def genWriteConstTypeKey(tpe: TypeRepr, out: Expr[JsonWriter])(using Quotes): Expr[Unit] =
+    tpe match
+      case ConstantType(StringConstant(v)) => genWriteConstantKey(v, out)
+      case ConstantType(BooleanConstant(v)) => '{ $out.writeKey(${Expr(v)}) }
+      case ConstantType(ByteConstant(v)) => '{ $out.writeKey(${Expr(v)}) }
+      case ConstantType(ShortConstant(v)) => '{ $out.writeKey(${Expr(v)}) }
+      case ConstantType(IntConstant(v)) => '{ $out.writeKey(${Expr(v)}) }
+      case ConstantType(LongConstant(v)) => '{ $out.writeKey(${Expr(v)}) }
+      case ConstantType(FloatConstant(v)) => '{ $out.writeKey(${Expr(v)}) }
+      case ConstantType(DoubleConstant(v)) => '{ $out.writeKey(${Expr(v)}) }
+      case ConstantType(CharConstant(v)) => '{ $out.writeKey(${Expr(v)}) }
+      case _ => cannotFindKeyCodecError(tpe)
 
   private def genWriteConstantKey(name: String, out: Expr[JsonWriter])(using Quotes): Expr[Unit] =
     if (isEncodingRequired(name)) '{ $out.writeKey(${Expr(name)}) }
@@ -3089,6 +3168,9 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     else if (isOpaque(tpe)) {
       val sTpe = opaqueDealias(tpe)
       sTpe.asType match { case '[st] => '{ ${genNullValue[st](sTpe :: types.tail)}.asInstanceOf[T] } }
+    } else if (isLiteralUnion(tpe)) {
+      if (isStringLiteralUnion(tpe)) '{ null.asInstanceOf[T] }
+      else genNullValue[T](unionTypes(tpe).head :: types.tail)
     } else if (tpe =:= stringTpe) '{ null.asInstanceOf[String] }
     else if (tpe =:= booleanTpe) Literal(BooleanConstant(false)).asExpr
     else if (tpe =:= byteTpe) Literal(ByteConstant(0)).asExpr
@@ -3780,6 +3862,27 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       case _ => cannotFindValueCodecError(tpe)
   }.asInstanceOf[Expr[T]]
 
+  private def genReadLiteralUnion[T: Type](tpe: TypeRepr, isStringified: Boolean, in: Expr[JsonReader],
+                                           default: Expr[T])(using Quotes): Expr[T] =
+    unionTypes(tpe).head match
+      case ConstantType(StringConstant(_)) => '{
+        if ($in.isNextToken('"')) {
+          $in.rollbackToken()
+          val l = $in.readStringAsCharBuf()
+          ${genMatchStringLiteral[T](tpe, in, 'l)}
+        } else $in.readNullOrTokenError($default, '"')
+      }
+      case ConstantType(BooleanConstant(_)) =>
+        genMatchLiteral(tpe, if (isStringified) '{ $in.readStringAsBoolean() } else '{ $in.readBoolean() }, in)
+      case ConstantType(IntConstant(_)) => genMatchLiteral(tpe, genReadIntValue(isStringified, in), in)
+      case ConstantType(LongConstant(_)) => genMatchLiteral(tpe, genReadLongValue(isStringified, in), in)
+      case ConstantType(FloatConstant(_)) =>
+        genMatchLiteral(tpe, genReadNumber(isStringified, in)('{ $in.readStringAsFloat() }, '{ $in.readFloat() }), in)
+      case ConstantType(DoubleConstant(_)) =>
+        genMatchLiteral(tpe, genReadNumber(isStringified, in)('{ $in.readStringAsDouble() }, '{ $in.readDouble() }), in)
+      case ConstantType(CharConstant(_)) => genMatchLiteral(tpe, '{ $in.readChar() }, in)
+      case _ => cannotFindValueCodecError(tpe)
+
   private def genReadValForGrowable[G <: Growable[V]: Type, V: Type](types: List[TypeRepr], isStringified: Boolean,
                                                                      x: Expr[G], in: Expr[JsonReader])(using Quotes): Expr[Unit] =
       '{ $x.addOne(${genReadVal(types, genNullValue[V](types), isStringified, false, in)}) }
@@ -3809,6 +3912,8 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
         case '[s] =>
           val newDefault = '{ $default.asInstanceOf[s] }.asInstanceOf[Expr[s]]
           '{ ${genReadVal[s](sTpe :: types.tail, newDefault, isStringified, useDiscriminator, in)}.asInstanceOf[T] }
+    } else if (isLiteralUnion(tpe)) withDecoderFor(new DecoderMethodKey(tpe, isStringified, false), default, in) { (in, default) =>
+      genReadLiteralUnion(tpe, isStringified, in, default)
     } else if (tpe =:= stringTpe) '{ $in.readString(${default.asInstanceOf[Expr[String]]}) }
     else if (tpe =:= booleanTpe) {
       if (isStringified) '{ $in.readStringAsBoolean() }
@@ -3905,7 +4010,8 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
           // Immutable arrays are copied without `Arrays.copyOf` to pass separation checking of Scala 3
           val newArrayOnChange = isIArray(tpe) || tpe <:< TypeRepr.of[immutable.ArraySeq[?]] || (tpe1 match
             case _: AppliedType => true
-            case _ => isValueClass(tpe1) || isOpaque(tpe1) || isDecimal64(tpe1) || isTypeRef(tpe1))
+            case _ => isValueClass(tpe1) || isOpaque(tpe1) || isDecimal64(tpe1) || isLiteralUnion(tpe1) ||
+              isTypeRef(tpe1))
           tpe1.asType match
             case '[t1] =>
               (if (tpe <:< TypeRepr.of[immutable.ArraySeq[?]]) {
@@ -4485,6 +4591,10 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       sTpe.asType match
         case '[s] =>
           genWriteVal[s]('{ $m.asInstanceOf[s] }, sTpe :: types.tail, isStringified, optWriteDiscriminator, out)
+    } else if (isLiteralUnion(tpe)) withEncoderFor(new EncoderMethodKey(tpe, isStringified, None), m, out) { (out, x) =>
+      if (!isStringLiteralUnion(tpe)) genWriteLiteral(tpe, x, getWriteConstType(_, isStringified, out))
+      else if (isEncodingRequiredForUnion(tpe)) '{ $out.writeVal($x.asInstanceOf[String]) }
+      else '{ $out.writeNonEscapedAsciiVal($x.asInstanceOf[String]) }
     } else if (tpe =:= stringTpe) '{ $out.writeVal(${m.asInstanceOf[Expr[String]]}) }
     else if (tpe =:= booleanTpe) {
       if (isStringified) '{ $out.writeValAsString(${m.asInstanceOf[Expr[Boolean]]}) }
