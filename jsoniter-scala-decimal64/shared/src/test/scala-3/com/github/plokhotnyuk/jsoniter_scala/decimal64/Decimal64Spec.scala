@@ -206,6 +206,8 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
         intercept[NumberFormatException](Decimal64.fromStringExact(s)).getStackTrace shouldBe empty
       }
       Seq(("+1", toBits(0L, 1L, 0)), ("-0.00", toBits(0x8000000000000000L, 0L, 2)), (".5", toBits(0L, 5L, 1)), ("5.", toBits(0L, 5L, 0)),
+        ("9007199254740991", toBits(0L, 9007199254740991L, 0)), ("-9007199254740.993", toBits(0x8000000000000000L, 9007199254740993L, 3)),
+        ("9999999999999999", toBits(0L, 9999999999999999L, 0)), ("123456789.", toBits(0L, 123456789L, 0)), ("000000000000000000001.0", toBits(0L, 10L, 1)),
         ("+Infinity", positiveInfinity), ("1e99999999999999999999", positiveInfinity), ("-1e-99999999999999999999", toBits(0x8000000000000000L, 0L, 398)),
         ("0e99999999999999999999", toBits(0L, 0L, -369)), ("0." + "0" * 500 + "1e501", toBits(0L, 1L, 0)), ("1" + "0" * 500 + "e-500", toBits(0L, 1000000000000000L, 15)))
         .foreach { case (s, bits) => Decimal64.toUnderlying(Decimal64.fromString(s)) shouldBe bits }

@@ -683,7 +683,7 @@ object Decimal64 {
       } else {
         val n = digits.length - scale
         if (n > 0) s = digits.substring(0, n) + "." + digits.substring(n)
-        else s = "0." + zeros(-n) + digits
+        else s = zerosWithDot(-n) + digits
       }
       if (x < 0L && m != 0L) s = "-" + s
       s
@@ -1058,8 +1058,66 @@ object Decimal64 {
     s
   }
 
-  // Keeps up to 17 significant digits, the rest of them are replaced by one digit that is 1 if any of them isn't 0
+  // Accumulates up to 9 first and up to 9 next digits in ints to avoid slow operations with longs
   private def parse(s: String, roundingMode: RoundingMode): Decimal64 = {
+    val len = s.length
+    if (len == 0) numberFormatError()
+    var ch: Int = s.charAt(0)
+    var sign = 0
+    var pos = 0
+    if (ch == '-') sign = 0x80000000
+    if (ch == '-' || ch == '+') pos = 1
+    val from = pos
+    var dot = -1
+    var m1 = 0
+    while (m1 < 100000000 && pos < len && {
+      ch = s.charAt(pos)
+      ch >= '0' && ch <= '9' || ch == '.' && dot < 0
+    }) {
+      if (ch == '.') dot = pos
+      else m1 = m1 * 10 + (ch - '0')
+      pos += 1
+    }
+    var m2 = 0
+    var pow10 = 1
+    if (m1 >= 100000000) {
+      while (pow10 < 1000000000 && pos < len && {
+        ch = s.charAt(pos)
+        ch >= '0' && ch <= '9' || ch == '.' && dot < 0
+      }) {
+        if (ch == '.') dot = pos
+        else {
+          m2 = m2 * 10 + (ch - '0')
+          pow10 *= 10
+        }
+        pos += 1
+      }
+    }
+    if (pos < len && s.charAt(pos) < ':') parseLong(s, roundingMode) // can have more digits
+    else {
+      var count = pos - from
+      var scale = 0
+      if (dot >= 0) {
+        scale = pos - dot - 1
+        count -= 1
+      }
+      if (count == 0) parseNonFinite(s, from, signOfInt(sign))
+      else {
+        if (pos < len) scale = (scale - parseExponent(s, pos)).toInt // saturates on int overflow
+        val m = m1.toDouble * pow10 + m2 // is exact when it is less than 2^53
+        val e = 398 - scale // is out of the supported range in case of overflow too
+        if (m < 9007199254740992.0 && Integer.compareUnsigned(e, 767) <= 0) long(e << 21 | (m * 2.3283064365386963E-10).toInt | sign, low32(m))
+        else {
+          val z: Long = Decimal64.fromUnscaled(Math.multiplyFull(m1, pow10) + m2, scale, roundingMode)
+          z | signOfInt(sign)
+        }
+      }
+    }
+  }
+
+  // Keeps up to 17 significant digits, the rest of them are replaced by one digit that is 1 if any of them isn't 0
+  @noinline
+  private def parseLong(s: String, roundingMode: RoundingMode): Decimal64 = {
     val len = s.length
     var pos = 0
     var ch = 0
@@ -1087,7 +1145,7 @@ object Decimal64 {
       }
       pos += 1
     }
-    var scale = 0L
+    var scale = 0.0
     var count = pos - from
     if (dot >= 0) {
       scale = pos - dot - 1
@@ -1100,12 +1158,12 @@ object Decimal64 {
         m = m * 10L + sticky
         scale -= dropped - 1
       }
-      val z: Long = Decimal64.fromUnscaled(m, Math.max(Math.min(scale, 2147483647L), -2147483648L).toInt, roundingMode)
+      val z: Long = Decimal64.fromUnscaled(m, scale.toInt, roundingMode) // saturates on int overflow
       z | sign
     }
   }
 
-  private def parseExponent(s: String, from: Int): Long = {
+  private def parseExponent(s: String, from: Int): Double = {
     val len = s.length
     var pos = from
     var ch = s.charAt(pos)
@@ -1115,11 +1173,11 @@ object Decimal64 {
     val isNeg = ch == '-'
     if (isNeg || ch == '+') pos += 1
     if (pos == len) numberFormatError()
-    var e = 0L
+    var e = 0.0 // to avoid int overflow and slow operations with longs
     while (pos < len) {
       ch = s.charAt(pos)
       if (ch < '0' || ch > '9') numberFormatError()
-      if (e < 100000000000L) e = e * 10L + (ch - '0') // greater exponents give the same results for strings of any length
+      e = e * 10 + (ch - '0')
       pos += 1
     }
     if (isNeg) e = -e
@@ -1140,7 +1198,15 @@ object Decimal64 {
     else if (x < 0L) "-Infinity"
     else "Infinity"
 
-  private def zeros(n: Int): String = "0".asInstanceOf[js.Dynamic].repeat(n).asInstanceOf[String]
+  // Returns "0." and the provided number of zeros after it
+  private def zerosWithDot(n: Int): String =
+    if (n <= 64) "0.0000000000000000000000000000000000000000000000000000000000000000".substring(0, n + 2)
+    else "0." + zeros(n)
+
+  // Substrings of the constant are faster than repeated strings
+  private def zeros(n: Int): String =
+    if (n <= 64) "0000000000000000000000000000000000000000000000000000000000000000".substring(0, n)
+    else "0".asInstanceOf[js.Dynamic].repeat(n).asInstanceOf[String]
 
   // Requires finite values with significands that are less than 2^53
   private inline def isLessFinite(x: Long, y: Long): Boolean = {
