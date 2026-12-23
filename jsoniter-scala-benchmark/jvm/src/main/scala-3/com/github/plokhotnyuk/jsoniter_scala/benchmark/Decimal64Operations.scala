@@ -24,7 +24,7 @@ package com.github.plokhotnyuk.jsoniter_scala.benchmark
 import com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64
 import com.epam.deltix.dfp.Decimal64Utils
 import org.openjdk.jmh.annotations._
-import java.math.{BigDecimal, BigInteger, MathContext}
+import java.math.{BigDecimal, BigInteger, MathContext, RoundingMode}
 import java.util.SplittableRandom
 
 /**
@@ -33,7 +33,8 @@ import java.util.SplittableRandom
  *
  * Results of arithmetic operations of `Decimal64` are always canonized, while DFP can keep trailing zeros in them and requires
  * a separate call of `Decimal64Utils.canonize` to remove them. Results of `BigDecimal` can have trailing zeros too, and are
- * rounded using `MathContext.DECIMAL64` to have the same precision and rounding mode.
+ * rounded using `MathContext.DECIMAL64` to have the same precision and rounding mode. DFP doesn't have an operation for
+ * remainders. Benchmarks for `round` drop from 1 to `digits - 1` digits of each value.
  *
  * How to run from the root directory of the project (Scala 3 is required, because `Decimal64` is an opaque type):
  *
@@ -79,9 +80,12 @@ class Decimal64Operations extends CommonParams {
   var trailingZeros: Int = 0
   var xs: Array[Long] = _
   var ys: Array[Long] = _
+  var ws: Array[Long] = _
   var zs: Array[Long] = _
   var bigDecimals: Array[BigDecimal] = _ // the same values as in `xs`
   var bigDecimals2: Array[BigDecimal] = _ // the same values as in `ys`
+  var bigDecimals3: Array[BigDecimal] = _ // the same values as in `ws`
+  var scales: Array[Int] = _ // to round values of `xs`
   var bigDecimalResults: Array[BigDecimal] = _
   var intResults: Array[Int] = _
 
@@ -105,6 +109,9 @@ class Decimal64Operations extends CommonParams {
     xs = bigDecimals.map(x => Decimal64.toUnderlying(Decimal64.fromBigDecimalExact(x)))
     bigDecimals2 = Array.fill(size)(value())
     ys = bigDecimals2.map(x => Decimal64.toUnderlying(Decimal64.fromBigDecimalExact(x)))
+    bigDecimals3 = Array.fill(size)(value())
+    ws = bigDecimals3.map(x => Decimal64.toUnderlying(Decimal64.fromBigDecimalExact(x)))
+    scales = bigDecimals.map(x => x.scale - rnd.nextInt(1, digits))
     zs = new Array[Long](size)
   }
 
@@ -218,11 +225,107 @@ class Decimal64Operations extends CommonParams {
 
   @Benchmark
   @OperationsPerInvocation(65536)
+  def remainderDecimal64(): Array[Long] = {
+    val (xs, ys, zs) = (this.xs, this.ys, this.zs)
+    var i = 0
+    while (i < size) {
+      zs(i) = Decimal64.toUnderlying(Decimal64.fromUnderlying(xs(i)) % Decimal64.fromUnderlying(ys(i)))
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def remainderBigDecimal(): Array[BigDecimal] = {
+    val (xs, ys, zs) = (this.bigDecimals, this.bigDecimals2, this.bigDecimalResults)
+    var i = 0
+    while (i < size) {
+      zs(i) = xs(i).remainder(ys(i))
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def fmaDecimal64(): Array[Long] = {
+    val (xs, ys, ws, zs) = (this.xs, this.ys, this.ws, this.zs)
+    var i = 0
+    while (i < size) {
+      zs(i) = Decimal64.toUnderlying(Decimal64.fromUnderlying(xs(i)).fma(Decimal64.fromUnderlying(ys(i)), Decimal64.fromUnderlying(ws(i))))
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def fmaDFP(): Array[Long] = {
+    val (xs, ys, ws, zs) = (this.xs, this.ys, this.ws, this.zs)
+    var i = 0
+    while (i < size) {
+      zs(i) = Decimal64Utils.multiplyAndAdd(xs(i), ys(i), ws(i))
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def fmaBigDecimal(): Array[BigDecimal] = {
+    val (xs, ys, ws, zs) = (this.bigDecimals, this.bigDecimals2, this.bigDecimals3, this.bigDecimalResults)
+    var i = 0
+    while (i < size) {
+      zs(i) = xs(i).multiply(ys(i)).add(ws(i), MathContext.DECIMAL64)
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def roundDecimal64(): Array[Long] = {
+    val (xs, scales, zs) = (this.xs, this.scales, this.zs)
+    var i = 0
+    while (i < size) {
+      zs(i) = Decimal64.toUnderlying(Decimal64.fromUnderlying(xs(i)).round(scales(i), RoundingMode.HALF_EVEN))
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def roundDFP(): Array[Long] = {
+    val (xs, scales, zs) = (this.xs, this.scales, this.zs)
+    var i = 0
+    while (i < size) {
+      zs(i) = Decimal64Utils.round(xs(i), scales(i), RoundingMode.HALF_EVEN)
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
+  def roundBigDecimal(): Array[BigDecimal] = {
+    val (xs, scales, zs) = (this.bigDecimals, this.scales, this.bigDecimalResults)
+    var i = 0
+    while (i < size) {
+      zs(i) = xs(i).setScale(scales(i), RoundingMode.HALF_EVEN)
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(65536)
   def canonizeDecimal64(): Array[Long] = {
     val (xs, zs) = (this.xs, this.zs)
     var i = 0
     while (i < size) {
-      zs(i) = Decimal64.toUnderlying(Decimal64.fromUnderlying(xs(i)).canonize())
+      zs(i) = Decimal64.toUnderlying(Decimal64.fromUnderlying(xs(i)).canonize)
       i += 1
     }
     zs

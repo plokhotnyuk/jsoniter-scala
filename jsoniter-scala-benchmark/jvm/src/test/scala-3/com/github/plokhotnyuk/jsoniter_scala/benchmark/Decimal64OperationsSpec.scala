@@ -41,9 +41,14 @@ class Decimal64OperationsSpec extends BenchmarkSpecBase {
         b.addDecimal64().clone() shouldBe b.addDFP().map(canonize)
         b.multiplyDecimal64().clone() shouldBe b.multiplyDFP().map(canonize)
         b.divideDecimal64().clone() shouldBe b.divideDFP().map(canonize)
+        b.fmaDecimal64().clone() shouldBe b.fmaDFP().map(canonize)
+        b.roundDecimal64().clone() shouldBe b.roundDFP().map(canonize)
         b.addBigDecimal().map(fromBigDecimal) shouldBe b.addDecimal64()
         b.multiplyBigDecimal().map(fromBigDecimal) shouldBe b.multiplyDecimal64()
         b.divideBigDecimal().map(fromBigDecimal) shouldBe b.divideDecimal64()
+        b.remainderBigDecimal().map(fromBigDecimal) shouldBe b.remainderDecimal64()
+        b.fmaBigDecimal().map(fromBigDecimal) shouldBe b.fmaDecimal64()
+        b.roundBigDecimal().map(fromBigDecimal) shouldBe b.roundDecimal64()
         b.compareToBigDecimal().clone() shouldBe b.compareToDecimal64()
         b.lessBigDecimal().clone() shouldBe b.lessDecimal64()
         b.equalBigDecimal().clone() shouldBe b.equalDecimal64()
@@ -68,5 +73,5 @@ class Decimal64OperationsSpec extends BenchmarkSpecBase {
 
   private def fromBigDecimal(x: java.math.BigDecimal): Long = canonize(Decimal64.toUnderlying(Decimal64.fromBigDecimal(x)))
 
-  private def canonize(x: Long): Long = Decimal64.toUnderlying(Decimal64.fromUnderlying(x).canonize())
+  private def canonize(x: Long): Long = Decimal64.toUnderlying(Decimal64.fromUnderlying(x).canonize)
 }
