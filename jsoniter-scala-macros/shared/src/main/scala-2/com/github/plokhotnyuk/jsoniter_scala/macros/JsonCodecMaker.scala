@@ -827,6 +827,15 @@ object JsonCodecMaker {
         }
       }
 
+      // Uses the prefix of the class type to avoid `this` references to enclosing traits, classes, and objects
+      def genModuleRef(tpe: Type, module: Symbol): Tree = tpe match {
+        case TypeRef(pre: SingletonType, _, _) => gen.mkAttributedRef(pre, module)
+        case SingleType(pre: SingletonType, `module`) => gen.mkAttributedRef(pre, module)
+        case _ => Ident(module)
+      }
+
+      def genModuleValue(tpe: Type): Tree = genModuleRef(tpe, tpe.typeSymbol.asClass.module)
+
       def isOption(tpe: Type, types: List[Type]): Boolean =
         tpe <:< typeOf[Option[?]] && (cfg.skipNestedOptionValues || !types.headOption.exists(_ <:< typeOf[Option[?]]))
 
@@ -1388,13 +1397,8 @@ object JsonCodecMaker {
           if (cfg.scalaTransientSupport) s"'${typeOf[transient]}' (or '${typeOf[scala.transient]}')"
           else s"'${typeOf[transient]}')"
 
-        lazy val module = { // looks up the companion only when constructor params have default values
-          val m = companion(tpe).asModule
-          tpe match { // use the prefix of the class type to avoid `this` references to enclosing traits
-            case TypeRef(pre, _, _) if pre != NoPrefix => gen.mkAttributedRef(pre, m)
-            case _ => Ident(m)
-          }
-        }
+        // Looks up the companion only when constructor params have default values
+        lazy val module = genModuleRef(tpe, companion(tpe).asModule)
         var getters = Map.empty[String, MethodSymbol]
         var annotations = Map.empty[String, FieldAnnotations]
         tpe.members.foreach {
@@ -1534,6 +1538,27 @@ object JsonCodecMaker {
         }
       }
 
+      // Returns a type of the child class that is accessible from the place of the macro call: `this` references to classes
+      // and objects are replaced by the prefix of the parent type if they enclose it, or by paths to these objects otherwise
+      def adtChildType(tpe: Type, classSymbol: ClassSymbol): Type = {
+        def ownerPath(owner: Symbol): Type =
+          if (owner.isModuleClass && !owner.isStatic) singleType(ownerPath(owner.owner), owner.asClass.module)
+          else if (owner.isClass) thisType(owner)
+          else NoPrefix
+
+        if (classSymbol.isStatic) classSymbol.toType
+        else {
+          val childTpe = typeRef(ownerPath(classSymbol.owner), classSymbol, classSymbol.toType.typeArgs)
+          (tpe.baseType(tpe.typeSymbol).typeConstructor match {
+            case TypeRef(pre, tpeSymbol, _) => childTpe.asSeenFrom(pre, tpeSymbol.owner)
+            case _ => childTpe
+          }) match {
+            case resolvedTpe @ TypeRef(_: SingletonType, _, _) => resolvedTpe
+            case _ => childTpe // the prefix of the parent type is not a path
+          }
+        }
+      }
+
       def adtLeafClasses(adtBaseTpe: Type): Seq[Type] = {
         val seen = new mutable.HashSet[Type]
         val subTypes = new mutable.ListBuffer[Type]
@@ -1564,7 +1589,7 @@ object JsonCodecMaker {
           scala.util.Sorting.stableSort(subClasses)
           subClasses.foreach { s =>
             val classSymbol = s.asClass
-            var subTpe = classSymbol.toType
+            var subTpe = adtChildType(tpe, classSymbol)
             val typeParams = classSymbol.typeParams
             if (typeParams.nonEmpty) {
               val subTpeBaseTypeArgs = typeArgs(subTpe.baseType(tpeClass))
@@ -2377,7 +2402,7 @@ object JsonCodecMaker {
             case ConstantType(Constant(v: Double)) => q"$v"
             case _ => cannotFindValueCodecError(tpe)
           }
-        } else if (tpe.typeSymbol.isModuleClass) q"${tpe.typeSymbol.asClass.module}"
+        } else if (tpe.typeSymbol.isModuleClass) genModuleValue(tpe)
         else if (tpe <:< definitions.AnyRefTpe) q"null"
         else q"null.asInstanceOf[$tpe]"
       }
@@ -3088,7 +3113,7 @@ object JsonCodecMaker {
             q"""if (in.isNextToken('{')) {
                   in.rollbackToken()
                   in.skip()
-                  ${tpe.typeSymbol.asClass.module}
+                  ${genModuleValue(tpe)}
                 } else in.readNullOrTokenError(default, '{')"""
           } else if (isSealedClass(tpe) && checkNestedClassDerivation(types, isAdtLeaf)) withDecoderFor(methodKey, default) {
             val leafClasses = adtLeafClasses(tpe)
@@ -3107,7 +3132,7 @@ object JsonCodecMaker {
                 q"""in.rollbackToMark()
                     ..${genReadLeafClass(subTpe)}"""
               } else if (!cfg.circeLikeObjectEncoding && subTpe.typeSymbol.isModuleClass) {
-                q"${subTpe.typeSymbol.asClass.module}"
+                genModuleValue(subTpe)
               } else genReadLeafClass(subTpe)
 
             def genReadCollisions(subTpes: collection.Seq[Type]): Tree =
