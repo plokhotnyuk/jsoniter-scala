@@ -722,16 +722,16 @@ different numbers of digits and trailing zeros in operands (`trailingZeros` shou
 sbt ++3.9.0! jsoniter-scala-benchmarkJVM/clean 'jsoniter-scala-benchmarkJVM/Jmh/run -p size=65536 -p digits=4,8,16 -p trailingZeros=0,2 benchmark.decimal64.(Add|Multiply)'
 ```
 
-For stable results of `Decimal64` benchmarks, use 3 forks with many short iterations and without warmup ones:
+For stable results of `Decimal64` benchmarks, use 3 forks and more than 10000 different values. The default warmup of 7 iterations
+by 1 second covers all platforms, add the `-wi 3` option to shrink it for latest JVMs or Scala Native:
 ```sh
 sbt ++3.9.0! jsoniter-scala-benchmarkJVM/assembly
-java -jar jsoniter-scala-benchmark/jvm/target/scala-3.9.0/benchmarks.jar -f 3 -wi 0 -i 24 -r 100ms -p size=65536 -p digits=4,8,16 -p trailingZeros=0,2 -rf json -rff decimal64.json 'benchmark.decimal64.*'
+java -jar jsoniter-scala-benchmark/jvm/target/scala-3.9.0/benchmarks.jar -f 3 -p size=65536 -p digits=4,8,16 -p trailingZeros=0,2 -rf json -rff decimal64.json 'benchmark.decimal64.*'
 ```
 
-Ignore scores printed by JMH in this case, because they include iterations before the JIT compilation is completed. Print
-medians of 3 forks in millions of operations per second, where the last 11 iterations are used for each fork:
+Scores are numbers of handled arrays per second, print them in millions of operations per second:
 ```sh
-jq -r '.[] | .params as $p | [(.benchmark | split(".")[-2:] | join(".")), $p.digits, $p.trailingZeros, ([.primaryMetric.rawData[][-11:] | sort | .[5]] | sort | .[1] * ($p.size | tonumber) / 1e6 | round)] | @tsv' decimal64.json
+jq -r '.[] | .params as $p | [(.benchmark | split(".")[-2:] | join(".")), $p.digits, $p.trailingZeros, (.primaryMetric.score * ($p.size | tonumber) / 1e6 | round)] | @tsv' decimal64.json
 ```
 
 To see throughput with the allocation rate of generated codecs, run benchmarks with the GC profiler:
