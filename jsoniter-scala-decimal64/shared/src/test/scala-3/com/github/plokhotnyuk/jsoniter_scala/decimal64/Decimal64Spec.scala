@@ -47,7 +47,7 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
     x <- Gen.oneOf(Gen.choose(1L, max), Gen.choose(1L, Math.min(max, 99L)), Gen.const(max))
   } yield x * pow10
   private val genNonCanonicalSignificand: Gen[Long] = // is treated as zero
-    Gen.choose(maxSignificand + 1L, (1L << 53) + (1L << 51) - 1L)
+    Gen.oneOf(Gen.const(maxSignificand + 1L), Gen.const((1L << 53) + (1L << 51) - 1L), Gen.choose(maxSignificand + 1L, (1L << 53) + (1L << 51) - 1L))
   private val genScale: Gen[Int] = // including minimal and maximal scales of finite values
     Gen.oneOf(Gen.choose(-369, 398), Gen.choose(-369, -350), Gen.choose(380, 398))
   private val genFiniteBits: Gen[Long] = for {
@@ -87,7 +87,7 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
   } yield if (isNeg) -x - delta else x + delta
   private val genNearTie: Gen[BigInt] = for { // halfway between adjacent 16-digit significands or next to it
     significand <- Gen.choose(1000000000000000L, maxSignificand)
-    digits <- Gen.choose(1, 24)
+    digits <- Gen.frequency((3, Gen.choose(1, 24)), (1, Gen.choose(25, 1100)))
     delta <- Gen.choose(-1, 1)
   } yield (BigInt(significand) * 10 + 5) * BigInt(10).pow(digits - 1) + delta
   private val genBigDecimal: Gen[BigDecimal] = for {
@@ -95,7 +95,8 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
     pow10 = BigInt(10).pow(digits)
     x <- Gen.oneOf(Gen.choose(BigInt(0), pow10), Gen.choose(-6, 6).map(pow10 + _), Gen.choose(-6, 6).map(pow10 / 2 + _),
       genNearTie)
-    scale <- Gen.oneOf(Gen.choose(-30, 30), Gen.choose(digits - 400, digits + 400), Gen.choose(-400, -330), Gen.choose(370, 450), Gen.choose(-1000, 1000))
+    precision = x.toString.length
+    scale <- Gen.oneOf(Gen.choose(-30, 30), Gen.choose(precision - 400, precision + 400), Gen.choose(-400, -330), Gen.choose(370, 450), Gen.choose(-1000, 1000))
     isNeg <- arbitrary[Boolean]
   } yield new BigDecimal((if (isNeg) -x else x).bigInteger, scale)
 
@@ -203,11 +204,13 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
         }
       }
       Seq("", "+", "-", ".", "-.", "e1", ".e1", "1e", "1e+", "1e-", "1e1.", "1e1e1", "1.2.3", "--1", "+-1", " 1", "1 ", "1_0", "0x1", "1f", "1/", "1:",
-        "nan", "-NaN", "+NaN", "NaN ", "infinity", "Inf", "--Infinity", "Infinity1", "1Infinity", "\u0661").foreach { s =>
+        "nan", "-NaN", "+NaN", "NaN ", "infinity", "Inf", "--Infinity", "Infinity1", "1Infinity", "\u0661",
+        "1234567890123456789x", "123456789012345678.1.2", "1234567890123456789.1.2", "12345678901234567890e", "12345678901234567890e+", "123456789012345678/",
+        "123456789012345678:", "1234567890123456789/", "1234567890123456789:", "1234567890123456789 ", "1234567890123456789e1x").foreach { s =>
         intercept[NumberFormatException](Decimal64.fromString(s)).getStackTrace shouldBe empty
         intercept[NumberFormatException](Decimal64.fromStringExact(s)).getStackTrace shouldBe empty
       }
-      Seq(("+1", toBits(0L, 1L, 0)), ("-0.00", toBits(0x8000000000000000L, 0L, 2)), (".5", toBits(0L, 5L, 1)), ("5.", toBits(0L, 5L, 0)),
+      Seq(("+1", toBits(0L, 1L, 0)), ("-0.00", toBits(0x8000000000000000L, 0L, 2)), ("-0." + "0" * 30, toBits(0x8000000000000000L, 0L, 30)), (".5", toBits(0L, 5L, 1)), ("5.", toBits(0L, 5L, 0)),
         ("9007199254740991", toBits(0L, 9007199254740991L, 0)), ("-9007199254740.993", toBits(0x8000000000000000L, 9007199254740993L, 3)),
         ("9999999999999999", toBits(0L, 9999999999999999L, 0)), ("123456789.", toBits(0L, 123456789L, 0)), ("000000000000000000001.0", toBits(0L, 10L, 1)),
         ("+Infinity", positiveInfinity), ("1e99999999999999999999", positiveInfinity), ("-1e-99999999999999999999", toBits(0x8000000000000000L, 0L, 398)),
@@ -349,6 +352,14 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
       forAll(Gen.choose(1L << 53, maxSignificand), Gen.choose(-30, 30), minSuccessful(10000)) { (significand, scale) =>
         checkBits(toBits(0L, significand, scale))
       }
+      // The most close values to halfway between adjacent doubles, but not equal to it: the difference is less than 2^-46 of the last place
+      Seq((5917471504240083L, 63), (3372948296445563L, 54), (2466117547186101L, 52), (7130235683793221L, 50), (475603213226859L, 41),
+        (9225816442749653L, 40), (5497935665131539L, 33), (2492395165176021L, 24), (7190320996344367L, -26), (2651576518443653L, -44),
+        (4285935458457607L, -45), (6407277910970479L, -50), (7793560217139653L, -51), (4423291694721855L, -55), (884658338944371L, -56),
+        (2160611446231911L, -58)).foreach { case (significand, scale) =>
+        checkBits(toBits(0L, significand, scale))
+        checkBits(toBits(0x8000000000000000L, significand, scale))
+      }
       forAll(genDouble, minSuccessful(10000)) { x => // numbers that have up to 15 digits are restored
         val y = new BigDecimal(x).round(new MathContext(15)).toString.toDouble
         Decimal64.fromDouble(y).toDouble shouldBe y
@@ -413,7 +424,7 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
       }
     }
     "divide with rounding half to even and canonization of results" in {
-      forAll(genFinitePair, minSuccessful(100000)) { case (x, y) =>
+      def checkQuotient(x: Long, y: Long): Unit = {
         val (a, b) = (Decimal64.fromUnderlying(x), Decimal64.fromUnderlying(y))
         val (n, d) = (a.toBigDecimal, b.toBigDecimal)
         if (d.signum != 0) {
@@ -426,6 +437,15 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
             else (x ^ y) & 0x8000000000000000L | positiveInfinity
           }
         }
+      }
+
+      checkQuotient(toBits(0x8000000000000000L, 9702122499527967L, 398), toBits(0L, 9999999999999193L, 14))
+      forAll(genFinitePair, minSuccessful(100000)) { case (x, y) => checkQuotient(x, y) }
+      forAll(Gen.choose(1000000000000000L, maxSignificand), Gen.oneOf(Gen.choose(1000000000000000L, maxSignificand), Gen.choose(maxSignificand - 1000L, maxSignificand)),
+        Gen.choose(-1L, 1L), Gen.oneOf(0, 398), Gen.choose(0, 20), minSuccessful(100000)) { (q, m2, delta, scale1, scale2) =>
+        val p = BigInteger.valueOf(q).multiply(BigInteger.TEN).add(BigInteger.valueOf(5L)).multiply(BigInteger.valueOf(m2)) // quotients are near to ties
+        val m1 = p.divide(BigInteger.TEN.pow(p.toString.length - 16)).longValue + delta
+        if (m1 <= maxSignificand) checkQuotient(toBits(0L, m1, scale1), toBits(0L, m2, scale2))
       }
     }
     "return exact and canonized remainders" in {
@@ -506,6 +526,11 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
         Decimal64.toUnderlying(d.round(Int.MinValue, RoundingMode.HALF_UP)) shouldBe Decimal64.toUnderlying(Decimal64.Zero)
       }
       Decimal64.toUnderlying(Decimal64.MinusOne.round(Int.MinValue, RoundingMode.UP)) shouldBe 0xF800000000000000L
+      intercept[NullPointerException](Decimal64.fromString("1.9").round(0, null))
+      intercept[NullPointerException](Decimal64.fromString("9999999999999999").round(-1, null))
+      intercept[NullPointerException](Decimal64.fromString("1.9").round(-400, null))
+      intercept[NullPointerException](Decimal64.fromUnscaled(1999L, 400, null))
+      intercept[NullPointerException](Decimal64.fromLong(999999999999999999L, null))
       forAll(genNonFiniteBits, minSuccessful(1000)) { x =>
         val d = Decimal64.fromUnderlying(x)
         Decimal64.toUnderlying(d.round(0, RoundingMode.UNNECESSARY)) shouldBe Decimal64.toUnderlying(d.canonize)
@@ -541,6 +566,21 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
         check(x, y, expected)
         check(y, x, -expected)
         check(x, Decimal64.toUnderlying(a.canonize), 0)
+      }
+      val genNearBits = Gen.zip(Gen.oneOf(0L, 0x8000000000000000L), Gen.frequency((19, genOperandSignificand), (1, genNonCanonicalSignificand)), Gen.choose(-10, 10))
+        .map { case (sign, significand, scale) => toBits(sign, significand, scale) }
+      forAll(Gen.oneOf(Gen.listOfN(3, genFiniteBits), Gen.listOfN(3, genNearBits)), minSuccessful(100000)) { xs =>
+        val sorted = xs.map(Decimal64.fromUnderlying).sortWith((a, b) => a.toBigDecimal.compareTo(b.toBigDecimal) < 0)
+        val least = sorted(0)
+        val middle = sorted(1)
+        val greatest = sorted(2)
+        val expected = Decimal64.toUnderlying(middle.canonize)
+        Decimal64.toUnderlying(middle.clamp(least, greatest)) shouldBe expected
+        Decimal64.toUnderlying(least.clamp(middle, greatest)) shouldBe expected
+        Decimal64.toUnderlying(greatest.clamp(least, middle)) shouldBe expected
+        if (least.toBigDecimal.compareTo(greatest.toBigDecimal) != 0) {
+          intercept[IllegalArgumentException](middle.clamp(greatest, least)).getStackTrace shouldBe empty
+        }
       }
       forAll(Gen.oneOf(genFiniteBits, arbitrary[Long].filter(isFinite)), minSuccessful(10000)) { x =>
         check(x, positiveInfinity, -1)
@@ -634,7 +674,30 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
   }
 
   private def check(actual: Decimal64, expected: BigDecimal): Unit =
-    Decimal64.toUnderlying(actual) shouldBe Decimal64.toUnderlying(Decimal64.fromBigDecimal(expected).canonize)
+    Decimal64.toUnderlying(actual) shouldBe toCanonizedBits(expected)
+
+  // Rounds half to even and canonizes without using of the tested code
+  private def toCanonizedBits(x: BigDecimal): Long = {
+    var r = x // `BigDecimal.round` isn't used because it can lose a digit with Scala.js and Scala Native
+    val maxScale = Math.min(x.scale - Math.max(x.precision - 16, 0), 398)
+    if (x.scale > maxScale) r = x.setScale(maxScale, RoundingMode.HALF_EVEN)
+    if (r.signum == 0) toBits(0L, 0L, 0)
+    else {
+      val sign = r.signum & 0x8000000000000000L
+      var m = r.unscaledValue.abs.longValue // up to 10^16
+      var scale = r.scale
+      while (scale > -369 && m % 10L == 0L) {
+        m /= 10L
+        scale -= 1
+      }
+      while (scale < -369 && m <= maxSignificand) {
+        m *= 10L
+        scale += 1
+      }
+      if (m <= maxSignificand) toBits(sign, m, scale)
+      else sign | positiveInfinity
+    }
+  }
 
   private def isFinite(bits: Long): Boolean = (bits & positiveInfinity) != positiveInfinity
 

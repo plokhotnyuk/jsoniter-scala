@@ -215,7 +215,8 @@ object Decimal64 {
 
   /**
     * Converts from `Double`, rounding the exact binary value half to even to 16 significant digits. The result is canonized.
-    * Decimal numbers that have up to 15 significant digits are restored, so `0.1` is converted to `0.1`.
+    * Decimal numbers that have up to 15 significant digits are restored, so `0.1` is converted to `0.1`, except those that
+    * are stored as subnormal doubles (less than `2.2250738585072014E-308` by the absolute value).
     *
     * @param x the number to convert
     * @return the nearest value, infinity for infinities, or NaN for NaNs
@@ -369,7 +370,7 @@ object Decimal64 {
           val r = m - q * pow10 // exact
           val half = pow10 * 0.5
           var threshold = half // the minimal remainder to round away from zero
-          val mode = roundingMode.ordinal
+          val mode = ordinal(roundingMode)
           if (mode == 6) { // RoundingMode.HALF_EVEN
             if ((low32(q) & 1) == 0) threshold += 1.0
           } else if (mode != 4) threshold = roundingThreshold(sign, r, half, mode) // RoundingMode.HALF_UP
@@ -854,7 +855,7 @@ object Decimal64 {
       val r = r0 - dq * p
       val half = p >> 1
       var threshold = half // the minimal remainder to round away from zero
-      val mode = roundingMode.ordinal
+      val mode = ordinal(roundingMode)
       if (mode == 6) threshold += ~(ql ^ dq) & 1 // RoundingMode.HALF_EVEN
       else if (mode != 4) threshold = Math.min(roundingThreshold(sign, r, half, mode), 2147483647.0).toInt // RoundingMode.HALF_UP
       if (r >= threshold) dq += 1
@@ -2363,7 +2364,7 @@ object Decimal64 {
       val r = (m - q * half) * 2.0 + (l & 1).toDouble
       val sign = h & 0x80000000
       var threshold = half // the minimal remainder to round away from zero
-      val mode = roundingMode.ordinal
+      val mode = ordinal(roundingMode)
       if (mode == 6) { // RoundingMode.HALF_EVEN
         if ((low32(q) & 1) == 0) threshold += 1.0
       } else if (mode != 4) threshold = roundingThreshold(sign, r, half, mode) // RoundingMode.HALF_UP
@@ -2400,6 +2401,12 @@ object Decimal64 {
       pack(sign, (threshold - r - 1L >>> 63) + q, minExponent)
     }
 
+  // The explicit check is required because dereferencing of null is an undefined behavior in Scala.js
+  private inline def ordinal(roundingMode: RoundingMode): Int = {
+    if (roundingMode eq null) throw new NullPointerException("roundingMode")
+    roundingMode.ordinal
+  }
+
   // Returns the minimal remainder to round away from zero for all rounding modes except `RoundingMode.HALF_EVEN`
   private def roundingThreshold(sign: Int, r: Double, half: Double, mode: Int): Double =
     if (mode == 0 || mode == 2 && sign == 0 || mode == 3 && sign != 0) 1.0 // RoundingMode.UP, CEILING, and FLOOR
@@ -2416,6 +2423,7 @@ object Decimal64 {
     else if ((roundingMode eq RoundingMode.UP) || (roundingMode eq RoundingMode.CEILING) && sign == 0L ||
       (roundingMode eq RoundingMode.FLOOR) && sign != 0L) 1L
     else {
+      if (roundingMode eq null) throw new NullPointerException("roundingMode")
       if ((roundingMode eq RoundingMode.UNNECESSARY) && r != 0L) roundingError()
       0x7FFFFFFFFFFFFFFFL // is greater than any remainder
     }

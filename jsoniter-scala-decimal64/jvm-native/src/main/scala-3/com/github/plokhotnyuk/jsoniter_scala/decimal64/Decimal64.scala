@@ -217,7 +217,8 @@ object Decimal64 {
 
   /**
     * Converts from `Double`, rounding the exact binary value half to even to 16 significant digits. The result is canonized.
-    * Decimal numbers that have up to 15 significant digits are restored, so `0.1` is converted to `0.1`.
+    * Decimal numbers that have up to 15 significant digits are restored, so `0.1` is converted to `0.1`, except those that
+    * are stored as subnormal doubles (less than `2.2250738585072014E-308` by the absolute value).
     *
     * @param x the number to convert
     * @return the nearest value, infinity for infinities, or NaN for NaNs
@@ -1791,6 +1792,7 @@ object Decimal64 {
     else if ((roundingMode eq RoundingMode.UP) || (roundingMode eq RoundingMode.CEILING) && sign == 0L ||
       (roundingMode eq RoundingMode.FLOOR) && sign != 0L) (half << 1) - 2L
     else {
+      if (roundingMode eq null) throw new NullPointerException("roundingMode")
       if ((roundingMode eq RoundingMode.UNNECESSARY) && ((half << 1) - 1L & p) > 1L) roundingError()
       0L
     }
@@ -1812,6 +1814,7 @@ object Decimal64 {
     else if ((roundingMode eq RoundingMode.UP) || (roundingMode eq RoundingMode.CEILING) && sign == 0L ||
       (roundingMode eq RoundingMode.FLOOR) && sign != 0L) 1L
     else {
+      if (roundingMode eq null) throw new NullPointerException("roundingMode")
       if ((roundingMode eq RoundingMode.UNNECESSARY) && r != 0L) roundingError()
       0x7FFFFFFFFFFFFFFFL // is greater than any remainder
     }
