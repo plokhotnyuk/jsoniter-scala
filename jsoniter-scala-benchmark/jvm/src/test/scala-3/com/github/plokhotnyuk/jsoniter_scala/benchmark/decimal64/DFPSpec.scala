@@ -1,0 +1,58 @@
+/*
+ * Copyright (c) 2017-2026 Andriy Plokhotnyuk, and respective contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to
+ * use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+ * the Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+ * IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+ * CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+
+package com.github.plokhotnyuk.jsoniter_scala.benchmark.decimal64
+
+import com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64
+
+class DFPSpec extends Decimal64SpecBase {
+  "DFP" should {
+    "return the same numbers as Decimal64" in {
+      checkAll(new Add)(b => bits(b.dfp()) shouldBe bits(b.decimal64()))
+      checkAll(new Multiply)(b => bits(b.dfp()) shouldBe bits(b.decimal64()))
+      checkAll(new Divide)(b => bits(b.dfp()) shouldBe bits(b.decimal64()))
+      checkAll(new Fma)(b => bits(b.dfp()) shouldBe bits(b.decimal64()))
+      checkAll(new Round)(b => bits(b.dfp()) shouldBe bits(b.decimal64()))
+      checkAll(new Min)(b => bits(b.dfp()) shouldBe bits(b.decimal64()))
+      checkAll(new Max)(b => bits(b.dfp()) shouldBe bits(b.decimal64()))
+      checkAll(new FromBigDecimal)(b => bits(b.dfp()) shouldBe bits(b.decimal64()))
+      checkAll(new FromInt)(b => bits(b.dfp()) shouldBe bits(b.decimal64()))
+      checkAll(new FromLong)(b => bits(b.dfp()) shouldBe bits(b.decimal64()))
+      checkAll(new FromString)(b => bits(b.dfp()) shouldBe bits(b.decimal64()))
+      checkAll(new Canonize) { b =>
+        b.dfp().toSeq.map(x => Decimal64.toUnderlying(x)) shouldBe b.decimal64().toSeq.map(x => Decimal64.toUnderlying(x))
+      }
+      checkAll(new ToBigDecimal)(b => bits(b.dfp()) shouldBe bits(b.javaBigDecimals))
+    }
+    "return the same results of comparison as Decimal64" in {
+      checkAll(new CompareTo)(b => b.dfp().toSeq.map(x => Integer.signum(x)) shouldBe b.decimal64().toSeq.map(x => Integer.signum(x)))
+      checkAll(new Less)(b => b.dfp().toSeq shouldBe b.decimal64().toSeq)
+      checkAll(new Equal)(b => b.dfp().toSeq shouldBe b.decimal64().toSeq)
+    }
+    "serialize to strings with the same numbers as Decimal64" in {
+      checkAll(new ToPlainString) { b =>
+        b.dfp().exists(_.contains('E')) shouldBe false
+        bits(b.dfp().map(x => new java.math.BigDecimal(x))) shouldBe bits(b.javaBigDecimals)
+      }
+      checkAll(new ToScientificString)(b => bits(b.dfp().map(x => new java.math.BigDecimal(x))) shouldBe bits(b.javaBigDecimals))
+    }
+  }
+}

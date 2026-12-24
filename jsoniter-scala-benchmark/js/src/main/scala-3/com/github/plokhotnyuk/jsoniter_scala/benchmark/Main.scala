@@ -21,6 +21,8 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
+import com.github.plokhotnyuk.jsoniter_scala.benchmark.decimal64._
+import com.github.plokhotnyuk.jsoniter_scala.benchmark.json._
 import org.scalajs.dom._
 import japgolly.scalajs.benchmark.{Benchmark => B, Suite => S}
 import japgolly.scalajs.benchmark.engine.{EngineOptions => EO}
@@ -38,7 +40,7 @@ object Main {
     bmResultFormats = ctx => Vector(BRF.OpsPerSec, BRF.chooseTimePerOp(ctx))
   ))({
     val benchmark = new ArrayOfBigDecimalsReading { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfBigDecimalsReading")(
+    GS(S(s"$packageName.json.ArrayOfBigDecimalsReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -53,7 +55,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfBigDecimalsWriting { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfBigDecimalsWriting")(
+    GS(S(s"$packageName.json.ArrayOfBigDecimalsWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -68,7 +70,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfBigIntsReading { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfBigIntsReading")(
+    GS(S(s"$packageName.json.ArrayOfBigIntsReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -80,7 +82,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfBigIntsWriting { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfBigIntsWriting")(
+    GS(S(s"$packageName.json.ArrayOfBigIntsWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -95,7 +97,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfBooleansReading { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfBooleansReading")(
+    GS(S(s"$packageName.json.ArrayOfBooleansReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -110,7 +112,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfBooleansWriting { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfBooleansWriting")(
+    GS(S(s"$packageName.json.ArrayOfBooleansWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -126,7 +128,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfBytesReading { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfBytesReading")(
+    GS(S(s"$packageName.json.ArrayOfBytesReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -141,7 +143,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfBytesWriting { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfBytesWriting")(
+    GS(S(s"$packageName.json.ArrayOfBytesWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -157,7 +159,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfCharsReading { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfCharsReading")(
+    GS(S(s"$packageName.json.ArrayOfCharsReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -171,7 +173,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfCharsWriting { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfCharsWriting")(
+    GS(S(s"$packageName.json.ArrayOfCharsWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -186,7 +188,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfDecimal64sReading { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfDecimal64sReading")(
+    GS(S(s"$packageName.json.ArrayOfDecimal64sReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -202,7 +204,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfDecimal64sWriting { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfDecimal64sWriting")(
+    GS(S(s"$packageName.json.ArrayOfDecimal64sWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -217,7 +219,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfDoublesReading { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfDoublesReading")(
+    GS(S(s"$packageName.json.ArrayOfDoublesReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -232,7 +234,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfDoublesWriting { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfDoublesWriting")(
+    GS(S(s"$packageName.json.ArrayOfDoublesWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -248,7 +250,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfDurationsReading { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfDurationsReading")(
+    GS(S(s"$packageName.json.ArrayOfDurationsReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -262,7 +264,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfDurationsWriting { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfDurationsWriting")(
+    GS(S(s"$packageName.json.ArrayOfDurationsWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -277,7 +279,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfEnumADTsReading { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfEnumADTsReading")(
+    GS(S(s"$packageName.json.ArrayOfEnumADTsReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -291,7 +293,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfEnumADTsWriting { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfEnumADTsWriting")(
+    GS(S(s"$packageName.json.ArrayOfEnumADTsWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -306,7 +308,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfEnumsReading { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfEnumsReading")(
+    GS(S(s"$packageName.json.ArrayOfEnumsReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -318,7 +320,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfEnumsWriting { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfEnumsWriting")(
+    GS(S(s"$packageName.json.ArrayOfEnumsWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -331,7 +333,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfFloatsReading { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfFloatsReading")(
+    GS(S(s"$packageName.json.ArrayOfFloatsReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -347,7 +349,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfFloatsWriting { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfFloatsWriting")(
+    GS(S(s"$packageName.json.ArrayOfFloatsWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -363,7 +365,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfInstantsReading { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfInstantsReading")(
+    GS(S(s"$packageName.json.ArrayOfInstantsReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -378,7 +380,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfInstantsWriting { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfInstantsWriting")(
+    GS(S(s"$packageName.json.ArrayOfInstantsWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -394,7 +396,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfIntsReading { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfIntsReading")(
+    GS(S(s"$packageName.json.ArrayOfIntsReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -409,7 +411,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfIntsWriting { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfIntsWriting")(
+    GS(S(s"$packageName.json.ArrayOfIntsWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -425,7 +427,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfJavaEnumsReading { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfJavaEnumsReading")(
+    GS(S(s"$packageName.json.ArrayOfJavaEnumsReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -436,7 +438,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfJavaEnumsWriting { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfJavaEnumsWriting")(
+    GS(S(s"$packageName.json.ArrayOfJavaEnumsWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -448,7 +450,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfLocalDatesReading { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfLocalDatesReading")(
+    GS(S(s"$packageName.json.ArrayOfLocalDatesReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -463,7 +465,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfLocalDatesWriting { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfLocalDatesWriting")(
+    GS(S(s"$packageName.json.ArrayOfLocalDatesWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -479,7 +481,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfLocalDateTimesReading { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfLocalDateTimesReading")(
+    GS(S(s"$packageName.json.ArrayOfLocalDateTimesReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -493,7 +495,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfLocalDateTimesWriting { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfLocalDateTimesWriting")(
+    GS(S(s"$packageName.json.ArrayOfLocalDateTimesWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -508,7 +510,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfLocalTimesReading { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfLocalTimesReading")(
+    GS(S(s"$packageName.json.ArrayOfLocalTimesReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -523,7 +525,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfLocalTimesWriting { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfLocalTimesWriting")(
+    GS(S(s"$packageName.json.ArrayOfLocalTimesWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -539,7 +541,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfLongsReading { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfLongsReading")(
+    GS(S(s"$packageName.json.ArrayOfLongsReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -555,7 +557,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfLongsWriting { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfLongsWriting")(
+    GS(S(s"$packageName.json.ArrayOfLongsWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -571,7 +573,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfMonthDaysReading { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfMonthDaysReading")(
+    GS(S(s"$packageName.json.ArrayOfMonthDaysReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -585,7 +587,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfMonthDaysWriting { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfMonthDaysWriting")(
+    GS(S(s"$packageName.json.ArrayOfMonthDaysWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -600,7 +602,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfOffsetDateTimesReading { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfOffsetDateTimesReading")(
+    GS(S(s"$packageName.json.ArrayOfOffsetDateTimesReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -615,7 +617,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfOffsetDateTimesWriting { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfOffsetDateTimesWriting")(
+    GS(S(s"$packageName.json.ArrayOfOffsetDateTimesWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -631,7 +633,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfOffsetTimesReading { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfOffsetTimesReading")(
+    GS(S(s"$packageName.json.ArrayOfOffsetTimesReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -645,7 +647,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfOffsetTimesWriting { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfOffsetTimesWriting")(
+    GS(S(s"$packageName.json.ArrayOfOffsetTimesWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -660,7 +662,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfPeriodsReading { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfPeriodsReading")(
+    GS(S(s"$packageName.json.ArrayOfPeriodsReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -674,7 +676,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfPeriodsWriting { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfPeriodsWriting")(
+    GS(S(s"$packageName.json.ArrayOfPeriodsWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -689,7 +691,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfShortsReading { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfShortsReading")(
+    GS(S(s"$packageName.json.ArrayOfShortsReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -704,7 +706,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfShortsWriting { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfShortsWriting")(
+    GS(S(s"$packageName.json.ArrayOfShortsWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -720,7 +722,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfUUIDsReading { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfUUIDsReading")(
+    GS(S(s"$packageName.json.ArrayOfUUIDsReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -735,7 +737,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfUUIDsWriting { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfUUIDsWriting")(
+    GS(S(s"$packageName.json.ArrayOfUUIDsWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -751,7 +753,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfYearMonthsReading { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfYearMonthsReading")(
+    GS(S(s"$packageName.json.ArrayOfYearMonthsReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -765,7 +767,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfYearMonthsWriting { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfYearMonthsWriting")(
+    GS(S(s"$packageName.json.ArrayOfYearMonthsWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -780,7 +782,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfYearsReading { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfYearsReading")(
+    GS(S(s"$packageName.json.ArrayOfYearsReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -794,7 +796,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfYearsWriting { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfYearsWriting")(
+    GS(S(s"$packageName.json.ArrayOfYearsWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -809,7 +811,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfZonedDateTimesReading { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfZonedDateTimesReading")(
+    GS(S(s"$packageName.json.ArrayOfZonedDateTimesReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -823,7 +825,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfZonedDateTimesWriting { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfZonedDateTimesWriting")(
+    GS(S(s"$packageName.json.ArrayOfZonedDateTimesWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -838,7 +840,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfZoneIdsReading { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfZoneIdsReading")(
+    GS(S(s"$packageName.json.ArrayOfZoneIdsReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -852,7 +854,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfZoneIdsWriting { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfZoneIdsWriting")(
+    GS(S(s"$packageName.json.ArrayOfZoneIdsWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -867,7 +869,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfZoneOffsetsReading { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfZoneOffsetsReading")(
+    GS(S(s"$packageName.json.ArrayOfZoneOffsetsReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -881,7 +883,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArrayOfZoneOffsetsWriting { size = 512; setup() }
-    GS(S(s"$packageName.ArrayOfZoneOffsetsWriting")(
+    GS(S(s"$packageName.json.ArrayOfZoneOffsetsWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -896,7 +898,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArraySeqOfBooleansReading { size = 512; setup() }
-    GS(S(s"$packageName.ArraySeqOfBooleansReading")(
+    GS(S(s"$packageName.json.ArraySeqOfBooleansReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -911,7 +913,7 @@ object Main {
     ))
   }, {
     val benchmark = new ArraySeqOfBooleansWriting { size = 512; setup() }
-    GS(S(s"$packageName.ArraySeqOfBooleansWriting")(
+    GS(S(s"$packageName.json.ArraySeqOfBooleansWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -927,20 +929,20 @@ object Main {
     ))
   }, {
     val benchmark = new Base16Reading { size = 512; setup() }
-    GS(S(s"$packageName.Base16Reading")(
+    GS(S(s"$packageName.json.Base16Reading")(
       B("borer")(benchmark.borer()),
       B("jsoniterScala")(benchmark.jsoniterScala())
     ))
   }, {
     val benchmark = new Base16Writing { size = 512; setup() }
-    GS(S(s"$packageName.Base16Writing")(
+    GS(S(s"$packageName.json.Base16Writing")(
       B("borer")(benchmark.borer()),
       B("jsoniterScala")(benchmark.jsoniterScala()),
       B("jsoniterScalaPrealloc")(benchmark.jsoniterScalaPrealloc())
     ))
   }, {
     val benchmark = new Base64Reading { size = 512; setup() }
-    GS(S(s"$packageName.Base64Reading")(
+    GS(S(s"$packageName.json.Base64Reading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -953,7 +955,7 @@ object Main {
     ))
   }, {
     val benchmark = new Base64Writing { size = 512; setup() }
-    GS(S(s"$packageName.Base64Writing")(
+    GS(S(s"$packageName.json.Base64Writing")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -967,7 +969,7 @@ object Main {
     ))
   }, {
     val benchmark = new BigDecimalReading { size = 512; setup() }
-    GS(S(s"$packageName.BigDecimalReading")(
+    GS(S(s"$packageName.json.BigDecimalReading")(
       // FIXME: borer parses up to 200 digits only
       // B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
@@ -979,7 +981,7 @@ object Main {
     ))
   }, {
     val benchmark = new BigDecimalWriting { size = 512; setup() }
-    GS(S(s"$packageName.BigDecimalWriting")(
+    GS(S(s"$packageName.json.BigDecimalWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -994,7 +996,7 @@ object Main {
     ))
   }, {
     val benchmark = new BigIntReading { size = 512; setup() }
-    GS(S(s"$packageName.BigIntReading")(
+    GS(S(s"$packageName.json.BigIntReading")(
       // FIXME: borer parses up to 200 digits only
       // B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
@@ -1008,7 +1010,7 @@ object Main {
     ))
   }, {
     val benchmark = new BigIntWriting { size = 512; setup() }
-    GS(S(s"$packageName.BigIntWriting")(
+    GS(S(s"$packageName.json.BigIntWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -1023,7 +1025,7 @@ object Main {
     ))
   }, {
     val benchmark = new BitSetReading { size = 512; setup() }
-    GS(S(s"$packageName.BitSetReading")(
+    GS(S(s"$packageName.json.BitSetReading")(
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
       B("jsoniterScala")(benchmark.jsoniterScala()),
@@ -1032,7 +1034,7 @@ object Main {
     ))
   }, {
     val benchmark = new BitSetWriting { size = 512; setup() }
-    GS(S(s"$packageName.BitSetWriting")(
+    GS(S(s"$packageName.json.BitSetWriting")(
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
       B("jsoniterScala")(benchmark.jsoniterScala()),
@@ -1042,7 +1044,7 @@ object Main {
     ))
   }, {
     val benchmark = new ExtractFieldsReading { size = 512; setup() }
-    GS(S(s"$packageName.ExtractFieldsReading")(
+    GS(S(s"$packageName.json.ExtractFieldsReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -1057,7 +1059,7 @@ object Main {
     ))
   }, {
     val benchmark = new GeoJSONReading { setup() }
-    GS(S(s"$packageName.GeoJSONReading")(
+    GS(S(s"$packageName.json.GeoJSONReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -1073,7 +1075,7 @@ object Main {
     ))
   }, {
     val benchmark = new GeoJSONWriting { setup() }
-    GS(S(s"$packageName.GeoJSONWriting")(
+    GS(S(s"$packageName.json.GeoJSONWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -1089,7 +1091,7 @@ object Main {
     ))
   }, {
     val benchmark = new GitHubActionsAPIReading { setup() }
-    GS(S(s"$packageName.GitHubActionsAPIReading")(
+    GS(S(s"$packageName.json.GitHubActionsAPIReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -1104,7 +1106,7 @@ object Main {
     ))
   }, {
     val benchmark = new GitHubActionsAPIWriting { setup() }
-    GS(S(s"$packageName.GitHubActionsAPIWriting")(
+    GS(S(s"$packageName.json.GitHubActionsAPIWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -1120,7 +1122,7 @@ object Main {
     ))
   }, {
     val benchmark = new GoogleMapsAPIPrettyPrinting { setup() }
-    GS(S(s"$packageName.GoogleMapsAPIPrettyPrinting")(
+    GS(S(s"$packageName.json.GoogleMapsAPIPrettyPrinting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -1137,7 +1139,7 @@ object Main {
     ))
   }, {
     val benchmark = new GoogleMapsAPIReading { setup() }
-    GS(S(s"$packageName.GoogleMapsAPIReading")(
+    GS(S(s"$packageName.json.GoogleMapsAPIReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -1152,7 +1154,7 @@ object Main {
     ))
   }, {
     val benchmark = new GoogleMapsAPIWriting { setup() }
-    GS(S(s"$packageName.GoogleMapsAPIWriting")(
+    GS(S(s"$packageName.json.GoogleMapsAPIWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -1168,7 +1170,7 @@ object Main {
     ))
   }, {
     val benchmark = new IntMapOfBooleansReading { size = 512; setup() }
-    GS(S(s"$packageName.IntMapOfBooleansReading")(
+    GS(S(s"$packageName.json.IntMapOfBooleansReading")(
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
       B("jsoniterScala")(benchmark.jsoniterScala()),
@@ -1176,7 +1178,7 @@ object Main {
     ))
   }, {
     val benchmark = new IntMapOfBooleansWriting { size = 512; setup() }
-    GS(S(s"$packageName.IntMapOfBooleansWriting")(
+    GS(S(s"$packageName.json.IntMapOfBooleansWriting")(
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
       B("jsoniterScala")(benchmark.jsoniterScala()),
@@ -1185,7 +1187,7 @@ object Main {
     ))
   }, {
     val benchmark = new ListOfBooleansReading { size = 512; setup() }
-    GS(S(s"$packageName.ListOfBooleansReading")(
+    GS(S(s"$packageName.json.ListOfBooleansReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -1200,7 +1202,7 @@ object Main {
     ))
   }, {
     val benchmark = new ListOfBooleansWriting { size = 512; setup() }
-    GS(S(s"$packageName.ListOfBooleansWriting")(
+    GS(S(s"$packageName.json.ListOfBooleansWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -1216,7 +1218,7 @@ object Main {
     ))
   }, {
     val benchmark = new LongMapOfBooleansReading { size = 512; setup() }
-    GS(S(s"$packageName.LongMapOfBooleansReading")(
+    GS(S(s"$packageName.json.LongMapOfBooleansReading")(
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
       B("jsoniterScala")(benchmark.jsoniterScala()),
@@ -1224,7 +1226,7 @@ object Main {
     ))
   }, {
     val benchmark = new LongMapOfBooleansWriting { size = 512; setup() }
-    GS(S(s"$packageName.LongMapOfBooleansWriting")(
+    GS(S(s"$packageName.json.LongMapOfBooleansWriting")(
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
       B("jsoniterScala")(benchmark.jsoniterScala()),
@@ -1233,7 +1235,7 @@ object Main {
     ))
   }, {
     val benchmark = new MapOfIntsToBooleansReading { size = 512; setup() }
-    GS(S(s"$packageName.MapOfIntsToBooleansReading")(
+    GS(S(s"$packageName.json.MapOfIntsToBooleansReading")(
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
       B("jsoniterScala")(benchmark.jsoniterScala()),
@@ -1245,7 +1247,7 @@ object Main {
     ))
   }, {
     val benchmark = new MapOfIntsToBooleansWriting { size = 512; setup() }
-    GS(S(s"$packageName.MapOfIntsToBooleansWriting")(
+    GS(S(s"$packageName.json.MapOfIntsToBooleansWriting")(
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
       B("jsoniterScala")(benchmark.jsoniterScala()),
@@ -1258,7 +1260,7 @@ object Main {
     ))
   }, {
     val benchmark = new MissingRequiredFieldsReading { setup() }
-    GS(S(s"$packageName.MissingRequiredFieldsReading")(
+    GS(S(s"$packageName.json.MissingRequiredFieldsReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -1275,7 +1277,7 @@ object Main {
     ))
   }, {
     val benchmark = new MutableBitSetReading { size = 512; setup() }
-    GS(S(s"$packageName.MutableBitSetReading")(
+    GS(S(s"$packageName.json.MutableBitSetReading")(
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
       B("jsoniterScala")(benchmark.jsoniterScala()),
@@ -1284,7 +1286,7 @@ object Main {
     ))
   }, {
     val benchmark = new MutableBitSetWriting { size = 512; setup() }
-    GS(S(s"$packageName.MutableBitSetWriting")(
+    GS(S(s"$packageName.json.MutableBitSetWriting")(
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
       B("jsoniterScala")(benchmark.jsoniterScala()),
@@ -1294,7 +1296,7 @@ object Main {
     ))
   }, {
     val benchmark = new MutableLongMapOfBooleansReading { size = 512; setup() }
-    GS(S(s"$packageName.MutableLongMapOfBooleansReading")(
+    GS(S(s"$packageName.json.MutableLongMapOfBooleansReading")(
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
       B("jsoniterScala")(benchmark.jsoniterScala()),
@@ -1302,7 +1304,7 @@ object Main {
     ))
   }, {
     val benchmark = new MutableLongMapOfBooleansWriting { size = 512; setup() }
-    GS(S(s"$packageName.MutableLongMapOfBooleansWriting")(
+    GS(S(s"$packageName.json.MutableLongMapOfBooleansWriting")(
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
       B("jsoniterScala")(benchmark.jsoniterScala()),
@@ -1311,7 +1313,7 @@ object Main {
     ))
   }, {
     val benchmark = new MutableMapOfIntsToBooleansReading { size = 512; setup() }
-    GS(S(s"$packageName.MutableMapOfIntsToBooleansReading")(
+    GS(S(s"$packageName.json.MutableMapOfIntsToBooleansReading")(
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
       B("jsoniterScala")(benchmark.jsoniterScala()),
@@ -1319,7 +1321,7 @@ object Main {
     ))
   }, {
     val benchmark = new MutableMapOfIntsToBooleansWriting { size = 512; setup() }
-    GS(S(s"$packageName.MutableMapOfIntsToBooleansWriting")(
+    GS(S(s"$packageName.json.MutableMapOfIntsToBooleansWriting")(
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
       B("jsoniterScala")(benchmark.jsoniterScala()),
@@ -1329,7 +1331,7 @@ object Main {
     ))
   }, {
     val benchmark = new MutableSetOfIntsReading { size = 512; setup() }
-    GS(S(s"$packageName.MutableSetOfIntsReading")(
+    GS(S(s"$packageName.json.MutableSetOfIntsReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -1340,7 +1342,7 @@ object Main {
     ))
   }, {
     val benchmark = new MutableSetOfIntsWriting { size = 512; setup() }
-    GS(S(s"$packageName.MutableSetOfIntsWriting")(
+    GS(S(s"$packageName.json.MutableSetOfIntsWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -1353,7 +1355,7 @@ object Main {
     ))
   }, {
     val benchmark = new NestedStructsReading { size = 512; setup() }
-    GS(S(s"$packageName.NestedStructsReading")(
+    GS(S(s"$packageName.json.NestedStructsReading")(
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
       B("jsoniterScala")(benchmark.jsoniterScala()),
@@ -1367,7 +1369,7 @@ object Main {
     ))
   }, {
     val benchmark = new NestedStructsWriting { size = 512; setup() }
-    GS(S(s"$packageName.NestedStructsWriting")(
+    GS(S(s"$packageName.json.NestedStructsWriting")(
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
       B("jsoniterScala")(benchmark.jsoniterScala()),
@@ -1382,7 +1384,7 @@ object Main {
     ))
   }, {
     val benchmark = new OpenRTBReading { setup() }
-    GS(S(s"$packageName.OpenRTBReading")(
+    GS(S(s"$packageName.json.OpenRTBReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -1397,7 +1399,7 @@ object Main {
     ))
   }, {
     val benchmark = new OpenRTBWriting { setup() }
-    GS(S(s"$packageName.OpenRTBWriting")(
+    GS(S(s"$packageName.json.OpenRTBWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -1415,7 +1417,7 @@ object Main {
     ))
   }, {
     val benchmark = new SetOfIntsReading { size = 512; setup() }
-    GS(S(s"$packageName.SetOfIntsReading")(
+    GS(S(s"$packageName.json.SetOfIntsReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -1430,7 +1432,7 @@ object Main {
     ))
   }, {
     val benchmark = new SetOfIntsWriting { size = 512; setup() }
-    GS(S(s"$packageName.SetOfIntsWriting")(
+    GS(S(s"$packageName.json.SetOfIntsWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -1446,7 +1448,7 @@ object Main {
     ))
   }, {
     val benchmark = new StringOfAsciiCharsReading { size = 512; setup() }
-    GS(S(s"$packageName.StringOfAsciiCharsReading")(
+    GS(S(s"$packageName.json.StringOfAsciiCharsReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -1461,7 +1463,7 @@ object Main {
     ))
   }, {
     val benchmark = new StringOfAsciiCharsWriting { size = 512; setup() }
-    GS(S(s"$packageName.StringOfAsciiCharsWriting")(
+    GS(S(s"$packageName.json.StringOfAsciiCharsWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -1477,7 +1479,7 @@ object Main {
     ))
   }, {
     val benchmark = new StringOfEscapedCharsReading { size = 512; setup() }
-    GS(S(s"$packageName.StringOfEscapedCharsReading")(
+    GS(S(s"$packageName.json.StringOfEscapedCharsReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -1492,7 +1494,7 @@ object Main {
     ))
   }, {
     val benchmark = new StringOfEscapedCharsWriting { size = 512; setup() }
-    GS(S(s"$packageName.StringOfEscapedCharsWriting")(
+    GS(S(s"$packageName.json.StringOfEscapedCharsWriting")(
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
       B("jsoniterScala")(benchmark.jsoniterScala()),
@@ -1505,7 +1507,7 @@ object Main {
     ))
   }, {
     val benchmark = new StringOfNonAsciiCharsReading { size = 512; setup() }
-    GS(S(s"$packageName.StringOfNonAsciiCharsReading")(
+    GS(S(s"$packageName.json.StringOfNonAsciiCharsReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -1520,7 +1522,7 @@ object Main {
     ))
   }, {
     val benchmark = new StringOfNonAsciiCharsWriting { size = 512; setup() }
-    GS(S(s"$packageName.StringOfNonAsciiCharsWriting")(
+    GS(S(s"$packageName.json.StringOfNonAsciiCharsWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -1536,7 +1538,7 @@ object Main {
     ))
   }, {
     val benchmark = new TwitterAPIReading { setup() }
-    GS(S(s"$packageName.TwitterAPIReading")(
+    GS(S(s"$packageName.json.TwitterAPIReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -1552,7 +1554,7 @@ object Main {
     ))
   }, {
     val benchmark = new TwitterAPIWriting { setup() }
-    GS(S(s"$packageName.TwitterAPIWriting")(
+    GS(S(s"$packageName.json.TwitterAPIWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -1568,7 +1570,7 @@ object Main {
     ))
   }, {
     val benchmark = new VectorOfBooleansReading { size = 512; setup() }
-    GS(S(s"$packageName.VectorOfBooleansReading")(
+    GS(S(s"$packageName.json.VectorOfBooleansReading")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -1583,7 +1585,7 @@ object Main {
     ))
   }, {
     val benchmark = new VectorOfBooleansWriting { size = 512; setup() }
-    GS(S(s"$packageName.VectorOfBooleansWriting")(
+    GS(S(s"$packageName.json.VectorOfBooleansWriting")(
       B("borer")(benchmark.borer()),
       B("circe")(benchmark.circe()),
       B("circeJsoniter")(benchmark.circeJsoniter()),
@@ -1596,6 +1598,245 @@ object Main {
       B("zioBlocks")(benchmark.zioBlocks()),
       B("zioJson")(benchmark.zioJson()),
       B("zioSchemaJson")(benchmark.zioSchemaJson())
+    ))
+  }, {
+    val benchmark = new Add { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.Add")(
+      B("bigDecimal")(benchmark.bigDecimal()),
+      B("bigInt")(benchmark.bigInt()),
+      B("bigInteger")(benchmark.bigInteger()),
+      B("decimal64")(benchmark.decimal64()),
+      B("primitiveDouble")(benchmark.primitiveDouble()),
+      B("javaBigDecimal")(benchmark.javaBigDecimal())
+    ))
+  }, {
+    val benchmark = new Canonize { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.Canonize")(
+      B("bigDecimal")(benchmark.bigDecimal()),
+      B("decimal64")(benchmark.decimal64()),
+      B("javaBigDecimal")(benchmark.javaBigDecimal())
+    ))
+  }, {
+    val benchmark = new Clamp { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.Clamp")(
+      B("bigDecimal")(benchmark.bigDecimal()),
+      B("bigInt")(benchmark.bigInt()),
+      B("bigInteger")(benchmark.bigInteger()),
+      B("decimal64")(benchmark.decimal64()),
+      B("primitiveDouble")(benchmark.primitiveDouble()),
+      B("javaBigDecimal")(benchmark.javaBigDecimal())
+    ))
+  }, {
+    val benchmark = new CompareTo { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.CompareTo")(
+      B("bigDecimal")(benchmark.bigDecimal()),
+      B("bigInt")(benchmark.bigInt()),
+      B("bigInteger")(benchmark.bigInteger()),
+      B("decimal64")(benchmark.decimal64()),
+      B("primitiveDouble")(benchmark.primitiveDouble()),
+      B("javaBigDecimal")(benchmark.javaBigDecimal())
+    ))
+  }, {
+    val benchmark = new Divide { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.Divide")(
+      B("bigDecimal")(benchmark.bigDecimal()),
+      B("bigInt")(benchmark.bigInt()),
+      B("bigInteger")(benchmark.bigInteger()),
+      B("decimal64")(benchmark.decimal64()),
+      B("primitiveDouble")(benchmark.primitiveDouble()),
+      B("javaBigDecimal")(benchmark.javaBigDecimal())
+    ))
+  }, {
+    val benchmark = new Equal { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.Equal")(
+      B("bigDecimal")(benchmark.bigDecimal()),
+      B("bigInt")(benchmark.bigInt()),
+      B("bigInteger")(benchmark.bigInteger()),
+      B("decimal64")(benchmark.decimal64()),
+      B("primitiveDouble")(benchmark.primitiveDouble()),
+      B("javaBigDecimal")(benchmark.javaBigDecimal())
+    ))
+  }, {
+    val benchmark = new Fma { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.Fma")(
+      B("bigDecimal")(benchmark.bigDecimal()),
+      B("bigInt")(benchmark.bigInt()),
+      B("bigInteger")(benchmark.bigInteger()),
+      B("decimal64")(benchmark.decimal64()),
+      B("primitiveDouble")(benchmark.primitiveDouble()),
+      B("javaBigDecimal")(benchmark.javaBigDecimal())
+    ))
+  }, {
+    val benchmark = new FromBigDecimal { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.FromBigDecimal")(
+      B("bigDecimal")(benchmark.bigDecimal()),
+      B("bigInt")(benchmark.bigInt()),
+      B("bigInteger")(benchmark.bigInteger()),
+      B("decimal64")(benchmark.decimal64()),
+      B("primitiveDouble")(benchmark.primitiveDouble())
+    ))
+  }, {
+    val benchmark = new FromDouble { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.FromDouble")(
+      B("bigDecimal")(benchmark.bigDecimal()),
+      B("decimal64")(benchmark.decimal64()),
+      B("javaBigDecimal")(benchmark.javaBigDecimal())
+    ))
+  }, {
+    val benchmark = new FromInt { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.FromInt")(
+      B("bigDecimal")(benchmark.bigDecimal()),
+      B("bigInt")(benchmark.bigInt()),
+      B("bigInteger")(benchmark.bigInteger()),
+      B("decimal64")(benchmark.decimal64()),
+      B("primitiveDouble")(benchmark.primitiveDouble()),
+      B("javaBigDecimal")(benchmark.javaBigDecimal())
+    ))
+  }, {
+    val benchmark = new FromLong { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.FromLong")(
+      B("bigDecimal")(benchmark.bigDecimal()),
+      B("bigInt")(benchmark.bigInt()),
+      B("bigInteger")(benchmark.bigInteger()),
+      B("decimal64")(benchmark.decimal64()),
+      B("primitiveDouble")(benchmark.primitiveDouble()),
+      B("javaBigDecimal")(benchmark.javaBigDecimal())
+    ))
+  }, {
+    val benchmark = new FromString { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.FromString")(
+      B("bigDecimal")(benchmark.bigDecimal()),
+      B("decimal64")(benchmark.decimal64()),
+      B("primitiveDouble")(benchmark.primitiveDouble()),
+      B("javaBigDecimal")(benchmark.javaBigDecimal())
+    ))
+  }, {
+    val benchmark = new Less { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.Less")(
+      B("bigDecimal")(benchmark.bigDecimal()),
+      B("bigInt")(benchmark.bigInt()),
+      B("bigInteger")(benchmark.bigInteger()),
+      B("decimal64")(benchmark.decimal64()),
+      B("primitiveDouble")(benchmark.primitiveDouble()),
+      B("javaBigDecimal")(benchmark.javaBigDecimal())
+    ))
+  }, {
+    val benchmark = new Max { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.Max")(
+      B("bigDecimal")(benchmark.bigDecimal()),
+      B("bigInt")(benchmark.bigInt()),
+      B("bigInteger")(benchmark.bigInteger()),
+      B("decimal64")(benchmark.decimal64()),
+      B("primitiveDouble")(benchmark.primitiveDouble()),
+      B("javaBigDecimal")(benchmark.javaBigDecimal())
+    ))
+  }, {
+    val benchmark = new Min { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.Min")(
+      B("bigDecimal")(benchmark.bigDecimal()),
+      B("bigInt")(benchmark.bigInt()),
+      B("bigInteger")(benchmark.bigInteger()),
+      B("decimal64")(benchmark.decimal64()),
+      B("primitiveDouble")(benchmark.primitiveDouble()),
+      B("javaBigDecimal")(benchmark.javaBigDecimal())
+    ))
+  }, {
+    val benchmark = new Multiply { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.Multiply")(
+      B("bigDecimal")(benchmark.bigDecimal()),
+      B("bigInt")(benchmark.bigInt()),
+      B("bigInteger")(benchmark.bigInteger()),
+      B("decimal64")(benchmark.decimal64()),
+      B("primitiveDouble")(benchmark.primitiveDouble()),
+      B("javaBigDecimal")(benchmark.javaBigDecimal())
+    ))
+  }, {
+    val benchmark = new Remainder { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.Remainder")(
+      B("bigDecimal")(benchmark.bigDecimal()),
+      B("bigInt")(benchmark.bigInt()),
+      B("bigInteger")(benchmark.bigInteger()),
+      B("decimal64")(benchmark.decimal64()),
+      B("primitiveDouble")(benchmark.primitiveDouble()),
+      B("javaBigDecimal")(benchmark.javaBigDecimal())
+    ))
+  }, {
+    val benchmark = new Round { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.Round")(
+      B("bigDecimal")(benchmark.bigDecimal()),
+      B("bigInt")(benchmark.bigInt()),
+      B("bigInteger")(benchmark.bigInteger()),
+      B("decimal64")(benchmark.decimal64()),
+      B("primitiveDouble")(benchmark.primitiveDouble()),
+      B("javaBigDecimal")(benchmark.javaBigDecimal())
+    ))
+  }, {
+    val benchmark = new ToBigDecimal { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.ToBigDecimal")(
+      B("bigInt")(benchmark.bigInt()),
+      B("bigInteger")(benchmark.bigInteger()),
+      B("decimal64")(benchmark.decimal64()),
+      B("primitiveDouble")(benchmark.primitiveDouble())
+    ))
+  }, {
+    val benchmark = new ToDouble { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.ToDouble")(
+      B("bigDecimal")(benchmark.bigDecimal()),
+      B("bigInt")(benchmark.bigInt()),
+      B("bigInteger")(benchmark.bigInteger()),
+      B("decimal64")(benchmark.decimal64()),
+      B("javaBigDecimal")(benchmark.javaBigDecimal())
+    ))
+  }, {
+    val benchmark = new ToInt { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.ToInt")(
+      B("bigDecimal")(benchmark.bigDecimal()),
+      B("bigInt")(benchmark.bigInt()),
+      B("bigInteger")(benchmark.bigInteger()),
+      B("decimal64")(benchmark.decimal64()),
+      B("primitiveDouble")(benchmark.primitiveDouble()),
+      B("javaBigDecimal")(benchmark.javaBigDecimal())
+    ))
+  }, {
+    val benchmark = new ToIntExact { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.ToIntExact")(
+      B("bigDecimal")(benchmark.bigDecimal()),
+      B("bigInt")(benchmark.bigInt()),
+      B("bigInteger")(benchmark.bigInteger()),
+      B("decimal64")(benchmark.decimal64()),
+      B("primitiveDouble")(benchmark.primitiveDouble()),
+      B("javaBigDecimal")(benchmark.javaBigDecimal())
+    ))
+  }, {
+    val benchmark = new ToLong { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.ToLong")(
+      B("bigDecimal")(benchmark.bigDecimal()),
+      B("bigInt")(benchmark.bigInt()),
+      B("bigInteger")(benchmark.bigInteger()),
+      B("decimal64")(benchmark.decimal64()),
+      B("primitiveDouble")(benchmark.primitiveDouble()),
+      B("javaBigDecimal")(benchmark.javaBigDecimal())
+    ))
+  }, {
+    val benchmark = new ToLongExact { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.ToLongExact")(
+      B("bigDecimal")(benchmark.bigDecimal()),
+      B("bigInt")(benchmark.bigInt()),
+      B("bigInteger")(benchmark.bigInteger()),
+      B("decimal64")(benchmark.decimal64()),
+      B("javaBigDecimal")(benchmark.javaBigDecimal())
+    ))
+  }, {
+    val benchmark = new ToPlainString { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.ToPlainString")(
+      B("bigDecimal")(benchmark.bigDecimal()),
+      B("decimal64")(benchmark.decimal64()),
+      B("javaBigDecimal")(benchmark.javaBigDecimal())
+    ))
+  }, {
+    val benchmark = new ToScientificString { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.ToScientificString")(
+      B("decimal64")(benchmark.decimal64())
     ))
   })
 }

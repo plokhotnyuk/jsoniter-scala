@@ -715,6 +715,25 @@ Set constant values of benchmark parameters with the `-p` option:
 sbt jsoniter-scala-benchmarkJVM/clean 'jsoniter-scala-benchmarkJVM/Jmh/run -p size=1,10,100,1000 ArrayOf.*'
 ```
 
+JSON benchmarks are in the `benchmark.json` package. Benchmarks for operations of `Decimal64` are in the
+`benchmark.decimal64` package (for Scala 3 only), with one class per operation and one method per numeric type. Run them for
+different numbers of digits and trailing zeros in operands (`trailingZeros` should be less than `digits`):
+```sh
+sbt ++3.9.0! jsoniter-scala-benchmarkJVM/clean 'jsoniter-scala-benchmarkJVM/Jmh/run -p size=65536 -p digits=4,8,16 -p trailingZeros=0,2 benchmark.decimal64.(Add|Multiply)'
+```
+
+For stable results of `Decimal64` benchmarks, use 3 forks with many short iterations and without warmup ones:
+```sh
+sbt ++3.9.0! jsoniter-scala-benchmarkJVM/assembly
+java -jar jsoniter-scala-benchmark/jvm/target/scala-3.9.0/benchmarks.jar -f 3 -wi 0 -i 24 -r 100ms -p size=65536 -p digits=4,8,16 -p trailingZeros=0,2 -rf json -rff decimal64.json 'benchmark.decimal64.*'
+```
+
+Ignore scores printed by JMH in this case, because they include iterations before the JIT compilation is completed. Print
+medians of 3 forks in millions of operations per second, where the last 11 iterations are used for each fork:
+```sh
+jq -r '.[] | .params as $p | [(.benchmark | split(".")[-2:] | join(".")), $p.digits, $p.trailingZeros, ([.primaryMetric.rawData[][-11:] | sort | .[5]] | sort | .[1] * ($p.size | tonumber) / 1e6 | round)] | @tsv' decimal64.json
+```
+
 To see throughput with the allocation rate of generated codecs, run benchmarks with the GC profiler:
 ```sh
 sbt jsoniter-scala-benchmarkJVM/clean 'jsoniter-scala-benchmarkJVM/Jmh/run -prof gc .*Reading.*'
@@ -873,6 +892,7 @@ jsoniter-scala-benchmark/native/target/scala-3.9.0/jsoniter-scala-benchmark -l
 Run benchmarks with the same options as for JMH and store results in a JMH compatible JSON file:
 ```sh
 jsoniter-scala-benchmark/native/target/scala-3.9.0/jsoniter-scala-benchmark -f 1 -t 1 -p size=128 -rf json -rff scala-native.json 'TwitterAPIReading|ArrayOfLongsReading'
+jsoniter-scala-benchmark/native/target/scala-3.9.0/jsoniter-scala-benchmark -f 1 -t 1 -p size=128 -rf json -rff scala-native-decimal64.json 'benchmark.decimal64.*'
 ```
 
 Plot results with [JMH Visualizer](https://jmh.morethan.io/) or merge them with JVM results using
@@ -883,7 +903,7 @@ use libraries that aren't available for Scala Native, so they are skipped. A new
 list of suites in `jsoniter-scala-benchmark/native/src/main/scala-3/com/github/plokhotnyuk/jsoniter_scala/benchmark/Main.scala`
 because Scala Native cannot discover classes at runtime, and its spec should be added to
 `jsoniter-scala-benchmark/native/src/test/scala-3` without calls of benchmark methods that are unavailable for Scala
-Native. JMH profilers (`-prof`) and JVM options (`-jvm`, `-jvmArgs`) are not supported.
+Native. Specs of `Decimal64` benchmarks are shared by all platforms in `jsoniter-scala-benchmark/shared/src/test/scala-3`. JMH profilers (`-prof`) and JVM options (`-jvm`, `-jvmArgs`) are not supported.
 
 ### Run compilation time benchmarks
 

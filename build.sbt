@@ -418,7 +418,8 @@ lazy val `jsoniter-scala-benchmark` = crossProject(JVMPlatform, JSPlatform, Nati
       )
       case _ => Seq(
         "org.scala-lang" %% "scala3-staging" % scalaVersion.value, // required by `OpenRTBReading.json4sNative` and `OpenRTBReading.json4sNative` benchmarks for Scala 3
-        "io.bullet" %%% "borer-derivation" % "1.19.0"
+        "io.bullet" %%% "borer-derivation" % "1.19.0",
+        "com.epam.deltix" % "dfp" % "1.0.10"
       )
     })
   )
@@ -426,10 +427,6 @@ lazy val `jsoniter-scala-benchmark` = crossProject(JVMPlatform, JSPlatform, Nati
 lazy val `jsoniter-scala-benchmarkJVM` = `jsoniter-scala-benchmark`.jvm
   .enablePlugins(JmhPlugin)
   .settings(
-    libraryDependencies ++= (CrossVersion.partialVersion(scalaVersion.value) match {
-      case Some((2, _)) => Seq()
-      case _ => Seq("com.epam.deltix" % "dfp" % "1.0.10")
-    }),
     Compile / scalacOptions ++= (CrossVersion.partialVersion(scalaVersion.value) match {
       case Some((2, _)) => Seq()
       case _ => Seq("-language:strictEquality") // forbids `==` and `!=` for `Decimal64`, use `===` and `!==` instead

@@ -21,6 +21,8 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
+import com.github.plokhotnyuk.jsoniter_scala.benchmark.decimal64._
+import com.github.plokhotnyuk.jsoniter_scala.benchmark.json._
 import microbench.{run, suite}
 
 object Main {
@@ -135,6 +137,32 @@ object Main {
     suite[TwitterAPIReading],
     suite[TwitterAPIWriting],
     suite[VectorOfBooleansReading],
-    suite[VectorOfBooleansWriting]
+    suite[VectorOfBooleansWriting],
+    suite[Add],
+    suite[Canonize],
+    suite[Clamp],
+    suite[CompareTo],
+    suite[Divide],
+    suite[Equal],
+    suite[Fma],
+    suite[FromBigDecimal],
+    suite[FromDouble],
+    suite[FromInt],
+    suite[FromLong],
+    suite[FromString],
+    suite[Less],
+    suite[Max],
+    suite[Min],
+    suite[Multiply],
+    suite[Remainder],
+    suite[Round],
+    suite[ToBigDecimal],
+    suite[ToDouble],
+    suite[ToInt],
+    suite[ToIntExact],
+    suite[ToLong],
+    suite[ToLongExact],
+    suite[ToPlainString],
+    suite[ToScientificString]
   )
 }
