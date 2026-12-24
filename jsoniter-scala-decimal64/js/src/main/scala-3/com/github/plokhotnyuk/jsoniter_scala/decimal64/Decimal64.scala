@@ -225,11 +225,14 @@ object Decimal64 {
     val absX = Math.abs(x)
     if (absX >= 1E-32 && absX < 1E32) {
       val n = ((java.lang.Double.doubleToRawLongBits(absX) >>> 52).toInt - 1023) * 315653 >> 20
-      var k = 15 - n
-      val i = n + 1 & 127
-      if (absX - dp(i) >= dp(i + 128)) k -= 1 // from -16 to 47, the difference is exact for close values
-      val pow10 = dp(k & 127)
-      val p = absX * pow10 // from 10^15 to 10^16, the exact product is a sum of it and the error term below
+      var k = 15 - n // from -16 to 47
+      var pow10 = dp(k & 127)
+      var p = absX * pow10 // from 10^15 to 10^16, the exact product is a sum of it and the error term below
+      if (p > 1.0000000000000002E16) { // the exact product is greater than 10^16
+        k -= 1
+        pow10 = dp(k & 127)
+        p = absX * pow10
+      }
       val q = Math.floor(p)
       val d = productError(absX, pow10, p) + absX * dp((k & 127) + 128) + (p - q) + 0.5
       val r = Math.floor(d) // from -1 to 2
@@ -239,7 +242,11 @@ object Decimal64 {
         if (x < 0.0) sign = 0x80000000
         val m = q + r
         if (m <= 9007199254740991.0) packDouble(sign, m, 398 - k)
-        else packLong(sign, long(q) + r.toInt, 398 - k)
+        else {
+          val u = long(q) + r.toInt
+          if (u <= 10000000000000000L) packLong(sign, u, 398 - k)
+          else fromAnyDouble(x) // slightly exceeds 10^16
+        }
       }
     } else fromAnyDouble(x)
   }
@@ -1549,15 +1556,17 @@ object Decimal64 {
     if (Integer.compareUnsigned(e, 730) > 0) multiplyLarge(x, y)
     else if (p <= 9007199254740991.0) packDouble(sign, p, e)
     else {
-      var d = ((bits(h1, xl) + bits(h2, yl) - 2) * 315653 >> 20) + 1 // of the product or less by 1
-      if (dp(d) * 1.000000000000001 <= p) d += 1
-      d -= 16
+      var d = ((bits(h1, xl) + bits(h2, yl) - 2) * 315653 >> 20) - 15 // number of digits to round or less by 1, from 0 to 16
+      var pow10 = dp(d)
+      if (pow10 * 1.000000000000001E16 <= p) {
+        d += 1
+        pow10 *= 10.0 // exact
+      }
       if (d <= 0) {
         val m = long(h1, xl) * long(h2, yl)
         if (m <= 10000000000000000L) packLong(sign, m, e)
         else multiplyLarge(x, y) // slightly greater than 10^16, but less than the threshold
       } else {
-        val pow10 = dp(d)
         val q0 = Math.floor(p / pow10) // with an error up to 6
         // Exact products by Dekker's algorithm, all differences are exact
         val c1 = m1 * 134217729.0
@@ -1569,7 +1578,8 @@ object Decimal64 {
         val c3 = q0 * 134217729.0
         val a3 = c3 - (c3 - q0)
         val b3 = q0 - a3
-        val a4 = highPow10s(d)
+        val c4 = pow10 * 134217729.0 // is calculated in parallel with the division
+        val a4 = c4 - (c4 - pow10)
         val b4 = pow10 - a4
         val p2 = q0 * pow10
         val rh = p - p2
@@ -1597,17 +1607,19 @@ object Decimal64 {
     if (Integer.compareUnsigned(e, 730) > 0) multiplyLarge(x, y)
     else if (p <= 9007199254740991.0) packDouble(sign, p, e)
     else {
-      var d = ((bits(h1, xl) + bits(h2, yl) - 2) * 315653 >> 20) + 1 // of the product or less by 1
-      if (dp(d) * 1.000000000000001 <= p) d += 1
-      d -= 16
+      var d = ((bits(h1, xl) + bits(h2, yl) - 2) * 315653 >> 20) - 15 // number of digits to round or less by 1, from 0 to 16
+      var pow10 = dp(d)
+      if (pow10 * 1.000000000000001E16 <= p) {
+        d += 1
+        pow10 *= 10.0 // exact
+      }
       if (d <= 0) {
         val m = long(h1, xl) * long(h2, yl)
         if (m <= 10000000000000000L) packLong(sign, m, e)
         else multiplyLarge(x, y) // slightly greater than 10^16, but less than the threshold
       } else {
-        val pow10 = dp(d)
         val q0 = Math.floor(p / pow10) // with an error up to 6
-        val r = long(h1, xl) * long(h2, yl) - long(q0) * pow10s(d) // exact in spite of overflows
+        val r = long(h1, xl) * long(h2, yl) - long(q0) * long(pow10) // exact in spite of overflows
         val rh = (r >> 32).toInt * dp(DP32)
         val rl = unsigned(r.toInt)
         var dq = Math.floor((rh + rl) / pow10 + 0.5)
@@ -1678,24 +1690,31 @@ object Decimal64 {
     if (m1 == 0.0 || m2 == 0.0) divideAny(x, y)
     else {
       val ratio = m1 / m2
-      val n1 = ((bits(h1, xl) - 1) * 315653 >> 20) + 1
-      val n2 = ((bits(h2, yl) - 1) * 315653 >> 20) + 1
-      var k = n2 - n1 + 15
-      if (dp(n2) <= m2) k += 1
-      if (dp(n1) <= m1) k -= 1
-      if (ratio * dp(k) < 1.000000000000001E15) k += 1
-      var q0 = ratio * dp(k)
+      // The ratio is in the range from 2^(n - 2) to 2^n, where `n` is the difference of bit lengths increased by 1, so after
+      // scaling by the greatest power of 10 that keeps it less than 10^16 it can be less than 10^15, but not than 2.5 * 10^14
+      var k = 16777216 - (bits(h1, xl) - bits(h2, yl) + 1) * 315653 >> 20 // from 0 to 31
+      var pow10 = dp(k)
+      var q0 = ratio * pow10
+      if (q0 < 1.000000000000001E15) {
+        k += 1
+        pow10 *= 10.0
+        q0 = ratio * pow10
+      }
       val e = e1 - e2 + 398 - k
-      if (k > 22) fastDivideDecoded(x, y, xh, xl, yh, yl, e1, h1, e2, h2) // greater powers of 10 are not exact
-      else if (q0 >= 1.000000000000001E16 || q0 < 1.0E15 || Integer.compareUnsigned(e, 750) > 0) divideAny(x, y)
+      if (q0 >= 1.000000000000001E16 || q0 < 1.0E15 || Integer.compareUnsigned(e, 750) > 0) divideAny(x, y)
       else {
         q0 = Math.floor(q0)
-        val pow10 = dp(k)
-        val p1 = m1 * pow10
-        val c1 = m1 * 134217729.0
-        val a1 = c1 - (c1 - m1)
-        val b1 = m1 - a1
-        val a2 = highPow10s(k)
+        var n1 = m1
+        if (k > 22) { // greater powers of 10 are not exact, but the scaled dividend is less than 2^53 / 10^6
+          n1 *= dp(k - 22)
+          pow10 = 1.0E22
+        }
+        val p1 = n1 * pow10
+        val c1 = n1 * 134217729.0
+        val a1 = c1 - (c1 - n1)
+        val b1 = n1 - a1
+        val c2 = pow10 * 134217729.0
+        val a2 = c2 - (c2 - pow10)
         val b2 = pow10 - a2
         val c3 = q0 * 134217729.0
         val a3 = c3 - (c3 - q0)
@@ -1726,13 +1745,12 @@ object Decimal64 {
     if (m1 == 0.0 || m2 == 0.0) divideAny(x, y)
     else {
       val ratio = m1 / m2
-      val n1 = ((bits(h1, xl) - 1) * 315653 >> 20) + 1
-      val n2 = ((bits(h2, yl) - 1) * 315653 >> 20) + 1
-      var k = n2 - n1 + 15
-      if (dp(n2) <= m2 && m2 < 1.0E16) k += 1
-      if (dp(n1) <= m1 && m1 < 1.0E16) k -= 1
-      if (ratio * dp(k) < 1.000000000000001E15) k += 1
-      var q0 = ratio * dp(k)
+      var k = 16777216 - (bits(h1, xl) - bits(h2, yl) + 1) * 315653 >> 20 // from -1 to 31, see comments in `fastDivideExact`
+      var q0 = ratio * dp(k & 127) // is less than 10^15 when `k` is -1
+      if (q0 < 1.000000000000001E15) {
+        k += 1
+        q0 = ratio * dp(k)
+      }
       val e = e1 - e2 + 398 - k
       if (q0 >= 1.000000000000001E16 || q0 < 1.0E15 || Integer.compareUnsigned(e, 750) > 0) divideAny(x, y)
       else {
@@ -1810,9 +1828,12 @@ object Decimal64 {
     val m1 = h1 * dp(DP32) + unsigned(l1)
     val high2 = h2 * dp(DP32)
     val m2 = high2 + unsigned(l2)
-    val n = ((bits(h1, l1) - 1) * 315653 >> 20) + 1
-    var k = 16 - n
-    if (dp(n) <= m1 && m1 < 1.0E16) k -= 1
+    var k = 15 - ((bits(h1, l1) - 1) * 315653 >> 20) // the power of 10 to scale to 16 digits or greater by 1
+    var pow10k = dp(k)
+    if (k != 0 && m1 * pow10k >= 1.0E16) {
+      k -= 1
+      pow10k = dp(k)
+    }
     if (e > 750 || e < k || m1 == 0.0) add(x, y)
     else if (de <= k) {
       val m = m1 * dp(de) + m2 * neg
@@ -1820,7 +1841,7 @@ object Decimal64 {
       if (a > 9007199254740991.0 || Math.max(h1, h2) >= 0x200000) add(x, y)
       else packDouble((if (m < 0.0) 1 else 0) << 31 ^ sign, a, e - de)
     } else {
-      val scaled = m1 * dp(k)
+      val scaled = m1 * pow10k
       val d = Math.min(de - k, 18)
       val pow10 = dp(d)
       var t = Math.floor(m2 / pow10 + 0.5)
@@ -1834,12 +1855,16 @@ object Decimal64 {
         else if (-half > r || -half == r && odd) t -= 1.0
       }
       var z = 0
-      if (t == 0.0) z = k // the first argument is used if it isn't changed to avoid removing of added trailing zeros
+      var pow10z = 1.0
+      if (t == 0.0) { // the first argument is used if it isn't changed to avoid removing of added trailing zeros
+        z = k
+        pow10z = pow10k
+      }
       t *= neg
       val m = scaled + t
       val ek = e - k
       if (m <= 1.0E15 || m > 1.0E16) add(x, y)
-      else if (m <= 9007199254740988.0 && h1 < 0x200000) packDouble(sign, m / dp(z), ek + z)
+      else if (m <= 9007199254740988.0 && h1 < 0x200000) packDouble(sign, m / pow10z, ek + z)
       else {
         var hi = h1
         var lo = l1
@@ -1937,7 +1962,8 @@ object Decimal64 {
       val c1 = r * 134217729.0
       val a1 = c1 - (c1 - r)
       val b1 = r - a1
-      val a3 = highPow10s(k)
+      val c3 = pow10 * 134217729.0
+      val a3 = c3 - (c3 - pow10)
       val b3 = pow10 - a3
       val c4 = q * 134217729.0
       val a4 = c4 - (c4 - q)
@@ -2115,8 +2141,9 @@ object Decimal64 {
       val pow10 = dp(j)
       t = m3 * pow10
       if (t * 1.0E-18 > p) return Decimal64.canonize(z) // the product is too small to change the rounded sum
-      te = productError(m3, pow10, t) + (m3 * dp(j + 128) + c3 * pow10)
-      if (j < 32) tl = zl * pow10s(j).toInt
+      val pow10e = dp(j + 128)
+      te = productError(m3, pow10, t) + (m3 * pow10e + c3 * pow10)
+      if (j < 32) tl = zl * (low32(pow10) + low32(pow10e)) // the sum is exact modulo 2^32
       if (neg) {
         t = -t
         te = -te
@@ -2142,8 +2169,11 @@ object Decimal64 {
     else if (sh < 1.3937965749081639E42) b = 139 - Integer.numberOfLeadingZeros(low32(sh * 3.0814879110195774E-33)) // 2^140 and 2^-108
     else b = 171 - Integer.numberOfLeadingZeros(low32(sh * 7.174648137343064E-43)) // 2^-140
     var d = (b * 315653 >> 20) - 15 // number of digits to round or less by 1
-    if (dp(d + 16) * 1.000000000000001 <= sh) d += 1
-    val pow10 = dp(d)
+    var pow10 = dp(d)
+    if (pow10 * 1.000000000000001E16 <= sh) {
+      d += 1
+      pow10 = dp(d)
+    }
     val q0 = Math.floor(sh / pow10)
     val p2 = q0 * pow10
     val rl = sl - (productError(q0, pow10, p2) + q0 * dp(d + 128))
@@ -2154,7 +2184,7 @@ object Decimal64 {
     if (d <= 16) {
       val ql = low32(q0) + low32(dq)
       r = Math.floor(r)
-      r += (l - ql * pow10s(d).toInt - low32(r)).toDouble // exact
+      r += (l - ql * low32(pow10) - low32(r)).toDouble // exact
       if (Math.abs(r) >= half) {
         val odd = (ql & 1) != 0
         if (r > half || r == half && (odd || sticky)) dq += 1.0
@@ -2312,7 +2342,7 @@ object Decimal64 {
   private def roundDigits(sign: Int, s: Double, lo: Long, sticky: Boolean, d: Int, e: Int): Long = {
     val pow10 = dp(d)
     val q0 = Math.floor(s / pow10) // with an error up to 2
-    val r = lo - long(q0) * pow10s(d) // exact in spite of overflows
+    val r = lo - long(q0) * long(pow10) // exact in spite of overflows
     val rh = (r >> 32).toInt * dp(DP32)
     val rl = unsigned(r.toInt)
     var dq = Math.floor((rh + rl) / pow10 + 0.5)
@@ -2328,7 +2358,7 @@ object Decimal64 {
       if (Math.abs(r2) >= half) {
         val ql = low32(q0) + low32(dq)
         val odd = (ql & 1) != 0
-        val error = (lo.toInt - ql * pow10s(d).toInt - low32(r2)).toDouble // of the remainder that is greater than 2^53
+        val error = (lo.toInt - ql * low32(pow10) - low32(r2)).toDouble // of the remainder that is greater than 2^53
         val above = (r2 - half) + error
         val below = (r2 + half) + error
         if (above > 0.0 || above == 0.0 && (odd || sticky)) dq += 1.0
@@ -3368,20 +3398,5 @@ object Decimal64 {
     -3.643219731549774E-27, -6.228159145777985E-26, -2.092256083012847E-25, 4.525188817411374E-24,
     4.525188817411374E-23, -8.180305391403131E-22, -4.79217360238593E-21, -2.0816681711721686E-20,
     -2.0816681711721684E-19, -5.551115123125783E-18, 4.294967296E9
-  )
-
-  /**
-    * High 26 bits of significands of powers of 10. Is precalculated by:
-    * {{{
-    * val highPow10s: Array[Double] = Array.tabulate(23) { i =>
-    *   val c = dp(i) * 134217729.0
-    *   c - (c - dp(i))
-    * }
-    * }}}
-    */
-  private val highPow10s: Array[Double] = Array(
-    1.0, 10.0, 100.0, 1000.0, 10000.0, 100000.0, 1000000.0, 1.0E7, 1.0E8, 1.0E9, 1.0E10, 1.0E11, 9.99999995904E11,
-    1.0000000090112E13, 1.00000000376832E14, 1.00000000376832E15, 1.0000000004128768E16, 1.000000005781586E17,
-    1.0000000014866186E18, 9.999999980506448E18, 9.999999980506448E19, 1.0000000024486913E21, 1.0000000059671285E22
   )
 }
