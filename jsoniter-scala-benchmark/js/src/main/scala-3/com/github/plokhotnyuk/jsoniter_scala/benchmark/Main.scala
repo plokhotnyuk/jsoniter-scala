@@ -1610,13 +1610,6 @@ object Main {
       B("javaBigDecimal")(benchmark.javaBigDecimal())
     ))
   }, {
-    val benchmark = new Canonize { size = 512; setup() }
-    GS(S(s"$packageName.decimal64.Canonize")(
-      B("bigDecimal")(benchmark.bigDecimal()),
-      B("decimal64")(benchmark.decimal64()),
-      B("javaBigDecimal")(benchmark.javaBigDecimal())
-    ))
-  }, {
     val benchmark = new Clamp { size = 512; setup() }
     GS(S(s"$packageName.decimal64.Clamp")(
       B("bigDecimal")(benchmark.bigDecimal()),
@@ -1647,6 +1640,15 @@ object Main {
       B("javaBigDecimal")(benchmark.javaBigDecimal())
     ))
   }, {
+    val benchmark = new DivideAndRound { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.DivideAndRound")(
+      B("bigDecimal")(benchmark.bigDecimal()),
+      B("bigInt")(benchmark.bigInt()),
+      B("bigInteger")(benchmark.bigInteger()),
+      B("decimal64")(benchmark.decimal64()),
+      B("javaBigDecimal")(benchmark.javaBigDecimal())
+    ))
+  }, {
     val benchmark = new Equal { size = 512; setup() }
     GS(S(s"$packageName.decimal64.Equal")(
       B("bigDecimal")(benchmark.bigDecimal()),
@@ -1667,6 +1669,38 @@ object Main {
       B("javaBigDecimal")(benchmark.javaBigDecimal())
     ))
   }, {
+    val benchmark = new Format { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.Format")(
+      B("bigDecimal")(benchmark.bigDecimal()),
+      B("decimal64")(benchmark.decimal64()),
+      B("javaBigDecimal")(benchmark.javaBigDecimal()),
+      B("primitiveDouble")(benchmark.primitiveDouble())
+    ))
+  }, {
+    val benchmark = new FormatFixed { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.FormatFixed")(
+      B("bigDecimal")(benchmark.bigDecimal()),
+      B("decimal64")(benchmark.decimal64()),
+      B("javaBigDecimal")(benchmark.javaBigDecimal()),
+      B("primitiveDouble")(benchmark.primitiveDouble())
+    ))
+  }, {
+    val benchmark = new FormatGrouped { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.FormatGrouped")(
+      B("bigDecimal")(benchmark.bigDecimal()),
+      B("decimal64")(benchmark.decimal64()),
+      B("javaBigDecimal")(benchmark.javaBigDecimal()),
+      B("primitiveDouble")(benchmark.primitiveDouble())
+    ))
+  }, {
+    val benchmark = new FormatScientific { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.FormatScientific")(
+      B("bigDecimal")(benchmark.bigDecimal()),
+      B("decimal64")(benchmark.decimal64()),
+      B("javaBigDecimal")(benchmark.javaBigDecimal()),
+      B("primitiveDouble")(benchmark.primitiveDouble())
+    ))
+  }, {
     val benchmark = new FromBigDecimal { size = 512; setup() }
     GS(S(s"$packageName.decimal64.FromBigDecimal")(
       B("bigDecimal")(benchmark.bigDecimal()),
@@ -1678,6 +1712,13 @@ object Main {
   }, {
     val benchmark = new FromDouble { size = 512; setup() }
     GS(S(s"$packageName.decimal64.FromDouble")(
+      B("bigDecimal")(benchmark.bigDecimal()),
+      B("decimal64")(benchmark.decimal64()),
+      B("javaBigDecimal")(benchmark.javaBigDecimal())
+    ))
+  }, {
+    val benchmark = new FromFloat { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.FromFloat")(
       B("bigDecimal")(benchmark.bigDecimal()),
       B("decimal64")(benchmark.decimal64()),
       B("javaBigDecimal")(benchmark.javaBigDecimal())
@@ -1751,6 +1792,15 @@ object Main {
       B("javaBigDecimal")(benchmark.javaBigDecimal())
     ))
   }, {
+    val benchmark = new MultiplyAndRound { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.MultiplyAndRound")(
+      B("bigDecimal")(benchmark.bigDecimal()),
+      B("bigInt")(benchmark.bigInt()),
+      B("bigInteger")(benchmark.bigInteger()),
+      B("decimal64")(benchmark.decimal64()),
+      B("javaBigDecimal")(benchmark.javaBigDecimal())
+    ))
+  }, {
     val benchmark = new Remainder { size = 512; setup() }
     GS(S(s"$packageName.decimal64.Remainder")(
       B("bigDecimal")(benchmark.bigDecimal()),
@@ -1781,6 +1831,15 @@ object Main {
   }, {
     val benchmark = new ToDouble { size = 512; setup() }
     GS(S(s"$packageName.decimal64.ToDouble")(
+      B("bigDecimal")(benchmark.bigDecimal()),
+      B("bigInt")(benchmark.bigInt()),
+      B("bigInteger")(benchmark.bigInteger()),
+      B("decimal64")(benchmark.decimal64()),
+      B("javaBigDecimal")(benchmark.javaBigDecimal())
+    ))
+  }, {
+    val benchmark = new ToFloat { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.ToFloat")(
       B("bigDecimal")(benchmark.bigDecimal()),
       B("bigInt")(benchmark.bigInt()),
       B("bigInteger")(benchmark.bigInteger()),

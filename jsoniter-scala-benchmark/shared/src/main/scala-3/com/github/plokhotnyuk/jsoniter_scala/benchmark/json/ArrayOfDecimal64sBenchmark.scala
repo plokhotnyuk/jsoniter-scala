@@ -40,10 +40,10 @@ abstract class ArrayOfDecimal64sBenchmark extends CommonParams {
     val bigDecimals = (1 to size).map { i => // the same distribution of mantissas and exponents as in `ArrayOfDoublesBenchmark`
       java.math.BigDecimal.valueOf(((i * 6971258582664805397L) / Math.pow(10, i % 17)).toLong, 19 - (i % 38))
         .round(MathContext.DECIMAL64)
-        .stripTrailingZeros // normalized as by `Decimal64.canonize`
+        .stripTrailingZeros
     }.toArray
     obj = bigDecimals.map(x => Decimal64.fromBigDecimalExact(x))
-    jsonString = bigDecimals.mkString("[", ",", "]")
+    jsonString = obj.map(_.toScientificString).mkString("[", ",", "]")
     jsonBytes = jsonString.getBytes(UTF_8)
     preallocatedBuf = new Array[Byte](jsonBytes.length + 128 /*to avoid possible out-of-bounds error*/)
   }

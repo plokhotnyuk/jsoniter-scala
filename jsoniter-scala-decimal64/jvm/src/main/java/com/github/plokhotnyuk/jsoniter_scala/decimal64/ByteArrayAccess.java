@@ -21,15 +21,62 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.decimal64;
 
+import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.lang.invoke.VarHandle;
 import java.nio.ByteOrder;
 
 class ByteArrayAccess {
+    private static final VarHandle VH_INT =
+            MethodHandles.byteArrayViewVarHandle(int[].class, ByteOrder.LITTLE_ENDIAN);
     private static final VarHandle VH_LONG =
             MethodHandles.byteArrayViewVarHandle(long[].class, ByteOrder.LITTLE_ENDIAN);
+    // Bound to Math.unsignedMultiplyHigh on JDK 18+ to get intrinsified 128-bit multiplications by JIT compilers,
+    // otherwise to emulations with Math.multiplyHigh that are valid only for restricted ranges of arguments
+    private static final MethodHandle MH_UNSIGNED_MULTIPLY_HIGH_1 = unsignedMultiplyHighHandle("unsignedMultiplyHighFallback1");
+    private static final MethodHandle MH_UNSIGNED_MULTIPLY_HIGH_2 = unsignedMultiplyHighHandle("unsignedMultiplyHighFallback2");
+
+    static int getInt(byte[] buf, int pos) {
+        return (int) VH_INT.get(buf, pos);
+    }
+
+    static void setInt(byte[] buf, int pos, int value) {
+        VH_INT.set(buf, pos, value);
+    }
 
     static void setLong(byte[] buf, int pos, long value) {
         VH_LONG.set(buf, pos, value);
+    }
+
+    // Use only when both x and y are negative
+    static long unsignedMultiplyHigh1(long x, long y) throws Throwable {
+        return (long) MH_UNSIGNED_MULTIPLY_HIGH_1.invokeExact(x, y);
+    }
+
+    // Use only when x is negative
+    static long unsignedMultiplyHigh2(long x, long y) throws Throwable {
+        return (long) MH_UNSIGNED_MULTIPLY_HIGH_2.invokeExact(x, y);
+    }
+
+    private static long unsignedMultiplyHighFallback1(long x, long y) {
+        return Math.multiplyHigh(x, y) + x + y;
+    }
+
+    private static long unsignedMultiplyHighFallback2(long x, long y) {
+        return Math.multiplyHigh(x, y) + ((y >> 63) & x) + y;
+    }
+
+    private static MethodHandle unsignedMultiplyHighHandle(String fallbackName) {
+        MethodType mt = MethodType.methodType(long.class, long.class, long.class);
+        try {
+            return MethodHandles.publicLookup().findStatic(Math.class, "unsignedMultiplyHigh", mt); // JDK 18+
+        } catch (ReflectiveOperationException e) {
+            try {
+                return MethodHandles.lookup().findStatic(ByteArrayAccess.class, fallbackName, mt);
+            } catch (ReflectiveOperationException ex) {
+                throw new ExceptionInInitializerError(ex);
+            }
+        }
     }
 }

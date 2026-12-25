@@ -26,6 +26,20 @@ import scala.scalanative.runtime.{ByteArray, Intrinsics}
 
 private[decimal64] object ByteArrayAccess {
   @alwaysinline
+  def getInt(buf: Array[Byte], pos: Int): Int =
+    Intrinsics.loadInt(buf.asInstanceOf[ByteArray].atRawUnsafe(pos))
+
+  @alwaysinline
+  def setInt(buf: Array[Byte], pos: Int, value: Int): Unit =
+    Intrinsics.storeInt(buf.asInstanceOf[ByteArray].atRawUnsafe(pos), value)
+
+  @alwaysinline
   def setLong(buf: Array[Byte], pos: Int, value: Long): Unit =
     Intrinsics.storeLong(buf.asInstanceOf[ByteArray].atRawUnsafe(pos), value)
+
+  @alwaysinline
+  def unsignedMultiplyHigh1(x: Long, y: Long): Long = Intrinsics.unsignedMultiplyHigh(x, y)
+
+  @alwaysinline
+  def unsignedMultiplyHigh2(x: Long, y: Long): Long = Intrinsics.unsignedMultiplyHigh(x, y)
 }

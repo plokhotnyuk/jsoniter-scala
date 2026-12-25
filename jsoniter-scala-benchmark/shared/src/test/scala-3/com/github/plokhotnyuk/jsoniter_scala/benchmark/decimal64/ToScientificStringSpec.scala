@@ -25,8 +25,7 @@ class ToScientificStringSpec extends Decimal64SpecBase {
   "ToScientificString" should {
     "return the same results for all types" in {
       checkAll(new ToScientificString) { b =>
-        b.decimal64().toSeq.map(x => new java.math.BigDecimal(x)) shouldBe b.javaBigDecimals.toSeq
-        b.decimal64().forall(_.contains('E')) shouldBe true
+        bits(b.decimal64().map(x => new java.math.BigDecimal(x))) shouldBe bits(b.javaBigDecimals)
       }
     }
   }

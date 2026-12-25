@@ -155,7 +155,8 @@ final class JsonWriter private[jsoniter_scala](
 
   /**
    * Writes a `Long` value with bits of IEEE 754-2008 `Decimal64` in the binary integer significand format as a JSON
-   * key. Uses the same representation as for `BigDecimal` values, so keeps trailing zeros and the exponent.
+   * key. Keeps trailing zeros. Values are written without an exponent for the same range as for `Double`: from `0.001`
+   * (inclusive) to `10000000` (exclusive) by the absolute value, otherwise with it, like `1.23E+7`.
    *
    * @param x the bits of the `Decimal64` value to write
    * @throws JsonWriterException if the value is non-finite
@@ -818,7 +819,8 @@ final class JsonWriter private[jsoniter_scala](
 
   /**
    * Writes a `Long` value with bits of IEEE 754-2008 `Decimal64` in the binary integer significand format as a JSON
-   * value. Uses the same representation as for `BigDecimal` values, so keeps trailing zeros and the exponent.
+   * value. Keeps trailing zeros. Values are written without an exponent for the same range as for `Double`: from `0.001`
+   * (inclusive) to `10000000` (exclusive) by the absolute value, otherwise with it, like `1.23E+7`.
    *
    * @param x the bits of the `Decimal64` value to write
    * @throws JsonWriterException if the value is non-finite
@@ -974,7 +976,8 @@ final class JsonWriter private[jsoniter_scala](
 
   /**
    * Writes a `Long` value with bits of IEEE 754-2008 `Decimal64` in the binary integer significand format as a JSON
-   * string value. Uses the same representation as for `BigDecimal` values, so keeps trailing zeros and the exponent.
+   * string value. Keeps trailing zeros. Values are written without an exponent for the same range as for `Double`: from `0.001`
+   * (inclusive) to `10000000` (exclusive) by the absolute value, otherwise with it, like `1.23E+7`.
    *
    * @param x the bits of the `Decimal64` value to write
    * @throws JsonWriterException if the value is non-finite
@@ -3139,10 +3142,11 @@ final class JsonWriter private[jsoniter_scala](
       } else len = 16
     }
     val exp = e10 + len - 1
-    val isPlain = e10 <= 0 && exp >= -6
+    // The same range of exponents for the plain notation as in `writeDouble`, except zeros that have positive exponents
+    val isPlain = exp >= -3 && exp < 7 && (e10 <= 0 || m10 != 0L)
     var lastPos = pos + len // digits are written with an offset for the dot and leading zeros
     if (isPlain && exp < 0) lastPos += 1 - exp
-    else if (e10 != 0 && (isPlain || len > 1)) lastPos += 1
+    else if (isPlain && e10 < 0 || !isPlain && len > 1) lastPos += 1
     val ds = digits
     if (hi == 0) writePositiveIntDigits(lo, lastPos, buf, ds)
     else {
@@ -3159,13 +3163,20 @@ final class JsonWriter private[jsoniter_scala](
           buf(pos) = '0'
           pos += 1
         }
-      } else if (e10 != 0) {
+      } else if (e10 < 0) {
         val dotPos = pos + exp + 1
         while (pos < dotPos) {
           buf(pos) = buf(pos + 1)
           pos += 1
         }
         buf(pos) = '.'
+      } else { // whole numbers
+        pos = lastPos
+        lastPos += e10
+        while (pos < lastPos) {
+          buf(pos) = '0'
+          pos += 1
+        }
       }
     } else {
       if (len > 1) {

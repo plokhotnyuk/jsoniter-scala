@@ -38,8 +38,8 @@ class ArrayOfDecimal64sWritingSpec extends BenchmarkSpecBase {
       check(toString(b.jacksonScala()), b.jsonString)
       check(toString(b.json4sJackson()), b.jsonString)
       check(toString(b.json4sNative()), b.jsonString)
-      check(toString(b.jsoniterScala()), b.jsonString)
-      check(toString(b.preallocatedBuf, 64, b.jsoniterScalaPrealloc()), b.jsonString)
+      toString(b.jsoniterScala()) shouldBe b.jsonString
+      toString(b.preallocatedBuf, 64, b.jsoniterScalaPrealloc()) shouldBe b.jsonString
       // FIXME: Play-JSON serializes numbers less than 1e20 in the plain notation with redundant trailing zeros
       // check(toString(b.playJson()), b.jsonString)
       check(toString(b.playJsonJsoniter()), b.jsonString)
@@ -53,8 +53,9 @@ class ArrayOfDecimal64sWritingSpec extends BenchmarkSpecBase {
     }
   }
 
-  private[this] def check(actual: String, expected: String): Unit = normalizeExponents(actual) shouldBe expected
+  // Other libraries write numbers as `BigDecimal` values, so have other ranges of exponents for the plain notation
+  private[this] def check(actual: String, expected: String): Unit = normalize(actual) shouldBe normalize(expected)
 
-  private[this] def normalizeExponents(json: String): String = // `1e16` and `1E16` to `1E+16`, but keeping trailing zeros
-    json.substring(1, json.length - 1).split(',').map(x => new java.math.BigDecimal(x)).mkString("[", ",", "]")
+  private[this] def normalize(json: String): String =
+    json.substring(1, json.length - 1).split(',').map(x => new java.math.BigDecimal(x).stripTrailingZeros).mkString("[", ",", "]")
 }

@@ -19,19 +19,8 @@
  * CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
-package com.github.plokhotnyuk.jsoniter_scala.benchmark.decimal64
+package com.github.plokhotnyuk.jsoniter_scala.decimal64
 
-import com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64
-
-class CanonizeSpec extends Decimal64SpecBase {
-  "Canonize" should {
-    "return the same results for all types" in {
-      checkAll(new Canonize) { b =>
-        val expected = b.javaBigDecimals.toSeq.map(x => Decimal64.toUnderlying(Decimal64.fromBigDecimalExact(x.stripTrailingZeros)))
-        b.decimal64().toSeq.map(x => Decimal64.toUnderlying(x)) shouldBe expected
-        b.bigDecimal().toSeq.map(x => Decimal64.toUnderlying(Decimal64.fromBigDecimalExact(x.bigDecimal))) shouldBe expected
-        b.javaBigDecimal().toSeq.map(x => Decimal64.toUnderlying(Decimal64.fromBigDecimalExact(x))) shouldBe expected
-      }
-    }
-  }
+trait Decimal64LocaleChecks {
+  def checkLocales(): Unit = () // the root locale is always used on these platforms
 }

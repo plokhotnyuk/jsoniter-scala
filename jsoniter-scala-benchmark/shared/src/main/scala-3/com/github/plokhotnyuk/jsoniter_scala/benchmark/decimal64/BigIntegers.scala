@@ -57,12 +57,15 @@ object BigIntegers {
     }
 
   /** Returns the quotient that is rounded to 16 digits and has `quotientScale` fractional digits. */
-  def divide(x: BigInteger, y: BigInteger): BigInteger = {
+  def divide(x: BigInteger, y: BigInteger): BigInteger = round(quotient(x, y))
+
+  /** Returns the quotient that has `quotientScale` fractional digits, the last one is only for rounding off 2 digits at least. */
+  def quotient(x: BigInteger, y: BigInteger): BigInteger = {
     val qr = x.multiply(pow10(quotientScale)).divideAndRemainder(y)
     var q = qr(0)
-    // At least 2 digits are dropped by rounding, so the lowest bit can be set to distinguish inexact quotients from middles
+    // The lowest bit is set to distinguish inexact quotients from middles
     if (qr(1).signum != 0 && !q.testBit(0)) q = q.add(BigInteger.valueOf((x.signum * y.signum).toLong))
-    round(q)
+    q
   }
 
   def toIntExact(x: BigInteger): Int = toIntegerExact(x).intValueExact

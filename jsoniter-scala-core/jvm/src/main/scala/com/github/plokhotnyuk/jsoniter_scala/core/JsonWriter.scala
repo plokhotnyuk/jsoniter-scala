@@ -157,7 +157,8 @@ final class JsonWriter private[jsoniter_scala](
 
   /**
    * Writes a `Long` value with bits of IEEE 754-2008 `Decimal64` in the binary integer significand format as a JSON
-   * key. Uses the same representation as for `BigDecimal` values, so keeps trailing zeros and the exponent.
+   * key. Keeps trailing zeros. Values are written without an exponent for the same range as for `Double`: from `0.001`
+   * (inclusive) to `10000000` (exclusive) by the absolute value, otherwise with it, like `1.23E+7`.
    *
    * @param x the bits of the `Decimal64` value to write
    * @throws JsonWriterException if the value is non-finite
@@ -805,7 +806,8 @@ final class JsonWriter private[jsoniter_scala](
 
   /**
    * Writes a `Long` value with bits of IEEE 754-2008 `Decimal64` in the binary integer significand format as a JSON
-   * value. Uses the same representation as for `BigDecimal` values, so keeps trailing zeros and the exponent.
+   * value. Keeps trailing zeros. Values are written without an exponent for the same range as for `Double`: from `0.001`
+   * (inclusive) to `10000000` (exclusive) by the absolute value, otherwise with it, like `1.23E+7`.
    *
    * @param x the bits of the `Decimal64` value to write
    * @throws JsonWriterException if the value is non-finite
@@ -957,7 +959,8 @@ final class JsonWriter private[jsoniter_scala](
 
   /**
    * Writes a `Long` value with bits of IEEE 754-2008 `Decimal64` in the binary integer significand format as a JSON
-   * string value. Uses the same representation as for `BigDecimal` values, so keeps trailing zeros and the exponent.
+   * string value. Keeps trailing zeros. Values are written without an exponent for the same range as for `Double`: from `0.001`
+   * (inclusive) to `10000000` (exclusive) by the absolute value, otherwise with it, like `1.23E+7`.
    *
    * @param x the bits of the `Decimal64` value to write
    * @throws JsonWriterException if the value is non-finite
@@ -3089,12 +3092,8 @@ final class JsonWriter private[jsoniter_scala](
     val w1 = w >>> 8 | w2 << (len - 1 << 3)
     w2 = w2 >>> 8 >>> -(len << 3)
     val exp = e10 + len - 1
-    if (e10 == 0) {
-      buf(pos) = d1.toByte
-      ByteArrayAccess.setLong(buf, pos + 1, w1)
-      ByteArrayAccess.setLong(buf, pos + 9, w2)
-      pos += len
-    } else if (e10 < 0 && exp >= -6) {
+    // The same range of exponents for the plain notation as in `writeDouble`, except zeros that have positive exponents
+    if (exp >= -3 && exp < 7 && (e10 <= 0 || m10 != 0L)) {
       if (exp < 0) {
         ByteArrayAccess.setLong(buf, pos, 0x3030303030302E30L)
         pos += 1 - exp
@@ -3102,19 +3101,18 @@ final class JsonWriter private[jsoniter_scala](
         ByteArrayAccess.setLong(buf, pos + 1, w1)
         ByteArrayAccess.setLong(buf, pos + 9, w2)
         pos += len
-      } else {
+      } else if (e10 < 0) {
         val s = exp << 3
         val lm = -1L << s
         buf(pos) = d1.toByte
-        if (exp < 8) {
-          ByteArrayAccess.setLong(buf, pos + 1, (w1 & ~lm) | (0x2EL << s) | (w1 & lm) << 8)
-          buf(pos + 9) = (w1 >>> 56).toByte
-          ByteArrayAccess.setLong(buf, pos + 10, w2)
-        } else { // only the lowest 6 bits of `s` are used for shifts
-          ByteArrayAccess.setLong(buf, pos + 1, w1)
-          ByteArrayAccess.setLong(buf, pos + 9, (w2 & ~lm) | (0x2EL << s) | (w2 & lm) << 8)
-        }
+        ByteArrayAccess.setLong(buf, pos + 1, (w1 & ~lm) | (0x2EL << s) | (w1 & lm) << 8)
+        buf(pos + 9) = (w1 >>> 56).toByte
+        ByteArrayAccess.setLong(buf, pos + 10, w2)
         pos += len + 1
+      } else { // whole numbers, up to 7 digits including added trailing zeros
+        buf(pos) = d1.toByte
+        ByteArrayAccess.setLong(buf, pos + 1, w1 | 0x3030303030303030L << (len - 1 << 3))
+        pos += exp + 1
       }
     } else {
       ByteArrayAccess.setShort(buf, pos, (d1 | 0x2E00).toShort)
@@ -3122,18 +3120,16 @@ final class JsonWriter private[jsoniter_scala](
       ByteArrayAccess.setLong(buf, pos + 10, w2)
       pos += len
       if (len > 1) pos += 1
-      if (exp != 0) {
-        ByteArrayAccess.setShort(buf, pos, (if (exp < 0) 0x2D45 else 0x2B45).toShort)
+      ByteArrayAccess.setShort(buf, pos, (if (exp < 0) 0x2D45 else 0x2B45).toShort)
+      pos += 2
+      val absExp = Math.abs(exp)
+      if (absExp < 10) {
+        buf(pos) = (absExp | '0').toByte
+        pos += 1
+      } else if (absExp < 100) {
+        ByteArrayAccess.setShort(buf, pos, ds(absExp))
         pos += 2
-        val absExp = Math.abs(exp)
-        if (absExp < 10) {
-          buf(pos) = (absExp | '0').toByte
-          pos += 1
-        } else if (absExp < 100) {
-          ByteArrayAccess.setShort(buf, pos, ds(absExp))
-          pos += 2
-        } else pos = write3Digits(absExp, pos, buf, ds)
-      }
+      } else pos = write3Digits(absExp, pos, buf, ds)
     }
     count = pos
   }

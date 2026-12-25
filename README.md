@@ -717,21 +717,21 @@ sbt jsoniter-scala-benchmarkJVM/clean 'jsoniter-scala-benchmarkJVM/Jmh/run -p si
 
 JSON benchmarks are in the `benchmark.json` package. Benchmarks for operations of `Decimal64` are in the
 `benchmark.decimal64` package (for Scala 3 only), with one class per operation and one method per numeric type. Run them for
-different numbers of digits and trailing zeros in operands (`trailingZeros` should be less than `digits`):
+different numbers of digits in operands:
 ```sh
-sbt ++3.9.0! jsoniter-scala-benchmarkJVM/clean 'jsoniter-scala-benchmarkJVM/Jmh/run -p size=65536 -p digits=4,8,16 -p trailingZeros=0,2 benchmark.decimal64.(Add|Multiply)'
+sbt ++3.9.0! jsoniter-scala-benchmarkJVM/clean 'jsoniter-scala-benchmarkJVM/Jmh/run -p size=65536 -p digits=4,8,16 benchmark.decimal64.(Add|Multiply)'
 ```
 
 For stable results of `Decimal64` benchmarks, use 3 forks and more than 10000 different values. The default warmup of 7 iterations
 by 1 second covers all platforms, add the `-wi 3` option to shrink it for latest JVMs or Scala Native:
 ```sh
 sbt ++3.9.0! jsoniter-scala-benchmarkJVM/assembly
-java -jar jsoniter-scala-benchmark/jvm/target/scala-3.9.0/benchmarks.jar -f 3 -p size=65536 -p digits=4,8,16 -p trailingZeros=0,2 -rf json -rff decimal64.json 'benchmark.decimal64.*'
+java -jar jsoniter-scala-benchmark/jvm/target/scala-3.9.0/benchmarks.jar -f 3 -p size=65536 -p digits=4,8,16 -rf json -rff decimal64.json 'benchmark.decimal64.*'
 ```
 
 Scores are numbers of handled arrays per second, print them in millions of operations per second:
 ```sh
-jq -r '.[] | .params as $p | [(.benchmark | split(".")[-2:] | join(".")), $p.digits, $p.trailingZeros, (.primaryMetric.score * ($p.size | tonumber) / 1e6 | round)] | @tsv' decimal64.json
+jq -r '.[] | .params as $p | [(.benchmark | split(".")[-2:] | join(".")), $p.digits, (.primaryMetric.score * ($p.size | tonumber) / 1e6 | round)] | @tsv' decimal64.json
 ```
 
 To see throughput with the allocation rate of generated codecs, run benchmarks with the GC profiler:

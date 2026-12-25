@@ -47,11 +47,13 @@ object BigInts {
       q * p
     }
 
-  def divide(x: BigInt, y: BigInt): BigInt = {
+  def divide(x: BigInt, y: BigInt): BigInt = round(quotient(x, y))
+
+  def quotient(x: BigInt, y: BigInt): BigInt = {
     val scaledX = x * pow10s(BigIntegers.quotientScale)
     var q = scaledX / y
     if (!q.testBit(0) && q * y != scaledX) q += x.signum * y.signum
-    round(q)
+    q
   }
 
   def toIntExact(x: BigInt): Int = {

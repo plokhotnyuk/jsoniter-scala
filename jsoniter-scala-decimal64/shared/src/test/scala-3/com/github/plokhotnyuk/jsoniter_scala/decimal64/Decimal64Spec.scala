@@ -29,7 +29,7 @@ import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import org.scalatestplus.scalacheck.ScalaCheckPropertyChecks
 
-class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChecks {
+class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChecks with Decimal64LocaleChecks {
   private val maxSignificand = 9999999999999999L
   private val positiveInfinity = 0x7800000000000000L
   private val nan = 0x7C00000000000000L
@@ -54,7 +54,8 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
     sign <- Gen.oneOf(0L, 0x8000000000000000L)
     significand <- Gen.frequency((18, genSignificand), (1, Gen.const(0L)), (1, genNonCanonicalSignificand))
     scale <- genScale
-  } yield toBits(sign, significand, scale)
+    bits <- Gen.frequency((29, Gen.const(toBits(sign, significand, scale))), (1, Gen.const(0L))) // new arrays are filled by `0L`
+  } yield bits
   private val genOperandSignificand: Gen[Long] = Gen.frequency(
     (10, genSignificand),
     (10, Gen.choose(1, 16).flatMap(n => Gen.choose(1L, BigInteger.TEN.pow(n).longValue - 1L))), // all numbers of digits
@@ -72,7 +73,9 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
     scale2 <- Gen.oneOf(genScale, // including close scales, and near to limits for sums, products, and quotients
       Gen.oneOf(scale1, 398 - scale1, scale1 - 398, -369 - scale1, scale1 + 369)
         .flatMap(s => Gen.choose(s - 36, s + 36)).map(s => Math.max(-369, Math.min(s, 398))))
-  } yield (toBits(s1, m1, scale1), toBits(s2, m2, scale2))
+    x <- Gen.frequency((29, Gen.const(toBits(s1, m1, scale1))), (1, Gen.const(0L))) // new arrays are filled by `0L` bits
+    y <- Gen.frequency((29, Gen.const(toBits(s2, m2, scale2))), (1, Gen.const(0L)))
+  } yield (x, y)
   private val genDouble: Gen[Double] = Gen.oneOf(
     Gen.zip(Gen.choose(0L, 0xFFFFFFFFFFFFFL), Gen.choose(890L, 1156L)).map { case (m, e) => java.lang.Double.longBitsToDouble(e << 52 | m) },
     Gen.zip(genOperandSignificand, Gen.choose(-40, 40)).map { case (m, e) => s"${m}e$e".toDouble },
@@ -104,61 +107,80 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
     "convert from and to underlying bits" in {
       forAll(arbitrary[Long], minSuccessful(10000)) { x =>
         val d = Decimal64.fromUnderlying(x)
-        Decimal64.toUnderlying(d) shouldBe x
-        Decimal64.toUnderlying(d.abs) shouldBe (x & 0x7FFFFFFFFFFFFFFFL)
-        Decimal64.toUnderlying(-d) shouldBe (x ^ 0x8000000000000000L)
+        val bits =
+          if (isFinite(x)) toCanonizedBits(toExactBigDecimal(x))
+          else if ((x & nan) == nan) nan
+          else x & 0xF800000000000000L
+        Decimal64.toUnderlying(d) shouldBe bits
+        Decimal64.toUnderlying(d.abs) shouldBe (bits & 0x7FFFFFFFFFFFFFFFL)
+        Decimal64.toUnderlying(-d) shouldBe {
+          if (bits == toBits(0L, 0L, 0) || bits == nan) bits
+          else bits ^ 0x8000000000000000L
+        }
+        Decimal64.toUnderlying(-raw(x)) shouldBe Decimal64.toUnderlying(-d)
         d.isNaN shouldBe (x & nan) == nan
       }
     }
     "store values in arrays of primitives" in {
       forAll(arbitrary[Array[Long]]) { xs =>
         (xs.map(Decimal64.fromUnderlying): Any) match {
-          case ys: Array[Long] => ys shouldBe xs
+          case ys: Array[Long] => ys shouldBe xs.map(x => Decimal64.toUnderlying(canonize(raw(x))))
           case _ => fail("expected an array of longs")
         }
       }
     }
-    "convert to BigDecimal without loss of the scale" in {
+    "convert to BigDecimal and strings without trailing zeros" in {
       forAll(genSignificand, genScale, arbitrary[Boolean], minSuccessful(10000)) { (significand, scale, isNeg) =>
         val x = BigDecimal.valueOf(if (isNeg) -significand else significand, scale)
         val bits = toBits(if (isNeg) 0x8000000000000000L else 0L, significand, scale)
-        val d = Decimal64.fromUnderlying(bits)
-        d.toBigDecimal shouldBe x
-        d.unscaledValue shouldBe x.unscaledValue.longValue
-        d.scale shouldBe scale
-        Decimal64.toUnderlying(Decimal64.fromUnscaled(d.unscaledValue, scale)) shouldBe bits
-        Decimal64.toUnderlying(Decimal64.fromUnscaledExact(d.unscaledValue, scale)) shouldBe bits
-        Decimal64.toUnderlying(Decimal64.fromBigDecimal(x)) shouldBe bits
-        Decimal64.toUnderlying(Decimal64.fromBigDecimalExact(x)) shouldBe bits
-        val digits = significand.toString
-        val e = digits.length - 1 - scale
-        d.toPlainString shouldBe x.toPlainString
-        d.toScientificString shouldBe
-          s"${if (isNeg) "-" else ""}${digits.head}${if (digits.length > 1) "." + digits.tail else ""}E${if (e < 0) "-" else "+"}${Math.abs(e)}"
-        Seq(d.toPlainString, d.toScientificString).foreach { s =>
-          if (scale >= 0 || s.contains('E')) Decimal64.toUnderlying(Decimal64.fromStringExact(s)) shouldBe bits
-          else Decimal64.toUnderlying(Decimal64.fromStringExact(s).canonize) shouldBe Decimal64.toUnderlying(d.canonize)
+        val d = raw(bits)
+        val canonized = toCanonizedBits(x)
+        val y = toExactBigDecimal(canonized)
+        y.compareTo(x) shouldBe 0
+        d.toBigDecimal shouldBe y
+        d.unscaledValue shouldBe y.unscaledValue.longValue
+        d.scale shouldBe y.scale
+        Decimal64.toUnderlying(Decimal64.fromUnscaled(x.unscaledValue.longValue, scale)) shouldBe canonized
+        Decimal64.toUnderlying(Decimal64.fromUnscaledExact(x.unscaledValue.longValue, scale)) shouldBe canonized
+        Decimal64.toUnderlying(Decimal64.fromBigDecimal(x)) shouldBe canonized
+        Decimal64.toUnderlying(Decimal64.fromBigDecimalExact(x)) shouldBe canonized
+        val digits = y.unscaledValue.abs.toString
+        val e = digits.length + ~y.scale
+        d.toPlainString shouldBe y.toPlainString
+        d.toScientificString shouldBe { // the same as for JSON
+          if (e >= -3 && e < 7) y.toPlainString
+          else s"${if (isNeg) "-" else ""}${digits.head}${if (digits.length > 1) "." + digits.tail else ""}E${if (e < 0) "-" else "+"}${Math.abs(e)}"
+        }
+        d.show shouldBe d.toScientificString
+        Seq(d.toPlainString, d.toScientificString, d.show).foreach { s =>
+          Decimal64.toUnderlying(Decimal64.fromString(s)) shouldBe canonized
+          Decimal64.toUnderlying(Decimal64.fromStringExact(s)) shouldBe canonized
         }
       }
     }
     "convert to BigDecimal in the same way as jsoniter-scala does" in {
       forAll(Gen.oneOf(genFiniteBits, arbitrary[Long].filter(isFinite)), minSuccessful(10000)) { x =>
-        val d = Decimal64.fromUnderlying(x)
-        val expected = new BigDecimal(writeToString(x)(bitsCodec))
+        val d = raw(x)
+        var expected = toExactBigDecimal(Decimal64.toUnderlying(d))
+        if (Decimal64.toUnderlying(d) == 0L) expected = BigDecimal.ZERO // is printed without the minimal exponent
+        expected.compareTo(toExactBigDecimal(x)) shouldBe 0
+        new BigDecimal(writeToString(x)(bitsCodec)).compareTo(expected) shouldBe 0
         d.toBigDecimal shouldBe expected
         d.unscaledValue shouldBe expected.unscaledValue.longValue
         d.scale shouldBe expected.scale
         d.isFinite shouldBe true
         d.isNaN shouldBe false
         d.toPlainString shouldBe expected.toPlainString
-        new BigDecimal(d.toScientificString) shouldBe expected
+        new BigDecimal(d.toScientificString).compareTo(expected) shouldBe 0
+        val canonized = canonize(d)
+        canonized.toScientificString shouldBe writeToString(Decimal64.toUnderlying(canonized))(bitsCodec)
         d.isZero shouldBe expected.signum == 0
         d.signum shouldBe expected.signum
       }
     }
     "throw an exception on conversion of non-finite values to BigDecimal" in {
       forAll(genNonFiniteBits, minSuccessful(10000)) { x =>
-        val d = Decimal64.fromUnderlying(x)
+        val d = raw(x)
         intercept[IllegalArgumentException](d.toBigDecimal).getStackTrace shouldBe empty
         intercept[IllegalArgumentException](d.unscaledValue).getStackTrace shouldBe empty
         intercept[IllegalArgumentException](d.scale).getStackTrace shouldBe empty
@@ -171,8 +193,8 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
           else "Infinity"
         d.toPlainString shouldBe s
         d.toScientificString shouldBe s
-        Decimal64.toUnderlying(Decimal64.fromString(s)) shouldBe Decimal64.toUnderlying(d.canonize)
-        Decimal64.toUnderlying(Decimal64.fromStringExact(s)) shouldBe Decimal64.toUnderlying(d.canonize)
+        Decimal64.toUnderlying(Decimal64.fromString(s)) shouldBe Decimal64.toUnderlying(canonize(d))
+        Decimal64.toUnderlying(Decimal64.fromStringExact(s)) shouldBe Decimal64.toUnderlying(canonize(d))
         d.signum shouldBe {
           if ((x & nan) == nan) 0
           else if (x < 0L) -1
@@ -182,13 +204,14 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
     }
     "convert from BigDecimal in the same way as jsoniter-scala does" in {
       forAll(genBigDecimal, minSuccessful(10000)) { x =>
-        val bits = readFromString[Long](x.toString)(using bitsCodec)
+        val bits = Decimal64.toUnderlying(Decimal64.fromUnderlying(readFromString[Long](x.toString)(using bitsCodec)))
+        if (x.signum != 0) bits shouldBe toCanonizedBits(x)
         Decimal64.toUnderlying(Decimal64.fromBigDecimal(x)) shouldBe bits
+        checkAllModes(x)(Decimal64.fromBigDecimal(x, _))
+        checkAllModes(x)(Decimal64.fromString(x.toString, _))
+        checkAllModes(x)(Decimal64.fromString(x.toPlainString, _))
         Seq(x.toString, x.toEngineeringString, x.toPlainString, s"000${x.abs.toPlainString}", s"${x.unscaledValue}.E${-x.scale}", s"${x.unscaledValue}e${-x.scale}").foreach { s =>
-          val expected = Decimal64.fromBigDecimal(new BigDecimal(s))
-          var actual = Decimal64.fromString(s)
-          if (x.signum == 0) actual = actual.abs
-          Decimal64.toUnderlying(actual) shouldBe Decimal64.toUnderlying(expected)
+          Decimal64.toUnderlying(Decimal64.fromString(s)) shouldBe toCanonizedBits(new BigDecimal(s))
         }
       }
     }
@@ -209,18 +232,19 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
         "123456789012345678:", "1234567890123456789/", "1234567890123456789:", "1234567890123456789 ", "1234567890123456789e1x").foreach { s =>
         intercept[NumberFormatException](Decimal64.fromString(s)).getStackTrace shouldBe empty
         intercept[NumberFormatException](Decimal64.fromStringExact(s)).getStackTrace shouldBe empty
+        intercept[NumberFormatException](Decimal64.fromString(s, RoundingMode.FLOOR)).getStackTrace shouldBe empty
       }
       Seq(("+1", toBits(0L, 1L, 0)), ("-0.00", toBits(0x8000000000000000L, 0L, 2)), ("-0." + "0" * 30, toBits(0x8000000000000000L, 0L, 30)), (".5", toBits(0L, 5L, 1)), ("5.", toBits(0L, 5L, 0)),
         ("9007199254740991", toBits(0L, 9007199254740991L, 0)), ("-9007199254740.993", toBits(0x8000000000000000L, 9007199254740993L, 3)),
         ("9999999999999999", toBits(0L, 9999999999999999L, 0)), ("123456789.", toBits(0L, 123456789L, 0)), ("000000000000000000001.0", toBits(0L, 10L, 1)),
         ("+Infinity", positiveInfinity), ("1e99999999999999999999", positiveInfinity), ("-1e-99999999999999999999", toBits(0x8000000000000000L, 0L, 398)),
         ("0e99999999999999999999", toBits(0L, 0L, -369)), ("0." + "0" * 500 + "1e501", toBits(0L, 1L, 0)), ("1" + "0" * 500 + "e-500", toBits(0L, 1000000000000000L, 15)))
-        .foreach { case (s, bits) => Decimal64.toUnderlying(Decimal64.fromString(s)) shouldBe bits }
+        .foreach { case (s, bits) => Decimal64.toUnderlying(Decimal64.fromString(s)) shouldBe Decimal64.toUnderlying(canonize(raw(bits))) }
     }
     "convert from Int exactly" in {
       forAll(Gen.oneOf(arbitrary[Int], Gen.oneOf(0, Int.MinValue, Int.MaxValue)), minSuccessful(10000)) { x =>
         val d = Decimal64.fromInt(x)
-        Decimal64.toUnderlying(d) shouldBe Decimal64.toUnderlying(Decimal64.fromBigDecimalExact(BigDecimal.valueOf(x)))
+        Decimal64.toUnderlying(d) shouldBe toCanonizedBits(BigDecimal.valueOf(x))
         d.toInt shouldBe x
       }
     }
@@ -253,21 +277,19 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
             if (expected.precision > 16) expected = exact.setScale(scale + 16 - exact.precision, mode)
             if (expected.precision > 16) expected = expected.setScale(expected.scale - 1) // rounded up to 10^16
             if (expected.scale > 398) expected = exact.setScale(398, mode)
-            var bits = Decimal64.toUnderlying(Decimal64.fromBigDecimalExact(BigDecimal.ZERO.setScale(398)))
-            if (expected.signum != 0 || x == 0L) bits = Decimal64.toUnderlying(Decimal64.fromBigDecimal(expected))
-            else if (x < 0L) bits |= 0x8000000000000000L // underflow keeps the sign
+            val bits = toCanonizedBits(expected)
             Decimal64.toUnderlying(Decimal64.fromUnscaled(x, scale, mode)) shouldBe bits
             if (scale == 0) Decimal64.toUnderlying(Decimal64.fromLong(x, mode)) shouldBe bits
           }
         }
       }
       Decimal64.toUnderlying(Decimal64.fromUnscaled(Long.MinValue, Int.MaxValue, RoundingMode.UP)) shouldBe toBits(0x8000000000000000L, 1L, 398)
-      Decimal64.toUnderlying(Decimal64.fromUnscaled(Long.MinValue, Int.MaxValue, RoundingMode.CEILING)) shouldBe toBits(0x8000000000000000L, 0L, 398)
-      Decimal64.toUnderlying(Decimal64.fromUnscaled(Long.MinValue, 417, RoundingMode.DOWN)) shouldBe toBits(0x8000000000000000L, 0L, 398)
+      Decimal64.toUnderlying(Decimal64.fromUnscaled(Long.MinValue, Int.MaxValue, RoundingMode.CEILING)) shouldBe toBits(0L, 0L, 0)
+      Decimal64.toUnderlying(Decimal64.fromUnscaled(Long.MinValue, 417, RoundingMode.DOWN)) shouldBe toBits(0L, 0L, 0)
     }
     "convert to Int and Long in the same way as Double does" in {
       def check(x: Long): Unit = {
-        val d = Decimal64.fromUnderlying(x)
+        val d = raw(x)
         val expected = BigInt(d.toBigDecimal.toBigInteger)
         d.toInt shouldBe expected.max(Int.MinValue).min(Int.MaxValue).toInt
         d.toLong shouldBe expected.max(Long.MinValue).min(Long.MaxValue).toLong
@@ -284,7 +306,7 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
       }
       forAll(genLong, minSuccessful(10000))(x => check(Decimal64.toUnderlying(Decimal64.fromLong(x)))) // including overflows by rounding
       forAll(genNonFiniteBits, minSuccessful(10000)) { x =>
-        val d = Decimal64.fromUnderlying(x)
+        val d = raw(x)
         val expected =
           if ((x & nan) == nan) Double.NaN
           else if (x < 0L) Double.NegativeInfinity
@@ -307,7 +329,7 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
       check(toBits(0L, 9223372036854775L, -3))
       check(toBits(0x8000000000000000L, 9223372036854776L, -3))
     }
-    "convert from Double with rounding half to even and canonization of results" in {
+    "convert from Double with rounding half to even by default and canonization of results" in {
       def exact(x: Double): BigDecimal = { // doesn't depend on `new BigDecimal(x)` that is used by the implementation
         val bits = java.lang.Double.doubleToRawLongBits(x)
         val e = (bits >>> 52).toInt & 0x7FF
@@ -322,6 +344,8 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
       def checkDouble(x: Double): Unit = {
         check(Decimal64.fromDouble(x), exact(x))
         check(Decimal64.fromDouble(-x), exact(-x))
+        checkAllModes(exact(x))(Decimal64.fromDouble(x, _))
+        checkAllModes(exact(-x))(Decimal64.fromDouble(-x, _))
       }
 
       forAll(Gen.oneOf(genDouble, arbitrary[Long].map(x => java.lang.Double.longBitsToDouble(x)).filter(x => Math.abs(x) <= Double.MaxValue)),
@@ -332,6 +356,21 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
       }
       Seq(0.0, 0.1, 0.3, 0.5, 1.0, 1e16, 9007199254740991.0, 9007199254740992.0, 9007199254740994.0, 9.007199254740992e+30, Double.MinPositiveValue, Double.MaxValue).foreach(checkDouble)
       Decimal64.fromDouble(0.1).toBigDecimal shouldBe new BigDecimal("0.1")
+      Decimal64.fromFloat(0.1f).toBigDecimal shouldBe new BigDecimal("0.1000000014901161")
+      Decimal64.fromFloat(0.1f, RoundingMode.UP).toBigDecimal shouldBe new BigDecimal("0.1000000014901162")
+      forAll(Gen.choose(Int.MinValue, Int.MaxValue).map(java.lang.Float.intBitsToFloat).filter(_.isFinite), minSuccessful(10000)) { x =>
+        check(Decimal64.fromFloat(x), new BigDecimal(x.toDouble))
+        checkAllModes(new BigDecimal(x.toDouble))(Decimal64.fromFloat(x, _))
+        Decimal64.fromFloat(x).toFloat shouldBe x
+      }
+      Decimal64.fromDouble(0.1, RoundingMode.UP).toBigDecimal shouldBe new BigDecimal("0.1000000000000001")
+      RoundingMode.values.foreach { mode =>
+        Decimal64.toUnderlying(Decimal64.fromDouble(Double.NaN, mode)) shouldBe nan
+        Decimal64.toUnderlying(Decimal64.fromDouble(Double.PositiveInfinity, mode)) shouldBe positiveInfinity
+        Decimal64.toUnderlying(Decimal64.fromDouble(Double.NegativeInfinity, mode)) shouldBe 0xF800000000000000L
+        Decimal64.toUnderlying(Decimal64.fromString("-Infinity", mode)) shouldBe 0xF800000000000000L
+        Decimal64.toUnderlying(Decimal64.fromString("NaN", mode)) shouldBe nan
+      }
       Decimal64.toUnderlying(Decimal64.fromDouble(Double.NaN)) shouldBe nan
       Decimal64.toUnderlying(Decimal64.fromDouble(Double.PositiveInfinity)) shouldBe positiveInfinity
       Decimal64.toUnderlying(Decimal64.fromDouble(Double.NegativeInfinity)) shouldBe 0xF800000000000000L
@@ -339,10 +378,31 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
     "convert to Double with rounding half to even" in {
       def bits(x: Double): Long = java.lang.Double.doubleToRawLongBits(x)
 
+      def checkFloat(x: Decimal64): Unit = { // sums of floats and ties are exact in doubles
+        val m = x.abs.toBigDecimal
+        val d = x.abs.toDouble
+        var f = d.toFloat // the nearest or adjacent to it
+        Seq(Math.nextDown(f), Math.nextUp(f)).foreach { f1 =>
+          if (f1 >= 0.0f) {
+            val isOdd = (java.lang.Float.floatToRawIntBits(f) & 1) != 0
+            val tie = // the greatest finite value is followed by 2^128 for rounding
+              if (f.isInfinite || f1.isInfinite) 3.4028235677973366e38
+              else (f.toDouble + f1.toDouble) * 0.5
+            val c = m.compareTo(new BigDecimal(tie))
+            if ((if (f1 > f) c > 0 else c < 0) || c == 0 && isOdd) f = f1
+          }
+        }
+        if (x < Decimal64.Zero) f = -f
+        java.lang.Float.floatToRawIntBits(x.toFloat) shouldBe java.lang.Float.floatToRawIntBits(f)
+        java.lang.Float.floatToRawIntBits(Decimal64.decimal64Fractional.toFloat(x)) shouldBe java.lang.Float.floatToRawIntBits(f)
+      }
+
       def checkBits(x: Long): Unit = {
-        val m = Decimal64.fromUnderlying(x & 0x7FFFFFFFFFFFFFFFL).toBigDecimal
+        val m = raw(x & 0x7FFFFFFFFFFFFFFFL).toBigDecimal
         val expected = java.lang.Double.parseDouble(s"${m.unscaledValue}e${-m.scale}")
-        bits(Decimal64.fromUnderlying(x).toDouble) shouldBe bits(if (x < 0L) -expected else expected)
+        bits(raw(x).toDouble) shouldBe bits(if (x < 0L && m.signum != 0) -expected else expected)
+        bits(Decimal64.decimal64Fractional.toDouble(raw(x))) shouldBe bits(raw(x).toDouble)
+        checkFloat(raw(x))
       }
 
       forAll(Gen.oneOf(genFiniteBits, arbitrary[Long].filter(isFinite)), minSuccessful(10000))(checkBits)
@@ -360,97 +420,161 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
         checkBits(toBits(0L, significand, scale))
         checkBits(toBits(0x8000000000000000L, significand, scale))
       }
+      // Conversion through `Double` gives other values because of double rounding
+      Seq(("1.066301697095677E+21", 1.0663017322800491e21), ("4.401419451127708E-9", 4.401419229083103e-9),
+        ("3.287604224819907E+21", 3.287604365557395e21), ("8.192212739038893E-18", 8.192212325448587e-18)).foreach { case (s, expected) =>
+        Decimal64.fromString(s).toFloat shouldBe expected.toFloat
+        Decimal64.fromString(s).toDouble.toFloat should not be expected.toFloat
+      }
+      forAll(Gen.choose(0, 0x7F7FFFFF), Gen.choose(-1L, 1L), minSuccessful(100000)) { (i, delta) => // near to halfway between floats
+        val f = java.lang.Float.intBitsToFloat(i)
+        val upper = if (i == 0x7F7FFFFF) 3.402823669209385e38 else Math.nextUp(f).toDouble
+        val x = new BigDecimal((f.toDouble + upper) * 0.5).round(new MathContext(16))
+        checkFloat(Decimal64.fromBigDecimal(x.add(BigDecimal.valueOf(delta, x.scale))))
+        checkFloat(Decimal64.fromBigDecimal(x).unary_-)
+      }
       forAll(genDouble, minSuccessful(10000)) { x => // numbers that have up to 15 digits are restored
         val y = new BigDecimal(x).round(new MathContext(15)).toString.toDouble
         Decimal64.fromDouble(y).toDouble shouldBe y
       }
       forAll(genNonFiniteBits, minSuccessful(1000)) { x =>
-        val actual = Decimal64.fromUnderlying(x).toDouble
+        val actual = raw(x).toDouble
         if ((x & nan) == nan) actual.isNaN shouldBe true
         else actual shouldBe (if (x < 0L) Double.NegativeInfinity else Double.PositiveInfinity)
       }
     }
     "canonize finite values by removing of trailing zeros" in {
       forAll(Gen.oneOf(genFiniteBits, arbitrary[Long].filter(isFinite)), minSuccessful(10000)) { x =>
-        val expected = Decimal64.fromUnderlying(x).toBigDecimal
-        val d = Decimal64.fromUnderlying(x).canonize
+        val expected = toExactBigDecimal(x)
+        val d = Decimal64.fromUnderlying(x)
         val actual = d.toBigDecimal
         actual.compareTo(expected) shouldBe 0
         if (expected.signum == 0) Decimal64.toUnderlying(d) shouldBe toBits(0L, 0L, 0)
         else actual.scale shouldBe Math.max(expected.stripTrailingZeros.scale, -369)
-        Decimal64.toUnderlying(d.canonize) shouldBe Decimal64.toUnderlying(d)
+        Decimal64.toUnderlying(canonize(d)) shouldBe Decimal64.toUnderlying(d)
       }
       Seq((Decimal64.MinusOne, -1), (Decimal64.Zero, 0), (Decimal64.One, 1), (Decimal64.Ten, 10), (Decimal64.Hundred, 100)).foreach { case (d, x) =>
-        Decimal64.toUnderlying(d) shouldBe Decimal64.toUnderlying(Decimal64.fromInt(x).canonize)
+        Decimal64.toUnderlying(d) shouldBe Decimal64.toUnderlying(Decimal64.fromInt(x))
       }
     }
     "canonize non-finite values by clearing of payloads" in {
       forAll(genNonFiniteBits, minSuccessful(10000)) { x =>
-        Decimal64.toUnderlying(Decimal64.fromUnderlying(x).canonize) shouldBe {
+        Decimal64.toUnderlying(canonize(raw(x))) shouldBe {
           if ((x & nan) == nan) nan
           else x & 0xF800000000000000L
         }
       }
       Seq((Decimal64.PositiveInfinity, Double.PositiveInfinity), (Decimal64.NegativeInfinity, Double.NegativeInfinity), (Decimal64.NaN, Double.NaN)).foreach { case (d, x) =>
-        Decimal64.toUnderlying(d) shouldBe Decimal64.toUnderlying(Decimal64.fromDouble(x).canonize)
+        Decimal64.toUnderlying(d) shouldBe Decimal64.toUnderlying(Decimal64.fromDouble(x))
       }
     }
-    "add and subtract with rounding half to even and canonization of results" in {
+    "add and subtract with rounding half to even by default and canonization of results" in {
       forAll(genFinitePair, minSuccessful(100000)) { case (x, y) =>
-        val (a, b) = (Decimal64.fromUnderlying(x), Decimal64.fromUnderlying(y))
+        val (a, b) = (raw(x), raw(y))
         check(a + b, a.toBigDecimal.add(b.toBigDecimal))
         check(a - b, a.toBigDecimal.subtract(b.toBigDecimal))
+        checkAllModes(a.toBigDecimal.add(b.toBigDecimal))(a.+(b, _))
+        checkAllModes(a.toBigDecimal.subtract(b.toBigDecimal))(a.-(b, _))
         check(a - a, BigDecimal.ZERO)
-        a.abs.toBigDecimal shouldBe a.toBigDecimal.abs
-        (-a).toBigDecimal shouldBe a.toBigDecimal.negate
+        Decimal64.toUnderlying(a.abs) shouldBe toCanonizedBits(a.toBigDecimal.abs)
+        (-a).toBigDecimal.compareTo(a.toBigDecimal.negate) shouldBe 0
       }
     }
-    "multiply with rounding half to even and canonization of results" in {
+    "multiply with rounding half to even by default and canonization of results" in {
       forAll(genFinitePair, minSuccessful(100000)) { case (x, y) =>
-        val (a, b) = (Decimal64.fromUnderlying(x), Decimal64.fromUnderlying(y))
+        val (a, b) = (raw(x), raw(y))
         check(a * b, a.toBigDecimal.multiply(b.toBigDecimal))
+        checkAllModes(a.toBigDecimal.multiply(b.toBigDecimal))(a.*(b, _))
       }
       forAll(Gen.oneOf(Gen.choose(1L, 20L), genOperandSignificand.filter(_ > 0L)), Gen.choose(15, 31), Gen.choose(-3L, 3L), minSuccessful(100000)) { (m1, n, d) =>
         val m2 = BigInteger.TEN.pow(n).divide(BigInteger.valueOf(m1)).add(BigInteger.valueOf(d)) // products are near to powers of 10
         if (m2.signum > 0 && m2.compareTo(BigInteger.valueOf(maxSignificand)) <= 0) {
-          val (a, b) = (Decimal64.fromUnderlying(toBits(0L, m1, 0)), Decimal64.fromUnderlying(toBits(0L, m2.longValue, 0)))
+          val (a, b) = (raw(toBits(0L, m1, 0)), raw(toBits(0L, m2.longValue, 0)))
           check(a * b, a.toBigDecimal.multiply(b.toBigDecimal))
           check(b * a, a.toBigDecimal.multiply(b.toBigDecimal))
+          checkAllModes(a.toBigDecimal.multiply(b.toBigDecimal))(a.*(b, _))
         }
       }
       for (m <- Seq(1L, 9L, 10L, 99L, 1000000000000000L, maxSignificand); scale <- -40 to 5) { // near to the overflow limit
-        val (a, b) = (Decimal64.fromUnderlying(toBits(0L, m, -369)), Decimal64.fromUnderlying(toBits(0L, 1L, scale)))
+        val (a, b) = (raw(toBits(0L, m, -369)), raw(toBits(0L, 1L, scale)))
         check(a * b, a.toBigDecimal.multiply(b.toBigDecimal))
+        checkAllModes(a.toBigDecimal.multiply(b.toBigDecimal))(a.*(b, _))
       }
+
+      def checkScaled(x: Long, y: Long, scale: Int): Unit = {
+        val (a, b) = (raw(x), raw(y))
+        val expected = a.toBigDecimal.multiply(b.toBigDecimal)
+        checkScaledInAllModes(scale, expected.precision - expected.scale, expected.setScale(_, _))(a.multiply(b, scale, _))
+      }
+
+      forAll(genFinitePair, Gen.oneOf(Gen.choose(-4, 20), Gen.choose(-60, 60), Gen.choose(-420, 420), Gen.oneOf(Int.MinValue, Int.MaxValue)), minSuccessful(100000)) { case ((x, y), scale) =>
+        checkScaled(x, y, scale)
+      }
+      forAll(genOperandSignificand, genOperandSignificand, Gen.choose(0, 8), Gen.choose(0, 8), Gen.choose(-1, 8), minSuccessful(100000)) { (m1, m2, scale1, scale2, scale) =>
+        checkScaled(toBits(0x8000000000000000L, m1, scale1), toBits(0L, m2, scale2), scale)
+      }
+      checkScaled(toBits(0L, 32768L, 7), toBits(0L, 152587890625L, 8), -1) // the exact product is 5
+      checkScaled(toBits(0L, 32768L, 12), toBits(0L, 152587890625L, 6), 2) // the exact product is 0.005
+      val (a, b) = (Decimal64.fromString("1.004999999999898"), Decimal64.fromString("1.000000000000101")) // gives 1.00499999999999950...
+      ((a * b).round(2, RoundingMode.HALF_UP) == Decimal64.fromString("1.01")) shouldBe true // is rounded twice
+      (a.multiply(b, 2, RoundingMode.HALF_UP) == Decimal64.One) shouldBe true
     }
-    "divide with rounding half to even and canonization of results" in {
+    "divide with rounding half to even by default and canonization of results" in {
       def checkQuotient(x: Long, y: Long): Unit = {
-        val (a, b) = (Decimal64.fromUnderlying(x), Decimal64.fromUnderlying(y))
+        val (a, b) = (raw(x), raw(y))
         val (n, d) = (a.toBigDecimal, b.toBigDecimal)
         if (d.signum != 0) {
           val q = n.divide(d, new MathContext(60, RoundingMode.DOWN))
           // an additional digit for inexact quotients to avoid wrong detection of ties
-          check(a / b, if (q.multiply(d).compareTo(n) == 0) q else q.add(new BigDecimal(BigInteger.valueOf(n.signum * d.signum), q.scale + 1)))
+          val expected =
+            if (q.multiply(d).compareTo(n) == 0) q
+            else q.add(new BigDecimal(BigInteger.valueOf(n.signum * d.signum), q.scale + 1))
+          check(a / b, expected)
+          checkAllModes(expected)(a./(b, _))
         } else {
           Decimal64.toUnderlying(a / b) shouldBe {
             if (n.signum == 0) nan
-            else (x ^ y) & 0x8000000000000000L | positiveInfinity
+            else (Decimal64.toUnderlying(a) ^ Decimal64.toUnderlying(b)) & 0x8000000000000000L | positiveInfinity
           }
         }
       }
 
       checkQuotient(toBits(0x8000000000000000L, 9702122499527967L, 398), toBits(0L, 9999999999999193L, 14))
       forAll(genFinitePair, minSuccessful(100000)) { case (x, y) => checkQuotient(x, y) }
-      forAll(Gen.choose(1000000000000000L, maxSignificand), Gen.oneOf(Gen.choose(1000000000000000L, maxSignificand), Gen.choose(maxSignificand - 1000L, maxSignificand)),
-        Gen.choose(-1L, 1L), Gen.oneOf(0, 398), Gen.choose(0, 20), minSuccessful(100000)) { (q, m2, delta, scale1, scale2) =>
-        val p = BigInteger.valueOf(q).multiply(BigInteger.TEN).add(BigInteger.valueOf(5L)).multiply(BigInteger.valueOf(m2)) // quotients are near to ties
-        val m1 = p.divide(BigInteger.TEN.pow(p.toString.length - 16)).longValue + delta
-        if (m1 <= maxSignificand) checkQuotient(toBits(0L, m1, scale1), toBits(0L, m2, scale2))
+      forAll(Gen.oneOf(Gen.choose(1000000000000000L, maxSignificand), Gen.choose(maxSignificand - 1000L, maxSignificand)), Gen.choose(-5L, 4L),
+        Gen.oneOf(0, 398), Gen.choose(0, 20), minSuccessful(100000)) { (m, n, scale1, scale2) =>
+        var m2 = m | 1L
+        if (m2 % 5L == 0L) m2 -= 2L
+        // The quotient `m1 * 10^16 / m2` differs from a tie `t / 2` by `d / (2 * m2)` only
+        val d = BigInteger.valueOf((n << 1) + 1L)
+        val k = BigInteger.valueOf(20000000000000000L)
+        val t = d.negate.multiply(BigInteger.valueOf(m2).modInverse(k)).mod(k)
+        val m1 = t.multiply(BigInteger.valueOf(m2)).add(d).divide(k).longValue
+        checkQuotient(toBits(0L, m1, scale1), toBits(0L, m2, scale2))
       }
+
+      def checkScaled(x: Long, y: Long, scale: Int): Unit = {
+        val (a, b) = (raw(x).toBigDecimal, raw(y).toBigDecimal)
+        if (a.signum != 0 && b.signum != 0) {
+          val (digits1, digits2) = (a.precision - a.scale, b.precision - b.scale)
+          var digits = digits1 - digits2
+          if (a.abs.movePointLeft(digits1).compareTo(b.abs.movePointLeft(digits2)) >= 0) digits += 1
+          checkScaledInAllModes(scale, digits, a.divide(b, _, _))(raw(x).divide(raw(y), scale, _))
+        }
+      }
+
+      forAll(genFinitePair, Gen.oneOf(Gen.choose(-4, 20), Gen.choose(-60, 60), Gen.choose(-420, 420), Gen.oneOf(Int.MinValue, Int.MaxValue)), minSuccessful(100000)) { case ((x, y), scale) =>
+        checkScaled(x, y, scale)
+      }
+      forAll(genOperandSignificand, genOperandSignificand, Gen.choose(0, 8), Gen.choose(0, 8), Gen.choose(-1, 8), minSuccessful(100000)) { (m1, m2, scale1, scale2, scale) =>
+        checkScaled(toBits(0x8000000000000000L, m1, scale1), toBits(0L, m2, scale2), scale)
+      }
+      (Decimal64.One.divide(Decimal64.fromInt(3), 2, RoundingMode.HALF_UP) == Decimal64.fromString("0.33")) shouldBe true
+      (Decimal64.fromInt(2).divide(Decimal64.fromInt(-3), 0, RoundingMode.UP) == Decimal64.MinusOne) shouldBe true
     }
     "return exact and canonized remainders" in {
       def checkRemainder(x: Long, y: Long): Unit = {
-        val (a, b) = (Decimal64.fromUnderlying(x), Decimal64.fromUnderlying(y))
+        val (a, b) = (raw(x), raw(y))
         val d = b.toBigDecimal
         if (d.signum != 0) check(a % b, a.toBigDecimal.remainder(d))
         else Decimal64.toUnderlying(a % b) shouldBe nan
@@ -465,10 +589,12 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
         if (m1 >= 0L && m1 <= maxSignificand && m2 / q > 0L) checkRemainder(toBits(0L, m1, 0), toBits(0L, m2 / q, 0))
       }
     }
-    "multiply and add with single rounding half to even and canonization of results" in {
+    "multiply and add with single rounding half to even by default and canonization of results" in {
       def checkFma(x: Long, y: Long, z: Long): Unit = {
-        val (a, b, c) = (Decimal64.fromUnderlying(x), Decimal64.fromUnderlying(y), Decimal64.fromUnderlying(z))
-        check(a.fma(b, c), a.toBigDecimal.multiply(b.toBigDecimal).add(c.toBigDecimal))
+        val (a, b, c) = (raw(x), raw(y), raw(z))
+        val expected = a.toBigDecimal.multiply(b.toBigDecimal).add(c.toBigDecimal)
+        check(a.fma(b, c), expected)
+        checkAllModes(expected)(a.fma(b, c, _))
       }
 
       Seq(0L, 0x8000000000000000L).foreach { sign => // the remainder of 17 digits is greater than a half of the last digit by 1
@@ -489,7 +615,7 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
         }
       }
       forAll(genFinitePair, genOperandSignificand, Gen.choose(0, 60), Gen.choose(0, 18), minSuccessful(300000)) { case ((x, y), m3, scale, delta) =>
-        val (m1, m2) = (Decimal64.fromUnderlying(x).unscaledValue, Decimal64.fromUnderlying(y).unscaledValue) // sums are near to the underflow limit
+        val (m1, m2) = (raw(x).unscaledValue, raw(y).unscaledValue) // sums are near to the underflow limit
         checkFma(toBits(x & 0x8000000000000000L, Math.abs(m1), 398), toBits(0L, Math.abs(m2), scale), toBits(y & 0x8000000000000000L, m3, 398 - delta))
       }
       forAll(Gen.choose(1000000000000000L, maxSignificand), Gen.choose(0, 40), Gen.choose(0, 15), Gen.choose(-1L, 1L), Gen.oneOf(0L, 0x8000000000000000L), minSuccessful(100000)) { (m, n, k, tail, sign) =>
@@ -501,7 +627,7 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
     }
     "round to the provided scale using all rounding modes" in {
       def checkRound(x: Long, scale: Int): Unit = {
-        val d = Decimal64.fromUnderlying(x)
+        val d = raw(x)
         val expected = d.toBigDecimal
         RoundingMode.values.foreach { mode =>
           if (mode == RoundingMode.UNNECESSARY && expected.setScale(scale, RoundingMode.DOWN).compareTo(expected) != 0) {
@@ -521,8 +647,8 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
         }
       }
       forAll(genFiniteBits, minSuccessful(1000)) { x =>
-        val d = Decimal64.fromUnderlying(x)
-        Decimal64.toUnderlying(d.round(Int.MaxValue, RoundingMode.UNNECESSARY)) shouldBe Decimal64.toUnderlying(d.canonize)
+        val d = raw(x)
+        Decimal64.toUnderlying(d.round(Int.MaxValue, RoundingMode.UNNECESSARY)) shouldBe Decimal64.toUnderlying(canonize(d))
         Decimal64.toUnderlying(d.round(Int.MinValue, RoundingMode.HALF_UP)) shouldBe Decimal64.toUnderlying(Decimal64.Zero)
       }
       Decimal64.toUnderlying(Decimal64.MinusOne.round(Int.MinValue, RoundingMode.UP)) shouldBe 0xF800000000000000L
@@ -531,50 +657,73 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
       intercept[NullPointerException](Decimal64.fromString("1.9").round(-400, null))
       intercept[NullPointerException](Decimal64.fromUnscaled(1999L, 400, null))
       intercept[NullPointerException](Decimal64.fromLong(999999999999999999L, null))
+      intercept[NullPointerException](Decimal64.fromString("1", null))
+      intercept[NullPointerException](Decimal64.fromBigDecimal(BigDecimal.ONE, null))
+      intercept[NullPointerException](Decimal64.fromDouble(1.0, null))
+      intercept[NullPointerException](Decimal64.One.multiply(Decimal64.Ten, 2, null))
+      intercept[NullPointerException](Decimal64.One.divide(Decimal64.Ten, 2, null))
+      intercept[NullPointerException](Decimal64.One.+(Decimal64.One, null))
+      intercept[NullPointerException](Decimal64.One.-(Decimal64.One, null))
+      intercept[NullPointerException](Decimal64.One.*(Decimal64.One, null))
+      intercept[NullPointerException](Decimal64.One./(Decimal64.One, null))
+      intercept[NullPointerException](Decimal64.One.fma(Decimal64.One, Decimal64.One, null))
       forAll(genNonFiniteBits, minSuccessful(1000)) { x =>
-        val d = Decimal64.fromUnderlying(x)
-        Decimal64.toUnderlying(d.round(0, RoundingMode.UNNECESSARY)) shouldBe Decimal64.toUnderlying(d.canonize)
+        val d = raw(x)
+        Decimal64.toUnderlying(d.round(0, RoundingMode.UNNECESSARY)) shouldBe Decimal64.toUnderlying(canonize(d))
       }
     }
     "compare numeric values" in {
       def check(x: Long, y: Long, expected: Int): Unit = {
-        val (a, b) = (Decimal64.fromUnderlying(x), Decimal64.fromUnderlying(y))
+        val (a, b) = (raw(x), raw(y))
         Integer.signum(a.compareTo(b)) shouldBe expected
         Integer.signum(summon[Ordering[Decimal64]].compare(a, b)) shouldBe expected
         (a < b) shouldBe expected < 0
         (a <= b) shouldBe expected <= 0
         (a > b) shouldBe expected > 0
         (a >= b) shouldBe expected >= 0
-        Decimal64.===(a)(b) shouldBe expected == 0 // to not use operators of ScalaTest
-        Decimal64.!==(a)(b) shouldBe expected != 0
-        (a.canonize == b.canonize) shouldBe expected == 0
+        Decimal64.===(canonize(a))(canonize(b)) shouldBe expected == 0 // to not use operators of ScalaTest
+        Decimal64.!==(canonize(a))(canonize(b)) shouldBe expected != 0
+        (canonize(a) == canonize(b)) shouldBe expected == 0
         val (least, greatest) =
-          if (expected < 0) (a.canonize, b.canonize)
-          else (b.canonize, a.canonize)
+          if (expected < 0) (canonize(a), canonize(b))
+          else (canonize(b), canonize(a))
         Decimal64.toUnderlying(a.min(b)) shouldBe Decimal64.toUnderlying(least)
         Decimal64.toUnderlying(a.max(b)) shouldBe Decimal64.toUnderlying(greatest)
-        Decimal64.toUnderlying(a.clamp(b, b)) shouldBe Decimal64.toUnderlying(b.canonize)
+        Decimal64.toUnderlying(a.clamp(b, b)) shouldBe Decimal64.toUnderlying(canonize(b))
         Decimal64.toUnderlying(a.clamp(Decimal64.NegativeInfinity, b)) shouldBe Decimal64.toUnderlying(least)
         Decimal64.toUnderlying(a.clamp(b, Decimal64.PositiveInfinity)) shouldBe Decimal64.toUnderlying(greatest)
         if (expected > 0) intercept[IllegalArgumentException](b.clamp(a, b)).getStackTrace shouldBe empty
-        else Decimal64.toUnderlying(b.clamp(a, b)) shouldBe Decimal64.toUnderlying(b.canonize)
+        else Decimal64.toUnderlying(b.clamp(a, b)) shouldBe Decimal64.toUnderlying(canonize(b))
       }
 
       forAll(genFinitePair, minSuccessful(100000)) { case (x, y) =>
-        val (a, b) = (Decimal64.fromUnderlying(x), Decimal64.fromUnderlying(y))
+        val (a, b) = (raw(x), raw(y))
         val expected = a.toBigDecimal.compareTo(b.toBigDecimal)
         check(x, y, expected)
         check(y, x, -expected)
-        check(x, Decimal64.toUnderlying(a.canonize), 0)
+        check(x, Decimal64.toUnderlying(canonize(a)), 0)
+        val default = new Array[Decimal64](1)(0) // new arrays are filled by `0L` bits
+        val isZero = a.toBigDecimal.signum == 0
+        Decimal64.===(canonize(a))(default) shouldBe isZero
+        Decimal64.===(default)(canonize(a)) shouldBe isZero
+        Decimal64.!==(default)(canonize(a)) shouldBe !isZero
+      }
+      Decimal64.===(raw(0L))(raw(0L)) shouldBe true
+      Decimal64.===(raw(0L))(Decimal64.Zero) shouldBe true
+      Decimal64.===(Decimal64.Zero)(raw(0L)) shouldBe true
+      Decimal64.!==(raw(0L))(Decimal64.Zero) shouldBe false
+      Seq(Decimal64.NaN, Decimal64.PositiveInfinity, Decimal64.NegativeInfinity, Decimal64.One).foreach { x =>
+        Decimal64.===(raw(0L))(x) shouldBe false
+        Decimal64.===(x)(raw(0L)) shouldBe false
       }
       val genNearBits = Gen.zip(Gen.oneOf(0L, 0x8000000000000000L), Gen.frequency((19, genOperandSignificand), (1, genNonCanonicalSignificand)), Gen.choose(-10, 10))
         .map { case (sign, significand, scale) => toBits(sign, significand, scale) }
       forAll(Gen.oneOf(Gen.listOfN(3, genFiniteBits), Gen.listOfN(3, genNearBits)), minSuccessful(100000)) { xs =>
-        val sorted = xs.map(Decimal64.fromUnderlying).sortWith((a, b) => a.toBigDecimal.compareTo(b.toBigDecimal) < 0)
+        val sorted = xs.map(raw).sortWith((a, b) => a.toBigDecimal.compareTo(b.toBigDecimal) < 0)
         val least = sorted(0)
         val middle = sorted(1)
         val greatest = sorted(2)
-        val expected = Decimal64.toUnderlying(middle.canonize)
+        val expected = Decimal64.toUnderlying(canonize(middle))
         Decimal64.toUnderlying(middle.clamp(least, greatest)) shouldBe expected
         Decimal64.toUnderlying(least.clamp(middle, greatest)) shouldBe expected
         Decimal64.toUnderlying(greatest.clamp(least, middle)) shouldBe expected
@@ -589,7 +738,7 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
         check(0xF800000000000000L, x, -1)
       }
       Seq(nan, positiveInfinity, toBits(0L, 1L, -1), toBits(0L, 9L, 0), toBits(0x8000000000000000L, 5L, 1), 0xF800000000000000L)
-        .map(Decimal64.fromUnderlying).sorted.map(Decimal64.toUnderlying) shouldBe
+        .map(raw).sorted.map(Decimal64.toUnderlying) shouldBe
         Seq(0xF800000000000000L, toBits(0x8000000000000000L, 5L, 1), toBits(0L, 9L, 0), toBits(0L, 1L, -1), positiveInfinity, nan)
       check(positiveInfinity, positiveInfinity, 0)
       check(positiveInfinity, 0xF800000000000000L, 1)
@@ -598,26 +747,202 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
       Decimal64.toUnderlying(Decimal64.NaN.clamp(Decimal64.Ten, Decimal64.One)) shouldBe nan // NaN has priority over the illegal range
       forAll(genNonFiniteBits.map(_ | nan), Gen.oneOf(genFiniteBits, genNonFiniteBits), minSuccessful(10000)) { (x, y) =>
         Seq((x, y), (y, x)).foreach { case (x, y) =>
-          val (a, b) = (Decimal64.fromUnderlying(x), Decimal64.fromUnderlying(y))
+          val (a, b) = (raw(x), raw(y))
           Integer.signum(a.compareTo(b)) shouldBe {
             if ((x & nan) != nan) -1
             else if ((y & nan) != nan) 1
             else 0
           }
-          (a < b || a <= b || a > b || a >= b || Decimal64.===(a)(b)) shouldBe false
-          Decimal64.!==(a)(b) shouldBe true
+          (a < b || a <= b || a > b || a >= b || Decimal64.===(canonize(a))(canonize(b))) shouldBe false
+          Decimal64.!==(canonize(a))(canonize(b)) shouldBe true
           Seq(a.min(b), a.max(b), a.clamp(b, b), b.clamp(a, b), b.clamp(b, a)).foreach(z => Decimal64.toUnderlying(z) shouldBe nan)
         }
       }
     }
-    "not be compared by `==` and `!=` when strict equality is turned on" in {
-      import scala.language.strictEquality
+    "be compared by `==` and `!=` with other values of this type only, also when strict equality is turned on" in {
+      val a = Decimal64.One
+      assertTypeError("a == 1L")
+      assertTypeError("1L == a")
+      assertTypeError("a != 1")
+      assertTypeError("""a == "1" """)
+      locally {
+        import scala.language.strictEquality
 
-      val (a, b) = (Decimal64.fromUnderlying(1L), Decimal64.fromUnderlying(2L))
-      assertTypeError("a == b")
-      assertTypeError("a != b")
-      assertCompiles("a < b")
+        assertCompiles("a == Decimal64.Ten")
+        assertCompiles("a != Decimal64.Ten")
+        assertTypeError("a == 1L")
+      }
     }
+    "have the same bits and hash codes for numerically equal values, also in collections and case classes" in {
+      case class Price(value: Decimal64)
+
+      forAll(genOperandSignificand, Gen.choose(-30, 30), Gen.choose(0, 5), minSuccessful(10000)) { (significand, scale, zeros) =>
+        val x = BigDecimal.valueOf(significand, scale)
+        val a = Decimal64.fromBigDecimal(x)
+        val b = Decimal64.fromString(x.setScale(scale + zeros).toString)
+        (a == b) shouldBe Decimal64.===(a)(b)
+        (a != b) shouldBe Decimal64.!==(a)(b)
+        a.hashCode shouldBe b.hashCode
+        a.## shouldBe b.##
+        (Price(a) == Price(b) && Price(a).hashCode == Price(b).hashCode && Set(a).contains(b) && Map(a -> 1).contains(b) && Option(a) == Option(b)) shouldBe true
+        (-(-a) == a && (a - a) == Decimal64.Zero && -(a - a) == Decimal64.Zero && -(a - a).abs == Decimal64.Zero) shouldBe true
+      }
+      (Decimal64.NaN == -Decimal64.NaN) shouldBe true
+      (Decimal64.fromString("-0.00") == Decimal64.Zero) shouldBe true
+      (-Decimal64.PositiveInfinity == Decimal64.NegativeInfinity) shouldBe true
+      (Decimal64.fromString("1.20").round(1, RoundingMode.UNNECESSARY) == Decimal64.fromString("1.2")) shouldBe true
+      locally {
+        def average[T](xs: Seq[T])(implicit f: Fractional[T]): T = f.div(xs.sum, f.fromInt(xs.size))
+
+        val f = summon[Numeric[Decimal64]]
+        val xs = List("0.1", "-0.2", "0.4").map(Decimal64.fromString)
+        (xs.sum == Decimal64.fromString("0.3")) shouldBe true
+        (xs.product == Decimal64.fromString("-0.008")) shouldBe true
+        (average(xs) == Decimal64.fromString("0.1")) shouldBe true
+        (List.empty[Decimal64].sum == Decimal64.Zero) shouldBe true
+        (xs.sorted == List("-0.2", "0.1", "0.4").map(Decimal64.fromString)) shouldBe true
+        (xs.max == xs(2) && xs.min == xs(1)) shouldBe true
+        (f.minus(xs(0), xs(1)) == xs(0) - xs(1) && f.negate(xs(0)) == -xs(0) && f.abs(xs(1)) == -xs(1)) shouldBe true
+        (xs.map(f.sign) == List(Decimal64.One, Decimal64.MinusOne, Decimal64.One)) shouldBe true
+        (f.sign(Decimal64.Zero) == Decimal64.Zero && f.sign(Decimal64.NaN) == Decimal64.NaN) shouldBe true
+        (f.parseString("1.50") == Some(Decimal64.fromString("1.5")) && f.parseString("1.5x") == None) shouldBe true
+        f.toInt(Decimal64.fromString("-7.9")) shouldBe -7
+        f.toLong(Decimal64.fromString("12345678901.9")) shouldBe 12345678901L
+        Seq(Decimal64.PositiveInfinity, Decimal64.NegativeInfinity, Decimal64.NaN).foreach { x =>
+          java.lang.Float.floatToIntBits(x.toFloat) shouldBe java.lang.Float.floatToIntBits(x.toDouble.toFloat)
+          java.lang.Float.floatToIntBits(f.toFloat(x)) shouldBe java.lang.Float.floatToIntBits(x.toFloat)
+        }
+      }
+    }
+    "be printed by the `d64` interpolator" in {
+      val x = Decimal64.fromString("-1234.565")
+      val hundred = Decimal64.Hundred
+      val inf = Decimal64.PositiveInfinity
+      d64"x: $x, $hundred; ${1 + 1} and ${"s"}%3s|" shouldBe "x: -1234.565, 100; 2 and   s|"
+      d64"$x%s|$x%12s|$x%-12s|" shouldBe "-1234.565|   -1234.565|-1234.565   |"
+      d64"$x%.2f" shouldBe String.format("%.2f", new BigDecimal("-1234.565"))
+      d64"$x%,012.1f|$x%(.1f|$hundred%+.3e" shouldBe String.format("%,012.1f|%(.1f|%+.3e", new BigDecimal("-1234.565"), new BigDecimal("-1234.565"), new BigDecimal("100"))
+      d64"$inf%.2f ${Decimal64.NaN}%5.1f $inf $x%% \t" shouldBe "Infinity   NaN Infinity -1234.565% \t"
+      d64"${1.5}%.2f" shouldBe f"${1.5}%.2f"
+      d64"no arguments" shouldBe "no arguments"
+      d64"" shouldBe ""
+      d64"$x" shouldBe "-1234.565"
+      d64"\u20ac$x%.1f%n%%${null}${'c'}${true}${2L}$hundred%S" shouldBe "\u20ac-1234.6" + System.lineSeparator() + "%nullctrue2100"
+      d64"$x%.6s|$x%-8.3S|${Decimal64.fromString("1E-30")}%S" shouldBe "-1234.|-12     |1E-30"
+      d64"${0.1}%.1f${7}%03d${"%"}" shouldBe f"${0.1}%.1f${7}%03d" + "%"
+      d64"$x%.100001f" shouldBe "-1234.565" + "0" * 99998
+      val flagsAndWidths = Seq("", "+", " ", "(", ",", "#", ",(", ",+", "12", "-12", "012", "25", "-25", "025", "+025", "(025", "(-25", " ,(025", "#,025")
+
+      def check(bits: Long, flagsAndWidth: String, precision: Int, conversion: Char): Unit = {
+        val spec = "%" + flagsAndWidth + "." + precision + conversion
+        val width = flagsAndWidth.dropWhile(ch => "-#+ 0,(".indexOf(ch) >= 0)
+        var flags = flagsAndWidth.dropRight(width.length).map(ch => 1 << "-#+ 0,(".indexOf(ch)).sum
+        if (conversion < 'a') flags |= 128
+        val y = raw(bits)
+        val arg: AnyRef =
+          if (!y.isFinite) java.lang.Double.valueOf(y.toDouble)
+          else if (y.signum == 0) BigDecimal.ZERO
+          else if (conversion.toLower == 'g') { // JDKs before 17 select the notation before rounding
+            y.toBigDecimal.round(new MathContext(Math.max(precision, 1), RoundingMode.HALF_UP))
+          } else y.toBigDecimal
+        val expected = String.format(spec, arg)
+        val w = ("0" + width).toInt
+        // JDKs print one digit of the exponent instead of two ones for integers that have 10 digits
+        val i = expected.toLowerCase.indexOf("e+9") + 3
+        val isMalformed = i > 2 && (i == expected.length || !expected.charAt(i).isDigit)
+        if (!isMalformed) withClue(s"$spec for ${y.toScientificString}: ") {
+          if (conversion.toLower == 'e') Decimal64Formatter.formatScientific(y, flags, w, precision, spec) shouldBe expected
+          else Decimal64Formatter.format(y, conversion.toLower, flags, w, precision, spec) shouldBe expected
+          if (conversion == 'f' && flags == 0 && w == 0) Decimal64Formatter.formatFixed(y, precision, spec) shouldBe expected
+        }
+      }
+
+      def checkAll(bits: Long, flagsAndWidth: String, precision: Int): Unit = {
+        check(bits, flagsAndWidth, precision, 'f')
+        if (flagsAndWidth.indexOf(',') < 0) {
+          check(bits, flagsAndWidth, precision, 'e')
+          check(bits, flagsAndWidth, precision, 'E')
+        }
+        if (flagsAndWidth.indexOf('#') < 0) {
+          check(bits, flagsAndWidth, precision, 'g')
+          check(bits, flagsAndWidth, precision, 'G')
+        }
+      }
+
+      for {
+        m <- Seq(0L, 1L, 4L, 5L, 9L, 10L, 95L, 99L, 100L, 999L, 12345678L, 99999999L, 100000000L, 9999999999999999L, 1234567890123456L, 5000000000000000L, 4999999999999999L)
+        e <- Seq(-398, -40) ++ (-20 to 5) ++ Seq(40, 369)
+        p <- Seq(0, 1, 2, 7, 15, 16, 17, 30)
+        f <- Seq("", ",")
+      } checkAll(toBits(0x8000000000000000L, m, -e), f, p)
+      forAll(genFiniteBits, Gen.oneOf(flagsAndWidths), Gen.choose(0, 40), minSuccessful(10000))(checkAll)
+      forAll(Gen.choose(-9999999999999999L, 9999999999999999L), Gen.choose(0, 15), Gen.choose(-3, 25), Gen.oneOf(flagsAndWidths), Gen.choose(0, 20),
+        minSuccessful(20000)) { (m, n, scale, f, p) =>
+        checkAll(Decimal64.toUnderlying(Decimal64.fromUnscaled(m / BigInteger.TEN.pow(n).longValue, scale)), f, p)
+      }
+      Seq(positiveInfinity, 0xF800000000000000L, nan).foreach(bits => flagsAndWidths.foreach(f => checkAll(bits, f, 2)))
+      d64"${Decimal64.fromString("1234567890")}%.3e" shouldBe "1.235e+09"
+      Decimal64.fromString("10000000").show shouldBe "1E+7"
+      Decimal64.fromString("9999999").show shouldBe "9999999"
+      Decimal64.fromString("0.001").show shouldBe "0.001"
+      Decimal64.fromString("0.0001").show shouldBe "1E-4"
+      Decimal64.fromString("0E+300").show shouldBe "0"
+      assertTypeError("""d64"$x%d"""")
+      assertTypeError("""d64"$x%.f"""")
+      assertTypeError("""d64"$x%#s"""")
+      assertTypeError("""d64"$x%-f"""")
+      assertTypeError("""d64"$x%,e"""")
+      assertTypeError("""d64"$x%1$$f"""")
+      assertTypeError("""d64"$x%"""")
+      assertTypeError("""d64"$x 5%"""")
+      assertTypeError("""d64"%f$x"""")
+      assertTypeError("""d64"${List(x)}"""")
+      assertTypeError("""d64"${Option(x)}%s"""")
+      val wildcards: List[? <: Decimal64] = List(x)
+      val nested: Map[String, List[? <: Decimal64]] = Map("a" -> wildcards)
+      val collection = new Decimal64Spec.Prices
+      val opaque = Decimal64Spec.Price(x)
+      assertTypeError("""d64"$wildcards"""")
+      assertTypeError("""d64"$nested"""")
+      assertTypeError("""d64"$collection"""")
+      assertTypeError("""d64"${List(opaque)}"""")
+      val quantity = Decimal64Spec.Quantity(x)
+      val amount: Decimal64Spec.Amount = opaque
+      val money = Decimal64Spec.Money[String](x)
+
+      def bounded[T <: Decimal64](t: T): String = d64"$t ${t}%.2f"
+
+      def boundedByOpaque[T <: Decimal64Spec.Price](t: T): String = {
+        assertTypeError("""d64"${Option(t)}"""")
+        d64"$t ${t}%.2f"
+      }
+
+      def member(m: Decimal64Spec.Module): String = {
+        assertTypeError("""d64"${List(m.price)}"""")
+        d64"${m.price} ${m.price}%.2f"
+      }
+
+      def unrelated[T <: Comparable[T], F[_]](t: T, ts: F[Int]): String = d64"$t $ts"
+
+      assertTypeError("""d64"${Option(money)}"""")
+      assertTypeError("""d64"${Decimal64Spec.PriceList(opaque)}"""")
+      Seq(d64"$opaque ${opaque}%.2f", d64"$quantity ${quantity}%.2f", d64"$amount ${amount}%.2f", d64"$money ${money}%.2f",
+        d64"${Decimal64Spec.Total(opaque)} ${Decimal64Spec.Total(opaque)}%.2f", bounded(quantity), boundedByOpaque(opaque),
+        member(new Decimal64Spec.Module {
+          type P = Decimal64Spec.Price
+          val price: P = opaque
+        })).foreach { s =>
+        s shouldBe d64"$x ${x}%.2f"
+      }
+      unrelated("a", List(1)) shouldBe "a List(1)"
+      d64"${Nil} ${List("a")} ${Map(1 -> "b")} ${Decimal64Spec.Id(1L)}" shouldBe "List() List(a) Map(1 -> b) 1"
+      val default = new Array[Decimal64](1)(0) // new arrays are filled by `0L` bits
+      d64"$default ${default}%s ${default}%.2f" shouldBe "0 0 0.00"
+      default.toPlainString shouldBe "0"
+      default.toBigDecimal shouldBe BigDecimal.ZERO
+      default.scale shouldBe 0
+    }
+    checkLocales()
     "support non-finite arguments of arithmetic operations" in {
       val negativeInfinity = 0xF800000000000000L
       val zero = toBits(0L, 0L, 0)
@@ -625,11 +950,17 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
       val minusOne = toBits(0x8000000000000000L, 1L, 0)
 
       def check(x: Long, y: Long)(sum: Long, difference: Long, product: Long, quotient: Long): Unit = {
-        val (a, b) = (Decimal64.fromUnderlying(x), Decimal64.fromUnderlying(y))
+        val (a, b) = (raw(x), raw(y))
         Decimal64.toUnderlying(a + b) shouldBe sum
         Decimal64.toUnderlying(a - b) shouldBe difference
         Decimal64.toUnderlying(a * b) shouldBe product
         Decimal64.toUnderlying(a / b) shouldBe quotient
+        RoundingMode.values.foreach { mode =>
+          Decimal64.toUnderlying(a.+(b, mode)) shouldBe sum
+          Decimal64.toUnderlying(a.-(b, mode)) shouldBe difference
+          Decimal64.toUnderlying(a.*(b, mode)) shouldBe product
+          Decimal64.toUnderlying(a./(b, mode)) shouldBe quotient
+        }
       }
 
       check(positiveInfinity, one)(positiveInfinity, positiveInfinity, positiveInfinity, positiveInfinity)
@@ -640,11 +971,16 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
       check(zero, positiveInfinity)(positiveInfinity, negativeInfinity, nan, zero)
       check(positiveInfinity, positiveInfinity)(positiveInfinity, nan, positiveInfinity, nan)
       check(positiveInfinity, negativeInfinity)(nan, positiveInfinity, negativeInfinity, nan)
-      check(positiveInfinity, 0x6C7FFFFFFFFFFFFFL)(positiveInfinity, positiveInfinity, nan, positiveInfinity) // non-canonical zero
-      def remainder(x: Long, y: Long): Long = Decimal64.toUnderlying(Decimal64.fromUnderlying(x) % Decimal64.fromUnderlying(y))
+      check(positiveInfinity, 0L)(positiveInfinity, positiveInfinity, nan, positiveInfinity)
+      def remainder(x: Long, y: Long): Long = Decimal64.toUnderlying(raw(x) % raw(y))
 
-      def fma(x: Long, y: Long, z: Long): Long =
-        Decimal64.toUnderlying(Decimal64.fromUnderlying(x).fma(Decimal64.fromUnderlying(y), Decimal64.fromUnderlying(z)))
+      def fma(x: Long, y: Long, z: Long): Long = {
+        val r = Decimal64.toUnderlying(raw(x).fma(raw(y), raw(z)))
+        RoundingMode.values.foreach { mode =>
+          Decimal64.toUnderlying(raw(x).fma(raw(y), raw(z), mode)) shouldBe r
+        }
+        r
+      }
 
       remainder(positiveInfinity, positiveInfinity) shouldBe nan
       remainder(zero, zero) shouldBe nan
@@ -654,13 +990,13 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
       fma(one, one, negativeInfinity) shouldBe negativeInfinity
       forAll(genNonFiniteBits.filter(x => (x & nan) != nan), Gen.oneOf(genFiniteBits, arbitrary[Long].filter(isFinite)), minSuccessful(10000)) { (x, y) =>
         remainder(x, y) shouldBe nan
-        remainder(y, x) shouldBe Decimal64.toUnderlying(Decimal64.fromUnderlying(y).canonize)
+        remainder(y, x) shouldBe Decimal64.toUnderlying(canonize(raw(y)))
         fma(y, y, x) shouldBe (x & negativeInfinity)
-        fma(x, y, one) shouldBe Decimal64.toUnderlying(Decimal64.fromUnderlying(x) * Decimal64.fromUnderlying(y))
+        fma(x, y, one) shouldBe Decimal64.toUnderlying(raw(x) * raw(y))
         val infinity = x & negativeInfinity
-        val signed = (x ^ y) & 0x8000000000000000L | positiveInfinity
+        val signed = (x ^ Decimal64.toUnderlying(raw(y))) & 0x8000000000000000L | positiveInfinity
         val product =
-          if (Decimal64.fromUnderlying(y).toBigDecimal.signum == 0) nan
+          if (raw(y).toBigDecimal.signum == 0) nan
           else signed
         check(x, y)(infinity, infinity, product, signed)
         check(y, x)(infinity, infinity ^ 0x8000000000000000L, product, zero)
@@ -670,17 +1006,46 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
         check(y, x | nan)(nan, nan, nan, nan)
         Seq(remainder(x | nan, y), remainder(y, x | nan), fma(x | nan, y, y), fma(y, x | nan, y), fma(y, y, x | nan)).foreach(_ shouldBe nan)
       }
+
+      forAll(Gen.oneOf(genFiniteBits, genNonFiniteBits), Gen.oneOf(Gen.const(0L), genNonFiniteBits), Gen.choose(-20, 20), Gen.oneOf(RoundingMode.values.toSeq)) { (x, y, scale, mode) =>
+        Seq((raw(x), raw(y)), (raw(y), raw(x))).foreach { case (a, b) =>
+          (a.multiply(b, scale, mode) == a * b) shouldBe true
+          (a.divide(b, scale, mode) == a / b) shouldBe true
+        }
+      }
     }
   }
 
   private def check(actual: Decimal64, expected: BigDecimal): Unit =
     Decimal64.toUnderlying(actual) shouldBe toCanonizedBits(expected)
 
-  // Rounds half to even and canonizes without using of the tested code
-  private def toCanonizedBits(x: BigDecimal): Long = {
+  private def checkAllModes(expected: BigDecimal)(f: RoundingMode => Decimal64): Unit = RoundingMode.values.foreach { mode =>
+    val bits = toCanonizedBits(expected, if (mode == RoundingMode.UNNECESSARY) RoundingMode.DOWN else mode)
+    if (mode == RoundingMode.UNNECESSARY && !(isFinite(bits) && toExactBigDecimal(bits).compareTo(expected) == 0)) {
+      intercept[ArithmeticException](f(mode)).getStackTrace shouldBe empty
+    } else Decimal64.toUnderlying(f(mode)) shouldBe bits
+  }
+
+  // Requires the number of digits before the decimal point (or a negated number of zeros after it) of the exact result
+  private def checkScaledInAllModes(scale: Int, digits: Int, exact: (Int, RoundingMode) => BigDecimal)(f: RoundingMode => Decimal64): Unit = {
+    val expectedScale = Math.max(Math.min(Math.min(scale, 398), 16 - digits), -999)
+    RoundingMode.values.foreach { mode =>
+      val expected =
+        try toCanonizedBits(exact(expectedScale, mode))
+        catch {
+          case _: ArithmeticException => nan
+        }
+      if (mode == RoundingMode.UNNECESSARY && !isFinite(expected)) {
+        intercept[ArithmeticException](f(mode)).getStackTrace shouldBe empty
+      } else Decimal64.toUnderlying(f(mode)) shouldBe expected
+    }
+  }
+
+  // Rounds and canonizes without using of the tested code
+  private def toCanonizedBits(x: BigDecimal, roundingMode: RoundingMode = RoundingMode.HALF_EVEN): Long = {
     var r = x // `BigDecimal.round` isn't used because it can lose a digit with Scala.js and Scala Native
     val maxScale = Math.min(x.scale - Math.max(x.precision - 16, 0), 398)
-    if (x.scale > maxScale) r = x.setScale(maxScale, RoundingMode.HALF_EVEN)
+    if (x.scale > maxScale) r = x.setScale(maxScale, roundingMode)
     if (r.signum == 0) toBits(0L, 0L, 0)
     else {
       val sign = r.signum & 0x8000000000000000L
@@ -699,11 +1064,76 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
     }
   }
 
+  // Keeps `0L` bits that fill new arrays, others are canonized as in results of constructors and operations
+  private def raw(bits: Long): Decimal64 =
+    if (bits == 0L) new Array[Decimal64](1)(0)
+    else Decimal64.fromUnderlying(bits)
+
+  // Replaces `0L` bits only, others are canonized already
+  private def canonize(x: Decimal64): Decimal64 = Decimal64.fromUnderlying(Decimal64.toUnderlying(x))
+
+  // Decodes any finite bits, including non-canonical ones, without using of the tested code
+  private def toExactBigDecimal(bits: Long): BigDecimal = {
+    val isLarge = (bits & 0x6000000000000000L) == 0x6000000000000000L
+    val m =
+      if (isLarge) bits & 0x7FFFFFFFFFFFFL | 0x20000000000000L
+      else bits & 0x1FFFFFFFFFFFFFL
+    val scale = 398 - (bits >>> (if (isLarge) 51 else 53)).toInt.&(0x3FF)
+    BigDecimal.valueOf(if (m > maxSignificand) 0L else if (bits < 0L) -m else m, scale)
+  }
+
   private def isFinite(bits: Long): Boolean = (bits & positiveInfinity) != positiveInfinity
 
   private def toBits(sign: Long, significand: Long, scale: Int): Long = {
     val exponent = 398L - scale
     if (significand < (1L << 53)) sign | (exponent << 53) | significand
     else sign | 0x6000000000000000L | (exponent << 51) | (significand - (1L << 53))
+  }
+}
+
+object Decimal64Spec {
+  opaque type Price = Decimal64
+
+  type Amount = Price // is an alias of the opaque type
+
+  opaque type Total = Price // hides another opaque type
+
+  opaque type Quantity <: Decimal64 = Decimal64
+
+  opaque type Money[Currency] = Decimal64
+
+  opaque type PriceList = List[Price]
+
+  opaque type Id = Long
+
+  trait Module {
+    type P <: Price
+    val price: P
+  }
+
+  class Prices extends scala.collection.mutable.ArrayBuffer[Decimal64]
+
+  object Price {
+    def apply(x: Decimal64): Price = x
+  }
+
+  object Total {
+    def apply(x: Price): Total = x
+  }
+
+  object Quantity {
+    def apply(x: Decimal64): Quantity = x
+  }
+
+  object Money {
+    def apply[Currency](x: Decimal64): Money[Currency] = x
+  }
+
+  object PriceList {
+    def apply(xs: Price*): PriceList = xs.toList
+  }
+
+  object Id {
+    def apply(x: Long): Id = x
   }
 }

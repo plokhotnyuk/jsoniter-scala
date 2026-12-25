@@ -33,8 +33,8 @@ object Decimal64Codecs {
     import io.bullet.borer.{Decoder, Encoder}
 
     given Encoder[Decimal64] = Encoder.forJBigDecimal.contramap((x: Decimal64) => x.toBigDecimal)
-    given Decoder[Decimal64] = // canonized because borer parses `1.2E+3` as an integer with trailing zeros
-      Decoder.forJBigDecimal().map(x => Decimal64.fromBigDecimal(x).canonize)
+    given Decoder[Decimal64] =
+      Decoder.forJBigDecimal().map(x => Decimal64.fromBigDecimal(x))
   }
 
   object CirceCodecs {

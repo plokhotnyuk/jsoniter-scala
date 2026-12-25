@@ -34,8 +34,8 @@ import java.util.SplittableRandom
  * fixed-point ones with `BigIntegers.scale` fractional digits. Results are rounded to 16 digits using the half-even mode, except
  * for `Double` that uses its own precision.
  *
- * Results of arithmetic operations of `Decimal64` are always canonized, while DFP, `BigDecimal`, and `java.math.BigDecimal` can
- * keep trailing zeros in them.
+ * All `Decimal64` values are canonized, so have no trailing zeros, while DFP, `BigDecimal`, and `java.math.BigDecimal` can
+ * keep trailing zeros in results.
  *
  * Use `size` that is greater than 10000 for JVMs to avoid memorizing of values by branch predictors.
  */
@@ -70,24 +70,19 @@ abstract class Decimal64Benchmark extends CommonParams {
   var longResults: Array[Long] = _
   @Param(Array("1", "10", "100", "1000", "10000", "100000", "1000000"))
   var size: Int = 512
-  // Number of digits in mantissas from 1 to 16, including trailing zeros
+  // Number of digits in mantissas from 1 to 16, the last one is not zero
   @Param(Array("16"))
   var digits: Int = 16
-  // Number of trailing zeros in mantissas that should be less than `digits`, values are normalized when it is 0
-  @Param(Array("0"))
-  var trailingZeros: Int = 0
 
   @Setup
   def setup(): Unit = {
-    require(trailingZeros >= 0 && trailingZeros < digits && digits <= 16, "illegal `digits` or `trailingZeros`")
+    require(digits > 0 && digits <= 16, "illegal `digits`")
     val rnd = new SplittableRandom(42)
-    val min = BigInteger.TEN.pow(digits - trailingZeros - 1).longValue
-    val pow10 = BigInteger.TEN.pow(trailingZeros).longValue
+    val min = BigInteger.TEN.pow(digits - 1).longValue
 
     def values(): Array[JavaBigDecimal] = Array.fill(size) {
       var m = rnd.nextLong(min, min * 10)
       if (m % 10 == 0) m += 1
-      m *= pow10
       JavaBigDecimal.valueOf(if (rnd.nextBoolean()) -m else m, rnd.nextInt(-32, 33)) // regular exponents
     }
 

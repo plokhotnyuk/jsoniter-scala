@@ -1103,8 +1103,15 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     if (sTpe1 <:< sTpe2) sTpe1
     else sTpe2
 
-  // Generated code casts bits of `Decimal64` values instead of calling methods of the `Decimal64` object
+  // Generated code canonizes parsed `Decimal64` values and casts serialized ones to their bits
   private def isDecimal64(tpe: TypeRepr): Boolean = tpe =:= decimal64Tpe
+
+  // Elements of new arrays have `0L` bits, which would be serialized as `0E-398`
+  private def genDecimal64Bits[T: Type](x: Expr[T])(using Quotes): Expr[Long] = '{
+    var bits = $x.asInstanceOf[Long]
+    if (bits == 0L) bits = 0x31C0000000000000L
+    bits
+  }
 
   private def isTypeRef(tpe: TypeRepr): Boolean = tpe match
     case trTpe: TypeRef =>
@@ -2291,7 +2298,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
         case ConstantType(CharConstant(v)) =>
           '{ if ($in.readKeyAsChar() != ${Expr(v)}) $in.decodeError(${Expr(s"expected key: \"$v\"")}); ${Expr(v)} }
         case _ => cannotFindKeyCodecError(tpe)
-    } else if (isDecimal64(tpe)) '{ $in.readKeyAsDecimal64().asInstanceOf[Decimal64] }
+    } else if (isDecimal64(tpe)) '{ Decimal64.fromUnderlying($in.readKeyAsDecimal64()) }
     else if (isTypeRef(tpe)) {
       val sTpe = typeRefDealias(tpe)
       sTpe.asType match { case '[s] => '{ ${genReadKey[s](sTpe :: types.tail, in)}.asInstanceOf[T] } }
@@ -2854,7 +2861,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
         else '{ $out.writeNonEscapedAsciiKey($tx.name) }
       })
     } else if (isConstType(tpe)) genWriteConstTypeKey(tpe, out)
-    else if (isDecimal64(tpe)) '{ $out.writeDecimal64Key($x.asInstanceOf[Long]) }
+    else if (isDecimal64(tpe)) '{ $out.writeDecimal64Key(${ genDecimal64Bits(x) }) }
     else if (isTypeRef(tpe)) {
       val sTpe = typeRefDealias(tpe)
       sTpe.asType match { case '[s] => genWriteKey('{ $x.asInstanceOf[s] }, sTpe :: types.tail, out) }
@@ -4367,8 +4374,8 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
           genReadNonAbstractScalaClass(getClassInfo(tpe), types, useDiscr, in, default)
         }
       } else if (isDecimal64(tpe)) {
-        genReadNumber(isStringified, in)('{ $in.readStringAsDecimal64().asInstanceOf[Decimal64] },
-          '{ $in.readDecimal64().asInstanceOf[Decimal64] })
+        genReadNumber(isStringified, in)('{ Decimal64.fromUnderlying($in.readStringAsDecimal64()) },
+          '{ Decimal64.fromUnderlying($in.readDecimal64()) })
       } else if (isTypeRef(tpe)) {
         val sTpe = typeRefDealias(tpe)
         sTpe.asType match
@@ -4930,8 +4937,8 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
         genWriteNonAbstractScalaClass(x, getClassInfo(tpe), types, optWriteDiscriminator, out)
       } else if (isConstType(tpe)) getWriteConstType(tpe, isStringified, out)
       else if (isDecimal64(tpe)) {
-        if (isStringified) '{ $out.writeDecimal64ValAsString($m.asInstanceOf[Long]) }
-        else '{ $out.writeDecimal64Val($m.asInstanceOf[Long]) }
+        if (isStringified) '{ $out.writeDecimal64ValAsString(${ genDecimal64Bits(m) }) }
+        else '{ $out.writeDecimal64Val(${ genDecimal64Bits(m) }) }
       } else if (isTypeRef(tpe)) {
         val sTpe = typeRefDealias(tpe)
         sTpe.asType match

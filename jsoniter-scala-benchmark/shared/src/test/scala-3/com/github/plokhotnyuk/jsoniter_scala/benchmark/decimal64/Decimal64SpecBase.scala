@@ -27,24 +27,18 @@ import org.scalatest.Assertion
 import java.math.{BigDecimal => JavaBigDecimal, BigInteger}
 
 abstract class Decimal64SpecBase extends BenchmarkSpecBase {
-  /** Runs checks for different numbers of digits and trailing zeros in operands. */
+  /** Runs checks for different numbers of digits in operands. */
   def checkAll[A <: Decimal64Benchmark](newBenchmark: => A)(check: A => Unit): Unit =
-    for {
-      digits <- Seq(4, 8, 16)
-      trailingZeros <- Seq(0, 1, 2, 4, 8) if trailingZeros < digits
-    } {
+    for (digits <- Seq(1, 4, 8, 12, 16)) {
       val b = newBenchmark
       b.digits = digits
-      b.trailingZeros = trailingZeros
       b.setup()
-      b.javaBigDecimals.forall { x =>
-        x.precision == digits && digits - x.stripTrailingZeros.precision == trailingZeros
-      } shouldBe true
+      b.javaBigDecimals.forall(x => x.precision == digits && x.stripTrailingZeros.precision == digits) shouldBe true
       check(b)
     }
 
-  /** Returns bits of canonized values to be stricter than the numeric equality of `Decimal64.equals`. */
-  def bits(xs: Array[Decimal64]): Seq[Long] = xs.toSeq.map(x => Decimal64.toUnderlying(x.canonize))
+  /** Returns bits to be stricter than the numeric equality, all values are canonized. */
+  def bits(xs: Array[Decimal64]): Seq[Long] = xs.toSeq.map(x => Decimal64.toUnderlying(x))
 
   def bits(xs: Array[BigDecimal]): Seq[Long] = bits(xs.map(_.bigDecimal))
 

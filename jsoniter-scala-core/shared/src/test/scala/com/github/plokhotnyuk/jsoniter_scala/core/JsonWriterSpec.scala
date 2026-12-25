@@ -859,7 +859,15 @@ class JsonWriterSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
       check(0xB1A0000000000000L, "-0.0")
       check(0x31C0000000000001L, "1")
       check(0x318000000000006EL, "1.10")
-      check(0x6C70000000000000L, "9007199254740992")
+      check(0x6C70000000000000L, "9.007199254740992E+15")
+      check(0x3200000000000001L, "100")
+      check(0x3280000000000001L, "1000000")
+      check(0x32A0000000000001L, "1E+7")
+      check(0x31C000000098967FL, "9999999")
+      check(0x31C0000000989680L, "1.0000000E+7")
+      check(0x3160000000000001L, "0.001")
+      check(0x3140000000000001L, "1E-4")
+      check(0x3200000000000000L, "0E+2")
       check(0xF7FB86F26FC0FFFFL, "-9.999999999999999E+384")
       check(1L, "1E-398")
       check(0x6C7386F26FC10000L, "0") // a non-canonical value
@@ -868,7 +876,12 @@ class JsonWriterSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
         val bits =
           if (m < (1L << 53)) e + 398L << 53 | m
           else 0x6000000000000000L | e + 398L << 51 | m - (1L << 53)
-        val s = java.math.BigDecimal.valueOf(m, -e).toString
+        val x = java.math.BigDecimal.valueOf(m, -e)
+        val digits = m.toString
+        val exp = digits.length - 1 + e
+        val s =
+          if (exp >= -3 && exp < 7 && (e <= 0 || m != 0L)) x.toPlainString
+          else digits.take(1) + (if (digits.length > 1) "." + digits.drop(1) else "") + "E" + (if (exp < 0) "" else "+") + exp
         check(bits, s)
         check(bits | Long.MinValue, "-" + s)
         readFromString(s)(new JsonValueCodec[Long] {
@@ -877,7 +890,10 @@ class JsonWriterSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
           override def encodeValue(x: Long, out: JsonWriter): Unit = out.writeDecimal64Val(x)
 
           override def nullValue: Long = 0L
-        }) shouldBe bits
+        }) shouldBe {
+          if (e > 0 && !s.contains("E")) 398L << 53 | x.longValue // zeros are added
+          else bits
+        }
       }
 
       for (m <- ms; e <- Seq(-398, -397, -100, -99) ++ (-30 to 12) ++ Seq(99, 100, 369)) checkAll(m, e)

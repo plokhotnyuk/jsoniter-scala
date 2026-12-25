@@ -22,6 +22,7 @@
 package com.github.plokhotnyuk.jsoniter_scala.decimal64
 
 import java.math.{BigDecimal, BigInteger, RoundingMode}
+import scala.annotation.switch
 import scala.reflect.ClassTag
 import scala.scalajs.js
 import scala.util.control.NoStackTrace
@@ -31,22 +32,28 @@ import scala.util.control.NoStackTrace
   * the binary integer significand (BID) format.
   *
   * Has up to 16 significant digits, finite non-zero values have absolute values from `1E-398` to
-  * `9.999999999999999E+384`. Values that differ by trailing zeros only, like `1.0` and `1.00`, have different bits but
-  * are numerically equal.
+  * `9.999999999999999E+384`. All constructors and operations return canonized values:
+  * without trailing zeros, so `1.0` and `1.00` have the same bits, with the only zero and the only NaN.
   *
   * There are no implicit conversions from or to other numeric types, because they can round silently.
   *
-  * `==`, `!=`, `hashCode`, and `toString` cannot be redefined for opaque types, so they work with bits as for `Long`.
-  * Use `===` and `!==` to compare numeric values, and `toPlainString` or `toScientificString` to print them. To forbid
-  * `==` and `!=` at compile time, use `import scala.language.strictEquality` or the `-language:strictEquality` compiler
-  * option: an instance of `CanEqual` isn't provided intentionally.
+  * `==`, `!=`, and `hashCode` work with bits as for `Long`, so are numeric for canonized values, also in collections and
+  * case classes. They differ from `===` and `!==` only for NaN, that is equal to itself, and `0L` bits (see below).
+  * Comparison with values of other types by `==` and `!=` isn't compiled. New arrays are filled by `0L` bits, that is zero
+  * numerically, but isn't equal to `Decimal64.Zero` by `==`, so use `Array.fill(n)(Decimal64.Zero)` instead.
+  *
+  * `toString` cannot be redefined for opaque types, so it prints bits. Use the `d64` interpolator, `show`, `toPlainString`, or
+  * `toScientificString` instead.
   */
 opaque type Decimal64 = Long
 
 /**
   * Constructors, conversions, arithmetic, and comparison operations for [[Decimal64]] values.
   *
-  * All operations accept any bits, including non-canonical encodings. Exceptions are thrown without stack traces.
+  * All operations accept `0L` bits, that fill new arrays, as zero. Exceptions are thrown without stack traces.
+  *
+  * Rounding half to even is the default and the fastest, no other rounding mode speeds up operations. Arithmetic operations with
+  * other modes can be up to 3 times slower.
   */
 object Decimal64 {
   /**
@@ -95,31 +102,58 @@ object Decimal64 {
   implicit val decimal64ClassTag: ClassTag[Decimal64] = ClassTag.Long
 
   /**
-    * Orders values numerically by `compareTo` for sorting and sorted collections: values that differ by trailing zeros
-    * only are equal, and NaNs are greater than any other value.
+    * Allows `==` and `!=` for values of this type only.
     */
-  implicit val decimal64Ordering: Ordering[Decimal64] = new Ordering[Decimal64] {
-    override def compare(x: Decimal64, y: Decimal64): Int = Decimal64.compareTo(x)(y)
+  given decimal64CanEqual: CanEqual[Decimal64, Decimal64] = CanEqual.derived
+
+  /**
+    * Allows using of generic code and methods of collections, like `xs.sum`, `xs.sorted`, or `xs.max`. Orders values numerically by
+    * `compareTo`, NaNs are greater than any other value.
+    *
+    * Generic methods box values and round half to even after each operation, so prefer operations of [[Decimal64]] in hot code.
+    */
+  implicit val decimal64Fractional: Fractional[Decimal64] = new Decimal64Fractional
+
+  /**
+    * Returns the canonized value for the provided bits.
+    *
+    * @param value the bits in the binary integer significand format
+    * @return a numerically equal value
+    */
+  def fromUnderlying(value: Long): Decimal64 = {
+    val h = (value >>> 32).toInt
+    val e = h >>> 21 & 0x3FF
+    if (e > 750) canonizeAny(value)
+    else {
+      removeZerosOfInput(h & 0x80000000, (h & 0x1FFFFF) * 4294967296.0 + unsigned(value.toInt), e, value)
+    }
   }
 
   /**
-    * Returns a value with the provided bits without any checks or changes.
-    *
-    * @param value the bits in the binary integer significand format
-    * @return a value with the same bits
-    */
-  def fromUnderlying(value: Long): Decimal64 = value
-
-  /**
     * Parses a decimal number with an optional sign, fraction, and exponent, like `-1.23E+4`, rounding half to even to 16
-    * significant digits (or less for subnormal values). Keeps trailing zeros of numbers that have up to 16 digits, and signs
-    * of zeros. Overflows to infinity and underflows to zero. Also, supports `NaN`, and `Infinity` with an optional sign.
+    * significant digits (or less for subnormal values). The result is canonized. Overflows to infinity and underflows to zero. Also, supports `NaN`, and `Infinity` with an optional sign.
     *
     * @param s the string to parse
     * @return the nearest value
     * @throws java.lang.NumberFormatException if the string has another format
     */
   def fromString(s: String): Decimal64 = parse(s, RoundingMode.HALF_EVEN)
+
+  /**
+    * Parses in the same way as `fromString` without the rounding mode does, but using the provided one. Overflows to
+    * infinity for all rounding modes, except `RoundingMode.UNNECESSARY`.
+    *
+    * @param s the string to parse
+    * @param roundingMode the rounding mode
+    * @return the rounded value
+    * @throws java.lang.NumberFormatException if the string has another format
+    * @throws java.lang.ArithmeticException if the rounding mode is `RoundingMode.UNNECESSARY`, but rounding is required or in
+    * case of overflow or underflow
+    */
+  def fromString(s: String, roundingMode: RoundingMode): Decimal64 = {
+    checkRoundingMode(roundingMode)
+    parse(s, roundingMode)
+  }
 
   /**
     * Parses in the same way as `fromString` does, but exactly.
@@ -132,16 +166,15 @@ object Decimal64 {
   def fromStringExact(s: String): Decimal64 = parse(s, RoundingMode.UNNECESSARY)
 
   /**
-    * Converts from `Int`, always exactly. Keeps trailing zeros.
+    * Converts from `Int`, always exactly. The result is canonized.
     *
     * @param x the number to convert
-    * @return a value with the zero scale
+    * @return a numerically equal value
     */
-  def fromInt(x: Int): Decimal64 = long(x & 0x80000000 | 0x31C00000, Math.abs(x))
+  def fromInt(x: Int): Decimal64 = packDouble(x & 0x80000000, unsigned(Math.abs(x)), 398)
 
   /**
-    * Converts from `Long`, rounding half to even to 16 significant digits. Keeps trailing zeros of numbers that have up
-    * to 16 digits.
+    * Converts from `Long`, rounding half to even to 16 significant digits. The result is canonized.
     *
     * @param x the number to convert
     * @return the nearest value
@@ -149,7 +182,7 @@ object Decimal64 {
   def fromLong(x: Long): Decimal64 = fromLong(x, RoundingMode.HALF_EVEN)
 
   /**
-    * Converts from `Long`, rounding to 16 significant digits. Keeps trailing zeros of numbers that have up to 16 digits.
+    * Converts from `Long`, rounding to 16 significant digits. The result is canonized.
     *
     * @param x the number to convert
     * @param roundingMode the rounding mode
@@ -158,12 +191,12 @@ object Decimal64 {
     */
   def fromLong(x: Long, roundingMode: RoundingMode): Decimal64 = {
     val m = Math.abs(x) // is still negative for the minimal value
-    if (m >>> 53 == 0L) x & 0x8000000000000000L | 0x31C0000000000000L | m
-    else fromLargeLong(x, 398L, roundingMode)
+    if (m >>> 53 == 0L) packDouble((x >>> 32).toInt & 0x80000000, unsigned((m >>> 32).toInt) * 4294967296.0 + unsigned(m.toInt), 398)
+    else fromLargeSignificand((x >>> 32).toInt & 0x80000000, m, 398, roundingMode)
   }
 
   /**
-    * Converts from `Long` exactly. Keeps trailing zeros of numbers that have up to 16 digits.
+    * Converts from `Long` exactly. The result is canonized.
     *
     * @param x the number to convert
     * @return a numerically equal value
@@ -174,7 +207,7 @@ object Decimal64 {
 
   /**
     * Converts from an unscaled value and a scale, rounding `unscaledValue * 10^-scale` half to even to 16 significant
-    * digits (or less for subnormal values). Keeps trailing zeros when they fit. Overflows to infinity and underflows to
+    * digits (or less for subnormal values). The result is canonized. Overflows to infinity and underflows to
     * zero.
     *
     * @param unscaledValue the signed significand, can have more than 16 digits
@@ -185,7 +218,7 @@ object Decimal64 {
 
   /**
     * Converts from an unscaled value and a scale, rounding `unscaledValue * 10^-scale` to 16 significant digits (or less for
-    * subnormal values). Keeps trailing zeros when they fit. Overflows to infinity for all rounding modes, except
+    * subnormal values). The result is canonized. Overflows to infinity for all rounding modes, except
     * `RoundingMode.UNNECESSARY`.
     *
     * @param unscaledValue the signed significand, can have more than 16 digits
@@ -195,15 +228,18 @@ object Decimal64 {
     * @throws java.lang.ArithmeticException if the rounding mode is `RoundingMode.UNNECESSARY`, but rounding is required or in
     * case of overflow or underflow
     */
-  def fromUnscaled(unscaledValue: Long, scale: Int, roundingMode: RoundingMode): Decimal64 = {
-    val m = Math.abs(unscaledValue) // is still negative for the minimal value
+  def fromUnscaled(unscaledValue: Long, scale: Int, roundingMode: RoundingMode): Decimal64 =
+    fromSignificand((unscaledValue >>> 32).toInt & 0x80000000, Math.abs(unscaledValue), scale, roundingMode)
+
+  // Requires the absolute value of the significand, which is used as an unsigned one
+  private def fromSignificand(sign: Int, m: Long, scale: Int, roundingMode: RoundingMode): Decimal64 = {
     val e = 398 - scale // is out of the supported range in case of overflow too
-    if (m >>> 53 == 0L && Integer.compareUnsigned(e, 767) <= 0) e.toLong << 53 | unscaledValue & 0x8000000000000000L | m
-    else fromAnyUnscaled(unscaledValue, scale, roundingMode)
+    if (m >>> 53 == 0L && Integer.compareUnsigned(e, 767) <= 0) packInput(sign, unsigned((m >>> 32).toInt) * 4294967296.0 + unsigned(m.toInt), e)
+    else fromAnySignificand(sign, m, scale, roundingMode)
   }
 
   /**
-    * Converts from an unscaled value and a scale exactly. Keeps trailing zeros when they fit.
+    * Converts from an unscaled value and a scale exactly. The result is canonized.
     *
     * @param unscaledValue the signed significand, can have more than 16 digits
     * @param scale the scale, can be any number
@@ -223,9 +259,9 @@ object Decimal64 {
     */
   def fromDouble(x: Double): Decimal64 = {
     val absX = Math.abs(x)
-    if (absX >= 1E-32 && absX < 1E32) {
+    if (absX >= 1E-47 && absX < 1E78) {
       val n = ((java.lang.Double.doubleToRawLongBits(absX) >>> 52).toInt - 1023) * 315653 >> 20
-      var k = 15 - n // from -16 to 47
+      var k = 15 - n // from -62 to 63
       var pow10 = dp(k & 127)
       var p = absX * pow10 // from 10^15 to 10^16, the exact product is a sum of it and the error term below
       if (p > 1.0000000000000002E16) { // the exact product is greater than 10^16
@@ -252,22 +288,115 @@ object Decimal64 {
   }
 
   /**
+    * Converts from `Double`, rounding the exact binary value to 16 significant digits. The result is canonized. The exact value of
+    * `0.1` is slightly greater, so it is converted to `0.1000000000000001` by `RoundingMode.UP`.
+    *
+    * @param x the number to convert
+    * @param roundingMode the rounding mode
+    * @return the rounded value, infinity for infinities, or NaN for NaNs
+    * @throws java.lang.ArithmeticException if the rounding mode is `RoundingMode.UNNECESSARY`, but rounding is required
+    */
+  def fromDouble(x: Double, roundingMode: RoundingMode): Decimal64 = {
+    checkRoundingMode(roundingMode)
+    if ((roundingMode eq RoundingMode.HALF_EVEN) || x == 0.0 || !(Math.abs(x) <= 1.7976931348623157E308)) fromDouble(x)
+    else {
+      var z = fromNonZeroDouble(x, roundingMode)
+      if (z == 0L) z = fromFiniteDouble(x, roundingMode)
+      z
+    }
+  }
+
+  /**
+    * Converts from `Float`, rounding the exact binary value half to even to 16 significant digits. The result is canonized. The
+    * exact value of `0.1f` is `0.100000001490116119384765625`, so it is converted to `0.1000000014901161`. Use
+    * `fromString(x.toString)` to get `0.1`.
+    *
+    * @param x the number to convert
+    * @return the nearest value, infinity for infinities, or NaN for NaNs
+    */
+  def fromFloat(x: Float): Decimal64 = {
+    val absX = Math.abs(x.toDouble)
+    if (absX > 0.0 && absX <= 3.4028234663852886E38) { // see comments in `fromDouble`
+      val n = ((java.lang.Double.doubleToRawLongBits(absX) >>> 52).toInt - 1023) * 315653 >> 20
+      var k = 15 - n // from -23 to 60
+      var pow10 = dp(k & 127)
+      var p = absX * pow10
+      if (p > 1.0000000000000002E16) {
+        k -= 1
+        pow10 = dp(k & 127)
+        p = absX * pow10
+      }
+      val q = Math.floor(p)
+      val d = floatProductError(absX, pow10, p) + absX * dp((k & 127) + 128) + (p - q) + 0.5
+      val r = Math.floor(d)
+      // The minimal non-zero distance to a tie is 2^-29.7 for all floats
+      val isTie = Math.abs(d - r - 0.5) > 0.499999999999
+      var sign = 0
+      if (x < 0.0f) sign = 0x80000000
+      var m = q + r
+      if (m <= 9007199254740991.0) {
+        if (isTie && (low32(m) & 1) != 0) m -= 1.0
+        packDouble(sign, m, 398 - k)
+      } else {
+        var u = long(q) + r.toInt
+        if (isTie) u &= -2L
+        if (u <= 10000000000000000L) packLong(sign, u, 398 - k)
+        else fromAnyDouble(x.toDouble) // slightly exceeds 10^16
+      }
+    } else fromAnyDouble(x.toDouble)
+  }
+
+  /**
+    * Converts from `Float`, rounding the exact binary value to 16 significant digits. The result is canonized.
+    *
+    * @param x the number to convert
+    * @param roundingMode the rounding mode
+    * @return the rounded value, infinity for infinities, or NaN for NaNs
+    * @throws java.lang.ArithmeticException if the rounding mode is `RoundingMode.UNNECESSARY`, but rounding is required
+    */
+  def fromFloat(x: Float, roundingMode: RoundingMode): Decimal64 = {
+    checkRoundingMode(roundingMode)
+    val absX = Math.abs(x.toDouble)
+    if ((roundingMode eq RoundingMode.HALF_EVEN) || absX == 0.0 || !(absX <= 3.4028234663852886E38)) fromFloat(x)
+    else {
+      var z = fromNonZeroFloat(x, roundingMode)
+      if (z == 0L) z = fromFiniteDouble(x.toDouble, roundingMode)
+      z
+    }
+  }
+
+  /**
     * Converts from `java.math.BigDecimal`, rounding half to even to 16 significant digits (or less for subnormal
-    * values). Keeps trailing zeros when they fit. Overflows to infinity and underflows to zero.
+    * values). The result is canonized. Overflows to infinity and underflows to zero.
     *
     * @param x the number to convert
     * @return the nearest value
     */
-  def fromBigDecimal(x: BigDecimal): Decimal64 = fromBigDecimal(x, RoundingMode.HALF_EVEN)
+  def fromBigDecimal(x: BigDecimal): Decimal64 = fromAnyBigDecimal(x, RoundingMode.HALF_EVEN)
 
   /**
-    * Converts from `java.math.BigDecimal` exactly. Keeps trailing zeros when they fit.
+    * Converts from `java.math.BigDecimal`, rounding to 16 significant digits (or less for subnormal values). The result is
+    * canonized. Overflows to infinity for all rounding modes, except `RoundingMode.UNNECESSARY`.
+    *
+    * @param x the number to convert
+    * @param roundingMode the rounding mode
+    * @return the rounded value
+    * @throws java.lang.ArithmeticException if the rounding mode is `RoundingMode.UNNECESSARY`, but rounding is required or in
+    * case of overflow or underflow
+    */
+  def fromBigDecimal(x: BigDecimal, roundingMode: RoundingMode): Decimal64 = {
+    checkRoundingMode(roundingMode)
+    fromAnyBigDecimal(x, roundingMode)
+  }
+
+  /**
+    * Converts from `java.math.BigDecimal` exactly. The result is canonized.
     *
     * @param x the number to convert
     * @return a numerically equal value
     * @throws java.lang.ArithmeticException if rounding is required or in case of overflow or underflow
     */
-  def fromBigDecimalExact(x: BigDecimal): Decimal64 = fromBigDecimal(x, RoundingMode.UNNECESSARY)
+  def fromBigDecimalExact(x: BigDecimal): Decimal64 = fromAnyBigDecimal(x, RoundingMode.UNNECESSARY)
 
   /**
     * Returns bits of the provided value without any changes.
@@ -277,23 +406,25 @@ object Decimal64 {
     */
   def toUnderlying(x: Decimal64): Long = x
 
-  // Arithmetic operations round half to even to 16 significant digits (or less for subnormal values) without double rounding.
-  // Any arguments are supported, but results are always canonized, so zeros are positive with the zero scale and NaNs have
-  // no payload.
+  // Arithmetic operations without the rounding mode round half to even to 16 significant digits (or less for subnormal
+  // values). All of them round only once. All values are canonized, so zeros are positive with the zero scale and NaNs have no
+  // payload. The only exception is `0L` bits that fill new arrays, they are supported as an additional zero in arguments.
   extension (x: Decimal64) {
     /**
-      * Returns the absolute value. Clears the sign bit only, so is always exact and keeps trailing zeros.
+      * Returns the absolute value. Clears the sign bit only, so is always exact.
       *
       * @return the value without the sign, including zeros, infinities, and NaNs
       */
-    def abs: Decimal64 = x & 0x7FFFFFFFFFFFFFFFL
+    def abs: Decimal64 = canonizeZero(x & 0x7FFFFFFFFFFFFFFFL)
 
     /**
-      * Returns the negated value. Inverts the sign bit only, so is always exact and keeps trailing zeros.
+      * Returns the negated value. Is always exact, zeros and NaNs are canonized instead.
       *
-      * @return the value with the opposite sign, including zeros, infinities, and NaNs
+      * @return the value with the opposite sign, including infinities
       */
-    def unary_- : Decimal64 = x ^ 0x8000000000000000L
+    def unary_- : Decimal64 =
+      if (x << 11 == 0L) negateSpecial(x) // can be zero or non-finite
+      else x ^ 0x8000000000000000L
 
     /**
       * Adds values, rounding the exact sum half to even to 16 significant digits. The result is canonized.
@@ -304,12 +435,44 @@ object Decimal64 {
     def +(y: Decimal64): Decimal64 = fastAdd(x, y)
 
     /**
+      * Adds values, rounding the exact sum to 16 significant digits.
+      * The result is canonized. Overflows to infinity for all rounding modes, except `RoundingMode.UNNECESSARY`.
+      *
+      * @param y the value to add
+      * @param roundingMode the rounding mode
+      * @return the sum, or NaN if any argument is NaN or arguments are infinities with different signs
+      * @throws java.lang.ArithmeticException if the rounding mode is `RoundingMode.UNNECESSARY`, but rounding is required or in
+      * case of overflow
+      */
+    def +(y: Decimal64, roundingMode: RoundingMode): Decimal64 = {
+      checkRoundingMode(roundingMode)
+      if (roundingMode.ordinal == 6) Decimal64.+(x)(y) // RoundingMode.HALF_EVEN
+      else {
+        var z = addRounded(x, y, roundingMode)
+        if (z == 0L) z = addSlowly(x, y, roundingMode)
+        z
+      }
+    }
+
+    /**
       * Subtracts values, rounding the exact difference half to even to 16 significant digits. The result is canonized.
       *
       * @param y the value to subtract
       * @return the difference, or NaN if any argument is NaN or arguments are infinities with the same sign
       */
-    def -(y: Decimal64): Decimal64 = fastAdd(x, y ^ 0x8000000000000000L)
+    def -(y: Decimal64): Decimal64 = fastAdd(x, y ^ 0x8000000000000000L) // NaNs with the inverted sign are supported by `addNonFinite`
+
+    /**
+      * Subtracts values, rounding the exact difference to 16 significant digits.
+      * The result is canonized. Overflows to infinity for all rounding modes, except `RoundingMode.UNNECESSARY`.
+      *
+      * @param y the value to subtract
+      * @param roundingMode the rounding mode
+      * @return the difference, or NaN if any argument is NaN or arguments are infinities with the same sign
+      * @throws java.lang.ArithmeticException if the rounding mode is `RoundingMode.UNNECESSARY`, but rounding is required or in
+      * case of overflow
+      */
+    def -(y: Decimal64, roundingMode: RoundingMode): Decimal64 = Decimal64.+(x)(Decimal64.unary_-(y), roundingMode)
 
     /**
       * Multiplies values, rounding the exact product half to even to 16 significant digits (or less for subnormal
@@ -321,6 +484,26 @@ object Decimal64 {
     def *(y: Decimal64): Decimal64 = fastMultiply(x, y)
 
     /**
+      * Multiplies values, rounding the exact product to 16 significant digits (or less for subnormal values).
+      * The result is canonized. Overflows to infinity for all rounding modes, except `RoundingMode.UNNECESSARY`.
+      *
+      * @param y the value to multiply by
+      * @param roundingMode the rounding mode
+      * @return the product, or NaN if any argument is NaN or zero is multiplied by infinity
+      * @throws java.lang.ArithmeticException if the rounding mode is `RoundingMode.UNNECESSARY`, but rounding is required or in
+      * case of overflow or underflow
+      */
+    def *(y: Decimal64, roundingMode: RoundingMode): Decimal64 = {
+      checkRoundingMode(roundingMode)
+      if (roundingMode.ordinal == 6) Decimal64.*(x)(y) // RoundingMode.HALF_EVEN
+      else {
+        var z = multiplyRounded(x, y, roundingMode)
+        if (z == 0L) z = multiplySlowly(x, y, roundingMode)
+        z
+      }
+    }
+
+    /**
       * Divides values, rounding the exact quotient half to even to 16 significant digits (or less for subnormal
       * values). The result is canonized, overflows to infinity, and underflows to zero. Never throws exceptions.
       *
@@ -329,6 +512,68 @@ object Decimal64 {
       *         them are zeros or infinities
       */
     def /(y: Decimal64): Decimal64 = fastDivide(x, y)
+
+    /**
+      * Divides values, rounding the exact quotient to 16 significant digits (or less for subnormal values).
+      * The result is canonized. Overflows to infinity for all rounding modes, except `RoundingMode.UNNECESSARY`.
+      *
+      * @param y the value to divide by
+      * @param roundingMode the rounding mode
+      * @return the quotient, infinity if a non-zero value is divided by zero, or NaN if any argument is NaN or both of
+      *         them are zeros or infinities
+      * @throws java.lang.ArithmeticException if the rounding mode is `RoundingMode.UNNECESSARY`, but rounding is required or in
+      * case of overflow or underflow
+      */
+    def /(y: Decimal64, roundingMode: RoundingMode): Decimal64 = {
+      checkRoundingMode(roundingMode)
+      if (roundingMode.ordinal == 6) Decimal64./(x)(y) // RoundingMode.HALF_EVEN
+      else {
+        var z = divideRounded(x, y, roundingMode)
+        if (z == 0L) z = divideSlowly(x, y, roundingMode)
+        z
+      }
+    }
+
+    /**
+      * Multiplies values and rounds the exact product only once: to the provided number of digits after the decimal point, or to 16
+      * significant digits if less of them can be kept, so there is no double rounding as for `x * y` followed by
+      * `round(scale, roundingMode)`. The result is canonized. Overflows to infinity for all rounding modes, except
+      * `RoundingMode.UNNECESSARY`.
+      *
+      * @param y the value to multiply by
+      * @param scale the number of digits after the decimal point to keep: 0 to round to an integer, or negative to round to
+      *              tens, hundreds, etc.
+      * @param roundingMode the rounding mode
+      * @return the product, or NaN if any argument is NaN or zero is multiplied by infinity
+      * @throws java.lang.ArithmeticException if the rounding mode is `RoundingMode.UNNECESSARY`, but rounding is required or in
+      * case of overflow
+      */
+    def multiply(y: Decimal64, scale: Int, roundingMode: RoundingMode): Decimal64 = {
+      checkRoundingMode(roundingMode)
+      if (isZeroOrNonFinite(x) || isZeroOrNonFinite(y)) Decimal64.*(x)(y)
+      else multiplyToExponent(x, y, 398 - Math.max(Math.min(scale, 398), -999), roundingMode)
+    }
+
+    /**
+      * Divides values and rounds the exact quotient only once: to the provided number of digits after the decimal point, or to 16
+      * significant digits if less of them can be kept, so there is no double rounding as for `x / y` followed by
+      * `round(scale, roundingMode)`. The result is canonized. Overflows to infinity for all rounding modes, except
+      * `RoundingMode.UNNECESSARY`.
+      *
+      * @param y the value to divide by
+      * @param scale the number of digits after the decimal point to keep: 0 to round to an integer, or negative to round to
+      *              tens, hundreds, etc.
+      * @param roundingMode the rounding mode
+      * @return the quotient, infinity if a non-zero value is divided by zero, or NaN if any argument is NaN or both of
+      *         them are zeros or infinities
+      * @throws java.lang.ArithmeticException if the rounding mode is `RoundingMode.UNNECESSARY`, but rounding is required or in
+      * case of overflow
+      */
+    def divide(y: Decimal64, scale: Int, roundingMode: RoundingMode): Decimal64 = {
+      checkRoundingMode(roundingMode)
+      if (isZeroOrNonFinite(x) || isZeroOrNonFinite(y)) Decimal64./(x)(y)
+      else divideToExponent(x, y, 398 - Math.max(Math.min(scale, 398), -999), roundingMode)
+    }
 
     /**
       * Returns the remainder of the division truncated to an integer, as `%` for `Double` and `BigDecimal.remainder` do. Is
@@ -352,6 +597,24 @@ object Decimal64 {
     def fma(y: Decimal64, z: Decimal64): Decimal64 = fastFma(x, y, z)
 
     /**
+      * Multiplies by `y` and adds `z`, rounding the exact result only once: to 16 significant digits (or less for subnormal
+      * values). The result is canonized. Overflows to infinity for all rounding modes, except `RoundingMode.UNNECESSARY`.
+      *
+      * @param y the value to multiply by
+      * @param z the value to add to the product
+      * @param roundingMode the rounding mode
+      * @return `x * y + z`, or NaN if any argument is NaN, zero is multiplied by infinity, or an infinite product is added to
+      *         the infinity with a different sign
+      * @throws java.lang.ArithmeticException if the rounding mode is `RoundingMode.UNNECESSARY`, but rounding is required or in
+      * case of overflow or underflow
+      */
+    def fma(y: Decimal64, z: Decimal64, roundingMode: RoundingMode): Decimal64 = {
+      checkRoundingMode(roundingMode)
+      if (roundingMode.ordinal == 6) Decimal64.fma(x)(y, z) // RoundingMode.HALF_EVEN
+      else fmaRounded(x, y, z, roundingMode)
+    }
+
+    /**
       * Rounds to the provided number of digits after the decimal point. The result is canonized, so has no trailing zeros up
       * to that scale, unlike results of `BigDecimal.setScale`. Values that have no digits to round, infinities, and NaNs are
       * just canonized. Overflows to infinity.
@@ -367,23 +630,21 @@ object Decimal64 {
       val e = h >>> 21 & 0x3FF
       val minExponent = 398 - Math.max(Math.min(scale, 398), -999)
       if (e > 750 || minExponent > 750) roundLarge(x, minExponent, roundingMode)
+      else if (e >= minExponent) canonizeZero(x)
       else {
         val sign = h & 0x80000000
         val m = (h & 0x1FFFFF) * dp(DP32) + unsigned(x.toInt)
-        if (e >= minExponent) packDouble(sign, m, e)
-        else {
-          val pow10 = dp(Math.min(minExponent - e, 17))
-          var q = Math.floor(m / pow10)
-          val r = m - q * pow10 // exact
-          val half = pow10 * 0.5
-          var threshold = half // the minimal remainder to round away from zero
-          val mode = ordinal(roundingMode)
-          if (mode == 6) { // RoundingMode.HALF_EVEN
-            if ((low32(q) & 1) == 0) threshold += 1.0
-          } else if (mode != 4) threshold = roundingThreshold(sign, r, half, mode) // RoundingMode.HALF_UP
-          if (r >= threshold) q += 1.0
-          packDouble(sign, q, minExponent)
-        }
+        val pow10 = dp(Math.min(minExponent - e, 17))
+        var q = Math.floor(m / pow10)
+        val r = m - q * pow10 // exact
+        val half = pow10 * 0.5
+        var threshold = half // the minimal remainder to round away from zero
+        val mode = ordinal(roundingMode)
+        if (mode == 6) { // RoundingMode.HALF_EVEN
+          if ((low32(q) & 1) == 0) threshold += 1.0
+        } else if (mode != 4) threshold = roundingThreshold(sign, r, half, mode) // RoundingMode.HALF_UP
+        if (r >= threshold) q += 1.0
+        packDouble(sign, q, minExponent)
       }
     }
 
@@ -391,7 +652,7 @@ object Decimal64 {
     // Results are exact because the other significand is less than 2^53, while rounded products are not less than 2^53.
 
     /**
-      * Compares numeric values, so zeros and values that differ by trailing zeros only are equal. NaNs are equal to
+      * Compares numeric values. NaNs are equal to
       * each other and greater than any other value, as for `java.lang.Double.compare`.
       *
       * @param y the value to compare with
@@ -453,23 +714,20 @@ object Decimal64 {
     def >=(y: Decimal64): Boolean = Decimal64.<=(y)(x)
 
     /**
-      * Checks if values are numerically equal, unlike `==` that compares bits. Zeros and values that differ by trailing
-      * zeros only are equal.
+      * Checks if values are numerically equal. Differs from `==` for NaNs and for `0L` bits that fill new arrays, which are
+      * equal to zero.
       *
       * @param y the value to compare with
       * @return the result of the check, always `false` if any argument is NaN
       */
-    def ===(y: Decimal64): Boolean =
-      if (isLarge(x, y)) equalAny(x, y)
-      else {
-        val de = biasedExponent(x) - biasedExponent(y)
-        val a = signedSignificand(x) * dp(Math.min(Math.max(de, 0), 16))
-        val b = signedSignificand(y) * dp(Math.min(Math.max(-de, 0), 16))
-        a == b
-      }
+    def ===(y: Decimal64): Boolean = {
+      val zero = 0x31C0000000000000L
+      x == y && x != 0x7C00000000000000L || x + y == zero && (x == zero || y == zero) // the last check is for `0L` bits
+    }
 
     /**
-      * Checks if values are not numerically equal, unlike `!=` that compares bits.
+      * Checks if values are not numerically equal. Differs from `!=` for NaNs and for `0L` bits that fill new arrays, which
+      * are equal to zero.
       *
       * @param y the value to compare with
       * @return the result of the check, always `true` if any argument is NaN
@@ -485,9 +743,9 @@ object Decimal64 {
     def min(y: Decimal64): Decimal64 = {
       var z = y
       if (isLarge(x, y)) {
-        if (isLess(x, y, 0) || ((x >>> 32).toInt & 0x7C000000) == 0x7C000000) z = x
+        if (isLess(x, y, 0) || Decimal64.isNaN(x)) z = x
       } else if (isLessFinite(x, y)) z = x
-      Decimal64.canonize(z)
+      canonizeZero(z)
     }
 
     /**
@@ -499,9 +757,9 @@ object Decimal64 {
     def max(y: Decimal64): Decimal64 = {
       var z = x
       if (isLarge(x, y)) {
-        if (isLess(x, y, 0) || ((y >>> 32).toInt & 0x7C000000) == 0x7C000000) z = y
+        if (isLess(x, y, 0) || Decimal64.isNaN(y)) z = y
       } else if (isLessFinite(x, y)) z = y
-      Decimal64.canonize(z)
+      canonizeZero(z)
     }
 
     /**
@@ -519,7 +777,7 @@ object Decimal64 {
         var z = x
         if (isLessFinite(x, min)) z = min
         else if (isLessFinite(max, x)) z = max
-        Decimal64.canonize(z)
+        canonizeZero(z)
       }
 
     /**
@@ -527,18 +785,14 @@ object Decimal64 {
       *
       * @return the result of the check
       */
-    def isNaN: Boolean = ((x >>> 32).toInt & 0x7C000000) == 0x7C000000
+    def isNaN: Boolean = (x >>> 32).toInt == 0x7C000000
 
     /**
       * Checks if this value is zero with any sign and scale.
       *
       * @return the result of the check
       */
-    def isZero: Boolean = {
-      val h = (x >>> 32).toInt
-      if ((h & 0x60000000) == 0x60000000) (h & 0x78000000) != 0x78000000 && isNonCanonical(h & 0x7FFFF | 0x200000, x.toInt)
-      else (h & 0x1FFFFF | x.toInt) == 0
-    }
+    def isZero: Boolean = x == 0x31C0000000000000L || x == 0L
 
     /**
       * Returns the sign of this value.
@@ -546,13 +800,9 @@ object Decimal64 {
       * @return -1, 0, or 1 if this value is less than, equal to, or greater than zero, or 0 for NaN
       */
     def signum: Int = {
-      val h = (x >>> 32).toInt
-      if ((h & 0x60000000) == 0x60000000) largeSignum(x)
-      else {
-        var s = 0
-        if ((h & 0x1FFFFF | x.toInt) != 0) s = h >> 31 | 1
-        s
-      }
+      var s = 0
+      if (x != 0x31C0000000000000L && x != 0L && x != 0x7C00000000000000L) s = (x >>> 32).toInt >> 31 | 1
+      s
     }
 
     /**
@@ -569,10 +819,8 @@ object Decimal64 {
       */
     def toInt: Int = {
       val h = (x >>> 32).toInt
-      val e = h >>> 21 & 0x3FF
-      if (e <= 398 && e > 375) truncate(h, x.toInt, e).toInt
-      else if (e > 398 && e <= 420) scaleUp(h, x.toInt, e).toInt // is limited by the minimal and maximal values
-      else truncateToLong(x).toDouble.toInt // the last conversion returns the minimal or maximal value in case of overflow
+      if ((h & 0x60000000) == 0x60000000) largeToInt(x)
+      else truncate(h, x.toInt).toInt // returns the minimal or maximal value in case of overflow
     }
 
     /**
@@ -582,13 +830,12 @@ object Decimal64 {
       */
     def toLong: Long = {
       val h = (x >>> 32).toInt
-      val e = h >>> 21 & 0x3FF
-      if (e <= 398 && e > 375) truncate(h, x.toInt, e).toLong
+      if ((h & 0x60000000) == 0x60000000) largeToLong(x)
       else {
-        var z = 9007199254740992.0
-        if (e > 398 && e <= 420) z = scaleUp(h, x.toInt, e)
-        if (Math.abs(z) < 9007199254740992.0) z.toLong
-        else truncateToLong(x)
+        val z = truncate(h, x.toInt)
+        val a = Math.abs(z)
+        if (a < 9007199254740992.0 || a >= 1.0E19) z.toLong // returns the minimal or maximal value in case of overflow
+        else scaleUpToLong(x)
       }
     }
 
@@ -601,10 +848,8 @@ object Decimal64 {
     def toIntExact: Int = {
       val h = (x >>> 32).toInt
       val e = h >>> 21 & 0x3FF
-      if (e <= 420 && e > 375) {
-        val z =
-          if (e <= 398) truncateExact(h, x.toInt, e)
-          else scaleUp(h, x.toInt, e) // is exact when it is less than 2^53
+      if (e >= 398 && e <= 420) {
+        val z = scaleUp(h, x.toInt, e) // is exact when it is less than 2^53
         val r = low32(z)
         if (r.toDouble != z) overflowOrUnderflowError()
         r
@@ -625,15 +870,10 @@ object Decimal64 {
     def toLongExact: Long = {
       val h = (x >>> 32).toInt
       val e = h >>> 21 & 0x3FF
-      if (e <= 398 && e > 375) {
-        val z = truncateExact(h, x.toInt, e)
-        long(low32(Math.floor(z * 2.3283064365386963E-10)), low32(z))
-      } else {
-        var z = 9007199254740992.0
-        if (e > 398 && e <= 420) z = scaleUp(h, x.toInt, e)
-        if (Math.abs(z) < 9007199254740992.0) long(low32(Math.floor(z * 2.3283064365386963E-10)), low32(z))
-        else toAnyLongExact(x)
-      }
+      var z = 9007199254740992.0
+      if (e >= 398 && e <= 420) z = scaleUp(h, x.toInt, e)
+      if (Math.abs(z) < 9007199254740992.0) long(low32(Math.floor(z * 2.3283064365386963E-10)), low32(z))
+      else toAnyLongExact(x)
     }
 
     /**
@@ -655,18 +895,43 @@ object Decimal64 {
     }
 
     /**
-      * Converts to `java.math.BigDecimal` exactly, keeping the scale with trailing zeros. The sign of negative zeros is
-      * lost.
+      * Converts to `Float`, rounding half to even only once, unlike `toDouble.toFloat`.
+      *
+      * @return the nearest number, infinity in case of overflow, or NaN for NaN
+      */
+    def toFloat: Float = {
+      val h = (x >>> 32).toInt
+      var hi = h & 0x1FFFFF
+      var e = h >>> 21 & 0x3FF
+      if ((h & 0x60000000) == 0x60000000) {
+        hi = h & 0x7FFFF | 0x200000
+        e = h >>> 19 & 0x3FF
+        if (isNonCanonical(hi, x.toInt)) return toAnyFloat(x)
+      }
+      if (e < 334 || e > 461) toAnyFloat(x)
+      else {
+        val z = (hi * dp(DP32) + unsigned(x.toInt)) * dp(e - 398 & 127) // has the relative error that is less than 2^-51
+        var f = (z * 0.9999999999999991).toFloat
+        if (f != (z * 1.0000000000000009).toFloat) f = roundToFloat(x, e) // is too close to a tie
+        if (h < 0) f = -f
+        f
+      }
+    }
+
+    /**
+      * Converts to `java.math.BigDecimal` exactly, without trailing zeros, so scales of whole numbers can be
+      * negative.
       *
       * @return a numerically equal number
       * @throws java.lang.IllegalArgumentException if the value is infinite or NaN
       */
     def toBigDecimal: BigDecimal = {
+      if (x == 0L) return BigDecimal.ZERO
       val largeMask = 0x6000000000000000L
-      val infinity = 0x7800000000000000L
       var m = x & 0x1FFFFFFFFFFFFFL
       var offset = 53
       if ((x & largeMask) == largeMask) {
+        val infinity = 0x7800000000000000L
         if ((x & infinity) == infinity) nonFiniteNumberError()
         m = largeSignificand(x)
         offset = 51
@@ -676,75 +941,66 @@ object Decimal64 {
     }
 
     /**
-      * Converts to a string without an exponent, keeping trailing zeros, as `BigDecimal.toPlainString` does. The sign of
-      * negative zeros is lost.
+      * Converts to a string in the same way as `toScientificString` does. Is used by the `d64` interpolator by default.
+      *
+      * @return the exact decimal representation that has up to 23 characters, or `NaN`, `Infinity`, or `-Infinity`
+      */
+    def show: String = Decimal64.toScientificString(x)
+
+    /**
+      * Converts to a string without an exponent, as `BigDecimal.toPlainString` does.
       *
       * @return the exact decimal representation that has up to 401 characters, or `NaN`, `Infinity`, or `-Infinity`
       */
     def toPlainString: String = {
+      if (x == 0L) return "0"
       val largeMask = 0x6000000000000000L
-      val infinity = 0x7800000000000000L
       var m = x & 0x1FFFFFFFFFFFFFL
       var offset = 53
       if ((x & largeMask) == largeMask) {
+        val infinity = 0x7800000000000000L
         if ((x & infinity) == infinity) return nonFiniteToString(x)
         m = largeSignificand(x)
         offset = 51
       }
-      val scale = 398 - ((x >>> offset).toInt & 0x3FF)
-      val digits = m.toString
-      var s = digits
-      if (scale <= 0) {
-        if (m != 0L) s += zeros(-scale)
-      } else {
-        val n = digits.length - scale
-        if (n > 0) s = digits.substring(0, n) + "." + digits.substring(n)
-        else s = zerosWithDot(-n) + digits
-      }
-      if (x < 0L && m != 0L) s = "-" + s
-      s
+      toPlain(x, m.toString, 398 - ((x >>> offset).toInt & 0x3FF))
     }
 
     /**
-      * Converts to a string that has one digit before the decimal point and always has an exponent, like `1.230E+4`, keeping
-      * trailing zeros. The sign of negative zeros is lost.
+      * Converts to a string in the same way as values are written to JSON: without an exponent for the same range as for
+      * `Double`, from `0.001` (inclusive) to `10000000` (exclusive) by the absolute value, otherwise with it, like `1.23E+7`.
       *
       * @return the exact decimal representation that has up to 23 characters, or `NaN`, `Infinity`, or `-Infinity`
       */
     def toScientificString: String = {
+      if (x == 0L) return "0"
       val largeMask = 0x6000000000000000L
-      val infinity = 0x7800000000000000L
       var m = x & 0x1FFFFFFFFFFFFFL
       var offset = 53
       if ((x & largeMask) == largeMask) {
+        val infinity = 0x7800000000000000L
         if ((x & infinity) == infinity) return nonFiniteToString(x)
         m = largeSignificand(x)
         offset = 51
       }
       val scale = 398 - ((x >>> offset).toInt & 0x3FF)
       val digits = m.toString
-      val n = digits.length - 1
-      val e = n - scale
-      var s = digits
-      if (n > 0) s = digits.substring(0, 1) + "." + digits.substring(1)
-      if (e < 0) s = s + "E" + e
-      else s = s + "E+" + e
-      if (x < 0L && m != 0L) s = "-" + s
-      s
+      val e = digits.length + ~scale
+      if (e >= -3 && e < 7) toPlain(x, digits, scale)
+      else toScientific(x, digits, e)
     }
 
     /**
-      * Returns the signed significand without removing of trailing zeros, so the value is `unscaledValue * 10^-scale`. The
-      * sign of negative zeros is lost.
+      * Returns the signed significand, so the value is `unscaledValue * 10^-scale`.
       *
       * @return a number from -9999999999999999 to 9999999999999999
       * @throws java.lang.IllegalArgumentException if the value is infinite or NaN
       */
     def unscaledValue: Long = {
       val largeMask = 0x6000000000000000L
-      val infinity = 0x7800000000000000L
       var m = x & 0x1FFFFFFFFFFFFFL
       if ((x & largeMask) == largeMask) {
+        val infinity = 0x7800000000000000L
         if ((x & infinity) == infinity) nonFiniteNumberError()
         m = largeSignificand(x)
       }
@@ -753,77 +1009,47 @@ object Decimal64 {
     }
 
     /**
-      * Returns the scale without removing of trailing zeros, so the value is `unscaledValue * 10^-scale`.
+      * Returns the scale, so the value is `unscaledValue * 10^-scale`.
       *
       * @return a number from -369 to 398
       * @throws java.lang.IllegalArgumentException if the value is infinite or NaN
       */
     def scale: Int = {
+      if (x == 0L) return 0
       val largeMask = 0x6000000000000000L
-      val infinity = 0x7800000000000000L
       var offset = 53
       if ((x & largeMask) == largeMask) {
+        val infinity = 0x7800000000000000L
         if ((x & infinity) == infinity) nonFiniteNumberError()
         offset = 51
       }
       398 - ((x >>> offset).toInt & 0x3FF)
     }
-
-    /**
-      * Returns the only representation for all numerically equal values, so canonized values, except NaNs, can be
-      * compared by their bits: trailing zeros are removed (while the exponent is less than the maximal one), zeros
-      * become positive with the zero scale, infinities and NaNs lose their payloads, and NaNs become positive.
-      *
-      * @return the canonized value
-      */
-    def canonize: Decimal64 = {
-      val h = (x >>> 32).toInt
-      val e = h >>> 21 & 0x3FF
-      if (e > 750) canonizeAny(x)
-      else {
-        // Checks for 1 or 2 trailing zeros at first, unlike `packDouble` that is tuned for results of arithmetic operations
-        val m = (h & 0x1FFFFF) * 4294967296.0 + unsigned(x.toInt)
-        var q = m / 10.0
-        if (Math.floor(q) != q) x
-        else {
-          val m1 = q
-          q = m1 / 10.0
-          if (Math.floor(q) != q) long(low32(m1 * 2.3283064365386963E-10) | (e + 1) << 21 | h & 0x80000000, low32(m1))
-          else stripZeros(h & 0x80000000, q, e + 2)
-        }
-      }
-    }
   }
 
   // Supports any numbers and scales
   @noinline
-  private def fromAnyUnscaled(x: Long, scale: Int, roundingMode: RoundingMode): Decimal64 = {
-    val e = 398 - scale
-    if (Integer.compareUnsigned(e, 764) <= 0) fromLargeLong(x, e, roundingMode)
-    else if (x == 0L) Math.max(Math.min(398L - scale, 767L), 0L) << 53
-    else if (scale > 398) fromSubnormal(x, scale - 398, roundingMode)
+  private def fromAnySignificand(sign: Int, m: Long, scale: Int, roundingMode: RoundingMode): Decimal64 =
+    if (m == 0L) 0x31C0000000000000L
+    else if (scale > 398) roundToExponent(sign, m, scale - 398, 0, roundingMode)
     else {
-      val z = fromLargeLong(x, 0L, roundingMode) // the exponent is the number of rounded digits
-      val m = Math.abs(Decimal64.unscaledValue(z))
-      val zeros = 29L - scale - Decimal64.scale(z) // to add for having the maximal exponent
-      if (zeros > 0L && (digitCounts(java.lang.Long.numberOfLeadingZeros(m)) + m >>> 58) + zeros > 16L) {
-        if (roundingMode eq RoundingMode.UNNECESSARY) overflowOrUnderflowError()
-        x & 0x8000000000000000L | 0x7800000000000000L
-      } else fromLargeLong(pow10s(Math.max(zeros, 0L).toInt) * Decimal64.unscaledValue(z), 767L + Math.min(zeros, 0L), roundingMode)
+      val infinity = 0x7800000000000000L
+      val z = fromLargeSignificand(sign, m, 398 - Math.max(scale, -1000), roundingMode) // greater exponents overflow too
+      if ((roundingMode eq RoundingMode.UNNECESSARY) && (z & infinity) == infinity) overflowOrUnderflowError()
+      z
     }
-  }
 
-  // Rounds off the provided number of digits at least to have the minimal exponent or greater, requires a non-zero number
+  // Rounds off the provided number of digits at least to have the minimal exponent or greater, requires a non-zero number. Greater
+  // exponents than supported give infinity
   @noinline
-  private def fromSubnormal(x: Long, minDigits: Int, roundingMode: RoundingMode): Decimal64 = {
-    val sign = x & 0x8000000000000000L
-    var m = Math.abs(x) // is used as an unsigned value
+  private def roundToExponent(sign: Int, significand: Long, minDigits: Int, minExponent: Int, roundingMode: RoundingMode): Decimal64 = {
+    var m = significand // is used as an unsigned value
     var d = minDigits
     if (d < 3) { // up to 19 digits can be rounded to 16
       if (java.lang.Long.compareUnsigned(m, 999999999999999999L) > 0) d = 3
       else if (m > 99999999999999999L) d = 2
     }
-    val e = d - minDigits // from 0 to 3
+    val e = minExponent + d - minDigits // is greater than the minimal one up to 3
     if (d > 18) {
       if (d > 19) m = 1L // is less than a half of the last digit
       else if (java.lang.Long.compareUnsigned(m, 9223372036854775806L) > 0) {
@@ -835,20 +1061,19 @@ object Decimal64 {
     val q = divideByPow10(m, d)
     val r = m - q * pow10
     val half = pow10 >>> 1
-    var threshold = half + (~q & 1L)
-    if (roundingMode ne RoundingMode.HALF_EVEN) threshold = roundingThreshold(sign, r, half, roundingMode)
-    m = (threshold - r - 1L >>> 63) + q
-    fromLargeLong((m ^ sign >> 63) - (sign >> 63), e, roundingMode) | sign // keeps the sign of zero
+    var threshold = (~q & 1L) + half
+    if (roundingMode ne RoundingMode.HALF_EVEN) threshold = roundingThreshold(signOfInt(sign), r, half, roundingMode)
+    m = (~r + threshold >>> 63) + q
+    packHalvesOfInput(sign, (m >>> 32).toInt, m.toInt, e)
   }
 
-  // Supports any numbers and biased exponents from 0 to 764, rounding increases them up to 3
+  // Supports any significands and non-negative biased exponents, rounding increases them up to 3
   @noinline
-  private def fromLargeLong(x: Long, exponent: Long, roundingMode: RoundingMode): Decimal64 = {
-    val m = Math.abs(x) // is used as an unsigned value
-    val sign = (x >>> 32).toInt & 0x80000000
+  private def fromLargeSignificand(sign: Int, significand: Long, exponent: Int, roundingMode: RoundingMode): Decimal64 = {
+    val m = significand // is used as an unsigned value
     var hi = (m >>> 32).toInt
     var lo = m.toInt
-    var e = exponent.toInt
+    var e = exponent
     if (hi < 0 || isNonCanonical(hi, lo)) {
       // 1 for numbers that are less than 10^17, 2 for less than 10^18, or 3 for others
       val digits = ((99999999999999999L - m >>> 63) + (999999999999999999L - m >>> 63)).toInt + 1
@@ -870,14 +1095,8 @@ object Decimal64 {
       lo = ql + dq
       if (Integer.compareUnsigned(lo, ql) < 0) hi += 1
       e += digits
-      if (isNonCanonical(hi, lo)) { // rounded up to 10^16
-        hi = 0x38D7E
-        lo = 0xA4C68000
-        e += 1
-      }
     }
-    if (hi < 0x200000) long(e << 21 | hi | sign, lo)
-    else long(hi & 0x7FFFF | e << 19 | sign | 0x60000000, lo)
+    packHalvesOfInput(sign, hi, lo, e)
   }
 
   // Rounds down to an integer after dropping from 1 to 19 digits of numbers up to 2^63. Drops up to 6 digits at once by
@@ -901,15 +1120,75 @@ object Decimal64 {
   @noinline
   private def fromAnyDouble(x: Double): Long =
     if (x == 0.0) 0x31C0000000000000L
-    else if (Math.abs(x) <= 1.7976931348623157E308) fromFiniteDouble(x)
+    else if (Math.abs(x) <= 1.7976931348623157E308) fromFiniteDouble(x, RoundingMode.HALF_EVEN)
     else if (x != x) 0x7C00000000000000L
     else java.lang.Double.doubleToRawLongBits(x) & 0x8000000000000000L | 0x7800000000000000L
 
-  // Supports any finite numbers, but is slow because of using arbitrary-precision arithmetic
+  // Supports any non-zero finite numbers. The exact value multiplied by 10^k is estimated using a 128-bit approximation of the power
+  // of 10 with an error up to 2^-69. The minimal non-zero distance to the nearest integer or to a half between them is 2^-62.8 for
+  // all doubles (was calculated by continued fractions), so 64 fractional bits are enough
   @noinline
-  private def fromFiniteDouble(x: Double): Long = fromBigDecimal(new BigDecimal(x)).canonize
+  private def fromFiniteDouble(x: Double, roundingMode: RoundingMode): Long = {
+    val bits = java.lang.Double.doubleToRawLongBits(x)
+    var m = bits & 0xFFFFFFFFFFFFFL
+    var s = (bits >>> 52).toInt & 0x7FF
+    if (s == 0) s = 1
+    else m |= 0x10000000000000L
+    s -= 1075
+    var k = 15 - Math.floor(Math.log10(Math.abs(x))).toInt // from -293 to 339, or differs by 1
+    var q, r = 0L
+    while ({
+      val j = (k + 304) / 19 - 16
+      val pow10 = pow10s(k - j * 19)
+      val hi = unsignedMultiplyHigh(m, pow10)
+      val lo = m * pow10
+      var n = java.lang.Long.numberOfLeadingZeros(hi)
+      var h = hi << n | lo >>> 1 >>> ~n // the highest 64 bits of the exact product
+      var l = lo << n
+      if (hi == 0L) {
+        n = java.lang.Long.numberOfLeadingZeros(lo)
+        h = lo << n
+        l = 0L
+        n += 64
+      }
+      val i = (j << 1) + 36
+      val ph = widePow10s(i)
+      val pl = widePow10s(i + 1)
+      val w = n - s - (j * 19 * 108853 >> 15) - 65 // number of fractional bits in the highest 64 bits of the result, from 9
+      // The lowest 2 bits are dropped to have only one carry, 4 is greater than the total error to get exact values rounded up
+      val low = (unsignedMultiplyHigh(h, pl) >>> 2) + (unsignedMultiplyHigh(ph, l) >>> 2) + (h * ph >>> 2) + 4L
+      val high = unsignedMultiplyHigh(h, ph) + (low >>> 62)
+      val rest = high << -w | low << 2 >>> w // 64 fractional bits, is 0 for integers and 2^63 for ties only
+      q = high >>> w
+      r = 0L // the doubled remainder of division by 4 that has the same order with 0 and the half as the exact one
+      if (rest > 0L) r = 1L
+      else if (rest < 0L) {
+        q += 1L
+        r = -1L
+        if (rest == 0x8000000000000000L) r = -4L
+      }
+      !hasSixteenDigits(q, r)
+    }) {
+      if (q > 5000000000000000L) k -= 1
+      else k += 1
+    }
+    val sign = bits & 0x8000000000000000L
+    pack(sign, roundQuotient(sign, q, r, 4L, roundingMode), 398 - k)
+  }
 
-  private def fromBigDecimal(x: BigDecimal, roundingMode: RoundingMode): Decimal64 = {
+  // 64-bit unsigned multiplication was adopted from the great Hacker's Delight function
+  // (Henry S. Warren, Hacker's Delight, Addison-Wesley, 2nd edition, Fig. 8.2)
+  // https://doc.lagout.org/security/Hackers%20Delight.pdf
+  private def unsignedMultiplyHigh(x: Long, y: Long): Long = {
+    val xl = x & 0xFFFFFFFFL
+    val xh = x >>> 32
+    val yl = y & 0xFFFFFFFFL
+    val yh = y >>> 32
+    val t = xh * yl + (xl * yl >>> 32)
+    xh * yh + (t >>> 32) + (xl * yh + (t & 0xFFFFFFFFL) >>> 32)
+  }
+
+  private def fromAnyBigDecimal(x: BigDecimal, roundingMode: RoundingMode): Decimal64 = {
     val e = 398 - x.scale
     if (x.precision <= 16 && Integer.compareUnsigned(e, 767) <= 0) { // can be stored as is
       val u = x.unscaledValue.longValue // much faster than `x.scaleByPowerOfTen(x.scale).longValue` in browsers
@@ -921,8 +1200,7 @@ object Decimal64 {
         hi = ~hi
         if (lo == 0) hi += 1
       }
-      if (hi < 0x200000) long(e << 21 | hi | sign, lo)
-      else long(hi & 0x7FFFF | e << 19 | sign | 0x60000000, lo)
+      packHalvesOfInput(sign, hi, lo, e)
     } else round(x, roundingMode)
   }
 
@@ -933,40 +1211,29 @@ object Decimal64 {
     val scale = x.scale
     var e = 398 - scale
     if (digits <= 0 || digits > 64 || Integer.compareUnsigned(e, 700) > 0) roundExtreme(x, roundingMode)
-    else if (digits < 3) fromLargeLong(x.unscaledValue.longValue, e, roundingMode)
+    else if (digits < 3) fromLargeSignificand(x.signum & 0x80000000, Math.abs(x.unscaledValue.longValue), e, roundingMode)
     else {
       val m =
         if (digits > 18) roundBig(x, digits, roundingMode)
         else round(x.unscaledValue, digits, roundingMode)
       e += digits
-      var hi = (m >>> 32).toInt
-      var lo = m.toInt
-      if (isNonCanonical(hi, lo)) { // rounded up to 10^16
-        hi = 0x38D7E
-        lo = 0xA4C68000
-        e += 1
-      }
-      val sign = x.signum & 0x80000000
-      if (hi < 0x200000) long(e << 21 | hi | sign, lo)
-      else long(hi & 0x7FFFF | e << 19 | sign | 0x60000000, lo)
+      packHalvesOfInput(x.signum & 0x80000000, (m >>> 32).toInt, m.toInt, e)
     }
   }
 
   // Supports any numbers of digits and exponents
   @noinline
   private def roundExtreme(x: BigDecimal, roundingMode: RoundingMode): Decimal64 = {
-    val infinity = 0x7800000000000000L
     val sign = x.signum & 0x8000000000000000L
     val precision = x.precision
     val scale = x.scale
     val exponent = 398L - scale // biased, can be out of the supported range
     val magnitude = precision + exponent
-    if (x.signum == 0) Math.max(Math.min(exponent, 767L), 0L) << 53
+    if (x.signum == 0) 0x31C0000000000000L
     else if (magnitude < 0L || magnitude > 783L) {
       if (roundingMode eq RoundingMode.UNNECESSARY) overflowOrUnderflowError()
-      var z = sign
-      if (magnitude >= 0L) z |= infinity
-      z
+      if (magnitude >= 0L) sign | 0x7800000000000000L
+      else pack(sign, roundRemainder(sign, 0L, 1L, 10L, roundingMode), 0) // is less than 0.1 of the least value
     } else {
       val e = Math.max(Math.min(Math.max(precision - 16, 0) + exponent, 767L), 0L)
       val digits = (e - exponent).toInt // number of digits to round (including for subnormal values) or of zeros to add if negative
@@ -976,12 +1243,9 @@ object Decimal64 {
         else {
           val m = Math.abs(x.unscaledValue.longValue)
           if (digits <= 0) pow10s(-digits) * m
-          else roundDigits(m, digits, roundingMode)
+          else roundDigits(sign, m, digits, roundingMode)
         }
-      if (m < 0x20000000000000L) e << 53 | m | sign
-      else if (m <= 9999999999999999L) e << 51 | m & 0x7FFFFFFFFFFFFL | sign | 0x6000000000000000L
-      else if (e < 767L) (e + 1L) << 53 | 1000000000000000L | sign // rounded up to 10^16
-      else sign | infinity
+      packHalvesOfInput((sign >>> 32).toInt, (m >>> 32).toInt, m.toInt, e.toInt)
     }
   }
 
@@ -1000,11 +1264,17 @@ object Decimal64 {
       val s = (digits * 1741647 >>> 19) + 62 - bits // from 7 to 65
       if (s < 63) {
         val half = 1L << s - 1
-        if (Math.abs(((half << 1) - 1L & q) - half) > 2L) return q + half >>> s
+        val rest = (half << 1) - 1L & q
+        val distance = Math.abs(rest - half)
+        if (isHalf(roundingMode)) {
+          if (distance > 2L) return q + half >>> s
+        } else if (distance < half - 4L) { // isn't close to an integer
+          return roundRemainder(x.signum & 0x8000000000000000L, q >>> s, 1L, 4L, roundingMode)
+        }
       }
     }
     val scale = x.scale - digits
-    val rounded = x.setScale(scale, RoundingMode.HALF_EVEN)
+    val rounded = x.setScale(scale, if (roundingMode eq RoundingMode.UNNECESSARY) RoundingMode.HALF_EVEN else roundingMode)
     if ((roundingMode eq RoundingMode.UNNECESSARY) && rounded.compareTo(x) != 0) roundingError()
     Math.abs(rounded.unscaledValue.longValue)
   }
@@ -1023,27 +1293,30 @@ object Decimal64 {
     val dq = (r0.toDouble * inv + 0.0000001).toInt
     val r = r0 - dq * pow10
     val correction = r >> 63
-    roundHalfEven(q + dq + correction, (pow10 & correction) + r, pow10, roundingMode)
+    roundRemainder(x.signum & 0x8000000000000000L, q + dq + correction, (pow10 & correction) + r, pow10, roundingMode)
   }
 
   // Rounds off from 1 to 18 digits
   @noinline
-  private def roundDigits(m: Long, digits: Int, roundingMode: RoundingMode): Long = {
+  private def roundDigits(sign: Long, m: Long, digits: Int, roundingMode: RoundingMode): Long = {
     val pow10 = pow10s(digits)
     val q = divideByPow10(m, digits)
-    roundHalfEven(q, m - q * pow10, pow10, roundingMode)
+    roundRemainder(sign, q, m - q * pow10, pow10, roundingMode)
   }
 
-  private def roundHalfEven(q: Long, r: Long, pow10: Long, roundingMode: RoundingMode): Long = {
+  // Requires a quotient that is rounded down and its remainder
+  private def roundRemainder(sign: Long, q: Long, r: Long, pow10: Long, roundingMode: RoundingMode): Long = {
     var m = q
     if (r != 0L) {
-      if (roundingMode eq RoundingMode.UNNECESSARY) roundingError()
-      if ((r << 1) + (m & 1L) > pow10) m += 1L
+      val doubledR = r << 1
+      if (roundingMode eq RoundingMode.HALF_EVEN) {
+        if (doubledR + (m & 1L) > pow10) m += 1L
+      } else if (doubledR < pow10) m = roundQuotient(sign, m, doubledR, pow10, roundingMode)
+      else m = roundQuotient(sign, m + 1L, doubledR - (pow10 << 1), pow10, roundingMode)
     }
     m
   }
 
-  // Checks if the significand is not less than 10^16
   private inline def isNonCanonical(hi: Int, lo: Int): Boolean =
     hi > 0x2386F2 || hi == 0x2386F2 && (lo ^ 0x80000000) >= (0x6FC10000 ^ 0x80000000)
 
@@ -1073,14 +1346,6 @@ object Decimal64 {
     if (hi != 0) 64 - Integer.numberOfLeadingZeros(hi)
     else 32 - Integer.numberOfLeadingZeros(lo)
 
-  // Returns an exact quotient for significands that are less than 2^53 and up to 22 dropped digits
-  private def truncateExact(h: Int, l: Int, e: Int): Double = {
-    var z = ((h & 0x1FFFFF) * dp(DP32) + unsigned(l)) / dp(398 - e)
-    if (Math.floor(z) != z) roundingError()
-    if (h < 0) z = -z
-    z
-  }
-
   // Requires a non-negative number and up to 18 digits to add
   private def scaleUpExact(m: Long, digits: Int): Long = {
     val pow10 = pow10s(digits)
@@ -1089,57 +1354,26 @@ object Decimal64 {
     p
   }
 
-  // Supports large significands, positive exponents, and any numbers of fractional digits
+  // Supports any values. Those with negative exponents aren't integers, because canonized significands have no trailing zeros
   @noinline
   private def toAnyLongExact(x: Long): Long = {
-    val h = (x >>> 32).toInt
-    val l = x.toInt
-    val hi = h & 0x7FFFF | 0x200000
-    val n = 398 - (h >>> 19 & 0x3FF)
-    if ((h & 0x60000000) != 0x60000000 || n <= 0 || n > 16 || isNonCanonical(hi, l)) toExtremeLongExact(x)
-    else { // halves of the dividend and the divisor are exact and have the same quotient
-      val m = hi * 2147483648.0 + (l >>> 1).toDouble
-      val half = dp(n) * 0.5
-      var q = Math.floor(m / half)
-      if ((l & 1) != 0 || q * half != m) roundingError()
-      if (h < 0) q = -q
-      q.toLong
-    }
-  }
-
-  // Supports any numbers
-  @noinline
-  private def toExtremeLongExact(x: Long): Long = {
     val largeMask = 0x6000000000000000L
-    val infinity = 0x7800000000000000L
     var m = x & 0x1FFFFFFFFFFFFFL
     var offset = 53
     if ((x & largeMask) == largeMask) {
+      val infinity = 0x7800000000000000L
       if ((x & infinity) == infinity) overflowOrUnderflowError()
       m = largeSignificand(x)
       offset = 51
     }
-    val digits = 398 - ((x >>> offset).toInt & 0x3FF)
-    if (m != 0L) {
-      if (digits > 0) {
-        if (digits > 16) roundingError()
-        val q = dropDigits(m, digits)
-        if (pow10s(digits) * q != m) roundingError()
-        m = q
-      } else {
-        if (digits < -18) overflowOrUnderflowError()
-        m = scaleUpExact(m, -digits)
-      }
+    val digits = ((x >>> offset).toInt & 0x3FF) - 398
+    if (m != 0L) { // can be `0L` bits
+      if (digits < 0) roundingError()
+      if (digits > 18) overflowOrUnderflowError()
+      m = scaleUpExact(m, digits)
     }
     if (x < 0L) m = -m
     m
-  }
-
-  @noinline
-  private def largeSignum(x: Long): Int = {
-    var s = 0
-    if (((x >>> 32).toInt & 0x7C000000) != 0x7C000000 && !Decimal64.isZero(x)) s = (x >> 63).toInt | 1
-    s
   }
 
   // Accumulates up to 9 first and up to 9 next digits in ints to avoid slow operations with longs
@@ -1147,8 +1381,7 @@ object Decimal64 {
     val len = s.length
     if (len == 0) numberFormatError()
     var ch: Int = s.charAt(0)
-    var sign = 0
-    var pos = 0
+    var sign, pos = 0
     if (ch == '-') sign = 0x80000000
     if (ch == '-' || ch == '+') pos = 1
     val from = pos
@@ -1182,20 +1415,18 @@ object Decimal64 {
       var count = pos - from
       var scale = 0
       if (dot >= 0) {
-        scale = pos - dot - 1
+        scale = ~dot + pos
         count -= 1
       }
       if (count == 0) parseNonFinite(s, from, signOfInt(sign))
       else {
+        // fails if the rest doesn't start with 'e' or 'E', so on any illegal character or the second point too
         if (pos < len) scale = (scale - parseExponent(s, pos)).toInt // saturates on int overflow
         val m = m1.toDouble * pow10 + m2 // is exact when it is less than 2^53
         val e = 398 - scale // is out of the supported range in case of overflow too
-        if (m < 9007199254740992.0 && Integer.compareUnsigned(e, 767) <= 0) long(e << 21 | (m * 2.3283064365386963E-10).toInt | sign, low32(m))
+        if (m < 9007199254740992.0 && Integer.compareUnsigned(e, 767) <= 0) packInput(sign, m, e)
         else if (pow10 >= 100000000) fromDigits(m1, m2, pow10, scale, sign, roundingMode)
-        else {
-          val z: Long = Decimal64.fromUnscaled(Math.multiplyFull(m1, pow10) + m2, scale, roundingMode)
-          z | signOfInt(sign)
-        }
+        else fromSignificand(sign, Math.multiplyFull(m1, pow10) + m2, scale, roundingMode)
       }
     }
   }
@@ -1207,9 +1438,7 @@ object Decimal64 {
     val len = s.length
     var pos = from
     var dot = dotPos
-    var ch = 0
-    var dropped = 0
-    var sticky = 0
+    var ch, dropped, sticky = 0
     while (pos < len && {
       ch = s.charAt(pos)
       ch >= '0' && ch <= '9' || ch == '.' && dot < 0
@@ -1222,18 +1451,19 @@ object Decimal64 {
       pos += 1
     }
     var scale = -dropped.toDouble
-    if (dot >= 0) scale += pos - dot - 1
+    if (dot >= 0) scale += ~dot + pos
     if (pos < len) scale -= parseExponent(s, pos)
     fromDigits(m1, m2 | sticky, 1000000000, scale.toInt, sign, roundingMode) // the scale saturates on int overflow
   }
 
-  // Converts from `m1 * pow10 + m2` that has 17 or 18 digits, supports only rounding modes that are used for parsing
+  // Converts from `m1 * pow10 + m2` that has 17 or 18 digits
   @noinline
   private def fromDigits(m1: Int, m2: Int, pow10: Int, scale: Int, sign: Int, roundingMode: RoundingMode): Decimal64 = {
     var h = pow10
     var l = m2
     var e = 398 - scale // is out of the supported range in case of overflow too
-    if (Integer.compareUnsigned(e, 764) <= 0) { // round to 16 digits without slow operations with longs
+    if (Integer.compareUnsigned(e, 764) <= 0 && ((roundingMode eq RoundingMode.HALF_EVEN) || (roundingMode eq RoundingMode.UNNECESSARY))) {
+      // Round to 16 digits without slow operations with longs
       var digits = 1
       var divisor = 10
       if (pow10 == 1000000000) {
@@ -1248,11 +1478,8 @@ object Decimal64 {
       e += digits
     }
     val m = m1.toDouble * h + l // is exact when it is less than 2^53
-    if (m < 9007199254740992.0 && Integer.compareUnsigned(e, 767) <= 0) long(e << 21 | (m * 2.3283064365386963E-10).toInt | sign, low32(m))
-    else {
-      val z: Long = Decimal64.fromUnscaled(Math.multiplyFull(m1, h) + l, 398 - e, roundingMode)
-      z | signOfInt(sign)
-    }
+    if (m < 9007199254740992.0 && Integer.compareUnsigned(e, 767) <= 0) packInput(sign, m, e)
+    else fromSignificand(sign, Math.multiplyFull(m1, h) + l, 398 - e, roundingMode)
   }
 
   private def parseExponent(s: String, from: Int): Double = {
@@ -1284,22 +1511,88 @@ object Decimal64 {
       0x7C00000000000000L
     }
 
-  // Requires infinity or NaN, that differ by one bit
+  // Requires infinity or NaN
   @noinline
   private def nonFiniteToString(x: Long): String =
-    if ((x & 0x400000000000000L) != 0L) "NaN"
+    if (Decimal64.isNaN(x)) "NaN"
     else if (x < 0L) "-Infinity"
     else "Infinity"
 
+  // Requires finite values
+  private[decimal64] def finiteSignificand(x: Long): Long =
+    if ((x & 0x6000000000000000L) == 0x6000000000000000L) largeSignificand(x)
+    else x & 0x1FFFFFFFFFFFFFL
+
+  // Requires finite values
+  private[decimal64] def finiteScale(x: Long): Int = {
+    var offset = 53
+    if ((x & 0x6000000000000000L) == 0x6000000000000000L) offset = 51
+    398 - ((x >>> offset).toInt & 0x3FF)
+  }
+
+  private def toPlain(x: Long, digits: String, scale: Int): String = {
+    var s = digits
+    if (scale <= 0) {
+      if (scale < 0) s += zeros(-scale)
+    } else {
+      val n = digits.length - scale
+      if (n > 0) s = digits.substring(0, n) + "." + digits.substring(n)
+      else s = zerosWithDot(-n) + digits
+    }
+    if (x < 0L) s = "-" + s
+    s
+  }
+
+  private def toScientific(x: Long, digits: String, e: Int): String = {
+    var s = digits
+    if (digits.length > 1) s = digits.substring(0, 1) + "." + digits.substring(1)
+    if (e < 0) s = s + "E" + e
+    else s = s + "E+" + e
+    if (x < 0L) s = "-" + s
+    s
+  }
+
+  // Requires a non-negative power, that isn't greater than 22 for exact results
+  private[decimal64] def powerOf10(i: Int): Double = dp(i)
+
+  private[decimal64] def spaces(n: Int): String =
+    if (n <= 64) "                                                                ".substring(0, n)
+    else " ".repeat(n)
+
+  private[decimal64] inline def isLarge(x: Long): Boolean = ((x >>> 32).toInt & 0x60000000) == 0x60000000
+
+  // Requires finite values with significands that are less than 2^53
+  private[decimal64] def smallSignificand(x: Long): Double = ((x >>> 32).toInt & 0x1FFFFF) * 4294967296.0 + unsigned(x.toInt)
+
+  // Requires finite non-zero values
+  private[decimal64] def digitCount(x: Long): Int = {
+    var n = 16
+    if (!isLarge(x)) {
+      val h = (x >>> 32).toInt & 0x1FFFFF
+      var bits = 64 - Integer.numberOfLeadingZeros(h)
+      if (h == 0) bits = 32 - Integer.numberOfLeadingZeros(x.toInt)
+      n = bits * 1233 >>> 12
+      if (smallSignificand(x) >= dp(n)) n += 1
+    }
+    n
+  }
+
   // Returns "0." and the provided number of zeros after it
-  private def zerosWithDot(n: Int): String =
+  private[decimal64] def zerosWithDot(n: Int): String =
     if (n <= 64) "0.0000000000000000000000000000000000000000000000000000000000000000".substring(0, n + 2)
     else "0." + zeros(n)
 
   // Substrings of the constant are faster than repeated strings
-  private def zeros(n: Int): String =
+  private[decimal64] def zeros(n: Int): String =
     if (n <= 64) "0000000000000000000000000000000000000000000000000000000000000000".substring(0, n)
     else "0".asInstanceOf[js.Dynamic].repeat(n).asInstanceOf[String]
+
+  // Replaces `0L` bits that fill new arrays
+  private inline def canonizeZero(x: Long): Long = {
+    var z = x
+    if (z == 0L) z = 0x31C0000000000000L
+    z
+  }
 
   // Requires finite values with significands that are less than 2^53
   private inline def isLessFinite(x: Long, y: Long): Boolean = {
@@ -1308,17 +1601,15 @@ object Decimal64 {
   }
 
   @noinline
-  private def clampAny(x: Long, min: Long, max: Long): Decimal64 = {
-    val nan = 0x7C000000
-    if (((x >>> 32).toInt & nan) == nan || ((min >>> 32).toInt & nan) == nan || ((max >>> 32).toInt & nan) == nan) 0x7C00000000000000L
+  private def clampAny(x: Long, min: Long, max: Long): Decimal64 =
+    if (Decimal64.isNaN(x) || Decimal64.isNaN(min) || Decimal64.isNaN(max)) 0x7C00000000000000L
     else {
       if (isLess(max, min, 0)) illegalRangeError()
       var z = x
       if (isLess(x, min, 0)) z = min
       else if (isLess(max, x, 0)) z = max
-      Decimal64.canonize(z)
+      canonizeZero(z)
     }
-  }
 
   // Checks if any of arguments has a significand that is not less than 2^53 or is non-finite
   private inline def isLarge(x: Long, y: Long): Boolean = {
@@ -1340,11 +1631,11 @@ object Decimal64 {
   private def compareAny(x: Long, y: Long): Int = {
     val significandMask = 0x1FFFFFFFFFFFFFL
     val largeMask = 0x6000000000000000L
-    val infinity = 0x7800000000000000L
     val exponentMask = 0x7FE0000000000000L
     var m1 = x & significandMask
     var shift1 = 0
     if ((x & largeMask) == largeMask) {
+      val infinity = 0x7800000000000000L
       if ((x & infinity) == infinity) return compareNonFinite(x, y)
       m1 = largeSignificand(x)
       shift1 = 2
@@ -1352,6 +1643,7 @@ object Decimal64 {
     var m2 = y & significandMask
     var shift2 = 0
     if ((y & largeMask) == largeMask) {
+      val infinity = 0x7800000000000000L
       if ((y & infinity) == infinity) return compareNonFinite(x, y)
       m2 = largeSignificand(y)
       shift2 = 2
@@ -1372,46 +1664,13 @@ object Decimal64 {
   }
 
   @noinline
-  private def equalAny(x: Long, y: Long): Boolean = {
-    val significandMask = 0x1FFFFFFFFFFFFFL
-    val largeMask = 0x6000000000000000L
-    val infinity = 0x7800000000000000L
-    val exponentMask = 0x7FE0000000000000L
-    var m1 = x & significandMask
-    var shift1 = 0
-    if ((x & largeMask) == largeMask) {
-      if ((x & infinity) == infinity) return equalNonFinite(x, y)
-      m1 = largeSignificand(x)
-      shift1 = 2
-    }
-    var m2 = y & significandMask
-    var shift2 = 0
-    if ((y & largeMask) == largeMask) {
-      if ((y & infinity) == infinity) return equalNonFinite(x, y)
-      m2 = largeSignificand(y)
-      shift2 = 2
-    }
-    var k1 = 0L
-    if (m1 != 0L) {
-      val n1 = digitCounts(java.lang.Long.numberOfLeadingZeros(m1)) + m1 >>> 58
-      k1 = pow10s(16 - n1.toInt) * m1 + (x << shift1 & exponentMask) + (n1 << 53)
-    }
-    var k2 = 0L
-    if (m2 != 0L) {
-      val n2 = digitCounts(java.lang.Long.numberOfLeadingZeros(m2)) + m2 >>> 58
-      k2 = pow10s(16 - n2.toInt) * m2 + (y << shift2 & exponentMask) + (n2 << 53)
-    }
-    k1 == k2 && ((x ^ y) >= 0L || k1 == 0L)
-  }
-
-  @noinline
   private def divideAny(x: Long, y: Long): Long = {
     val significandMask = 0x1FFFFFFFFFFFFFL
     val largeMask = 0x6000000000000000L
-    val infinity = 0x7800000000000000L
     var m1 = x & significandMask
     var offset1 = 53
     if ((x & largeMask) == largeMask) {
+      val infinity = 0x7800000000000000L
       if ((x & infinity) == infinity) return divideNonFinite(x, y)
       m1 = largeSignificand(x)
       offset1 = 51
@@ -1419,12 +1678,13 @@ object Decimal64 {
     var m2 = y & significandMask
     var offset2 = 53
     if ((y & largeMask) == largeMask) {
+      val infinity = 0x7800000000000000L
       if ((y & infinity) == infinity) return divideNonFinite(x, y)
       m2 = largeSignificand(y)
       offset2 = 51
     }
     if (m1 == 0L || m2 == 0L) return divideZero(x, y, m1, m2)
-    divide((x ^ y) & 0x8000000000000000L, m1, m2,
+    divideSignificands((x ^ y) & 0x8000000000000000L, m1, m2,
       ((x >>> offset1).toInt & 0x3FF) - ((y >>> offset2).toInt & 0x3FF) + 398)
   }
 
@@ -1447,15 +1707,16 @@ object Decimal64 {
   @noinline
   private def canonizeExtreme(x: Long): Long = {
     val largeMask = 0x6000000000000000L
-    val infinity = 0x7800000000000000L
     val signMask = 0x8000000000000000L
     val inverseOf5 = -3689348814741910323L
     val maxQuotient = 1844674407370955161L
     var m = x & 0x1FFFFFFFFFFFFFL
     var offset = 53
     if ((x & largeMask) == largeMask) {
+      val infinity = 0x7800000000000000L
       if ((x & infinity) == infinity) return canonizeNonFinite(x)
       m = largeSignificand(x)
+      if (m > 9999999999999999L) m = 0L // non-canonical encoding
       offset = 51
     }
     var e = (x >>> offset).toInt & 0x3FF
@@ -1476,6 +1737,29 @@ object Decimal64 {
     }
     e.toLong << 53 | x & signMask | m // `m` is less than 10^15 after removing of trailing zeros
   }
+
+  // Checks for 1 or 2 trailing zeros at first, unlike `packDouble` that is tuned for results of arithmetic operations. Returns
+  // `bits` if there are no trailing zeros. m < 2^53, 0 <= e <= 750
+  private inline def removeZerosOfInput(sign: Int, m: Double, e: Int, inline bits: Long): Long = {
+    val q1 = m / 10.0
+    if (Math.floor(q1) != q1) bits
+    else {
+      val q2 = q1 / 10.0
+      if (Math.floor(q2) != q2) long(low32(q1 * 2.3283064365386963E-10) | (e + 1) << 21 | sign, low32(q1))
+      else stripZeros(sign, q2, e + 2)
+    }
+  }
+
+  // Canonizes arguments of constructors, 0 <= m < 2^53
+  private def packInput(sign: Int, m: Double, e: Int): Long =
+    if (Integer.compareUnsigned(e, 750) > 0) packExtreme(signOfInt(sign), long(m), e)
+    else removeZerosOfInput(sign, m, e, long(low32(m * 2.3283064365386963E-10) | e << 21 | sign, low32(m)))
+
+  // Canonizes arguments of constructors, 0 <= m <= 10^16
+  private def packHalvesOfInput(sign: Int, hi: Int, lo: Int, e: Int): Long =
+    if (Integer.compareUnsigned(e, 750) > 0) packExtreme(signOfInt(sign), long(hi, lo), e)
+    else if (hi < 0x200000) removeZerosOfInput(sign, hi * 4294967296.0 + unsigned(lo), e, long(e << 21 | hi | sign, lo))
+    else packHalves(sign, hi, lo, e)
 
   // m < 2^53, 0 <= e <= 750
   private def packDouble(sign: Int, m: Double, e: Int): Long = {
@@ -1515,7 +1799,7 @@ object Decimal64 {
     val yh = (y >>> 32).toInt
     val yl = y.toInt
     if (((xh << 1 & xh | yh << 1 & yh) & 0x40000000) != 0) fastMultiplyLarge(x, y)
-    else fastMultiplyExact(x, y, xh, xl, yh, yl, xh >>> 21 & 0x3FF, xh & 0x1FFFFF, yh >>> 21 & 0x3FF, yh & 0x1FFFFF)
+    else fastMultiplyExact(x, y, xh, xl, yh, yl, xh >>> 21 & 0x3FF, xh & 0x1FFFFF, yh >>> 21 & 0x3FF, yh & 0x1FFFFF, true, RoundingMode.HALF_EVEN)
   }
 
   @noinline
@@ -1537,23 +1821,22 @@ object Decimal64 {
       offset2 = 19
       h2 = yh & 0x7FFFF | 0x200000
     }
-    // non-canonical encodings
-    if (isNonCanonical(h1, xl) || isNonCanonical(h2, yl)) return multiplyLarge(x, y)
     fastMultiplyDecoded(x, y, xh, xl, yh, yl, xh >>> offset1 & 0x3FF, h1, yh >>> offset2 & 0x3FF, h2)
   }
 
   @noinline
   private def fastMultiplyDecoded(x: Long, y: Long, xh: Int, xl: Int, yh: Int, yl: Int, e1: Int, h1: Int, e2: Int, h2: Int): Long =
-    fastMultiplyFinite(x, y, xh, xl, yh, yl, e1, h1, e2, h2)
+    fastMultiplyFinite(x, y, xh, xl, yh, yl, e1, h1, e2, h2, true, RoundingMode.HALF_EVEN)
 
   // For significands that are less than 2^53, so remainders are calculated without `Long` operations
-  private inline def fastMultiplyExact(x: Long, y: Long, xh: Int, xl: Int, yh: Int, yl: Int, e1: Int, h1: Int, e2: Int, h2: Int): Long = {
+  private inline def fastMultiplyExact(x: Long, y: Long, xh: Int, xl: Int, yh: Int, yl: Int, e1: Int, h1: Int, e2: Int, h2: Int,
+                                       inline isHalfEven: Boolean, roundingMode: RoundingMode): Long = {
     val m1 = h1 * dp(DP32) + unsigned(xl)
     val m2 = h2 * dp(DP32) + unsigned(yl)
     val e = e1 + e2 - 398
     val sign = (xh ^ yh) & 0x80000000
     val p = m1 * m2
-    if (Integer.compareUnsigned(e, 730) > 0) multiplyLarge(x, y)
+    if (Integer.compareUnsigned(e, 730) > 0) (inline if (isHalfEven) multiplyLarge(x, y) else 0L)
     else if (p <= 9007199254740991.0) packDouble(sign, p, e)
     else {
       var d = ((bits(h1, xl) + bits(h2, yl) - 2) * 315653 >> 20) - 15 // number of digits to round or less by 1, from 0 to 16
@@ -1565,7 +1848,7 @@ object Decimal64 {
       if (d <= 0) {
         val m = long(h1, xl) * long(h2, yl)
         if (m <= 10000000000000000L) packLong(sign, m, e)
-        else multiplyLarge(x, y) // slightly greater than 10^16, but less than the threshold
+        else (inline if (isHalfEven) multiplyLarge(x, y) else 0L) // slightly greater than 10^16, but less than the threshold
       } else {
         val q0 = Math.floor(p / pow10) // with an error up to 6
         // Exact products by Dekker's algorithm, all differences are exact
@@ -1587,24 +1870,27 @@ object Decimal64 {
         var dq = Math.floor((rh + rl) / pow10 + 0.5)
         val r2 = ((rh - dq * a4) + rl) - dq * b4
         val half = pow10 * 0.5
-        if (Math.abs(r2) >= half) {
-          val odd = ((low32(q0) + low32(dq)) & 1) != 0
-          if (r2 > half || r2 == half && odd) dq += 1.0
-          else if (-half > r2 || -half == r2 && odd) dq -= 1.0
-        }
-        packQuotient(sign, q0, dq, e + d, x, y, 0)
+        inline if (isHalfEven) {
+          if (Math.abs(r2) >= half) {
+            val odd = ((low32(q0) + low32(dq)) & 1) != 0
+            if (r2 > half || r2 == half && odd) dq += 1.0
+            else if (-half > r2 || -half == r2 && odd) dq -= 1.0
+          }
+          packQuotient(sign, q0, dq, e + d, x, y, 0)
+        } else packRoundedQuotient(sign, q0, dq, r2, Math.abs(r2) - half, e + d, roundingMode)
       }
     }
   }
 
-  private inline def fastMultiplyFinite(x: Long, y: Long, xh: Int, xl: Int, yh: Int, yl: Int, e1: Int, h1: Int, e2: Int, h2: Int): Long = {
+  private inline def fastMultiplyFinite(x: Long, y: Long, xh: Int, xl: Int, yh: Int, yl: Int, e1: Int, h1: Int, e2: Int, h2: Int,
+                                        inline isHalfEven: Boolean, roundingMode: RoundingMode): Long = {
     // rounded for odd values that are greater than 2^53
     val m1 = h1 * dp(DP32) + unsigned(xl)
     val m2 = h2 * dp(DP32) + unsigned(yl)
     val e = e1 + e2 - 398
     val sign = (xh ^ yh) & 0x80000000
     val p = m1 * m2
-    if (Integer.compareUnsigned(e, 730) > 0) multiplyLarge(x, y)
+    if (Integer.compareUnsigned(e, 730) > 0) (inline if (isHalfEven) multiplyLarge(x, y) else 0L)
     else if (p <= 9007199254740991.0) packDouble(sign, p, e)
     else {
       var d = ((bits(h1, xl) + bits(h2, yl) - 2) * 315653 >> 20) - 15 // number of digits to round or less by 1, from 0 to 16
@@ -1616,7 +1902,7 @@ object Decimal64 {
       if (d <= 0) {
         val m = long(h1, xl) * long(h2, yl)
         if (m <= 10000000000000000L) packLong(sign, m, e)
-        else multiplyLarge(x, y) // slightly greater than 10^16, but less than the threshold
+        else (inline if (isHalfEven) multiplyLarge(x, y) else 0L) // slightly greater than 10^16, but less than the threshold
       } else {
         val q0 = Math.floor(p / pow10) // with an error up to 6
         val r = long(h1, xl) * long(h2, yl) - long(q0) * long(pow10) // exact in spite of overflows
@@ -1625,12 +1911,14 @@ object Decimal64 {
         var dq = Math.floor((rh + rl) / pow10 + 0.5)
         val r2 = (rh - dq * pow10) + rl // exact
         val half = pow10 * 0.5
-        if (Math.abs(r2) >= half) {
-          val odd = ((low32(q0) + low32(dq)) & 1) != 0
-          if (r2 > half || r2 == half && odd) dq += 1.0
-          else if (-half > r2 || -half == r2 && odd) dq -= 1.0
-        }
-        packQuotient(sign, q0, dq, e + d, x, y, 0)
+        inline if (isHalfEven) {
+          if (Math.abs(r2) >= half) {
+            val odd = ((low32(q0) + low32(dq)) & 1) != 0
+            if (r2 > half || r2 == half && odd) dq += 1.0
+            else if (-half > r2 || -half == r2 && odd) dq -= 1.0
+          }
+          packQuotient(sign, q0, dq, e + d, x, y, 0)
+        } else packRoundedQuotient(sign, q0, dq, r2, Math.abs(r2) - half, e + d, roundingMode)
       }
     }
   }
@@ -1652,7 +1940,7 @@ object Decimal64 {
     val yh = (y >>> 32).toInt
     val yl = y.toInt
     if (((xh << 1 & xh | yh << 1 & yh) & 0x40000000) != 0) fastDivideLarge(x, y)
-    else fastDivideExact(x, y, xh, xl, yh, yl, xh >>> 21 & 0x3FF, xh & 0x1FFFFF, yh >>> 21 & 0x3FF, yh & 0x1FFFFF)
+    else fastDivideExact(x, y, xh, xl, yh, yl, xh >>> 21 & 0x3FF, xh & 0x1FFFFF, yh >>> 21 & 0x3FF, yh & 0x1FFFFF, true, RoundingMode.HALF_EVEN)
   }
 
   @noinline
@@ -1674,20 +1962,19 @@ object Decimal64 {
       offset2 = 19
       h2 = yh & 0x7FFFF | 0x200000
     }
-    // non-canonical encodings
-    if (isNonCanonical(h1, xl) || isNonCanonical(h2, yl)) return divideAny(x, y)
     fastDivideDecoded(x, y, xh, xl, yh, yl, xh >>> offset1 & 0x3FF, h1, yh >>> offset2 & 0x3FF, h2)
   }
 
   @noinline
   private def fastDivideDecoded(x: Long, y: Long, xh: Int, xl: Int, yh: Int, yl: Int, e1: Int, h1: Int, e2: Int, h2: Int): Long =
-    fastDivideFinite(x, y, xh, xl, yh, yl, e1, h1, e2, h2)
+    fastDivideFinite(x, y, xh, xl, yh, yl, e1, h1, e2, h2, true, RoundingMode.HALF_EVEN)
 
   // For significands that are less than 2^53, so remainders are calculated without `Long` operations
-  private inline def fastDivideExact(x: Long, y: Long, xh: Int, xl: Int, yh: Int, yl: Int, e1: Int, h1: Int, e2: Int, h2: Int): Long = {
+  private inline def fastDivideExact(x: Long, y: Long, xh: Int, xl: Int, yh: Int, yl: Int, e1: Int, h1: Int, e2: Int, h2: Int,
+                                       inline isHalfEven: Boolean, roundingMode: RoundingMode): Long = {
     val m1 = h1 * dp(DP32) + unsigned(xl)
     val m2 = h2 * dp(DP32) + unsigned(yl)
-    if (m1 == 0.0 || m2 == 0.0) divideAny(x, y)
+    if (m1 == 0.0 || m2 == 0.0) (inline if (isHalfEven) divideAny(x, y) else 0L)
     else {
       val ratio = m1 / m2
       // The ratio is in the range from 2^(n - 2) to 2^n, where `n` is the difference of bit lengths increased by 1, so after
@@ -1701,7 +1988,7 @@ object Decimal64 {
         q0 = ratio * pow10
       }
       val e = e1 - e2 + 398 - k
-      if (q0 >= 1.000000000000001E16 || q0 < 1.0E15 || Integer.compareUnsigned(e, 750) > 0) divideAny(x, y)
+      if (q0 >= 1.000000000000001E16 || q0 < 1.0E15 || Integer.compareUnsigned(e, 750) > 0) (inline if (isHalfEven) divideAny(x, y) else 0L)
       else {
         q0 = Math.floor(q0)
         var n1 = m1
@@ -1728,21 +2015,25 @@ object Decimal64 {
         var dq = Math.floor((rh + rl) / m2 + 0.5)
         val r2 = ((rh - dq * a4) + rl) - dq * b4
         val c = Math.abs(r2) - m2 * 0.5 // exact
-        if (c > 0.0 || c == 0.0 && ((low32(q0) + low32(dq)) & 1) != 0) {
-          if (r2 > 0.0) dq += 1.0
-          else dq -= 1.0
-        }
-        packQuotient((xh ^ yh) & 0x80000000, q0, dq, e, x, y, 1)
+        val sign = (xh ^ yh) & 0x80000000
+        inline if (isHalfEven) {
+          if (c > 0.0 || c == 0.0 && ((low32(q0) + low32(dq)) & 1) != 0) {
+            if (r2 > 0.0) dq += 1.0
+            else dq -= 1.0
+          }
+          packQuotient(sign, q0, dq, e, x, y, 1)
+        } else packRoundedQuotient(sign, q0, dq, r2, c, e, roundingMode)
       }
     }
   }
 
-  private inline def fastDivideFinite(x: Long, y: Long, xh: Int, xl: Int, yh: Int, yl: Int, e1: Int, h1: Int, e2: Int, h2: Int): Long = {
+  private inline def fastDivideFinite(x: Long, y: Long, xh: Int, xl: Int, yh: Int, yl: Int, e1: Int, h1: Int, e2: Int, h2: Int,
+                                        inline isHalfEven: Boolean, roundingMode: RoundingMode): Long = {
     // rounded for odd values that are greater than 2^53
     val m1 = h1 * dp(DP32) + unsigned(xl)
     val high2 = h2 * dp(DP32)
     val m2 = high2 + unsigned(yl)
-    if (m1 == 0.0 || m2 == 0.0) divideAny(x, y)
+    if (m1 == 0.0 || m2 == 0.0) (inline if (isHalfEven) divideAny(x, y) else 0L)
     else {
       val ratio = m1 / m2
       var k = 16777216 - (bits(h1, xl) - bits(h2, yl) + 1) * 315653 >> 20 // from -1 to 31, see comments in `fastDivideExact`
@@ -1752,7 +2043,7 @@ object Decimal64 {
         q0 = ratio * dp(k)
       }
       val e = e1 - e2 + 398 - k
-      if (q0 >= 1.000000000000001E16 || q0 < 1.0E15 || Integer.compareUnsigned(e, 750) > 0) divideAny(x, y)
+      if (q0 >= 1.000000000000001E16 || q0 < 1.0E15 || Integer.compareUnsigned(e, 750) > 0) (inline if (isHalfEven) divideAny(x, y) else 0L)
       else {
         q0 = Math.floor(q0)
         val r = long(h1, xl) * pow10s(k) - long(q0) * long(h2, yl) // exact in spite of overflows
@@ -1762,11 +2053,14 @@ object Decimal64 {
         var dq = Math.floor((rh * dp(DP32) + rl) / m2 + 0.5)
         val r2 = (rh - dq * h2) * dp(DP32) + (rl - dq * l2) // exact
         val c = (Math.abs(r2) - high2 * 0.5) - l2 * 0.5 // exact
-        if (c > 0.0 || c == 0.0 && ((low32(q0) + low32(dq)) & 1) != 0) {
-          if (r2 > 0.0) dq += 1.0
-          else dq -= 1.0
-        }
-        packQuotient((xh ^ yh) & 0x80000000, q0, dq, e, x, y, 1)
+        val sign = (xh ^ yh) & 0x80000000
+        inline if (isHalfEven) {
+          if (c > 0.0 || c == 0.0 && ((low32(q0) + low32(dq)) & 1) != 0) {
+            if (r2 > 0.0) dq += 1.0
+            else dq -= 1.0
+          }
+          packQuotient(sign, q0, dq, e, x, y, 1)
+        } else packRoundedQuotient(sign, q0, dq, r2, c, e, roundingMode)
       }
     }
   }
@@ -1777,7 +2071,7 @@ object Decimal64 {
     val yh = (y >>> 32).toInt
     val yl = y.toInt
     if (((xh << 1 & xh | yh << 1 & yh) & 0x40000000) != 0) fastAddLarge(x, y)
-    else fastAddFinite(x, y, xh, xl, yh, yl, xh >>> 21 & 0x3FF, xh & 0x1FFFFF, yh >>> 21 & 0x3FF, yh & 0x1FFFFF)
+    else fastAddFinite(x, y, xh, xl, yh, yl, xh >>> 21 & 0x3FF, xh & 0x1FFFFF, yh >>> 21 & 0x3FF, yh & 0x1FFFFF, true, RoundingMode.HALF_EVEN)
   }
 
   @noinline
@@ -1799,16 +2093,15 @@ object Decimal64 {
       offset2 = 19
       h2 = yh & 0x7FFFF | 0x200000
     }
-    // non-canonical encodings
-    if (isNonCanonical(h1, xl) || isNonCanonical(h2, yl)) return add(x, y)
     fastAddDecoded(x, y, xh, xl, yh, yl, xh >>> offset1 & 0x3FF, h1, yh >>> offset2 & 0x3FF, h2)
   }
 
   @noinline
   private def fastAddDecoded(x: Long, y: Long, xh: Int, xl: Int, yh: Int, yl: Int, e1: Int, xh1: Int, e2: Int, yh1: Int): Long =
-    fastAddFinite(x, y, xh, xl, yh, yl, e1, xh1, e2, yh1)
+    fastAddFinite(x, y, xh, xl, yh, yl, e1, xh1, e2, yh1, true, RoundingMode.HALF_EVEN)
 
-  private inline def fastAddFinite(x: Long, y: Long, xh: Int, xl: Int, yh: Int, yl: Int, e1: Int, xh1: Int, e2: Int, yh1: Int): Long = {
+  private inline def fastAddFinite(x: Long, y: Long, xh: Int, xl: Int, yh: Int, yl: Int, e1: Int, xh1: Int, e2: Int, yh1: Int,
+                                   inline isHalfEven: Boolean, roundingMode: RoundingMode): Long = {
     var h1 = xh1
     var h2 = yh1
     var de = e1 - e2
@@ -1834,12 +2127,24 @@ object Decimal64 {
       k -= 1
       pow10k = dp(k)
     }
-    if (e > 750 || e < k || m1 == 0.0) add(x, y)
+    if (e > 750 || e < k || m1 == 0.0) (inline if (isHalfEven) add(x, y) else 0L)
     else if (de <= k) {
       val m = m1 * dp(de) + m2 * neg
       val a = Math.abs(m)
-      if (a > 9007199254740991.0 || Math.max(h1, h2) >= 0x200000) add(x, y)
+      if (a > 9007199254740991.0 || Math.max(h1, h2) >= 0x200000) {
+        inline if (isHalfEven) add(x, y)
+        else {
+          var sum = pow10s(de) * long(h1, l1)
+          if (neg < 0.0) sum -= long(h2, l2)
+          else sum += long(h2, l2)
+          if (Math.abs(sum) > 10000000000000000L) 0L
+          else packLong((sum >>> 32).toInt & 0x80000000 ^ sign, Math.abs(sum), e - de)
+        }
+      }
       else packDouble((if (m < 0.0) 1 else 0) << 31 ^ sign, a, e - de)
+    } else if (de - k > 16 && m1 * pow10k > 1.0E15 && (inline if (isHalfEven) true else isHalf(roundingMode))) { // the second argument is less than 0.1 of the last digit
+      if (h1 < 0x200000) packDouble(sign, m1, e) // products that are passed by `fma` can have trailing zeros
+      else long(h1 & 0x7FFFF | e << 19 | sign | 0x60000000, l1)
     } else {
       val scaled = m1 * pow10k
       val d = Math.min(de - k, 18)
@@ -1847,24 +2152,23 @@ object Decimal64 {
       var t = Math.floor(m2 / pow10 + 0.5)
       val r = (high2 - t * pow10) + unsigned(l2) // exact
       val half = pow10 * 0.5
-      if (Math.abs(r) >= half) {
-        var l = l1
-        if (k != 0) l = low32(scaled)
-        val odd = ((low32(t) + l) & 1) != 0
-        if (r > half || r == half && odd) t += 1.0
-        else if (-half > r || -half == r && odd) t -= 1.0
-      }
-      var z = 0
-      var pow10z = 1.0
-      if (t == 0.0) { // the first argument is used if it isn't changed to avoid removing of added trailing zeros
-        z = k
-        pow10z = pow10k
-      }
+      inline if (isHalfEven) {
+        if (Math.abs(r) >= half) {
+          var l = l1
+          if (k != 0) l = low32(scaled)
+          val odd = ((low32(t) + l) & 1) != 0
+          if (r > half || r == half && odd) t += 1.0
+          else if (-half > r || -half == r && odd) t -= 1.0
+        }
+      } else t += correction(sign, r * neg, Math.abs(r) - half, roundingMode) * neg
       t *= neg
       val m = scaled + t
       val ek = e - k
-      if (m <= 1.0E15 || m > 1.0E16) add(x, y)
-      else if (m <= 9007199254740988.0 && h1 < 0x200000) packDouble(sign, m / pow10z, ek + z)
+      if (!(m > 1.0E15 && m <= 1.0E16)) (inline if (isHalfEven) add(x, y) else 0L)
+      else if (t == 0.0) { // the first argument isn't changed
+        if (h1 < 0x200000) packDouble(sign, m1, e) // products that are passed by `fma` can have trailing zeros
+        else long(h1 & 0x7FFFF | e << 19 | sign | 0x60000000, l1)
+      } else if (m <= 9007199254740988.0 && h1 < 0x200000) packDouble(sign, m, ek)
       else {
         var hi = h1
         var lo = l1
@@ -1876,7 +2180,7 @@ object Decimal64 {
         lo += tl
         hi += low32(Math.floor(t * 2.3283064365386963E-10))
         if ((lo ^ 0x80000000) < (tl ^ 0x80000000)) hi += 1 // carry
-        if (hi > 0x2386F2 || hi == 0x2386F2 && (lo ^ 0x80000000) > (0x6FC10000 ^ 0x80000000)) add(x, y) // greater than 10^16
+        if (hi > 0x2386F2 || hi == 0x2386F2 && (lo ^ 0x80000000) > (0x6FC10000 ^ 0x80000000)) (inline if (isHalfEven) add(x, y) else 0L) // greater than 10^16
         else packHalves(sign, hi, lo, ek)
       }
     }
@@ -1898,9 +2202,8 @@ object Decimal64 {
       if (e1 > e2) reduce(sign, m1 - Math.floor(m1 / m2) * m2, m2, de, e2)
       else {
         val d = m2 * dp(Math.min(e2 - e1, 16)) // is exact when is less than 2^53
-        var r = m1
-        if (d <= m1) r = m1 - Math.floor(m1 / d) * d // exact
-        packDouble(sign, r, e1)
+        if (d > m1) x
+        else packDouble(sign, m1 - Math.floor(m1 / d) * d, e1) // exact
       }
     }
   }
@@ -1928,8 +2231,8 @@ object Decimal64 {
     val e2 = yh >>> offset2 & 0x3FF
     val de = e1 - e2
     val d = h2 * dp(DP32) + unsigned(yl)
-    if (e1 > 750 || e2 > 750 || de > 90 || isNonCanonical(h1, xl) || isNonCanonical(h2, yl) || (h1 | xl) == 0 || d == 0.0) remainderAny(x, y)
-    else if (e1 < e2 && d * dp(Math.min(e2 - e1, 16)) > 1.1E16 || e1 <= e2 && h1 < 0x200000 && h2 >= 0x200000) Decimal64.canonize(x)
+    if (e1 > 750 || e2 > 750 || de > 90 || (h1 | xl) == 0 || d == 0.0) remainderAny(x, y)
+    else if (e1 < e2 && d * dp(Math.min(e2 - e1, 16)) > 1.1E16 || e1 <= e2 && h1 < 0x200000 && h2 >= 0x200000) x
     else if (e1 < e2 || h2 >= 0x200000) remainderAny(x, y)
     else {
       val half = h1 * 2147483648.0 + (xl >>> 1).toDouble
@@ -1980,10 +2283,10 @@ object Decimal64 {
   private def remainderAny(x: Long, y: Long): Long = {
     val significandMask = 0x1FFFFFFFFFFFFFL
     val largeMask = 0x6000000000000000L
-    val infinity = 0x7800000000000000L
     var m1 = x & significandMask
     var offset1 = 53
     if ((x & largeMask) == largeMask) {
+      val infinity = 0x7800000000000000L
       if ((x & infinity) == infinity) return remainderNonFinite(x, y)
       m1 = largeSignificand(x)
       offset1 = 51
@@ -1991,20 +2294,23 @@ object Decimal64 {
     var m2 = y & significandMask
     var offset2 = 53
     if ((y & largeMask) == largeMask) {
+      val infinity = 0x7800000000000000L
       if ((y & infinity) == infinity) return remainderNonFinite(x, y)
       m2 = largeSignificand(y)
       offset2 = 51
     }
     if (m1 == 0L || m2 == 0L) return remainderZero(m2)
-    remainder(x & 0x8000000000000000L, m1, m2, (x >>> offset1).toInt & 0x3FF, (y >>> offset2).toInt & 0x3FF)
+    remainder(x, m1, m2, (x >>> offset1).toInt & 0x3FF, (y >>> offset2).toInt & 0x3FF)
   }
 
-  private def remainder(sign: Long, m1: Long, m2: Long, e1: Int, e2: Int): Long = {
+  // Requires the decoded first argument
+  private def remainder(x: Long, m1: Long, m2: Long, e1: Int, e2: Int): Long = {
+    val sign = x & 0x8000000000000000L
     var d = m2
     var e = e2
     var de = e1 - e2
     if (de < 0) { // scales the divisor if it is not greater than the dividend after that
-      if (de < -16 || dp(-de) * m2.toDouble > 1.1E16) return pack(sign, m1, e1)
+      if (de < -16 || dp(-de) * m2.toDouble > 1.1E16) return x
       d *= pow10s(-de)
       e = e1
       de = 0
@@ -2059,14 +2365,14 @@ object Decimal64 {
     val yh = (y >>> 32).toInt
     val p = ((xh & 0x1FFFFF) * dp(DP32) + unsigned(x.toInt)) * ((yh & 0x1FFFFF) * dp(DP32) + unsigned(y.toInt))
     val e = (xh >>> 21 & 0x3FF) + (yh >>> 21 & 0x3FF) - 398
-    if (((xh << 1 & xh | yh << 1 & yh) & 0x40000000) != 0 || p > 9007199254740991.0 || Integer.compareUnsigned(e, 767) > 0) fmaByDoubles(x, y, z)
+    if (((xh << 1 & xh | yh << 1 & yh) & 0x40000000) != 0 || p > 9007199254740991.0 || Integer.compareUnsigned(e, 767) > 0) fmaByDoubles(x, y, z, null)
     else fastAdd(long(low32(p * 2.3283064365386963E-10) | e << 21 | (xh ^ yh) & 0x80000000, low32(p)), z) // the product is exact
   }
 
   // The exact sum is represented by sums of doubles with an error of few units, that is enough to round it when the remainder isn't
   // close to a half of the last digit. Otherwise, the remainder up to 2^53 is corrected using its exact value modulo 2^32
   @noinline
-  private def fmaByDoubles(x: Long, y: Long, z: Long): Long = {
+  private def fmaByDoubles(x: Long, y: Long, z: Long, roundingMode: RoundingMode): Long = {
     val xh = (x >>> 32).toInt
     val xl = x.toInt
     val yh = (y >>> 32).toInt
@@ -2095,10 +2401,8 @@ object Decimal64 {
     val e2 = yh >>> offset2 & 0x3FF
     val e3 = zh >>> offset3 & 0x3FF
     val e = e1 + e2 - 398
-    // non-finite values, non-canonical encodings, or results that are close to limits of exponents
-    if (Math.max(Math.max(e1, e2), e3) > 767 || e < 0 || e > 700 || isNonCanonical(h1, xl) || isNonCanonical(h2, yl) || isNonCanonical(h3, zl)) {
-      return fmaAny(x, y, z)
-    }
+    // non-finite values or results that are close to limits of exponents
+    if (Math.max(Math.max(e1, e2), e3) > 767 || e < 0 || e > 700) return fmaRarely(x, y, z, roundingMode)
     // rounded for odd values that are greater than 2^53
     val m1 = h1 * dp(DP32) + unsigned(xl)
     val m2 = h2 * dp(DP32) + unsigned(yl)
@@ -2111,8 +2415,7 @@ object Decimal64 {
     var sign = (xh ^ yh) & 0x80000000
     val neg = (sign ^ zh) < 0
     var sticky = false // is set if the exact sum is greater than the calculated one by a part of the last digit
-    var t = 0.0
-    var te = 0.0
+    var t, te = 0.0
     var tl = 0
     if (e > e3) { // rounds down the third argument
       val pow10 = dp(Math.min(e - e3, 17))
@@ -2135,12 +2438,12 @@ object Decimal64 {
     } else {
       val j = e3 - e
       if (j > 63) {
-        if (m3 == 0.0) return fmaAny(x, y, z)
-        return Decimal64.canonize(z)
+        if (m3 == 0.0 || (roundingMode ne null) && !isHalf(roundingMode)) return fmaRarely(x, y, z, roundingMode)
+        return z
       }
       val pow10 = dp(j)
       t = m3 * pow10
-      if (t * 1.0E-18 > p) return Decimal64.canonize(z) // the product is too small to change the rounded sum
+      if (t * 1.0E-18 > p && ((roundingMode eq null) || isHalf(roundingMode))) return z // the product is too small to change the rounded sum
       val pow10e = dp(j + 128)
       te = productError(m3, pow10, t) + (m3 * pow10e + c3 * pow10)
       if (j < 32) tl = zl * (low32(pow10) + low32(pow10e)) // the sum is exact modulo 2^32
@@ -2162,7 +2465,7 @@ object Decimal64 {
       sl = -sl
       l = -l
     }
-    if (sh < 1.2E17) return fmaAny(x, y, z) // can have no digits to round
+    if (sh < 1.2E17) return fmaRarely(x, y, z, roundingMode) // can have no digits to round
     var b = 0
     if (sh < 7.555786372591432E22) b = 75 - Integer.numberOfLeadingZeros(low32(sh * 5.684341886080802E-14)) // 2^76 and 2^-44
     else if (sh < 3.2451855365842673E32) b = 107 - Integer.numberOfLeadingZeros(low32(sh * 1.3234889800848443E-23)) // 2^108 and 2^-76
@@ -2181,6 +2484,11 @@ object Decimal64 {
     var dq = Math.floor((rh + rl) / pow10 + 0.5)
     var r = (rh - dq * pow10) + rl
     val half = pow10 * 0.5
+    if (roundingMode ne null) {
+      var rounded = roundFma(sign, q0, dq, r, half, l, sticky, d, e + d, roundingMode)
+      if (rounded == 0L) rounded = fmaRarely(x, y, z, roundingMode)
+      return rounded
+    }
     if (d <= 16) {
       val ql = low32(q0) + low32(dq)
       r = Math.floor(r)
@@ -2191,7 +2499,7 @@ object Decimal64 {
         else if (-half > r || -half == r && odd && !sticky) dq -= 1.0
       }
     } else {
-      if (Math.abs(Math.abs(r) - half) < half * 1.0E-9) return fmaAny(x, y, z) // is too close to a tie
+      if (Math.abs(Math.abs(r) - half) < half * 1.0E-9) return fmaRarely(x, y, z, roundingMode) // is too close to a tie
       if (r > half) dq += 1.0
       else if (-half > r) dq -= 1.0
     }
@@ -2201,18 +2509,43 @@ object Decimal64 {
     else {
       val m = long(q0) + low32(dq).toLong
       if (m <= 10000000000000000L) packLong(sign, m, ed)
-      else fmaAny(x, y, z)
+      else fmaRarely(x, y, z, roundingMode)
     }
   }
 
+  // Requires an estimated remainder that is exact modulo 2^32 with `l` if up to 16 digits are rounded. Returns `0L` if the result is
+  // too close to a tie or to an integer, or has other number of digits
   @noinline
-  private def fmaAny(x: Long, y: Long, z: Long): Long = {
+  private def roundFma(sign: Int, q0: Double, dq: Double, remainder: Double, half: Double, l: Int, sticky: Boolean, d: Int, e: Int,
+                       roundingMode: RoundingMode): Long = {
+    var r = remainder
+    var tail = 0.0 // a part of the last digit
+    if (d <= 16) {
+      r = Math.floor(r)
+      r += (l - (low32(q0) + low32(dq)) * low32(half * 2.0) - low32(r)).toDouble // exact
+      if (sticky) tail = 0.5
+    } else if (Math.abs(Math.abs(r) - half) < half * 1.0E-9 || Math.abs(r) < half * 1.0E-9) return 0L
+    var c = (r - half) + tail
+    if (r < 0.0) c = -((r + half) + tail)
+    packRoundedQuotient(sign, q0, dq, r + tail, c, e, roundingMode)
+  }
+
+  // Supports any values, `null` is for `RoundingMode.HALF_EVEN` because access to it requires a check of the class initialization
+  @noinline
+  private def fmaRarely(x: Long, y: Long, z: Long, roundingMode: RoundingMode): Long =
+    if (roundingMode eq null) fmaAny(x, y, z, RoundingMode.HALF_EVEN)
+    else if (isZeroOrNonFinite(x) || isZeroOrNonFinite(y) || !Decimal64.isFinite(z)) Decimal64.fma(x)(y, z)
+    else if (Decimal64.isZero(z)) Decimal64.*(x)(y, roundingMode)
+    else fmaAny(x, y, z, roundingMode)
+
+  @noinline
+  private def fmaAny(x: Long, y: Long, z: Long, roundingMode: RoundingMode): Long = {
     val significandMask = 0x1FFFFFFFFFFFFFL
     val largeMask = 0x6000000000000000L
-    val infinity = 0x7800000000000000L
     var m1 = x & significandMask
     var offset1 = 53
     if ((x & largeMask) == largeMask) {
+      val infinity = 0x7800000000000000L
       if ((x & infinity) == infinity) return fmaNonFinite(x, y, z)
       m1 = largeSignificand(x)
       offset1 = 51
@@ -2220,31 +2553,32 @@ object Decimal64 {
     var m2 = y & significandMask
     var offset2 = 53
     if ((y & largeMask) == largeMask) {
+      val infinity = 0x7800000000000000L
       if ((y & infinity) == infinity) return fmaNonFinite(x, y, z)
       m2 = largeSignificand(y)
       offset2 = 51
     }
     val e = ((x >>> offset1).toInt & 0x3FF) + ((y >>> offset2).toInt & 0x3FF) - 398
-    val signMask = 0x8000000000000000L
-    val sign = (x ^ y) & signMask
+    val sign = (x ^ y) & 0x8000000000000000L
     var m3 = z & significandMask
     var offset3 = 53
     if ((z & largeMask) == largeMask) {
+      val infinity = 0x7800000000000000L
       if ((z & infinity) == infinity) return fmaNonFinite(x, y, z)
       m3 = largeSignificand(z)
       offset3 = 51
     }
     val e3 = (z >>> offset3).toInt & 0x3FF
     val neg = (z ^ sign) >> 63
-    if (m3 == 0L) multiply(sign, m1, m2, e)
-    else if (m1 == 0L || m2 == 0L) pack(z & signMask, m3, e3)
-    else if (e >= e3) fmaLow(sign, m1, m2, m3, neg, e - e3, e3)
-    else fmaHigh(sign, m1, m2, m3, neg, e3 - e, e)
+    if (m3 == 0L) multiplySignificands(sign, m1, m2, e)
+    else if (m1 == 0L || m2 == 0L) z
+    else if (e >= e3) fmaLow(sign, m1, m2, m3, neg, e - e3, e3, roundingMode)
+    else fmaHigh(sign, m1, m2, m3, neg, e3 - e, e, roundingMode)
   }
 
   // Adds the third argument that has the exponent less by `de` than the product has, `neg` is -1 for different signs of them.
   // The product is scaled up to 32 digits, then the rest of digits of the third argument is rounded down
-  private def fmaLow(sign: Long, m1: Long, m2: Long, m3: Long, neg: Long, de: Int, e: Int): Long = {
+  private def fmaLow(sign: Long, m1: Long, m2: Long, m3: Long, neg: Long, de: Int, e: Int, roundingMode: RoundingMode): Long = {
     val k1 = Math.min(16 - (digitCounts(java.lang.Long.numberOfLeadingZeros(m1)) + m1 >>> 58).toInt, de)
     val rest = de - k1
     val k2 = Math.min(16 - (digitCounts(java.lang.Long.numberOfLeadingZeros(m2)) + m2 >>> 58).toInt, rest)
@@ -2259,28 +2593,28 @@ object Decimal64 {
       if (pow10s(d) * t != m3) sticky = 1L
     }
     t = (t ^ neg) - neg - (sticky & neg)
-    roundWide(sign, x.toDouble * y.toDouble + t.toDouble, x * y + t, sticky != 0L, e + n)
+    roundWide(sign, x.toDouble * y.toDouble + t.toDouble, x * y + t, sticky != 0L, e + n, roundingMode)
   }
 
   // Adds the third argument that has the exponent greater by `de` than the product has, `neg` is -1 for different signs of them
-  private def fmaHigh(sign: Long, m1: Long, m2: Long, m3: Long, neg: Long, de: Int, e: Int): Long = {
+  private def fmaHigh(sign: Long, m1: Long, m2: Long, m3: Long, neg: Long, de: Int, e: Int, roundingMode: RoundingMode): Long = {
     val k = Math.min(16 - (digitCounts(java.lang.Long.numberOfLeadingZeros(m3)) + m3 >>> 58).toInt, de)
     val z = pow10s(k) * m3
     val n = de - k
-    if (n > 16) fmaFar(neg & 0x8000000000000000L ^ sign, m1, m2, z, neg, n, e)
+    if (n > 16) fmaFar(neg & 0x8000000000000000L ^ sign, m1, m2, z, neg, n, e, roundingMode)
     else {
       val p = m1.toDouble * m2.toDouble
       val t = z.toDouble * dp(n)
       val lo = m1 * m2
       val tl = pow10s(n) * z
-      if (neg == 0L) roundWide(sign, p + t, lo + tl, false, e)
-      else roundWide(sign, p - t, lo - tl, false, e)
+      if (neg == 0L) roundWide(sign, p + t, lo + tl, false, e, roundingMode)
+      else roundWide(sign, p - t, lo - tl, false, e, roundingMode)
     }
   }
 
   // Adds the product to the third argument that has 16 digits and the exponent greater by `de`, which is greater than 16
   @noinline
-  private def fmaFar(sign: Long, m1: Long, m2: Long, z: Long, neg: Long, de: Int, e: Int): Long = {
+  private def fmaFar(sign: Long, m1: Long, m2: Long, z: Long, neg: Long, de: Int, e: Int, roundingMode: RoundingMode): Long = {
     val pow10 = 10000000000000000L
     var q = (m1.toDouble * m2.toDouble / 1.0E16).toLong // with an error up to 4
     var r = m1 * m2 - q * pow10 // exact in spite of overflows
@@ -2304,17 +2638,17 @@ object Decimal64 {
     }
     val borrow = sticky & neg
     val m = pow10s(k) * z + ((t ^ neg) - neg - borrow) // is positive and not greater than 1.01 * 10^18
-    if (m >= pow10) roundWide(sign, m.toDouble, m, sticky != 0L, e + 16 + n)
+    if (m >= pow10) roundWide(sign, m.toDouble, m, sticky != 0L, e + 16 + n, roundingMode)
     else { // is possible only when `de` is 17, so all digits are needed because of cancellation
       if (borrow != 0L) r = pow10 - r
-      roundWide(sign, m.toDouble * 1.0E16 + r.toDouble, m * pow10 + r, false, e)
+      roundWide(sign, m.toDouble * 1.0E16 + r.toDouble, m * pow10 + r, false, e, roundingMode)
     }
   }
 
   // Rounds a sum that is less than 2^108 by the absolute value and is passed as the estimated value with an error that is less than
   // 2^62 and the exact one modulo 2^64, so high bits are restored without `Math.multiplyHigh`. The exact sum is greater by a part
   // of the last digit if `sticky` is set (for positive sums that are not less than 10^16 only)
-  private def roundWide(signOfSum: Long, estimatedSum: Double, low: Long, sticky: Boolean, e: Int): Long = {
+  private def roundWide(signOfSum: Long, estimatedSum: Double, low: Long, sticky: Boolean, e: Int, roundingMode: RoundingMode): Long = {
     var lo = low
     var sign = (signOfSum >>> 32).toInt
     var hi = Math.floor((estimatedSum - unsignedLong(lo)) * 5.421010862427522E-20 + 0.5) // is divided by 2^64
@@ -2325,8 +2659,9 @@ object Decimal64 {
       if (lo != 0L) hi -= 1.0
     }
     val s = hi * 1.8446744073709552E19 + unsignedLong(lo)
-    if (hi == 0.0 && lo >= 0L && lo <= 10000000000000000L) {
-      if (Integer.compareUnsigned(e, 750) <= 0) packLong(sign, lo, e)
+    if (hi == 0.0 && lo >= 0L && lo <= 10000000000000000L && !sticky) {
+      if (roundingMode ne RoundingMode.HALF_EVEN) fromSignificand(sign, lo, 398 - e, roundingMode)
+      else if (Integer.compareUnsigned(e, 750) <= 0) packLong(sign, lo, e)
       else pack(signOfInt(sign), lo, e)
     } else {
       var b = 0
@@ -2335,11 +2670,11 @@ object Decimal64 {
       else b = bits((lo >>> 32).toInt, lo.toInt)
       var d = ((b - 1) * 315653 >> 20) + 1 // of the sum or less by 1
       if (dp(d) * 1.000000000000001 <= s) d += 1
-      roundDigits(sign, s, lo, sticky, Math.max(d - 16, 1), e)
+      roundDigits(sign, s, lo, sticky, Math.max(d - 16, 1), e, roundingMode)
     }
   }
 
-  private def roundDigits(sign: Int, s: Double, lo: Long, sticky: Boolean, d: Int, e: Int): Long = {
+  private def roundDigits(sign: Int, s: Double, lo: Long, sticky: Boolean, d: Int, e: Int, roundingMode: RoundingMode): Long = {
     val pow10 = dp(d)
     val q0 = Math.floor(s / pow10) // with an error up to 2
     val r = lo - long(q0) * long(pow10) // exact in spite of overflows
@@ -2348,7 +2683,16 @@ object Decimal64 {
     var dq = Math.floor((rh + rl) / pow10 + 0.5)
     val r2 = (rh - dq * pow10) + rl // exact when is less than 2^53 by the absolute value
     val ed = e + d
-    if (ed < 0) {
+    if (roundingMode ne RoundingMode.HALF_EVEN) {
+      var error = (lo.toInt - (low32(q0) + low32(dq)) * low32(pow10) - low32(r2)).toDouble // see below
+      if (sticky) error += 0.5 // a part of the last digit
+      val half = pow10 * 0.5
+      var c = (r2 - half) + error
+      if (r2 < 0.0) c = -((r2 + half) + error)
+      val z = packRoundedQuotient(sign, q0, dq, r2 + error, c, ed, roundingMode)
+      if (z == 0L) roundAnyDigits(sign, long(q0) + low32(dq).toLong, lo, sticky, long(pow10), ed, roundingMode)
+      else z
+    } else if (ed < 0) {
       if (r2 < 0.0) dq -= 1.0
       var remainder = 0L
       if (r2 != 0.0 || sticky) remainder = 1L
@@ -2368,7 +2712,7 @@ object Decimal64 {
       if (q <= 9007199254740991.0 && ed <= 750) packDouble(sign, q, ed)
       else {
         val m = long(q0) + low32(dq).toLong
-        if (m > 10000000000000000L) roundDigits(sign, s, lo, sticky, d + 1, e) // the sum slightly exceeds a power of 10
+        if (m > 10000000000000000L) roundDigits(sign, s, lo, sticky, d + 1, e, roundingMode) // the sum slightly exceeds a power of 10
         else pack(signOfInt(sign), m, ed)
       }
     }
@@ -2386,7 +2730,8 @@ object Decimal64 {
     val hi = h & 0x7FFFF | 0x200000
     val e = h >>> 19 & 0x3FF
     val n = minExponent - e
-    if ((h & 0x60000000) != 0x60000000 || e > 750 || minExponent > 750 || n <= 0 || n > 15 || isNonCanonical(hi, l)) roundAny(x, minExponent, roundingMode)
+    if ((h & 0x60000000) != 0x60000000 || e > 750 || minExponent > 750 || n > 15) roundAny(x, minExponent, roundingMode)
+    else if (n <= 0) x
     else { // halves of the dividend and the divisor are exact and have the same quotient
       val m = hi * 2147483648.0 + (l >>> 1).toDouble
       val half = dp(n) * 0.5
@@ -2406,30 +2751,28 @@ object Decimal64 {
   @noinline
   private def roundAny(x: Long, minExponent: Int, roundingMode: RoundingMode): Long = {
     val largeMask = 0x6000000000000000L
-    val infinity = 0x7800000000000000L
     var m = x & 0x1FFFFFFFFFFFFFL
     var offset = 53
     if ((x & largeMask) == largeMask) {
-      if ((x & infinity) == infinity) return canonizeNonFinite(x)
+      val infinity = 0x7800000000000000L
+      if ((x & infinity) == infinity) return x
       m = largeSignificand(x)
       offset = 51
     }
     val e = (x >>> offset).toInt & 0x3FF
-    roundToExponent(x & 0x8000000000000000L, m, e, minExponent, roundingMode)
-  }
-
-  private def roundToExponent(sign: Long, m: Long, e: Int, minExponent: Int, roundingMode: RoundingMode): Long =
-    if (e >= minExponent) pack(sign, m, e)
+    if (e >= minExponent) canonizeZero(x)
     else {
+      val sign = x & 0x8000000000000000L
       val d = Math.min(minExponent - e, 17)
       val q = dropDigits(m, d)
       val pow10 = pow10s(d)
       val r = m - pow10 * q
       val half = pow10 >> 1
-      var threshold = half + (~q & 1L) // the minimal remainder to round away from zero
+      var threshold = (~q & 1L) + half // the minimal remainder to round away from zero
       if (roundingMode ne RoundingMode.HALF_EVEN) threshold = roundingThreshold(sign, r, half, roundingMode)
-      pack(sign, (threshold - r - 1L >>> 63) + q, minExponent)
+      pack(sign, (~r + threshold >>> 63) + q, minExponent)
     }
+  }
 
   // The explicit check is required because dereferencing of null is an undefined behavior in Scala.js
   private inline def ordinal(roundingMode: RoundingMode): Int = {
@@ -2467,11 +2810,11 @@ object Decimal64 {
   private def isLess(x: Long, y: Long, bias: Int): Boolean = {
     val significandMask = 0x1FFFFFFFFFFFFFL
     val largeMask = 0x6000000000000000L
-    val infinity = 0x7800000000000000L
     val exponentMask = 0x7FE0000000000000L
     var m1 = x & significandMask
     var shift1 = 0
     if ((x & largeMask) == largeMask) {
+      val infinity = 0x7800000000000000L
       if ((x & infinity) == infinity) return isLessNonFinite(x, y, bias)
       m1 = largeSignificand(x)
       shift1 = 2
@@ -2479,6 +2822,7 @@ object Decimal64 {
     var m2 = y & significandMask
     var shift2 = 0
     if ((y & largeMask) == largeMask) {
+      val infinity = 0x7800000000000000L
       if ((y & infinity) == infinity) return isLessNonFinite(x, y, bias)
       m2 = largeSignificand(y)
       shift2 = 2
@@ -2500,10 +2844,10 @@ object Decimal64 {
   private def multiplyLarge(x: Long, y: Long): Long = {
     val significandMask = 0x1FFFFFFFFFFFFFL
     val largeMask = 0x6000000000000000L
-    val infinity = 0x7800000000000000L
     var m1 = x & significandMask
     var offset1 = 53
     if ((x & largeMask) == largeMask) {
+      val infinity = 0x7800000000000000L
       if ((x & infinity) == infinity) return multiplyNonFinite(x, y)
       m1 = largeSignificand(x)
       offset1 = 51
@@ -2511,15 +2855,16 @@ object Decimal64 {
     var m2 = y & significandMask
     var offset2 = 53
     if ((y & largeMask) == largeMask) {
+      val infinity = 0x7800000000000000L
       if ((y & infinity) == infinity) return multiplyNonFinite(x, y)
       m2 = largeSignificand(y)
       offset2 = 51
     }
-    multiply((x ^ y) & 0x8000000000000000L, m1, m2,
+    multiplySignificands((x ^ y) & 0x8000000000000000L, m1, m2,
       ((x >>> offset1).toInt & 0x3FF) + ((y >>> offset2).toInt & 0x3FF) - 398)
   }
 
-  private def multiply(sign: Long, m1: Long, m2: Long, e: Int): Long = {
+  private def multiplySignificands(sign: Long, m1: Long, m2: Long, e: Int): Long = {
     val s1 = java.lang.Long.numberOfLeadingZeros(m1) - 1
     val s2 = java.lang.Long.numberOfLeadingZeros(m2) - 1
     val s = s1 + s2 // the product is less than 2^(126 - s)
@@ -2559,7 +2904,7 @@ object Decimal64 {
     else pack(sign, ((pow10 >>> 1) - (q & 1L) + r >> 63) + q, ed)
   }
 
-  private def divide(sign: Long, m1: Long, m2: Long, exponent: Int): Long = {
+  private def divideSignificands(sign: Long, m1: Long, m2: Long, exponent: Int): Long = {
     val inv = 1.0 / m2.toDouble // the only division
     val ratio = m1.toDouble * inv
     // The power of 10 to scale the ratio is calculated from its binary exponent, then is decreased by 1 if the scaled ratio
@@ -2587,10 +2932,10 @@ object Decimal64 {
   private def add(x: Long, y: Long): Long = {
     val significandMask = 0x1FFFFFFFFFFFFFL
     val largeMask = 0x6000000000000000L
-    val infinity = 0x7800000000000000L
     var m1 = x & significandMask
     var offset1 = 53
     if ((x & largeMask) == largeMask) {
+      val infinity = 0x7800000000000000L
       if ((x & infinity) == infinity) return addNonFinite(x, y)
       m1 = largeSignificand(x)
       offset1 = 51
@@ -2598,10 +2943,12 @@ object Decimal64 {
     var m2 = y & significandMask
     var offset2 = 53
     if ((y & largeMask) == largeMask) {
+      val infinity = 0x7800000000000000L
       if ((y & infinity) == infinity) return addNonFinite(x, y)
       m2 = largeSignificand(y)
       offset2 = 51
     }
+    if (m1 == 0L || m2 == 0L) return addZero(x, y, m1, m2)
     val e1 = (x >>> offset1).toInt & 0x3FF
     val e2 = (y >>> offset2).toInt & 0x3FF
     // Branchless swap to have the greater exponent in the first argument
@@ -2619,6 +2966,13 @@ object Decimal64 {
     if (de <= k) packSum(sign, pow10s(de) * m1 + m2, Math.min(e1, e2)) // exact, the absolute value is less than 2 * 10^16
     else addRounded(sign & 0x8000000000000000L, m1, m2, Math.max(e1, e2), de, k)
   }
+
+  // Requires at least one zero significand
+  @noinline
+  private def addZero(x: Long, y: Long, m1: Long, m2: Long): Long =
+    if (m1 != 0L) fromUnderlying(x) // can be a product that is passed by `fma`
+    else if (m2 != 0L) y
+    else 0x31C0000000000000L
 
   private def packSum(signOfFirst: Long, sum: Long, exponent: Int): Long = {
     val s = sum >> 63
@@ -2658,8 +3012,7 @@ object Decimal64 {
   @noinline
   private def addSlow(sign: Long, m1: Long, m2: Long, e: Int, de: Int, k: Int): Long = {
     val e2 = e - de
-    if (m1 == 0L) pack(m2 & 0x8000000000000000L ^ sign, Math.abs(m2), e2)
-    else if (de > k) addFar(sign, m1, m2, e - k, de - k, k)
+    if (de > k) addFar(sign, m1, m2, e - k, de - k, k)
     else { // exact, positive and less than 1.01 * 10^18
       val sum = pow10s(de) * m1 + m2
       if (sum <= 9999999999999999L) pack(sign, sum, e2)
@@ -2677,8 +3030,8 @@ object Decimal64 {
       m2 = java.lang.Long.signum(m2)
     }
     // The error of the estimated sum is less than 2 because of rounding down of the scaled second argument
-    val m = (Math.multiplyHigh(m2 << 9, reciprocals(d)) >> ((d * 217706 >>> 16) + 8)) + pow10s(k) * m1
-    roundSum(sign, m, pow10s(k + d) * m1 + m2, d, e)
+    roundSum(sign, (Math.multiplyHigh(m2 << 9, reciprocals(d)) >> ((d * 217706 >>> 16) + 8)) + pow10s(k) * m1,
+      pow10s(k + d) * m1 + m2, d, e)
   }
 
   // Rounds an exact sum, which is passed modulo 2^64, using its estimation after scaling by 10^-scale:
@@ -2706,12 +3059,6 @@ object Decimal64 {
     nonFiniteRank(x) < rank + bias && rank != 2
   }
 
-  @noinline
-  private def equalNonFinite(x: Long, y: Long): Boolean = {
-    val rank = nonFiniteRank(y)
-    nonFiniteRank(x) == rank && rank != 2
-  }
-
   // Returns the order in comparisons with at least one non-finite value: -1 for -Infinity, 0 for finite values, 1 for Infinity,
   // and 2 for NaN
   @noinline
@@ -2719,7 +3066,7 @@ object Decimal64 {
     val nan = 0x7C00000000000000L
     val infinity = 0x7800000000000000L
     if ((x & infinity) != infinity) 0
-    else if ((x & nan) == nan) 2
+    else if (x == nan) 2
     else (x >> 63).toInt | 1
   }
 
@@ -2747,10 +3094,9 @@ object Decimal64 {
   @noinline
   private def packExtreme(sign: Long, significand: Long, exponent: Int): Long = {
     val largeMask = 0x6000000000000000L
-    val infinity = 0x7800000000000000L
     if (significand == 0L) 0x31C0000000000000L
     else if (exponent < 0) underflow(sign, significand, 0L, exponent)
-    else if (exponent > 782) sign | infinity // there is no room for 16 additional trailing zeros
+    else if (exponent > 782) sign | 0x7800000000000000L // there is no room for 16 additional trailing zeros
     else {
       var m = significand
       var e = exponent
@@ -2761,7 +3107,7 @@ object Decimal64 {
       }
       if (e > 767) { // can be stored only if there is a room for additional trailing zeros
         val zeros = e - 767
-        if ((digitCounts(java.lang.Long.numberOfLeadingZeros(m)) + m >>> 58) + zeros > 16) return sign | infinity
+        if ((digitCounts(java.lang.Long.numberOfLeadingZeros(m)) + m >>> 58) + zeros > 16) return sign | 0x7800000000000000L
         m *= pow10s(zeros)
         e = 767
       }
@@ -2788,12 +3134,16 @@ object Decimal64 {
     ((pow10 >>> 1) - odd + r >> 63) + q
   }
 
-  // Truncates to a double for significands that are less than 2^53 and not greater numbers of fractional digits than 22,
-  // the quotient of them cannot be rounded up to the next integer
-  private inline def truncate(h: Int, l: Int, e: Int): Double = {
-    var q = Math.floor(((h & 0x1FFFFF) * dp(DP32) + unsigned(l)) / dp(398 - e))
-    if (h < 0) q = -q
-    q
+  // Requires significands that are less than 2^53. Gives a number with the right integer part if the result is less than 2^53,
+  // because the quotient cannot be rounded up to the next integer. Limited powers of 10 are exact and enough to get values that
+  // are less than 1 or overflow `Long`
+  private inline def truncate(h: Int, l: Int): Double = {
+    val de = (h >>> 21 & 0x3FF) - 398
+    var z = (h & 0x1FFFFF) * dp(DP32) + unsigned(l)
+    if (de < 0) z /= dp(Math.min(-de, 22))
+    else z *= dp(Math.min(de, 22))
+    if (h < 0) z = -z
+    z
   }
 
   // Is exact for products that are less than 2^53, requires biased exponents from 398 to 420
@@ -2803,25 +3153,34 @@ object Decimal64 {
     z
   }
 
+  // Supports significands that aren't less than 2^53, infinities, and NaNs
   @noinline
-  private def truncateToLong(x: Long): Long = {
+  private def largeToInt(x: Long): Int = truncateLarge((x >>> 32).toInt, x.toInt).toInt
+
+  // Supports significands that aren't less than 2^53, infinities, and NaNs
+  @noinline
+  private def largeToLong(x: Long): Long = {
     val h = (x >>> 32).toInt
-    val l = x.toInt
-    val hi = h & 0x7FFFF | 0x200000
-    val n = 398 - (h >>> 19 & 0x3FF)
-    if ((h & 0x60000000) != 0x60000000 || n <= 0 || n > 22 || isNonCanonical(hi, l)) truncateAnyToLong(x)
-    else { // halves of the dividend and the divisor are exact and have the same quotient
-      var q = Math.floor((hi * 2147483648.0 + (l >>> 1).toDouble) / (dp(n) * 0.5))
-      if (h < 0) q = -q
-      q.toLong
-    }
+    val e = h >>> 19 & 0x3FF
+    if (e >= 398 && e <= 401) scaleUpToLong(x)
+    else truncateLarge(h, x.toInt).toLong
   }
 
+  // Returns an integer or a number that overflows `Long` for numbers without fractional digits
+  private def truncateLarge(h: Int, l: Int): Double = {
+    val n = 398 - (h >>> 19 & 0x3FF)
+    var q = 1.0E22
+    if (n > 0) { // halves of the dividend and the divisor are exact and have the same quotient
+      q = Math.floor(((h & 0x7FFFF | 0x200000) * 2147483648.0 + (l >>> 1).toDouble) / (dp(Math.min(n, 22)) * 0.5))
+    } else if (h == 0x7C000000) q = 0.0
+    if (h < 0) q = -q
+    q
+  }
+
+  // Requires numbers without fractional digits that are less than 2^64 by the absolute value
   @noinline
-  private def truncateAnyToLong(x: Long): Long = {
+  private def scaleUpToLong(x: Long): Long = {
     val largeMask = 0x6000000000000000L
-    val infinity = 0x7800000000000000L
-    val nan = 0x7C00000000000000L
     val sign = x >> 63
     var m = x & 0x1FFFFFFFFFFFFFL
     var offset = 53
@@ -2829,22 +3188,8 @@ object Decimal64 {
       m = largeSignificand(x)
       offset = 51
     }
-    var e = (x >>> offset).toInt & 0x3FF
-    if ((x & infinity) == infinity) { // is converted as 0 or as an overflowed number
-      m = 1L
-      e = 767
-      if ((x & nan) == nan) m = 0L
-    }
-    if (e < 398) {
-      val digits = Math.min(398 - e, 17)
-      m = Math.multiplyHigh(m << 9, reciprocals(digits) + 1L) >>> ((digits * 217706 >>> 16) + 8) // see comments in `toLong`
-    } else if (m != 0L && e != 398) {
-      val limit = 0x7FFFFFFFFFFFFFFFL - sign // the absolute value of the minimal or maximal value
-      val pow10 = pow10s(Math.min(e - 398, 18))
-      val p = m * pow10
-      if (e > 416 || p < 0L || Math.multiplyHigh(m, pow10) != 0L) m = limit
-      else m = p
-    }
+    m *= pow10s(((x >>> offset).toInt & 0x3FF) - 398)
+    if (m < 0L) m = 0x7FFFFFFFFFFFFFFFL - sign // the absolute value of the minimal or maximal value
     (m ^ sign) - sign
   }
 
@@ -2877,58 +3222,93 @@ object Decimal64 {
   @noinline
   private def toAnyDouble(x: Long): Double = {
     val largeMask = 0x6000000000000000L
-    val infinity = 0x7800000000000000L
-    val nan = 0x7C00000000000000L
     var m = x & 0x1FFFFFFFFFFFFFL
     var offset = 53
     if ((x & largeMask) == largeMask) {
+      val infinity = 0x7800000000000000L
       if ((x & infinity) == infinity) {
-        if ((x & nan) == nan) return Double.NaN
+        if (x == 0x7C00000000000000L) return Double.NaN
         return java.lang.Double.longBitsToDouble(x & 0x8000000000000000L | 0x7FF0000000000000L)
       }
       m = largeSignificand(x)
       offset = 51
     }
     val e = (x >>> offset).toInt & 0x3FF
-    var d = m.toDouble
-    if (e != 398) d = java.lang.Double.parseDouble(s"${m}e${e - 398}")
+    var d = 0.0
+    if (m != 0L) d = scaleToDouble(m, e - 398)
     if (x < 0L) d = -d
     d
   }
 
-  // Returns 0 for non-canonical encodings of significands that are greater than 10^16 - 1
-  private def largeSignificand(x: Long): Long = {
-    var m = x & 0x7FFFFFFFFFFFFL | 0x20000000000000L
-    if (m > 9999999999999999L) m = 0L // non-canonical encoding
-    m
+  // Rounds the exact value of `m * 10^e` half to even, requires `m` from 1 to 10^16. Uses the same estimation of products as
+  // `fromFiniteDouble`. The minimal non-zero relative distance to a half between doubles is 2^-115 for all values (was calculated by
+  // continued fractions), but the error is less than 2^-121
+  private def scaleToDouble(m: Long, e: Int): Double =
+    if (e < -342) 0.0
+    else if (e > 308) Double.PositiveInfinity
+    else {
+      val j = (e + 342) / 19 - 18
+      val pow10 = pow10s(e - j * 19)
+      val hi = unsignedMultiplyHigh(m, pow10)
+      val lo = m * pow10
+      var n = java.lang.Long.numberOfLeadingZeros(hi)
+      var h = hi << n | lo >>> 1 >>> ~n // the highest 64 bits of the exact product
+      var l = lo << n
+      if (hi == 0L) {
+        n = java.lang.Long.numberOfLeadingZeros(lo)
+        h = lo << n
+        l = 0L
+        n += 64
+      }
+      val i = (j << 1) + 36
+      val ph = widePow10s(i)
+      val low = (unsignedMultiplyHigh(h, widePow10s(i + 1)) >>> 2) + (unsignedMultiplyHigh(ph, l) >>> 2) + (h * ph >>> 2) + 4L
+      val high = unsignedMultiplyHigh(h, ph) + (low >>> 62)
+      var z = high >>> 1 // from 2^61 to 2^63
+      if ((high & 1L) != 0L || (low & 0x3FFFFFFFFFFFFFFFL) > 4L) z |= 1L // the last bit is set for inexact values
+      val s = (j * 19 * 108853 >> 15) - n + 66 // the result is z * 2^s
+      if (s - java.lang.Long.numberOfLeadingZeros(z) >= -1085) {
+        val s1 = s >> 1 // 2 multiplications are exact and don't overflow before the last one
+        z.toDouble * java.lang.Double.longBitsToDouble(s1 + 1023L << 52) * java.lang.Double.longBitsToDouble(s - s1 + 1023L << 52)
+      } else { // is less than the minimal normal value
+        val shift = -1074 - s
+        if (shift > 63) 0.0
+        else {
+          z += (z >>> shift & 1L) + (1L << shift - 1) - 1L
+          java.lang.Double.longBitsToDouble(z >>> shift)
+        }
+      }
+    }
+
+  // Requires a finite value with the significand that isn't less than 2^53
+  private inline def largeSignificand(x: Long): Long = x & 0x7FFFFFFFFFFFFL | 0x20000000000000L
+
+  // Supports values with zero in the lowest 53 bits, including zeros and non-finite ones
+  @noinline
+  private def negateSpecial(x: Long): Long = {
+    var z = canonizeZero(x)
+    if (z != 0x31C0000000000000L && z != 0x7C00000000000000L) z ^= 0x8000000000000000L
+    z
   }
 
-  // The following methods require at least one non-finite argument, all 5 bits below the sign are set for NaNs only,
-  // and all except the lowest of them are set for infinities
+  // The following methods require at least one non-finite argument
 
+  // Uses the mask to check the second argument, because subtraction inverts its sign without canonization, including NaNs
   @noinline
   private def addNonFinite(x: Long, y: Long): Long = {
     val nan = 0x7C00000000000000L
     val infinity = 0x7800000000000000L
     var z = y // the infinite argument if there are no NaNs
     if ((x & infinity) == infinity) z = x
-    if ((x & nan) == nan || (y & nan) == nan ||
-      (x ^ y) >>> 58 == 32L) nan // the only difference in 6 high bits is the sign, so infinities are opposite
-    else z & 0xF800000000000000L
+    if (x == nan || (y & nan) == nan || (x ^ y) == 0x8000000000000000L) nan // the last check is for opposite infinities
+    else z
   }
 
   @noinline
   private def multiplyNonFinite(x: Long, y: Long): Long = {
-    val largeMask = 0x6000000000000000L
     val nan = 0x7C00000000000000L
-    val infinity = 0x7800000000000000L
-    var z = x // the finite argument, if any
-    if ((x & infinity) == infinity) z = y
-    if ((x & nan) == nan || (y & nan) == nan || {
-      if ((z & largeMask) != largeMask) z << 11 == 0L
-      else (z & infinity) != infinity && largeSignificand(z) == 0L
-    }) nan
-    else (x ^ y) & 0x8000000000000000L | infinity
+    if (x == nan || y == nan || Decimal64.isZero(x) || Decimal64.isZero(y)) nan
+    else (x ^ y) & 0x8000000000000000L | 0x7800000000000000L
   }
 
   // Requires at least one zero significand
@@ -2942,8 +3322,7 @@ object Decimal64 {
   private def divideNonFinite(x: Long, y: Long): Long = {
     val nan = 0x7C00000000000000L
     val infinity = 0x7800000000000000L
-    if ((x & nan) == nan || (y & nan) == nan ||
-      (x & y & infinity) == infinity) nan
+    if (x == nan || y == nan || (x & y & infinity) == infinity) nan
     else if ((x & infinity) == infinity) (x ^ y) & 0x8000000000000000L | infinity
     else 0x31C0000000000000L
   }
@@ -2952,8 +3331,8 @@ object Decimal64 {
   private def remainderNonFinite(x: Long, y: Long): Long = {
     val nan = 0x7C00000000000000L
     val infinity = 0x7800000000000000L
-    if ((x & infinity) == infinity || (y & nan) == nan) nan
-    else Decimal64.canonize(x)
+    if ((x & infinity) == infinity || y == nan) nan
+    else canonizeZero(x)
   }
 
   // Requires at least one zero significand
@@ -3005,6 +3384,457 @@ object Decimal64 {
     e.toLong << 53 | m | sign // `m` is less than 2^53 because at least one trailing zero was removed before
   }
 
+  // The following methods are for operations with the provided rounding mode, except `RoundingMode.HALF_EVEN`. They use the same
+  // algorithms, but return `0L`, that isn't a canonized value, if the result is close to a power of 10 or to limits of exponents
+
+  private def multiplyRounded(x: Long, y: Long, roundingMode: RoundingMode): Long = {
+    val xh = (x >>> 32).toInt
+    val yh = (y >>> 32).toInt
+    if (((xh << 1 & xh | yh << 1 & yh) & 0x40000000) != 0) multiplyRoundedLarge(x, y, roundingMode)
+    else {
+      val xl = x.toInt
+      val yl = y.toInt
+      fastMultiplyExact(x, y, xh, xl, yh, yl, xh >>> 21 & 0x3FF, xh & 0x1FFFFF, yh >>> 21 & 0x3FF, yh & 0x1FFFFF, false, roundingMode)
+    }
+  }
+
+  @noinline
+  private def multiplyRoundedLarge(x: Long, y: Long, roundingMode: RoundingMode): Long = {
+    val xh = (x >>> 32).toInt
+    val xl = x.toInt
+    val yh = (y >>> 32).toInt
+    val yl = y.toInt
+    var offset1 = 21
+    var h1 = xh & 0x1FFFFF
+    var offset2 = 21
+    var h2 = yh & 0x1FFFFF
+    if ((xh & 0x78000000) == 0x78000000 || (yh & 0x78000000) == 0x78000000) return 0L
+    if ((xh & 0x60000000) == 0x60000000) {
+      offset1 = 19
+      h1 = xh & 0x7FFFF | 0x200000
+    }
+    if ((yh & 0x60000000) == 0x60000000) {
+      offset2 = 19
+      h2 = yh & 0x7FFFF | 0x200000
+    }
+    fastMultiplyFinite(x, y, xh, xl, yh, yl, xh >>> offset1 & 0x3FF, h1, yh >>> offset2 & 0x3FF, h2, false, roundingMode)
+  }
+
+  private def divideRounded(x: Long, y: Long, roundingMode: RoundingMode): Long = {
+    val xh = (x >>> 32).toInt
+    val yh = (y >>> 32).toInt
+    if (((xh << 1 & xh | yh << 1 & yh) & 0x40000000) != 0) divideRoundedLarge(x, y, roundingMode)
+    else {
+      val xl = x.toInt
+      val yl = y.toInt
+      fastDivideExact(x, y, xh, xl, yh, yl, xh >>> 21 & 0x3FF, xh & 0x1FFFFF, yh >>> 21 & 0x3FF, yh & 0x1FFFFF, false, roundingMode)
+    }
+  }
+
+  @noinline
+  private def divideRoundedLarge(x: Long, y: Long, roundingMode: RoundingMode): Long = {
+    val xh = (x >>> 32).toInt
+    val xl = x.toInt
+    val yh = (y >>> 32).toInt
+    val yl = y.toInt
+    var offset1 = 21
+    var h1 = xh & 0x1FFFFF
+    var offset2 = 21
+    var h2 = yh & 0x1FFFFF
+    if ((xh & 0x78000000) == 0x78000000 || (yh & 0x78000000) == 0x78000000) return 0L
+    if ((xh & 0x60000000) == 0x60000000) {
+      offset1 = 19
+      h1 = xh & 0x7FFFF | 0x200000
+    }
+    if ((yh & 0x60000000) == 0x60000000) {
+      offset2 = 19
+      h2 = yh & 0x7FFFF | 0x200000
+    }
+    fastDivideFinite(x, y, xh, xl, yh, yl, xh >>> offset1 & 0x3FF, h1, yh >>> offset2 & 0x3FF, h2, false, roundingMode)
+  }
+
+  private def addRounded(x: Long, y: Long, roundingMode: RoundingMode): Long = {
+    val xh = (x >>> 32).toInt
+    val yh = (y >>> 32).toInt
+    if (((xh << 1 & xh | yh << 1 & yh) & 0x40000000) != 0) addRoundedLarge(x, y, roundingMode)
+    else {
+      val xl = x.toInt
+      val yl = y.toInt
+      fastAddFinite(x, y, xh, xl, yh, yl, xh >>> 21 & 0x3FF, xh & 0x1FFFFF, yh >>> 21 & 0x3FF, yh & 0x1FFFFF, false, roundingMode)
+    }
+  }
+
+  @noinline
+  private def addRoundedLarge(x: Long, y: Long, roundingMode: RoundingMode): Long = {
+    val xh = (x >>> 32).toInt
+    val xl = x.toInt
+    val yh = (y >>> 32).toInt
+    val yl = y.toInt
+    var offset1 = 21
+    var h1 = xh & 0x1FFFFF
+    var offset2 = 21
+    var h2 = yh & 0x1FFFFF
+    if ((xh & 0x78000000) == 0x78000000 || (yh & 0x78000000) == 0x78000000) return 0L
+    if ((xh & 0x60000000) == 0x60000000) {
+      offset1 = 19
+      h1 = xh & 0x7FFFF | 0x200000
+    }
+    if ((yh & 0x60000000) == 0x60000000) {
+      offset2 = 19
+      h2 = yh & 0x7FFFF | 0x200000
+    }
+    fastAddFinite(x, y, xh, xl, yh, yl, xh >>> offset1 & 0x3FF, h1, yh >>> offset2 & 0x3FF, h2, false, roundingMode)
+  }
+
+  // Special values are left for `fmaRarely`
+  private def fmaRounded(x: Long, y: Long, z: Long, roundingMode: RoundingMode): Long = {
+    val xh = (x >>> 32).toInt
+    val yh = (y >>> 32).toInt
+    val p = ((xh & 0x1FFFFF) * dp(DP32) + unsigned(x.toInt)) * ((yh & 0x1FFFFF) * dp(DP32) + unsigned(y.toInt))
+    val e = 398 - finiteScale(x) - finiteScale(y)
+    if (((xh << 1 & xh | yh << 1 & yh) & 0x40000000) != 0 || p > 9007199254740991.0 || Integer.compareUnsigned(e, 767) > 0) {
+      fmaByDoubles(x, y, z, roundingMode)
+    } else { // the product is exact
+      var r = addRounded(long(low32(p * 2.3283064365386963E-10) | e << 21 | (xh ^ yh) & 0x80000000, low32(p)), z, roundingMode)
+      if (r == 0L) r = fmaRarely(x, y, z, roundingMode)
+      r
+    }
+  }
+
+  // Checks for modes that round to nearest
+  private def isHalf(roundingMode: RoundingMode): Boolean = Integer.compareUnsigned(roundingMode.ordinal - 4, 3) < 0
+
+  // Requires the remainder of a quotient that is rounded to nearest and the difference of its absolute value and a half of the
+  // divisor, returns the number to add to the quotient
+  private def correction(sign: Int, r: Double, c: Double, roundingMode: RoundingMode): Double = {
+    var dq = 0.0
+    (roundingMode.ordinal: @switch) match {
+      case 0 => if (r > 0.0) dq = 1.0 // RoundingMode.UP
+      case 1 => if (r < 0.0) dq = -1.0 // RoundingMode.DOWN
+      case 2 => // RoundingMode.CEILING
+        if (sign == 0 && r > 0.0) dq = 1.0
+        else if (sign != 0 && r < 0.0) dq = -1.0
+      case 3 => // RoundingMode.FLOOR
+        if (sign != 0 && r > 0.0) dq = 1.0
+        else if (sign == 0 && r < 0.0) dq = -1.0
+      case 4 => // RoundingMode.HALF_UP
+        if (r > 0.0 && c >= 0.0) dq = 1.0
+        else if (r < 0.0 && c > 0.0) dq = -1.0
+      case 5 => // RoundingMode.HALF_DOWN
+        if (r > 0.0 && c > 0.0) dq = 1.0
+        else if (r < 0.0 && c >= 0.0) dq = -1.0
+      case _ => if (r != 0.0) dq = Double.NaN // RoundingMode.UNNECESSARY, inexact results are left for slow versions
+    }
+    dq
+  }
+
+  // Requires the quotient that is rounded to nearest and the difference with the exact one, see comments in `correction`
+  private def packRoundedQuotient(sign: Int, q0: Double, dq: Double, r: Double, c: Double, e: Int, roundingMode: RoundingMode): Long = {
+    var n = (q0 - 1.0E15) + dq // is exact
+    if (r < 0.0) n -= 1.0
+    if (n >= 0.0 && n < 9.0E15 && Integer.compareUnsigned(e, 750) <= 0) { // the quotient has 16 digits after rounding it down
+      val dq2 = dq + correction(sign, r, c, roundingMode)
+      val q = q0 + dq2
+      if (q <= 9007199254740991.0) packDouble(sign, q, e)
+      else if (q > 0.0) packLong(sign, long(q0) + low32(dq2).toLong, e)
+      else 0L // is NaN for inexact results if rounding is forbidden
+    } else 0L
+  }
+
+  // Requires a quotient that is rounded to nearest or half up, but can be greater by 1: `r` is its doubled exact remainder, which
+  // is increased by 1 if a part of the last digit is dropped, and `d` is the divisor
+  private def roundQuotient(sign: Long, q: Long, r: Long, d: Long, roundingMode: RoundingMode): Long =
+    (roundingMode.ordinal: @switch) match {
+      case 0 => (-r >>> 63) + q // RoundingMode.UP
+      case 1 => (r >> 63) + q // RoundingMode.DOWN
+      case 2 => // RoundingMode.CEILING, has no branches on signs because they are hard to predict
+        val down = sign >> 63
+        (r >> 63 & down) + (-r >>> 63 & ~down) + q
+      case 3 => // RoundingMode.FLOOR
+        val up = sign >> 63
+        (r >> 63 & ~up) + (-r >>> 63 & up) + q
+      case 4 => (r + d >> 63) + q // RoundingMode.HALF_UP
+      case 5 => (r + d - 1L >> 63) + q // RoundingMode.HALF_DOWN
+      case 6 => (r + d - (q & 1L) >> 63) + q // RoundingMode.HALF_EVEN
+      case _ => // RoundingMode.UNNECESSARY
+        if (r != 0L) roundingError()
+        q
+    }
+
+  @noinline
+  private def roundAnyDigits(sign: Int, q: Long, lo: Long, sticky: Boolean, pow10: Long, e: Int, roundingMode: RoundingMode): Long = {
+    var r = lo - q * pow10 << 1 // the doubled remainder
+    if (sticky) r += 1L
+    packAnyQuotient(sign, q, r, pow10, e, roundingMode)
+  }
+
+  // Supports quotients with any number of digits and any exponents. Adds more digits to have 18 of them at least, then makes the last
+  // one odd if the rest isn't 0. That doesn't affect the following rounding because 2 digits are rounded off at least
+  @noinline
+  private def packAnyQuotient(sign: Int, q: Long, r: Long, d: Long, e: Int, roundingMode: RoundingMode): Long = {
+    if ((q | r) == 0L) return 0x31C0000000000000L
+    val s = r >> 63
+    var m = q + s
+    var rest = (r >> 1) + (d & s) // is not negative
+    var scale = 398 - e
+    while (m < 100000000000000000L) {
+      rest *= 10L // up to 10^19
+      val digit = java.lang.Long.divideUnsigned(rest, d)
+      rest -= digit * d
+      m = m * 10L + digit
+      scale += 1
+    }
+    if (rest != 0L || (r & 1L) != 0L) m |= 1L
+    fromSignificand(sign, m, scale, roundingMode)
+  }
+
+  // Checks the quotient after rounding it down
+  private inline def hasSixteenDigits(q: Long, r: Long): Boolean =
+    java.lang.Long.compareUnsigned((r >> 63) + q - 1000000000000000L, 9000000000000000L) < 0
+
+  // See comments in `fromDouble`
+  private def fromNonZeroDouble(x: Double, roundingMode: RoundingMode): Long = {
+    val absX = Math.abs(x)
+    if (absX >= 1E-47 && absX < 1E78) {
+      val n = ((java.lang.Double.doubleToRawLongBits(absX) >>> 52).toInt - 1023) * 315653 >> 20
+      var k = 15 - n
+      var pow10 = dp(k & 127)
+      var p = absX * pow10
+      if (p > 1.0E16 || p == 1.0E16 && productError(absX, pow10, p) + absX * dp((k & 127) + 128) >= 0.0) {
+        k -= 1
+        pow10 = dp(k & 127)
+        p = absX * pow10
+      }
+      val q = Math.floor(p)
+      val d = productError(absX, pow10, p) + absX * dp((k & 127) + 128) + (p - q)
+      val dq = Math.floor(d + 0.5)
+      val r = d - dq
+      val c = Math.abs(r) - 0.5
+      var sign = 0
+      if (x < 0.0) sign = 0x80000000
+      if (c > -1.0E-12) 0L // is too close to a tie
+      else if (c >= -0.499999999999) packRoundedQuotient(sign, q, dq, r, c, 398 - k, roundingMode)
+      else packIfExact(sign, absX, q + dq, k) // is close to an integer
+    } else 0L
+  }
+
+  // Requires `m` that is close to `x * 10^k`, equal values are possible only for powers of 10 that are exact in doubles
+  private def packIfExact(sign: Int, x: Double, m: Double, k: Int): Long = {
+    var z = 0L
+    val n = Math.abs(k)
+    if (n <= 22 && m <= 1.0E16) {
+      val pow10 = dp(n)
+      var a = x
+      var b = m
+      if (k < 0) {
+        a = m
+        b = x
+      }
+      if (a * pow10 == b && productError(a, pow10, b) == 0.0) z = packLong(sign, long(m), 398 - k)
+    }
+    z
+  }
+
+  // The following methods support any non-zero finite values. Exact results that don't fit in `Long` are truncated to 18 digits at
+  // least, and the last digit is made odd if the rest isn't 0. That doesn't affect the following rounding because 2 digits are
+  // rounded off at least
+
+  @noinline
+  private def addSlowly(x: Long, y: Long, roundingMode: RoundingMode): Long =
+    if (isZeroOrNonFinite(x) || isZeroOrNonFinite(y)) Decimal64.+(x)(y)
+    else addNonZero(Decimal64.unscaledValue(x), Decimal64.scale(x), Decimal64.unscaledValue(y), Decimal64.scale(y), roundingMode)
+
+  @noinline
+  private def multiplySlowly(x: Long, y: Long, roundingMode: RoundingMode): Long =
+    if (isZeroOrNonFinite(x) || isZeroOrNonFinite(y)) Decimal64.*(x)(y)
+    else multiplySlowly(x, y, 0, roundingMode)
+
+  // Requires non-zero finite values
+  @noinline
+  private def multiplySlowly(x: Long, y: Long, minExponent: Int, roundingMode: RoundingMode): Long = {
+    val m1 = Decimal64.unscaledValue(x)
+    val m2 = Decimal64.unscaledValue(y)
+    val scale = Decimal64.scale(x) + Decimal64.scale(y)
+    val m = m1 * m2 // is exact when the product is less than 2^63
+    val p = m1.toDouble * m2.toDouble
+    val absP = Math.abs(p)
+    if (absP < 9.2E18) fromUnscaledToExponent(m, scale, minExponent, roundingMode)
+    else {
+      val digits = (Math.log10(absP) - 17.1).toInt // from 1 to 14, the quotient is from 1.2 * 10^17 to 1.3 * 10^18
+      val pow10 = pow10s(digits)
+      val q = (p / pow10.toDouble).toLong
+      fromUnscaledToExponent(correctToOdd(q, m - q * pow10, pow10), scale - digits, minExponent, roundingMode)
+    }
+  }
+
+  @noinline
+  private def divideSlowly(x: Long, y: Long, roundingMode: RoundingMode): Long =
+    if (isZeroOrNonFinite(x) || isZeroOrNonFinite(y)) Decimal64./(x)(y)
+    else divideSlowly(x, y, 0, roundingMode)
+
+  // Requires non-zero finite values
+  @noinline
+  private def divideSlowly(x: Long, y: Long, minExponent: Int, roundingMode: RoundingMode): Long = {
+    val m1 = Decimal64.unscaledValue(x)
+    val m2 = Decimal64.unscaledValue(y)
+    val ratio = m1.toDouble / m2.toDouble
+    val k = (18.1 - Math.log10(Math.abs(ratio))).toInt // from 2 to 34, the quotient is from 1.2 * 10^17 to 1.3 * 10^18
+    val k1 = Math.min(k, 17)
+    val pow1 = pow10s(k1)
+    val pow2 = pow10s(k - k1)
+    // The error of the estimated quotient is less than 701, so the remainder is less than 2^63 and is exact in spite of
+    // overflows
+    val q = (ratio * pow1.toDouble * pow2.toDouble).toLong
+    fromUnscaledToExponent(correctToOdd(q, m1 * pow1 * pow2 - q * m2, m2), Decimal64.scale(x) - Decimal64.scale(y) + k, minExponent, roundingMode)
+  }
+
+  // Requires non-zero significands that are not greater than 10^16 by the absolute value
+  private def addNonZero(m1: Long, scale1: Int, m2: Long, scale2: Int, roundingMode: RoundingMode): Decimal64 =
+    if (scale1 > scale2) addNonZero(m2, scale2, m1, scale1, roundingMode)
+    else {
+      val de = scale2 - scale1
+      val k = (18.1 - Math.log10(Math.abs(m1.toDouble))).toInt // from 2 to 18, scales to the range from 1.2 * 10^17 to 1.3 * 10^18
+      if (de <= k) fromUnscaled(pow10s(de) * m1 + m2, scale2, roundingMode)
+      else {
+        val pow10 = pow10s(Math.min(de - k, 17)) // is greater than any significand if the difference is greater
+        fromUnscaled(correctToOdd(pow10s(k) * m1, m2, pow10), scale1 + k, roundingMode)
+      }
+    }
+
+  // Returns `q + r / d` that is rounded to odd
+  private def correctToOdd(q: Long, r: Long, d: Long): Long = {
+    val dq = r / d
+    roundToOdd(q + dq, java.lang.Long.signum(r - dq * d) * java.lang.Long.signum(d))
+  }
+
+  // Requires the sign of the difference between the exact value and `m`, which is less than 1 by the absolute value
+  private def roundToOdd(m: Long, sign: Int): Long = {
+    var r = m
+    if ((m & 1L) == 0L) r += sign
+    r
+  }
+
+  // Such arguments give results that don't need rounding, except the last argument of `fma`
+  private def isZeroOrNonFinite(x: Long): Boolean = Decimal64.isZero(x) || !Decimal64.isFinite(x)
+
+  // Requires a non-zero value that is rounded to odd if has 18 digits or more
+  private def fromUnscaledToExponent(unscaledValue: Long, scale: Int, minExponent: Int, roundingMode: RoundingMode): Long = {
+    val digits = minExponent - 398 + scale
+    if (digits <= 0) fromUnscaled(unscaledValue, scale, roundingMode)
+    else {
+      val z = roundToExponent((unscaledValue >>> 32).toInt & 0x80000000, Math.abs(unscaledValue), digits, minExponent, roundingMode)
+      val infinity = 0x7800000000000000L
+      if ((roundingMode eq RoundingMode.UNNECESSARY) && (z & infinity) == infinity) overflowOrUnderflowError()
+      z
+    }
+  }
+
+  // Requires non-zero finite values
+  private def multiplyToExponent(x: Long, y: Long, minExponent: Int, roundingMode: RoundingMode): Long = {
+    val xh = (x >>> 32).toInt
+    val yh = (y >>> 32).toInt
+    val p = ((xh & 0x1FFFFF) * dp(DP32) + unsigned(x.toInt)) * ((yh & 0x1FFFFF) * dp(DP32) + unsigned(y.toInt))
+    val e = 398 - finiteScale(x) - finiteScale(y)
+    if (((xh << 1 & xh | yh << 1 & yh) & 0x40000000) != 0 || p > 9007199254740991.0 || e < 0 || Math.max(e, minExponent) > 750) {
+      multiplySlowly(x, y, minExponent, roundingMode)
+    } else {
+      val sign = (xh ^ yh) & 0x80000000
+      if (e >= minExponent) packDouble(sign, p, e)
+      else roundRatio(sign, p, dp(Math.min(minExponent - e, 17)), minExponent, roundingMode)
+    }
+  }
+
+  // Requires non-zero finite values
+  private def divideToExponent(x: Long, y: Long, minExponent: Int, roundingMode: RoundingMode): Long = {
+    val xh = (x >>> 32).toInt
+    val yh = (y >>> 32).toInt
+    val digits = 398 - finiteScale(x) + finiteScale(y) - minExponent
+    var n = (xh & 0x1FFFFF) * dp(DP32) + unsigned(x.toInt)
+    var d = (yh & 0x1FFFFF) * dp(DP32) + unsigned(y.toInt)
+    if (digits > 0) n *= dp(Math.min(digits, 17))
+    else d *= dp(Math.min(-digits, 17))
+    if (((xh << 1 & xh | yh << 1 & yh) & 0x40000000) != 0 || Math.max(n, d) > 9007199254740991.0 || minExponent > 750) {
+      divideSlowly(x, y, minExponent, roundingMode)
+    } else roundRatio((xh ^ yh) & 0x80000000, n, d, minExponent, roundingMode)
+  }
+
+  // Rounds `n / d` to an integer, requires positive integers: `n` up to 2^53, and `d` up to 2^53 or a power of 10 up to 10^17
+  private def roundRatio(sign: Int, n: Double, d: Double, e: Int, roundingMode: RoundingMode): Long = {
+    var q = Math.floor(n / d)
+    var r = n - q * d // exact
+    if (r < 0.0) { // the ratio was rounded up to an integer
+      q -= 1.0
+      r += d
+    }
+    r += r
+    val mode = ordinal(roundingMode)
+    val isRoundedUp = // thresholds that are greater by 1 than the divisor are not used because can be inexact
+      if (mode == 6) r > d || r == d && (low32(q) & 1) != 0 // RoundingMode.HALF_EVEN
+      else if (mode == 5) r > d // RoundingMode.HALF_DOWN
+      else if (mode == 4) r >= d // RoundingMode.HALF_UP
+      else r >= roundingThreshold(sign, r, d, mode)
+    if (isRoundedUp) q += 1.0
+    packDouble(sign, q, e)
+  }
+
+  // Returns the exact difference between the product and the rounded one, requires `x` that has up to 24 significant bits
+  private inline def floatProductError(x: Double, y: Double, p: Double): Double = {
+    val cy = y * 134217729.0
+    val yh = cy - (cy - y)
+    x * yh - p + (y - yh) * x
+  }
+
+  // Returns `0L`, that isn't a canonized value, for inexact results if rounding is forbidden or for quotients that have not 16 digits
+  private def fromNonZeroFloat(x: Float, roundingMode: RoundingMode): Long = {
+    val absX = Math.abs(x.toDouble)
+    val n = ((java.lang.Double.doubleToRawLongBits(absX) >>> 52).toInt - 1023) * 315653 >> 20
+    var k = 15 - n
+    var pow10 = dp(k & 127)
+    var p = absX * pow10
+    if (p > 1.0E16 || p == 1.0E16 && floatProductError(absX, pow10, p) + absX * dp((k & 127) + 128) >= 0.0) {
+      k -= 1
+      pow10 = dp(k & 127)
+      p = absX * pow10
+    }
+    val q = Math.floor(p)
+    val d = floatProductError(absX, pow10, p) + absX * dp((k & 127) + 128) + (p - q)
+    val dq = Math.floor(d + 0.5)
+    // The minimal non-zero distance to an integer or to a tie is 2^-29.7 for all floats
+    var r = d - dq
+    if (Math.abs(r) < 1.0E-12) r = 0.0
+    var c = Math.abs(r) - 0.5
+    if (c > -1.0E-12) c = 0.0
+    var sign = 0
+    if (x < 0.0f) sign = 0x80000000
+    packRoundedQuotient(sign, q, dq, r, c, 398 - k, roundingMode)
+  }
+
+  // Zeros, infinities, or NaN
+  @noinline
+  private def toAnyFloat(x: Long): Float = Decimal64.toDouble(x).toFloat
+
+  @noinline
+  private def roundToFloat(x: Long, e: Int): Float = {
+    val largeMask = 0x6000000000000000L
+    var m = x & 0x1FFFFFFFFFFFFFL
+    if ((x & largeMask) == largeMask) m = largeSignificand(x)
+    val d = m.toDouble
+    val pow10 = dp(e - 398 & 127)
+    val p = d * pow10
+    // The exact product is a sum of `p` and `r` with the relative error that is less than 2^-100, while the minimal non-zero
+    // relative distance to a half between floats is 2^-82.7 for all values
+    val r = productError(d, pow10, p) + (d * dp((e - 398 & 127) + 128) + (m - d.toLong).toInt * pow10)
+    val z = p + r
+    val rest = p - z + r // is exact
+    var bits = java.lang.Double.doubleToRawLongBits(z)
+    if (Math.abs(rest) > z * 2.5E-29) bits = bits + (java.lang.Double.doubleToRawLongBits(rest) >> 63) | 1L // is rounded to odd
+    java.lang.Double.longBitsToDouble(bits).toFloat
+  }
+
+  // The explicit check is required because dereferencing of null is an undefined behavior in Scala.js
+  private def checkRoundingMode(roundingMode: RoundingMode): Unit =
+    if (roundingMode eq null) throw new NullPointerException("roundingMode")
+
   // Exceptions are thrown without stack traces, use the `-Dscala.control.noTraceSuppression=true` JVM option to get them
 
   @noinline
@@ -3035,6 +3865,33 @@ object Decimal64 {
     200376420520689664L, 2003764205206896640L, 1590897978359414784L, -2537764290115403776L, -6930898827444486144L,
     4477988020393345024L, 7886392056514347008L, 5076944270305263616L, -4570789518076018688L, -8814407033341083648L,
     4089650035136921600L
+  )
+
+  /*
+    * val widePow10s: Array[Long] = Array.tabulate(72) { i =>
+    *   val n = 19 * ((i >> 1) - 18)
+    *   val pow10 = BigInteger.TEN.pow(Math.abs(n))
+    *   val e = (n * 108853 >> 15) - 127
+    *   val x =
+    *     if (n < 0) BigInteger.ONE.shiftLeft(-e).divide(pow10)
+    *     else if (e < 0) pow10.shiftLeft(-e)
+    *     else pow10.shiftRight(e)
+    *   x.shiftRight((~i & 1) << 6).longValue
+    * }
+    */
+  private val widePow10s: Array[Long] = Array(
+    0xEEF453D6923BD65AL, 0x113FAA2906A13B3FL, 0x818995CE7AA0E1B2L, 0x7343EFEBD1940993L, 0x8C71DCD9BA0B4925L, 0x9FF0C08B7F1D0B14L,
+    0x9845418C345644D6L, 0x830A13896B78AAA9L, 0xA5178FFF668AE0B6L, 0x626E974DBE39A872L, 0xB2FE3F0B8599EF07L, 0x861FA7E6DCB4AA15L,
+    0xC21094364DFB5636L, 0x985915FC12F542E4L, 0xD267CAA862A12D66L, 0xD072DF63C324FD7BL, 0xE41F3D6A7377EECAL, 0x20CABA5F1D9E4A93L,
+    0xF7549530E188C128L, 0xD12BEE59E68EF47CL, 0x8613FD0145877585L, 0xBD06742CE95F5F36L, 0x915E2486EF32CD60L, 0x0ACE1474DC1D122EL,
+    0x9D9BA7832936EDC0L, 0xD54B944B84AA4C0DL, 0xAAE103B5FCD2A881L, 0xD652BDC29F26A119L, 0xB94470938FA89BCEL, 0xF808E40E8D5B3E69L,
+    0xC8DE047564D20A8BL, 0xF245825A5A445275L, 0xD9C7DCED53C72255L, 0x96E7BD358C904A21L, 0xEC1E4A7DB69561A5L, 0x2B31E9E3D06C32E5L,
+    0x8000000000000000L, 0x0000000000000000L, 0x8AC7230489E80000L, 0x0000000000000000L, 0x96769950B50D88F4L, 0x1314448000000000L,
+    0xA321F2D7226895C7L, 0xAFF72D52192B6A0DL, 0xB0DE65388CC8ADA8L, 0x3B25A55F43294BCBL, 0xBFC2EF456AE276E8L, 0x9E3FEDD8C321A67EL,
+    0xCFE87F7CEF46FF16L, 0xE612641865679A63L, 0xE16A1DC9D8545E94L, 0xF4296DD6FEF3D67AL, 0xF46518C2EF5B8CD1L, 0x7EB258665FC25D69L,
+    0x847C9B5D7C2E09B7L, 0x69956135FEBADA11L, 0x8FA475791A569D10L, 0xF96E017D694487BCL, 0x9BBCC7A142B17CCBL, 0x88A66076400BB691L,
+    0xA8D9D1535CE3B396L, 0x7F1839A741A14D0DL, 0xB7118682DBB66A77L, 0x3FBC8C33221DC2A1L, 0xC67BB4597CE2CE48L, 0xB143C6053EDCD0D5L,
+    0xD732290FBACAF133L, 0xA97C177947AD4095L, 0xE950DF20247C83FDL, 0x47C6B82EF32A2069L, 0xFCF62C1DEE382C42L, 0x46729E03DD9ED7B5L
   )
 
   /**

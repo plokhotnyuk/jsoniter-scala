@@ -22,6 +22,7 @@
 package com.github.plokhotnyuk.jsoniter_scala.benchmark.decimal64
 
 import com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64
+import java.math.RoundingMode
 
 class DFPSpec extends Decimal64SpecBase {
   "DFP" should {
@@ -34,13 +35,21 @@ class DFPSpec extends Decimal64SpecBase {
       checkAll(new Min)(b => bits(b.dfp()) shouldBe bits(b.decimal64()))
       checkAll(new Max)(b => bits(b.dfp()) shouldBe bits(b.decimal64()))
       checkAll(new FromBigDecimal)(b => bits(b.dfp()) shouldBe bits(b.decimal64()))
+      checkAll(new FromDouble)(b => bits(b.dfp()) shouldBe bits(b.decimal64()))
+      checkAll(new FromFloat)(b => bits(b.dfp()) shouldBe bits(b.decimal64()))
       checkAll(new FromInt)(b => bits(b.dfp()) shouldBe bits(b.decimal64()))
       checkAll(new FromLong)(b => bits(b.dfp()) shouldBe bits(b.decimal64()))
       checkAll(new FromString)(b => bits(b.dfp()) shouldBe bits(b.decimal64()))
-      checkAll(new Canonize) { b =>
-        b.dfp().toSeq.map(x => Decimal64.toUnderlying(x)) shouldBe b.decimal64().toSeq.map(x => Decimal64.toUnderlying(x))
-      }
       checkAll(new ToBigDecimal)(b => bits(b.dfp()) shouldBe bits(b.javaBigDecimals))
+      checkAll(new ToFloat)(b => b.dfp().toSeq shouldBe b.decimal64().toSeq)
+    }
+    "return the same numbers as Decimal64 when results are rounded twice" in {
+      checkAll(new MultiplyAndRound) { b =>
+        bits(b.dfp()) shouldBe bits(Array.tabulate(b.size)(i => (b.decimal64s(i) * b.decimal64s2(i)).round(b.resultScales(i), RoundingMode.HALF_EVEN)))
+      }
+      checkAll(new DivideAndRound) { b =>
+        bits(b.dfp()) shouldBe bits(Array.tabulate(b.size)(i => (b.decimal64s(i) / b.decimal64s2(i)).round(b.resultScales(i), RoundingMode.HALF_EVEN)))
+      }
     }
     "return the same results of comparison as Decimal64" in {
       checkAll(new CompareTo)(b => b.dfp().toSeq.map(x => Integer.signum(x)) shouldBe b.decimal64().toSeq.map(x => Integer.signum(x)))

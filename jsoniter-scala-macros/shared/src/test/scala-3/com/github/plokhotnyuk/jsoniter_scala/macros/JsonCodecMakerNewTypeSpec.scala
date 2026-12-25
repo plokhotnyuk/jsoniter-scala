@@ -331,15 +331,24 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
 
       case class Arrays(a: Array[Decimal64] = Array(d("1.0")), aa: Array[Array[Decimal64]] = Array(Array(d("2"))))
 
-      verifySerDeser(make[Decimal64], d("-1.10"), "-1.10")
-      verifySerDeser(make[Decimal64](CodecMakerConfig.withIsStringified(true)), d("1.10"), """"1.10"""")
+      verifySerDeser(make[Decimal64], d("-1.10"), "-1.1")
+      verifyDeser(make[Decimal64], d("-1.1"), "-1.10") // parsed values are canonized
+      verifyDeser(make[Decimal64], d("0"), "-0.00")
+      verifySerDeser(make[Decimal64], d("100"), "100")
+      verifySerDeser(make[Decimal64], d("10000000"), "1E+7")
+      verifySerDeser(make[Decimal64](CodecMakerConfig.withIsStringified(true)), d("1.10"), """"1.1"""")
       verifyDeser(make[Decimal64](CodecMakerConfig.withAllowStringifiedNumbers(true)), d("1.10"), """"1.10"""")
       verifyDeser(make[Decimal64], d("1.234567890123456"), "1.2345678901234565")
-      verifySerDeser(make[Price], Price(d("9999999999999999")), "9999999999999999")
+      verifySerDeser(make[Price], Price(d("9999999999999999")), "9.999999999999999E+15")
       verifySerDeser(make[Array[Decimal64]], Array(d("0.1"), d("0")), "[0.1,0]")
+      val default = new Array[Decimal64](1) // new arrays are filled by `0L` bits
+      verifySer(make[Array[Decimal64]], default, "[0]")
+      verifySer(make[Decimal64](CodecMakerConfig.withIsStringified(true)), default(0), """"0"""")
+      verifySer(make[Map[Decimal64, Decimal64]], Map(default(0) -> default(0)), """{"0":0}""")
       verifySerDeser(make[List[Price]], List(Price(d("0.1"))), "[0.1]")
-      verifySerDeser(make[Map[Decimal64, Price]], Map(d("1.5") -> Price(d("2.50"))), """{"1.5":2.50}""")
-      verifySerDeser(make[Map[Price, Amount]], Map(Price(d("1.5")) -> d("2.50")), """{"1.5":2.50}""")
+      verifySerDeser(make[Map[Decimal64, Price]], Map(d("1.5") -> Price(d("2.50"))), """{"1.5":2.5}""")
+      verifySerDeser(make[Map[Price, Amount]], Map(Price(d("1.5")) -> d("2.50")), """{"1.5":2.5}""")
+      verifyDeser(make[Map[Decimal64, Price]], Map(d("1.5") -> Price(d("2.5"))), """{"1.50":2.50}""")
       verifySerDeser(make[scala.collection.immutable.SortedMap[Decimal64, Int]],
         scala.collection.immutable.SortedMap(d("10") -> 2, d("9.5") -> 1), """{"9.5":1,"10":2}""")
       verifySerDeser(make[Order], Order(Price(d("9.99")), d("3"), Some(d("0.05"))),
@@ -348,7 +357,7 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
       verifySerDeser(make[Order](CodecMakerConfig.withDeriveNestedClasses(false)), Order(Price(d("9.99"))), """{"price":9.99}""")
       val codecOfArrays: JsonValueCodec[Arrays] = make
       verifySer(codecOfArrays, Arrays(), "{}")
-      verifySer(codecOfArrays, Arrays(Array(d("1.00")), Array(Array(d("2"), d("3")))), """{"a":[1.00],"aa":[[2,3]]}""")
+      verifySer(codecOfArrays, Arrays(Array(d("1.00")), Array(Array(d("2"), d("3")))), """{"aa":[[2,3]]}""") // `1.00` is equal to the default value
       Decimal64.toUnderlying(make[Decimal64].nullValue) shouldBe Decimal64.toUnderlying(Decimal64.fromInt(0))
       verifyDeserError(make[Decimal64], """"1.10"""", "illegal number, offset: 0x00000000")
     }

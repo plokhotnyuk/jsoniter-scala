@@ -25,19 +25,60 @@ import com.epam.deltix.dfp.Decimal64Utils
 import com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64
 import microbench.{Platform, Platforms}
 import org.openjdk.jmh.annotations.Benchmark
-import java.math.{BigDecimal => JavaBigDecimal, MathContext}
+import java.math.{BigDecimal => JavaBigDecimal, BigInteger, MathContext, RoundingMode}
+import java.util.SplittableRandom
 
 /**
- * Other types do not have different representations of the same number.
+ * Keeps from 1 to `digits` digits of each quotient. Results of `dfp` are rounded twice.
  */
-class Canonize extends Decimal64Benchmark {
+class DivideAndRound extends Decimal64Benchmark {
+  var resultScales: Array[Int] = _
+
+  override protected def setupOperands(): Unit = {
+    val rnd = new SplittableRandom(42)
+    resultScales = Array.tabulate(size) { i =>
+      val z = javaBigDecimals(i).divide(javaBigDecimals2(i), MathContext.DECIMAL64)
+      z.scale - z.precision + rnd.nextInt(1, digits + 1)
+    }
+  }
+
   @Benchmark
   def bigDecimal(): Array[BigDecimal] = {
     val xs = this.bigDecimals
+    val ys = this.bigDecimals2
+    val scales = this.resultScales
     val zs = this.bigDecimalResults
     var i = 0
     while (i < zs.length) {
-      zs(i) = new BigDecimal(xs(i).bigDecimal.stripTrailingZeros, MathContext.DECIMAL64)
+      zs(i) = new BigDecimal(xs(i).bigDecimal.divide(ys(i).bigDecimal, scales(i), RoundingMode.HALF_EVEN), MathContext.DECIMAL64)
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  def bigInt(): Array[BigInt] = {
+    val xs = this.bigInts
+    val ys = this.bigInts2
+    val scales = this.resultScales
+    val zs = this.bigIntResults
+    var i = 0
+    while (i < zs.length) {
+      zs(i) = BigInts.dropDigits(BigInts.quotient(xs(i), ys(i)), BigIntegers.quotientScale - scales(i))
+      i += 1
+    }
+    zs
+  }
+
+  @Benchmark
+  def bigInteger(): Array[BigInteger] = {
+    val xs = this.bigIntegers
+    val ys = this.bigIntegers2
+    val scales = this.resultScales
+    val zs = this.bigIntegerResults
+    var i = 0
+    while (i < zs.length) {
+      zs(i) = BigIntegers.dropDigits(BigIntegers.quotient(xs(i), ys(i)), BigIntegers.quotientScale - scales(i))
       i += 1
     }
     zs
@@ -46,10 +87,12 @@ class Canonize extends Decimal64Benchmark {
   @Benchmark
   def decimal64(): Array[Decimal64] = {
     val xs = this.decimal64s
+    val ys = this.decimal64s2
+    val scales = this.resultScales
     val zs = this.decimal64Results
     var i = 0
     while (i < zs.length) {
-      zs(i) = xs(i).canonize
+      zs(i) = xs(i).divide(ys(i), scales(i), RoundingMode.HALF_EVEN)
       i += 1
     }
     zs
@@ -59,10 +102,15 @@ class Canonize extends Decimal64Benchmark {
   @Platforms(Array(Platform.JVM))
   def dfp(): Array[Decimal64] = {
     val xs = this.decimal64s
+    val ys = this.decimal64s2
+    val scales = this.resultScales
     val zs = this.decimal64Results
     var i = 0
     while (i < zs.length) {
-      zs(i) = Decimal64.fromUnderlying(Decimal64Utils.canonize(Decimal64.toUnderlying(xs(i))))
+      zs(i) = {
+        val z = Decimal64Utils.divide(Decimal64.toUnderlying(xs(i)), Decimal64.toUnderlying(ys(i)))
+        Decimal64.fromUnderlying(Decimal64Utils.round(z, scales(i), RoundingMode.HALF_EVEN))
+      }
       i += 1
     }
     zs
@@ -71,10 +119,12 @@ class Canonize extends Decimal64Benchmark {
   @Benchmark
   def javaBigDecimal(): Array[JavaBigDecimal] = {
     val xs = this.javaBigDecimals
+    val ys = this.javaBigDecimals2
+    val scales = this.resultScales
     val zs = this.javaBigDecimalResults
     var i = 0
     while (i < zs.length) {
-      zs(i) = xs(i).stripTrailingZeros
+      zs(i) = xs(i).divide(ys(i), scales(i), RoundingMode.HALF_EVEN)
       i += 1
     }
     zs
