@@ -135,8 +135,9 @@ Features:
   `java.time.*`, literal types (including Scala 3 unions of literals of the same type), and value classes of
   them
 - Provides `Decimal64` for Scala 3 in the separate `jsoniter-scala-decimal64` module: an opaque type for IEEE 754-2008
-  decimal numbers of up to 16 digits, stored without boxing, with fast arithmetic and comparison operations. Codecs for
-  it, including map keys, are derived automatically
+  decimal numbers of up to 16 digits, stored without boxing, with fast arithmetic and comparison operations, and `Decimal64Of`
+  for the same numbers with units of measurement checked in compile time, like `Decimal64Of["price"]`. Codecs for both,
+  including map keys, are derived automatically
 - Supports first-order and higher-kinded types, and type aliases of all types above
 - Supports 2 representations of ADTs with a sealed trait or a Scala class as a base type and non-abstract classes or
   objects as leaf classes: a discriminator field with a string value, or string values for objects and wrapper JSON

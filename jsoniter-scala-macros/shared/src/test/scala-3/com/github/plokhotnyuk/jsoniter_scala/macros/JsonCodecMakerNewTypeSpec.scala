@@ -25,7 +25,7 @@ import java.nio.charset.StandardCharsets.UTF_8
 import java.time._
 import java.util.{LinkedHashMap, Objects, UUID}
 import com.github.plokhotnyuk.jsoniter_scala.core._
-import com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64
+import com.github.plokhotnyuk.jsoniter_scala.decimal64.{Decimal64, Decimal64Of}
 import com.github.plokhotnyuk.jsoniter_scala.macros.JsonCodecMaker._
 import org.scalatest.exceptions.TestFailedException
 import scala.annotation.switch
@@ -354,6 +354,19 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
       verifySerDeser(make[Order], Order(Price(d("9.99")), d("3"), Some(d("0.05"))),
         """{"price":9.99,"amount":"3","discount":0.05}""")
       verifySerDeser(make[Order], Order(Price(d("9.99"))), """{"price":9.99}""")
+
+      type Length = Decimal64Of["m"]
+
+      case class Room(length: Length, @stringified width: Length = d("1").as["m"], area: Option[Decimal64Of["m2"]] = None)
+
+      def m(x: String): Length = d(x).as["m"]
+
+      verifySerDeser(make[Length], m("-1.10"), "-1.1")
+      verifySerDeser(make[Array[Length]], Array(m("0.1"), m("0")), "[0.1,0]")
+      verifySerDeser(make[Array[Decimal64Of["m"]]], Array(m("0.1"), m("0")), "[0.1,0]")
+      verifySerDeser(make[Map[Length, List[Length]]], Map(m("1.5") -> List(m("2.50"))), """{"1.5":[2.5]}""")
+      verifySerDeser(make[Room], Room(m("5.0"), m("3"), Some(d("15").as["m2"])), """{"length":5,"width":"3","area":15}""")
+      verifySerDeser(make[Room], Room(m("5")), """{"length":5}""")
       verifySerDeser(make[Order](CodecMakerConfig.withDeriveNestedClasses(false)), Order(Price(d("9.99"))), """{"price":9.99}""")
       val codecOfArrays: JsonValueCodec[Arrays] = make
       verifySer(codecOfArrays, Arrays(), "{}")

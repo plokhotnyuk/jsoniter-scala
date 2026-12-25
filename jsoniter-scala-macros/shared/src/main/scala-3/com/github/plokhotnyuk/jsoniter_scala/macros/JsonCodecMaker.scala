@@ -993,7 +993,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
   private val iteratorOfWildcardTpe = Symbol.requiredClass("scala.collection.Iterator").typeRef.appliedTo(wildcardBounds)
   private val tupleTpe = Symbol.requiredClass("scala.Tuple").typeRef
   private val iArrayOfAnyRefTpe = TypeRepr.of[IArray[AnyRef]]
-  private val decimal64Tpe = TypeRepr.of[Decimal64]
+  private val decimal64Symbol = TypeRepr.of[Decimal64].dealias.typeSymbol // is the same for all units
   private val namedTpe = Symbol.requiredClass("com.github.plokhotnyuk.jsoniter_scala.macros.named").typeRef
   private val stringifiedTpe = Symbol.requiredClass("com.github.plokhotnyuk.jsoniter_scala.macros.stringified").typeRef
   private val transientTpe = Symbol.requiredClass("com.github.plokhotnyuk.jsoniter_scala.macros.transient").typeRef
@@ -1077,8 +1077,8 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
   // underlying types. Intersections with opaque types, like `Int & Tagged[Int, Tag]`, are supported when one of the
   // underlying types is a subtype of the other
   private def isOpaque(tpe: TypeRepr): Boolean = tpe match
-    case trTpe: TypeRef => trTpe.isOpaqueAlias && !isDecimal64(trTpe)
-    case AppliedType(trTpe: TypeRef, _) => trTpe.isOpaqueAlias && !isIArray(tpe) && !isNamedTuple(tpe)
+    case trTpe: TypeRef => trTpe.isOpaqueAlias
+    case AppliedType(trTpe: TypeRef, _) => trTpe.isOpaqueAlias && !isDecimal64(tpe) && !isIArray(tpe) && !isNamedTuple(tpe)
     case AndType(left, right) =>
       val lTpe = left.dealias
       val rTpe = right.dealias
@@ -1104,7 +1104,9 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     else sTpe2
 
   // Generated code canonizes parsed `Decimal64` values and casts serialized ones to their bits
-  private def isDecimal64(tpe: TypeRepr): Boolean = tpe =:= decimal64Tpe
+  private def isDecimal64(tpe: TypeRepr): Boolean = tpe.dealias match
+    case AppliedType(tycon, _) => tycon.typeSymbol == decimal64Symbol
+    case _ => false
 
   // Elements of new arrays have `0L` bits, which would be serialized as `0E-398`
   private def genDecimal64Bits[T: Type](x: Expr[T])(using Quotes): Expr[Long] = '{
@@ -2298,7 +2300,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
         case ConstantType(CharConstant(v)) =>
           '{ if ($in.readKeyAsChar() != ${Expr(v)}) $in.decodeError(${Expr(s"expected key: \"$v\"")}); ${Expr(v)} }
         case _ => cannotFindKeyCodecError(tpe)
-    } else if (isDecimal64(tpe)) '{ Decimal64.fromUnderlying($in.readKeyAsDecimal64()) }
+    } else if (isDecimal64(tpe)) '{ Decimal64.fromUnderlying($in.readKeyAsDecimal64()).asInstanceOf[T] }
     else if (isTypeRef(tpe)) {
       val sTpe = typeRefDealias(tpe)
       sTpe.asType match { case '[s] => '{ ${genReadKey[s](sTpe :: types.tail, in)}.asInstanceOf[T] } }
@@ -3123,8 +3125,8 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       '{ java.util.Arrays.equals(${x1t.asInstanceOf[Expr[Array[Long]]]}, ${x2t.asInstanceOf[Expr[Array[Long]]]}) }
     } else if (isDecimal64(tpe1)) {
       '{
-        java.util.Arrays.equals(${x1t.asInstanceOf[Expr[Array[Decimal64]]]}.asInstanceOf[Array[Long]],
-          ${x2t.asInstanceOf[Expr[Array[Decimal64]]]}.asInstanceOf[Array[Long]])
+        java.util.Arrays.equals(${x1t.asInstanceOf[Expr[Array[?]]]}.asInstanceOf[Array[Long]],
+          ${x2t.asInstanceOf[Expr[Array[?]]]}.asInstanceOf[Array[Long]])
       }
     } else if (tpe1 =:= floatTpe) {
       '{ java.util.Arrays.equals(${x1t.asInstanceOf[Expr[Array[Float]]]}, ${x2t.asInstanceOf[Expr[Array[Float]]]}) }
@@ -3241,7 +3243,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       } else '{ null.asInstanceOf[T] }
     } else if (isEnumOrModuleValue(tpe)) enumOrModuleValueRef(tpe).asExpr
     else if (nullTpe <:< tpe) Literal(NullConstant()).asExpr
-    else if (isDecimal64(tpe)) '{ 0x31C0000000000000L.asInstanceOf[Decimal64] } // zero with the zero scale
+    else if (isDecimal64(tpe)) '{ 0x31C0000000000000L.asInstanceOf[T] } // zero with the zero scale
     else if (isTypeRef(tpe)) {
       val sTpe = typeRefDealias(tpe)
       sTpe.asType match { case '[st] => '{ ${genNullValue[st](sTpe :: types.tail)}.asInstanceOf[T] } }
@@ -4374,8 +4376,8 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
           genReadNonAbstractScalaClass(getClassInfo(tpe), types, useDiscr, in, default)
         }
       } else if (isDecimal64(tpe)) {
-        genReadNumber(isStringified, in)('{ Decimal64.fromUnderlying($in.readStringAsDecimal64()) },
-          '{ Decimal64.fromUnderlying($in.readDecimal64()) })
+        genReadNumber(isStringified, in)('{ Decimal64.fromUnderlying($in.readStringAsDecimal64()).asInstanceOf[T] },
+          '{ Decimal64.fromUnderlying($in.readDecimal64()).asInstanceOf[T] })
       } else if (isTypeRef(tpe)) {
         val sTpe = typeRefDealias(tpe)
         sTpe.asType match

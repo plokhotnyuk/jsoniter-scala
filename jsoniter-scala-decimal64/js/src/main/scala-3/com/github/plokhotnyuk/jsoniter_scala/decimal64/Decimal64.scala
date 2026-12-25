@@ -22,7 +22,7 @@
 package com.github.plokhotnyuk.jsoniter_scala.decimal64
 
 import java.math.{BigDecimal, BigInteger, RoundingMode}
-import scala.annotation.switch
+import scala.annotation.{switch, targetName}
 import scala.reflect.ClassTag
 import scala.scalajs.js
 import scala.util.control.NoStackTrace
@@ -44,8 +44,21 @@ import scala.util.control.NoStackTrace
   *
   * `toString` cannot be redefined for opaque types, so it prints bits. Use the `d64` interpolator, `show`, `toPlainString`, or
   * `toScientificString` instead.
+  *
+  * Is a number without a unit of measurement, see [[Decimal64Of]] for numbers with them.
   */
-opaque type Decimal64 = Long
+type Decimal64 = Decimal64.Of[NoUnit]
+
+/**
+  * A [[Decimal64]] number with the unit of measurement `U`, that exists in compile time only. Any type can be used as a unit,
+  * for example, a string literal: `type Price = Decimal64Of["price"]`.
+  *
+  * Only numbers with the same unit can be added, subtracted, or compared. Multiplication and division by [[Decimal64]] keep the
+  * unit, division by a number with the same unit returns [[Decimal64]]. Other combinations of units need [[UnitProduct]].
+  *
+  * Use `Decimal64.fromString("19.99").as["price"]` to add the unit, and `toDecimal64` to remove it.
+  */
+type Decimal64Of[U] = Decimal64.Of[U]
 
 /**
   * Constructors, conversions, arithmetic, and comparison operations for [[Decimal64]] values.
@@ -55,7 +68,14 @@ opaque type Decimal64 = Long
   * Rounding half to even is the default and the fastest, no other rounding mode speeds up operations. Arithmetic operations with
   * other modes can be up to 3 times slower.
   */
-object Decimal64 {
+object Decimal64 extends Decimal64Units {
+  /**
+    * Is available as [[Decimal64Of]]. Is defined here to find operations without imports.
+    */
+  opaque type Of[U] = Long
+
+  private type Decimal64 = Of[NoUnit] // allows access to bits, that are hidden by the alias from outside
+
   /**
     * The canonized value of -1.
     */
@@ -99,18 +119,20 @@ object Decimal64 {
   /**
     * Allows creation of `Array[Decimal64]` values that are arrays of primitives (`long[]`) in runtime.
     */
-  implicit val decimal64ClassTag: ClassTag[Decimal64] = ClassTag.Long
+  implicit def decimal64ClassTag[U]: ClassTag[Of[U]] = ClassTag.Long
 
   /**
-    * Allows `==` and `!=` for values of this type only.
+    * Allows `==` and `!=` for values of this type with the same unit only.
     */
-  given decimal64CanEqual: CanEqual[Decimal64, Decimal64] = CanEqual.derived
+  given decimal64CanEqual[U]: CanEqual[Of[U], Of[U]] = CanEqual.derived
 
   /**
     * Allows using of generic code and methods of collections, like `xs.sum`, `xs.sorted`, or `xs.max`. Orders values numerically by
     * `compareTo`, NaNs are greater than any other value.
     *
     * Generic methods box values and round half to even after each operation, so prefer operations of [[Decimal64]] in hot code.
+    *
+    * Numbers with units have `Ordering` only, because products of them have other units.
     */
   implicit val decimal64Fractional: Fractional[Decimal64] = new Decimal64Fractional
 
@@ -404,25 +426,42 @@ object Decimal64 {
     * @param x the value to convert
     * @return the bits in the binary integer significand format
     */
-  def toUnderlying(x: Decimal64): Long = x
+  def toUnderlying[U](x: Of[U]): Long = x
+
+  extension (x: Decimal64) {
+    /**
+      * Adds the unit of measurement.
+      *
+      * @tparam U the unit
+      * @return the same number
+      */
+    inline def as[U]: Of[U] = x
+  }
 
   // Arithmetic operations without the rounding mode round half to even to 16 significant digits (or less for subnormal
   // values). All of them round only once. All values are canonized, so zeros are positive with the zero scale and NaNs have no
   // payload. The only exception is `0L` bits that fill new arrays, they are supported as an additional zero in arguments.
-  extension (x: Decimal64) {
+  extension [U](x: Of[U]) {
+    /**
+      * Removes the unit of measurement.
+      *
+      * @return the same number
+      */
+    inline def toDecimal64: Decimal64 = x
+
     /**
       * Returns the absolute value. Clears the sign bit only, so is always exact.
       *
       * @return the value without the sign, including zeros, infinities, and NaNs
       */
-    def abs: Decimal64 = canonizeZero(x & 0x7FFFFFFFFFFFFFFFL)
+    def abs: Of[U] = canonizeZero(x & 0x7FFFFFFFFFFFFFFFL)
 
     /**
       * Returns the negated value. Is always exact, zeros and NaNs are canonized instead.
       *
       * @return the value with the opposite sign, including infinities
       */
-    def unary_- : Decimal64 =
+    def unary_- : Of[U] =
       if (x << 11 == 0L) negateSpecial(x) // can be zero or non-finite
       else x ^ 0x8000000000000000L
 
@@ -432,7 +471,7 @@ object Decimal64 {
       * @param y the value to add
       * @return the sum, or NaN if any argument is NaN or arguments are infinities with different signs
       */
-    def +(y: Decimal64): Decimal64 = fastAdd(x, y)
+    def +(y: Of[U]): Of[U] = fastAdd(x, y)
 
     /**
       * Adds values, rounding the exact sum to 16 significant digits.
@@ -444,7 +483,7 @@ object Decimal64 {
       * @throws java.lang.ArithmeticException if the rounding mode is `RoundingMode.UNNECESSARY`, but rounding is required or in
       * case of overflow
       */
-    def +(y: Decimal64, roundingMode: RoundingMode): Decimal64 = {
+    def +(y: Of[U], roundingMode: RoundingMode): Of[U] = {
       checkRoundingMode(roundingMode)
       if (roundingMode.ordinal == 6) Decimal64.+(x)(y) // RoundingMode.HALF_EVEN
       else {
@@ -460,7 +499,7 @@ object Decimal64 {
       * @param y the value to subtract
       * @return the difference, or NaN if any argument is NaN or arguments are infinities with the same sign
       */
-    def -(y: Decimal64): Decimal64 = fastAdd(x, y ^ 0x8000000000000000L) // NaNs with the inverted sign are supported by `addNonFinite`
+    def -(y: Of[U]): Of[U] = fastAdd(x, y ^ 0x8000000000000000L) // NaNs with the inverted sign are supported by `addNonFinite`
 
     /**
       * Subtracts values, rounding the exact difference to 16 significant digits.
@@ -472,7 +511,7 @@ object Decimal64 {
       * @throws java.lang.ArithmeticException if the rounding mode is `RoundingMode.UNNECESSARY`, but rounding is required or in
       * case of overflow
       */
-    def -(y: Decimal64, roundingMode: RoundingMode): Decimal64 = Decimal64.+(x)(Decimal64.unary_-(y), roundingMode)
+    def -(y: Of[U], roundingMode: RoundingMode): Of[U] = Decimal64.+(x)(Decimal64.unary_-(y), roundingMode)
 
     /**
       * Multiplies values, rounding the exact product half to even to 16 significant digits (or less for subnormal
@@ -481,7 +520,7 @@ object Decimal64 {
       * @param y the value to multiply by
       * @return the product, or NaN if any argument is NaN or zero is multiplied by infinity
       */
-    def *(y: Decimal64): Decimal64 = fastMultiply(x, y)
+    def *(y: Decimal64): Of[U] = fastMultiply(x, y)
 
     /**
       * Multiplies values, rounding the exact product to 16 significant digits (or less for subnormal values).
@@ -493,9 +532,9 @@ object Decimal64 {
       * @throws java.lang.ArithmeticException if the rounding mode is `RoundingMode.UNNECESSARY`, but rounding is required or in
       * case of overflow or underflow
       */
-    def *(y: Decimal64, roundingMode: RoundingMode): Decimal64 = {
+    def *(y: Decimal64, roundingMode: RoundingMode): Of[U] = {
       checkRoundingMode(roundingMode)
-      if (roundingMode.ordinal == 6) Decimal64.*(x)(y) // RoundingMode.HALF_EVEN
+      if (roundingMode.ordinal == 6) Decimal64.*(x)(y = y) // RoundingMode.HALF_EVEN
       else {
         var z = multiplyRounded(x, y, roundingMode)
         if (z == 0L) z = multiplySlowly(x, y, roundingMode)
@@ -511,7 +550,7 @@ object Decimal64 {
       * @return the quotient, infinity if a non-zero value is divided by zero, or NaN if any argument is NaN or both of
       *         them are zeros or infinities
       */
-    def /(y: Decimal64): Decimal64 = fastDivide(x, y)
+    def /(y: Decimal64): Of[U] = fastDivide(x, y)
 
     /**
       * Divides values, rounding the exact quotient to 16 significant digits (or less for subnormal values).
@@ -524,9 +563,9 @@ object Decimal64 {
       * @throws java.lang.ArithmeticException if the rounding mode is `RoundingMode.UNNECESSARY`, but rounding is required or in
       * case of overflow or underflow
       */
-    def /(y: Decimal64, roundingMode: RoundingMode): Decimal64 = {
+    def /(y: Decimal64, roundingMode: RoundingMode): Of[U] = {
       checkRoundingMode(roundingMode)
-      if (roundingMode.ordinal == 6) Decimal64./(x)(y) // RoundingMode.HALF_EVEN
+      if (roundingMode.ordinal == 6) Decimal64./(x)(y = y) // RoundingMode.HALF_EVEN
       else {
         var z = divideRounded(x, y, roundingMode)
         if (z == 0L) z = divideSlowly(x, y, roundingMode)
@@ -548,9 +587,9 @@ object Decimal64 {
       * @throws java.lang.ArithmeticException if the rounding mode is `RoundingMode.UNNECESSARY`, but rounding is required or in
       * case of overflow
       */
-    def multiply(y: Decimal64, scale: Int, roundingMode: RoundingMode): Decimal64 = {
+    def multiply(y: Decimal64, scale: Int, roundingMode: RoundingMode): Of[U] = {
       checkRoundingMode(roundingMode)
-      if (isZeroOrNonFinite(x) || isZeroOrNonFinite(y)) Decimal64.*(x)(y)
+      if (isZeroOrNonFinite(x) || isZeroOrNonFinite(y)) Decimal64.*(x)(y = y)
       else multiplyToExponent(x, y, 398 - Math.max(Math.min(scale, 398), -999), roundingMode)
     }
 
@@ -569,9 +608,9 @@ object Decimal64 {
       * @throws java.lang.ArithmeticException if the rounding mode is `RoundingMode.UNNECESSARY`, but rounding is required or in
       * case of overflow
       */
-    def divide(y: Decimal64, scale: Int, roundingMode: RoundingMode): Decimal64 = {
+    def divide(y: Decimal64, scale: Int, roundingMode: RoundingMode): Of[U] = {
       checkRoundingMode(roundingMode)
-      if (isZeroOrNonFinite(x) || isZeroOrNonFinite(y)) Decimal64./(x)(y)
+      if (isZeroOrNonFinite(x) || isZeroOrNonFinite(y)) Decimal64./(x)(y = y)
       else divideToExponent(x, y, 398 - Math.max(Math.min(scale, 398), -999), roundingMode)
     }
 
@@ -583,7 +622,7 @@ object Decimal64 {
       * @return the remainder, this value if `y` is infinite, or NaN if any argument is NaN, this value is infinite, or `y` is
       *         zero
       */
-    def %(y: Decimal64): Decimal64 = fastRemainder(x, y)
+    def %(y: Of[U]): Of[U] = fastRemainder(x, y)
 
     /**
       * Multiplies by `y` and adds `z`, rounding the exact result only once: half to even to 16 significant digits (or less
@@ -594,7 +633,7 @@ object Decimal64 {
       * @return `x * y + z`, or NaN if any argument is NaN, zero is multiplied by infinity, or an infinite product is added to
       *         the infinity with a different sign
       */
-    def fma(y: Decimal64, z: Decimal64): Decimal64 = fastFma(x, y, z)
+    def fma(y: Decimal64, z: Of[U]): Of[U] = fastFma(x, y, z)
 
     /**
       * Multiplies by `y` and adds `z`, rounding the exact result only once: to 16 significant digits (or less for subnormal
@@ -608,9 +647,9 @@ object Decimal64 {
       * @throws java.lang.ArithmeticException if the rounding mode is `RoundingMode.UNNECESSARY`, but rounding is required or in
       * case of overflow or underflow
       */
-    def fma(y: Decimal64, z: Decimal64, roundingMode: RoundingMode): Decimal64 = {
+    def fma(y: Decimal64, z: Of[U], roundingMode: RoundingMode): Of[U] = {
       checkRoundingMode(roundingMode)
-      if (roundingMode.ordinal == 6) Decimal64.fma(x)(y, z) // RoundingMode.HALF_EVEN
+      if (roundingMode.ordinal == 6) Decimal64.fma(x)(y = y, z = z) // RoundingMode.HALF_EVEN
       else fmaRounded(x, y, z, roundingMode)
     }
 
@@ -625,7 +664,7 @@ object Decimal64 {
       * @return the rounded value
       * @throws java.lang.ArithmeticException if the rounding mode is `RoundingMode.UNNECESSARY`, but rounding is required
       */
-    def round(scale: Int, roundingMode: RoundingMode): Decimal64 = {
+    def round(scale: Int, roundingMode: RoundingMode): Of[U] = {
       val h = (x >>> 32).toInt
       val e = h >>> 21 & 0x3FF
       val minExponent = 398 - Math.max(Math.min(scale, 398), -999)
@@ -658,7 +697,7 @@ object Decimal64 {
       * @param y the value to compare with
       * @return a negative number, zero, or a positive number if this value is less than, equal to, or greater than `y`
       */
-    def compareTo(y: Decimal64): Int =
+    def compareTo(y: Of[U]): Int =
       if (isLarge(x, y)) compareAny(x, y)
       else {
         val de = biasedExponent(x) - biasedExponent(y)
@@ -673,7 +712,7 @@ object Decimal64 {
       * @param y the value to compare with
       * @return the result of the check, always `false` if any argument is NaN
       */
-    def <(y: Decimal64): Boolean =
+    def <(y: Of[U]): Boolean =
       if (isLarge(x, y)) isLess(x, y, 0)
       else {
         val de = biasedExponent(x) - biasedExponent(y)
@@ -688,7 +727,7 @@ object Decimal64 {
       * @param y the value to compare with
       * @return the result of the check, always `false` if any argument is NaN
       */
-    def <=(y: Decimal64): Boolean =
+    def <=(y: Of[U]): Boolean =
       if (isLarge(x, y)) isLess(x, y, 1)
       else {
         val de = biasedExponent(x) - biasedExponent(y)
@@ -703,7 +742,7 @@ object Decimal64 {
       * @param y the value to compare with
       * @return the result of the check, always `false` if any argument is NaN
       */
-    def >(y: Decimal64): Boolean = Decimal64.<(y)(x)
+    def >(y: Of[U]): Boolean = Decimal64.<(y)(x)
 
     /**
       * Checks if this value is numerically greater than or equal to `y`.
@@ -711,7 +750,7 @@ object Decimal64 {
       * @param y the value to compare with
       * @return the result of the check, always `false` if any argument is NaN
       */
-    def >=(y: Decimal64): Boolean = Decimal64.<=(y)(x)
+    def >=(y: Of[U]): Boolean = Decimal64.<=(y)(x)
 
     /**
       * Checks if values are numerically equal. Differs from `==` for NaNs and for `0L` bits that fill new arrays, which are
@@ -720,7 +759,7 @@ object Decimal64 {
       * @param y the value to compare with
       * @return the result of the check, always `false` if any argument is NaN
       */
-    def ===(y: Decimal64): Boolean = {
+    def ===(y: Of[U]): Boolean = {
       val zero = 0x31C0000000000000L
       x == y && x != 0x7C00000000000000L || x + y == zero && (x == zero || y == zero) // the last check is for `0L` bits
     }
@@ -732,7 +771,7 @@ object Decimal64 {
       * @param y the value to compare with
       * @return the result of the check, always `true` if any argument is NaN
       */
-    def !==(y: Decimal64): Boolean = !Decimal64.===(x)(y)
+    def !==(y: Of[U]): Boolean = !Decimal64.===(x)(y)
 
     /**
       * Returns the numerically least of two values.
@@ -740,7 +779,7 @@ object Decimal64 {
       * @param y the value to compare with
       * @return the canonized least value, or NaN if any argument is NaN
       */
-    def min(y: Decimal64): Decimal64 = {
+    def min(y: Of[U]): Of[U] = {
       var z = y
       if (isLarge(x, y)) {
         if (isLess(x, y, 0) || Decimal64.isNaN(x)) z = x
@@ -754,7 +793,7 @@ object Decimal64 {
       * @param y the value to compare with
       * @return the canonized greatest value, or NaN if any argument is NaN
       */
-    def max(y: Decimal64): Decimal64 = {
+    def max(y: Of[U]): Of[U] = {
       var z = x
       if (isLarge(x, y)) {
         if (isLess(x, y, 0) || Decimal64.isNaN(y)) z = y
@@ -770,7 +809,7 @@ object Decimal64 {
       * @return the canonized nearest value of the range, or NaN if any argument is NaN
       * @throws java.lang.IllegalArgumentException if `min` is greater than `max` and this value is not NaN
       */
-    def clamp(min: Decimal64, max: Decimal64): Decimal64 =
+    def clamp(min: Of[U], max: Of[U]): Of[U] =
       if (isLarge(x, min) || isLarge(max, max)) clampAny(x, min, max)
       else {
         if (isLessFinite(max, min)) illegalRangeError()
@@ -1025,6 +1064,65 @@ object Decimal64 {
       }
       398 - ((x >>> offset).toInt & 0x3FF)
     }
+
+    // Operations that change the unit. The 1st parameter has other name to select operations above by `y = ...` where units are
+    // indistinguishable. They are inlined to calls of operations above, so evidences aren't evaluated in runtime
+
+    /**
+      * Multiplies values with different units in the same way as for [[Decimal64]].
+      */
+    @targetName("multiplyUnits")
+    inline def *[V, W](value: Of[V])(using inline evidence: CanMultiply[U, V, W]): Of[W] =
+      Decimal64.*(x.asInstanceOf[Decimal64])(y = value.asInstanceOf[Decimal64]).asInstanceOf[Of[W]]
+
+    /**
+      * Multiplies values with different units in the same way as for [[Decimal64]].
+      */
+    @targetName("multiplyUnits")
+    inline def *[V, W](value: Of[V], roundingMode: RoundingMode)(using inline evidence: CanMultiply[U, V, W]): Of[W] =
+      Decimal64.*(x.asInstanceOf[Decimal64])(y = value.asInstanceOf[Decimal64], roundingMode = roundingMode).asInstanceOf[Of[W]]
+
+    /**
+      * Divides values with units in the same way as for [[Decimal64]].
+      */
+    @targetName("divideUnits")
+    inline def /[V, W](value: Of[V])(using inline evidence: CanDivide[U, V, W]): Of[W] =
+      Decimal64./(x.asInstanceOf[Decimal64])(y = value.asInstanceOf[Decimal64]).asInstanceOf[Of[W]]
+
+    /**
+      * Divides values with units in the same way as for [[Decimal64]].
+      */
+    @targetName("divideUnits")
+    inline def /[V, W](value: Of[V], roundingMode: RoundingMode)(using inline evidence: CanDivide[U, V, W]): Of[W] =
+      Decimal64./(x.asInstanceOf[Decimal64])(y = value.asInstanceOf[Decimal64], roundingMode = roundingMode).asInstanceOf[Of[W]]
+
+    /**
+      * Multiplies values with different units and rounds only once in the same way as for [[Decimal64]].
+      */
+    @targetName("multiplyUnits")
+    inline def multiply[V, W](value: Of[V], scale: Int, roundingMode: RoundingMode)(using inline evidence: CanMultiply[U, V, W]): Of[W] =
+      Decimal64.multiply(x.asInstanceOf[Decimal64])(y = value.asInstanceOf[Decimal64], scale = scale, roundingMode = roundingMode).asInstanceOf[Of[W]]
+
+    /**
+      * Divides values with units and rounds only once in the same way as for [[Decimal64]].
+      */
+    @targetName("divideUnits")
+    inline def divide[V, W](value: Of[V], scale: Int, roundingMode: RoundingMode)(using inline evidence: CanDivide[U, V, W]): Of[W] =
+      Decimal64.divide(x.asInstanceOf[Decimal64])(y = value.asInstanceOf[Decimal64], scale = scale, roundingMode = roundingMode).asInstanceOf[Of[W]]
+
+    /**
+      * Multiplies by a value with a different unit and adds `z` in the same way as for [[Decimal64]].
+      */
+    @targetName("fmaUnits")
+    inline def fma[V, W](value: Of[V], z: Of[W])(using inline evidence: CanMultiply[U, V, W]): Of[W] =
+      Decimal64.fma(x.asInstanceOf[Decimal64])(y = value.asInstanceOf[Decimal64], z = z.asInstanceOf[Decimal64]).asInstanceOf[Of[W]]
+
+    /**
+      * Multiplies by a value with a different unit and adds `z` in the same way as for [[Decimal64]].
+      */
+    @targetName("fmaUnits")
+    inline def fma[V, W](value: Of[V], z: Of[W], roundingMode: RoundingMode)(using inline evidence: CanMultiply[U, V, W]): Of[W] =
+      Decimal64.fma(x.asInstanceOf[Decimal64])(y = value.asInstanceOf[Decimal64], z = z.asInstanceOf[Decimal64], roundingMode = roundingMode).asInstanceOf[Of[W]]
   }
 
   // Supports any numbers and scales
@@ -2421,11 +2519,8 @@ object Decimal64 {
       val pow10 = dp(Math.min(e - e3, 17))
       t = Math.floor(m3 / pow10)
       var r = (m3 - t * pow10) + c3
-      if (r < 0.0) {
-        t -= 1.0
-        r += pow10
-      }
-      if (r >= pow10) {
+      if (r < 0.0) t -= 1.0 // the remainder is only checked for 0, so isn't corrected because its sum with 10^16 can be rounded
+      else if (r >= pow10) {
         t += 1.0
         r -= pow10
       }
@@ -2534,8 +2629,8 @@ object Decimal64 {
   @noinline
   private def fmaRarely(x: Long, y: Long, z: Long, roundingMode: RoundingMode): Long =
     if (roundingMode eq null) fmaAny(x, y, z, RoundingMode.HALF_EVEN)
-    else if (isZeroOrNonFinite(x) || isZeroOrNonFinite(y) || !Decimal64.isFinite(z)) Decimal64.fma(x)(y, z)
-    else if (Decimal64.isZero(z)) Decimal64.*(x)(y, roundingMode)
+    else if (isZeroOrNonFinite(x) || isZeroOrNonFinite(y) || !Decimal64.isFinite(z)) Decimal64.fma(x)(y = y, z = z)
+    else if (Decimal64.isZero(z)) Decimal64.*(x)(y = y, roundingMode = roundingMode)
     else fmaAny(x, y, z, roundingMode)
 
   @noinline
@@ -3646,7 +3741,7 @@ object Decimal64 {
 
   @noinline
   private def multiplySlowly(x: Long, y: Long, roundingMode: RoundingMode): Long =
-    if (isZeroOrNonFinite(x) || isZeroOrNonFinite(y)) Decimal64.*(x)(y)
+    if (isZeroOrNonFinite(x) || isZeroOrNonFinite(y)) Decimal64.*(x)(y = y)
     else multiplySlowly(x, y, 0, roundingMode)
 
   // Requires non-zero finite values
@@ -3669,7 +3764,7 @@ object Decimal64 {
 
   @noinline
   private def divideSlowly(x: Long, y: Long, roundingMode: RoundingMode): Long =
-    if (isZeroOrNonFinite(x) || isZeroOrNonFinite(y)) Decimal64./(x)(y)
+    if (isZeroOrNonFinite(x) || isZeroOrNonFinite(y)) Decimal64./(x)(y = y)
     else divideSlowly(x, y, 0, roundingMode)
 
   // Requires non-zero finite values

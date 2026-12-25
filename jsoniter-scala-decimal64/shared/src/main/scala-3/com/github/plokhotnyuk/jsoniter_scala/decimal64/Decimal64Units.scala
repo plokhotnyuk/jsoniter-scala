@@ -1,0 +1,102 @@
+/*
+ * Copyright (c) 2017-2026 Andriy Plokhotnyuk, and respective contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to
+ * use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+ * the Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+ * IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+ * CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+
+package com.github.plokhotnyuk.jsoniter_scala.decimal64
+
+import scala.annotation.implicitNotFound
+
+/**
+  * The unit of numbers that have no unit of measurement.
+  */
+sealed trait NoUnit
+
+/**
+  * Declares that `A * B = C` for units of measurement. Allows `A * B`, `B * A`, `C / A`, and `C / B` for [[Decimal64Of]]:
+  * {{{
+  * given total: UnitProduct["price", "quantity", "amount"] = UnitProduct.of
+  * }}}
+  *
+  * Give names to instances, because generated names of anonymous ones are the same for all string literals. Import them by
+  * `import x.given`, or define them in companions of types that are used as units, where they are found without imports.
+  */
+final class UnitProduct[A, B, C] private ()
+
+object UnitProduct {
+  private val instance = new UnitProduct[Any, Any, Any]
+
+  /**
+    * Returns an instance for any units, that is shared to avoid allocations.
+    */
+  def of[A, B, C]: UnitProduct[A, B, C] = instance.asInstanceOf[UnitProduct[A, B, C]]
+}
+
+/**
+  * Evidence that `A * B = C` for units of measurement. Is derived from [[UnitProduct]].
+  */
+@implicitNotFound("cannot multiply numbers with units ${A} and ${B}, define a given UnitProduct for them")
+final class CanMultiply[A, B, C] private[decimal64] ()
+
+object CanMultiply extends CanMultiplyLowPriority {
+  given direct[A, B, C](using UnitProduct[A, B, C]): CanMultiply[A, B, C] = of
+}
+
+private[decimal64] trait CanMultiplyLowPriority extends CanMultiplyLowestPriority {
+  given swapped[A, B, C](using UnitProduct[B, A, C]): CanMultiply[A, B, C] = of
+}
+
+private[decimal64] trait CanMultiplyLowestPriority {
+  private val instance = new CanMultiply[Any, Any, Any]
+
+  protected def of[A, B, C]: CanMultiply[A, B, C] = instance.asInstanceOf[CanMultiply[A, B, C]]
+
+  given byNumber[U]: CanMultiply[NoUnit, U, U] = of
+}
+
+/**
+  * Evidence that `C / A = B` for units of measurement. Is derived from [[UnitProduct]].
+  */
+@implicitNotFound("cannot divide numbers with units ${C} and ${A}, define a given UnitProduct for them")
+final class CanDivide[C, A, B] private[decimal64] ()
+
+object CanDivide extends CanDivideLowPriority {
+  given byFirst[A, B, C](using UnitProduct[A, B, C]): CanDivide[C, A, B] = of
+}
+
+private[decimal64] trait CanDivideLowPriority extends CanDivideLowestPriority {
+  given bySecond[A, B, C](using UnitProduct[A, B, C]): CanDivide[C, B, A] = of
+}
+
+private[decimal64] trait CanDivideLowestPriority {
+  private val instance = new CanDivide[Any, Any, Any]
+
+  protected def of[C, A, B]: CanDivide[C, A, B] = instance.asInstanceOf[CanDivide[C, A, B]]
+
+  given ratio[U]: CanDivide[U, U, NoUnit] = of
+}
+
+// Members have the lower priority than members of `Decimal64`, so `decimal64Fractional` is preferred for numbers without units
+private[decimal64] trait Decimal64Units {
+  /**
+    * Allows using of methods of collections, like `xs.sorted` or `xs.max`, for numbers with units.
+    */
+  implicit def decimal64Ordering[U]: Ordering[Decimal64Of[U]] =
+    Decimal64.decimal64Fractional.asInstanceOf[Ordering[Decimal64Of[U]]]
+}

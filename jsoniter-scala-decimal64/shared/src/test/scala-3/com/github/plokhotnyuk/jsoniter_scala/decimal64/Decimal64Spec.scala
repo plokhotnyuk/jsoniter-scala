@@ -599,6 +599,9 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
 
       Seq(0L, 0x8000000000000000L).foreach { sign => // the remainder of 17 digits is greater than a half of the last digit by 1
         checkFma(toBits(sign, maxSignificand, 398), toBits(0L, maxSignificand, 10), toBits(sign, 7513147589667000L, 395))
+        (2499999999999800L to maxSignificand / 4).foreach { m => // ties that are broken by the greatest value less than 1
+          checkFma(toBits(0L, m, 0), toBits(0L, 49L, 0), toBits(sign, maxSignificand, 16))
+        }
       }
       forAll(genFinitePair, genFiniteBits, minSuccessful(100000)) { case ((x, y), z) => checkFma(x, y, z) }
       forAll(genOperandSignificand, genOperandSignificand, genOperandSignificand, Gen.choose(-40, 60), arbitrary[Boolean], minSuccessful(300000)) { (m1, m2, m3, scale, isNeg) =>
@@ -909,6 +912,7 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
       val quantity = Decimal64Spec.Quantity(x)
       val amount: Decimal64Spec.Amount = opaque
       val money = Decimal64Spec.Money[String](x)
+      val length = x.as["m"]
 
       def bounded[T <: Decimal64](t: T): String = d64"$t ${t}%.2f"
 
@@ -925,9 +929,11 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
       def unrelated[T <: Comparable[T], F[_]](t: T, ts: F[Int]): String = d64"$t $ts"
 
       assertTypeError("""d64"${Option(money)}"""")
+      assertTypeError("""d64"${List(length)}"""")
       assertTypeError("""d64"${Decimal64Spec.PriceList(opaque)}"""")
       Seq(d64"$opaque ${opaque}%.2f", d64"$quantity ${quantity}%.2f", d64"$amount ${amount}%.2f", d64"$money ${money}%.2f",
         d64"${Decimal64Spec.Total(opaque)} ${Decimal64Spec.Total(opaque)}%.2f", bounded(quantity), boundedByOpaque(opaque),
+        d64"$length ${length}%.2f",
         member(new Decimal64Spec.Module {
           type P = Decimal64Spec.Price
           val price: P = opaque

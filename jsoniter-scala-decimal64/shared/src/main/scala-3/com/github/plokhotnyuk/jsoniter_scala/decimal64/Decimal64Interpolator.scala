@@ -46,6 +46,7 @@ object Decimal64Interpolator {
     import quotes.reflect._
 
     val decimal64Tpe = TypeRepr.of[Decimal64]
+    val decimal64Symbol = decimal64Tpe.dealias.typeSymbol // is the same for all units
     val stringTpe = TypeRepr.of[String]
     val anyTpe = TypeRepr.of[Any]
     val nothingTpe = TypeRepr.of[Nothing]
@@ -61,9 +62,10 @@ object Decimal64Interpolator {
       case _ => None
     }
 
-    // Supports subtypes and opaque types of `Decimal64`, and types that are bounded by them
+    // Supports numbers with units, subtypes and opaque types of `Decimal64`, and types that are bounded by them
     def isDecimal64(tpe: TypeRepr): Boolean = !(tpe <:< nothingTpe) && (tpe <:< decimal64Tpe || (tpe.dealias match {
       case AndType(l, r) => isDecimal64(l) || isDecimal64(r)
+      case AppliedType(t, _) if t.typeSymbol == decimal64Symbol => true
       case _ => underlyingType(tpe).exists(isDecimal64)
     }))
 
