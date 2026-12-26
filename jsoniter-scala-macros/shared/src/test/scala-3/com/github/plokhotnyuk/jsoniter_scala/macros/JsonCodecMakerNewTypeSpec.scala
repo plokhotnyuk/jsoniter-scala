@@ -25,6 +25,7 @@ import java.nio.charset.StandardCharsets.UTF_8
 import java.time._
 import java.util.{LinkedHashMap, Objects, UUID}
 import com.github.plokhotnyuk.jsoniter_scala.core._
+import com.github.plokhotnyuk.jsoniter_scala.opt._
 import com.github.plokhotnyuk.jsoniter_scala.decimal64.{Decimal64, Decimal64Of}
 import com.github.plokhotnyuk.jsoniter_scala.macros.JsonCodecMaker._
 import org.scalatest.exceptions.TestFailedException
@@ -228,6 +229,38 @@ def obj(values: (String, JsonF[Json] | Json)*): Json =
 
 def arr(values: JsonF[Json] | Json*): Json =
   Json(Json.Eq.substituteCo[[A] =>> mutable.Buffer[A | Json]](mutable.ArrayBuffer[JsonF[Json] | Json](values*)))
+
+case class OptPrimitives(i: Opt[Int], l: Opt[Long], d: Opt[Double], f: Opt[Float], b: Opt[Byte], s: Opt[Short], c: Opt[Char], z: Opt[Boolean], n: Opt[String],
+                         m: Opt[Decimal64])
+
+case class OptDefaults(i: Opt[Int] = Opt(1), n: Opt[String] = Opt("VVV"), e: Opt[Int] = Opt.empty)
+
+case class OptNested(o: Opt[OptDefaults] = Opt.empty, xs: List[Opt[Int]] = Nil, as: Opt[List[Int]] = Opt.empty)
+
+case class OptStringified(@stringified i: Opt[Int], @stringified d: Opt[Double], @stringified m: Opt[Decimal64Of["price"]])
+
+case class OptRecursive(x: Opt[OptRecursive])
+
+object OptTypes:
+  opaque type Score <: Opt[Int] = Opt[Int]
+
+  def score(x: Opt[Int]): Score = x
+
+case class OptOpaque(s: OptTypes.Score)
+
+case class OptOpaqueDefaults(s: OptTypes.Score = OptTypes.score(Opt(1)))
+
+case class OptArrayDefaults(i: Array[Opt[Int]] = Array(Opt(1)), z: Array[Opt[Boolean]] = Array(Opt(true), Opt.empty),
+                            s: Array[Opt[String]] = Array(Opt("VVV")), m: Array[Opt[Decimal64]] = Array(Opt(Decimal64.One)))
+
+case class OptSingle(x: Opt[Int])
+
+class OptDependentDefaults(val x: Int)(val y: Opt[Int] = Opt(x), val z: Opt[Boolean] = Opt(true)):
+  override def equals(that: Any): Boolean = that match
+    case o: OptDependentDefaults => x == o.x && y === o.y && z === o.z
+    case _ => false
+
+  override def hashCode(): Int = x
 
 class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
   val codecOfIArrays = make[IArrays]
@@ -745,6 +778,66 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
       }).getMessage.contains {
         "Only concrete (no free type parameters) Scala classes & objects are supported for ADT leaf classes."
       })
+    }
+    "serialize and deserialize case classes with Opt values" in {
+      val empty: Opt[Int] = Opt.empty
+      val codecOfPrimitives = make[OptPrimitives]
+      verifySerDeser(codecOfPrimitives,
+        OptPrimitives(Opt(Int.MaxValue), Opt(Long.MaxValue), Opt(1.5), Opt(-0.0f), Opt(Byte.MaxValue), Opt(1: Short), Opt('V'), Opt(false), Opt(""),
+          Opt(Decimal64.fromString("-1.1"))),
+        """{"i":2147483647,"l":9223372036854775807,"d":1.5,"f":-0.0,"b":127,"s":1,"c":"V","z":false,"n":"","m":-1.1}""")
+      val emptyPrimitives = OptPrimitives(Opt.empty, Opt.empty, Opt.empty, Opt.empty, Opt.empty, Opt.empty, Opt.empty, Opt.empty, Opt.empty,
+        Opt.empty)
+      verifySerDeser(codecOfPrimitives, emptyPrimitives, "{}")
+      verifyDeser(codecOfPrimitives, emptyPrimitives,
+        """{"i":null,"l":null,"d":null,"f":null,"b":null,"s":null,"c":null,"z":null,"n":null,"m":null}""")
+      verifySer(make[OptPrimitives](CodecMakerConfig.withTransientNone(false)), emptyPrimitives,
+        """{"i":null,"l":null,"d":null,"f":null,"b":null,"s":null,"c":null,"z":null,"n":null,"m":null}""")
+      verifyDeserError(codecOfPrimitives, """{"i":-2147483648}""", "illegal value, offset: 0x0000000f")
+      verifyDeserError(codecOfPrimitives, """{"l":-9223372036854775808}""", "illegal value, offset: 0x00000018")
+      verifyDeserError(codecOfPrimitives, """{"m":1.x}""", "illegal number, offset: 0x00000007")
+      verifyDeserError(codecOfPrimitives, """{"i":nulx}""", "expected value or null, offset: 0x00000008")
+      verifyDeserError(codecOfPrimitives, """{"i":2147483648}""", "value is too large for int, offset: 0x0000000e")
+      val codecOfDefaults = make[OptDefaults]
+      verifySerDeser(codecOfDefaults, OptDefaults(), "{}")
+      verifySerDeser(codecOfDefaults, OptDefaults(Opt(2), Opt("WWW"), Opt(3)), """{"i":2,"n":"WWW","e":3}""")
+      verifyDeser(make[OptDefaults](CodecMakerConfig.withUseDefaultForNullOrEmpty(false)), OptDefaults(Opt.empty, Opt.empty), """{"i":null,"n":null}""")
+      verifySer(codecOfDefaults, OptDefaults(Opt.empty, Opt.empty), "{}")
+      verifySer(make[OptDefaults](CodecMakerConfig.withTransientNone(false)), OptDefaults(Opt.empty, Opt.empty), """{"i":null,"n":null}""")
+      verifySer(make[OptDefaults](CodecMakerConfig.withTransientDefault(false)), OptDefaults(), """{"i":1,"n":"VVV"}""")
+      verifyDeser(codecOfDefaults, OptDefaults(), """{"i":null,"n":null}""")
+      verifyDeser(make[OptSingle](CodecMakerConfig.withCheckFieldDuplication(false)), OptSingle(Opt.empty), """{"x":1,"x":null}""")
+      verifyDeser(make[OptDefaults](CodecMakerConfig.withCheckFieldDuplication(false)), OptDefaults(), """{"i":2,"i":null}""")
+      verifyDeser(make[OptDependentDefaults], new OptDependentDefaults(1)(), """{"x":1,"y":null,"z":null}""")
+      verifyDeser(make[OptDependentDefaults], new OptDependentDefaults(1)(), """{"x":1}""")
+      verifyDeser(make[OptDependentDefaults](CodecMakerConfig.withUseDefaultForNullOrEmpty(false)),
+        new OptDependentDefaults(1)(Opt.empty, Opt(false)), """{"x":1,"y":null,"z":false}""")
+      verifySerDeser({
+        given JsonValueCodec[Opt[Int]] = make[Opt[Int]]
+        make[List[OptSingle]]
+      }, List(OptSingle(empty), OptSingle(Opt(1))), """[{},{"x":1}]""")
+      verifySerDeser(make[List[OptOpaque]], List(OptOpaque(OptTypes.score(empty)), OptOpaque(OptTypes.score(Opt(1)))), """[{},{"s":1}]""")
+      verifySer(make[List[OptOpaqueDefaults]], List(OptOpaqueDefaults(), OptOpaqueDefaults(OptTypes.score(Opt(2)))), """[{},{"s":2}]""")
+      verifySer(make[OptArrayDefaults], OptArrayDefaults(), "{}")
+      verifySer(make[OptArrayDefaults], OptArrayDefaults(Array(empty), Array(Opt(false), Opt.empty), Array(Opt.empty),
+        Array(Opt(Decimal64.Zero), Opt.empty)), """{"i":[null],"z":[false,null],"s":[null],"m":[0,null]}""")
+      verifySer(make[Array[Opt[Decimal64]]], new Array[Opt[Decimal64]](1), "[0]") // new arrays are filled by `0L` bits
+      verifySerDeser(make[OptNested], OptNested(Opt(OptDefaults(e = Opt(1))), List(Opt(1), empty), Opt(List(1, 2))),
+        """{"o":{"e":1},"xs":[1,null],"as":[1,2]}""")
+      verifySerDeser(make[OptStringified], OptStringified(Opt(1), Opt(1.5), Opt(Decimal64.fromString("2.5").as["price"])),
+        """{"i":"1","d":"1.5","m":"2.5"}""")
+      verifySerDeser(make[OptRecursive](CodecMakerConfig.withAllowRecursiveTypes(true)), OptRecursive(Opt(OptRecursive(Opt.empty))), """{"x":{}}""")
+      verifySerDeser(make[Opt[Int]], Opt(1), "1")
+      verifySerDeser(make[Opt[Int]], empty, "null")
+      verifySerDeser(make[Map[String, Opt[Double]]], Map("a" -> Opt(1.5), "b" -> Opt.empty[Double]), """{"a":1.5,"b":null}""")
+    }
+    "don't generate codecs for Opt with unsupported or recursive types" in {
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[Opt[Opt[Int]]]"""
+      }).getMessage.contains("No implicit 'com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec[_ >: scala.Nothing <: scala.Any]' defined for"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[OptRecursive]"""
+      }).getMessage.contains("Recursive type(s) detected"))
     }
   }
 }

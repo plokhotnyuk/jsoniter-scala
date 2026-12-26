@@ -690,6 +690,29 @@ object Main {
       B("zioSchemaJson")(benchmark.zioSchemaJson())
     ))
   }, {
+    val benchmark = new ArrayOfScalaEnumsReading { size = 512; setup() }
+    GS(S(s"$packageName.json.ArrayOfScalaEnumsReading")(
+      B("circe")(benchmark.circe()),
+      B("circeJsoniter")(benchmark.circeJsoniter()),
+      B("jsoniterScala")(benchmark.jsoniterScala()),
+      B("uPickle")(benchmark.uPickle()),
+      B("zioBlocks")(benchmark.zioBlocks()),
+      B("zioJson")(benchmark.zioJson()),
+      B("zioSchemaJson")(benchmark.zioSchemaJson())
+    ))
+  }, {
+    val benchmark = new ArrayOfScalaEnumsWriting { size = 512; setup() }
+    GS(S(s"$packageName.json.ArrayOfScalaEnumsWriting")(
+      B("circe")(benchmark.circe()),
+      B("circeJsoniter")(benchmark.circeJsoniter()),
+      B("jsoniterScala")(benchmark.jsoniterScala()),
+      B("jsoniterScalaPrealloc")(benchmark.jsoniterScalaPrealloc()),
+      B("uPickle")(benchmark.uPickle()),
+      B("zioBlocks")(benchmark.zioBlocks()),
+      B("zioJson")(benchmark.zioJson()),
+      B("zioSchemaJson")(benchmark.zioSchemaJson())
+    ))
+  }, {
     val benchmark = new ArrayOfShortsReading { size = 512; setup() }
     GS(S(s"$packageName.json.ArrayOfShortsReading")(
       B("borer")(benchmark.borer()),
@@ -1381,6 +1404,17 @@ object Main {
       B("zioBlocks")(benchmark.zioBlocks()),
       B("zioJson")(benchmark.zioJson()),
       B("zioSchemaJson")(benchmark.zioSchemaJson())
+    ))
+  }, {
+    val benchmark = new OpenRTBOptReading { setup() }
+    GS(S(s"$packageName.json.OpenRTBOptReading")(
+      B("jsoniterScala")(benchmark.jsoniterScala())
+    ))
+  }, {
+    val benchmark = new OpenRTBOptWriting { setup() }
+    GS(S(s"$packageName.json.OpenRTBOptWriting")(
+      B("jsoniterScala")(benchmark.jsoniterScala()),
+      B("jsoniterScalaPrealloc")(benchmark.jsoniterScalaPrealloc())
     ))
   }, {
     val benchmark = new OpenRTBReading { setup() }

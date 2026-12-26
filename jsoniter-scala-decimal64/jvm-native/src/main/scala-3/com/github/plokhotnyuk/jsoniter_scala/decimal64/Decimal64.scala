@@ -78,8 +78,10 @@ type Decimal64Of[U] = Decimal64.Of[U]
 object Decimal64 extends Decimal64Units {
   /**
     * Is available as [[Decimal64Of]]. Is defined here to find operations without imports.
+    *
+    * The upper bound allows match types to distinguish it from other types, but doesn't provide operations of `Long`.
     */
-  opaque type Of[U] = Long
+  opaque type Of[U] <: Long | Unit = Long
 
   private type Decimal64 = Of[NoUnit] // allows access to bits, that are hidden by the alias from outside
 

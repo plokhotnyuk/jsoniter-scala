@@ -28,6 +28,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicReference
 import com.github.plokhotnyuk.jsoniter_scala.core._
 import com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64
+import com.github.plokhotnyuk.jsoniter_scala.opt._
 import com.github.plokhotnyuk.jsoniter_scala.macros.CompileTimeEval._
 import scala.annotation._
 import scala.annotation.meta.field
@@ -76,7 +77,7 @@ final class stringified extends StaticAnnotation
   *                               constructor (`true` by default)
   * @param transientEmpty         turns on skipping serialization of fields with empty arrays or collections (`true` by
   *                               default)
-  * @param transientNone          turns on skipping serialization of fields with `None` values (`true` by default)
+  * @param transientNone          turns on skipping serialization of fields with `None` or `Opt.empty` values (`true` by default)
   * @param requireCollectionFields turns on checking of presence of collection fields when parsing, and serialization of
   *                                empty ones (`false` by default)
   * @param bigDecimalPrecision    the precision of parsed `BigDecimal` values (34 by default, as for decimal128)
@@ -994,6 +995,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
   private val tupleTpe = Symbol.requiredClass("scala.Tuple").typeRef
   private val iArrayOfAnyRefTpe = TypeRepr.of[IArray[AnyRef]]
   private val decimal64Symbol = TypeRepr.of[Decimal64].dealias.typeSymbol // is the same for all units
+  private val optSymbol = TypeRepr.of[Opt[Int]].typeSymbol
   private val namedTpe = Symbol.requiredClass("com.github.plokhotnyuk.jsoniter_scala.macros.named").typeRef
   private val stringifiedTpe = Symbol.requiredClass("com.github.plokhotnyuk.jsoniter_scala.macros.stringified").typeRef
   private val transientTpe = Symbol.requiredClass("com.github.plokhotnyuk.jsoniter_scala.macros.transient").typeRef
@@ -1073,12 +1075,13 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     !(flags.is(Flags.Abstract) || flags.is(Flags.JavaDefined) || flags.is(Flags.Trait))
   }
 
-  // Excludes `Decimal64`, `IArray`, and named tuples because they are parsed and serialized in a different way than their
+  // Excludes `Decimal64`, `Opt`, `IArray`, and named tuples because they are parsed and serialized in a different way than their
   // underlying types. Intersections with opaque types, like `Int & Tagged[Int, Tag]`, are supported when one of the
   // underlying types is a subtype of the other
   private def isOpaque(tpe: TypeRepr): Boolean = tpe match
     case trTpe: TypeRef => trTpe.isOpaqueAlias
-    case AppliedType(trTpe: TypeRef, _) => trTpe.isOpaqueAlias && !isDecimal64(tpe) && !isIArray(tpe) && !isNamedTuple(tpe)
+    case AppliedType(trTpe: TypeRef, _) =>
+      trTpe.isOpaqueAlias && !isDecimal64(tpe) && !isOpt(tpe) && !isIArray(tpe) && !isNamedTuple(tpe)
     case AndType(left, right) =>
       val lTpe = left.dealias
       val rTpe = right.dealias
@@ -1107,6 +1110,24 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
   private def isDecimal64(tpe: TypeRepr): Boolean = tpe.dealias match
     case AppliedType(tycon, _) => tycon.typeSymbol == decimal64Symbol
     case _ => false
+
+  private def isOpt(tpe: TypeRepr): Boolean = tpe match
+    case AppliedType(tycon, _) => tycon.typeSymbol == optSymbol
+    case _ => false
+
+  private def isOptOrSubtype(tpe: TypeRepr): Boolean = isOpt(tpe) || isOpaque(tpe) && {
+    val sTpe = opaqueDealias(tpe)
+    isOpt(sTpe) && tpe <:< sTpe
+  }
+
+  // Returns `A` for `Opt[A]` or its opaque subtypes, when values of `A` can be stored in `Opt`
+  private def optValueType(tpe: TypeRepr): Option[TypeRepr] =
+    if (isOptOrSubtype(tpe)) new Some(typeArg1(opaqueDealias(tpe))).filter(isSupportedByOpt)
+    else None
+
+  private def isSupportedByOpt(tpe: TypeRepr): Boolean =
+    tpe <:< TypeRepr.of[AnyRef] || tpe =:= intTpe || tpe =:= longTpe || tpe =:= doubleTpe || tpe =:= booleanTpe ||
+      tpe =:= floatTpe || tpe =:= byteTpe || tpe =:= shortTpe || tpe =:= charTpe || isDecimal64(tpe)
 
   // Elements of new arrays have `0L` bits, which would be serialized as `0E-398`
   private def genDecimal64Bits[T: Type](x: Expr[T])(using Quotes): Expr[Long] = '{
@@ -3179,6 +3200,21 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
         java.util.Arrays.equals(${x1t.asInstanceOf[Expr[Array[?]]]}.asInstanceOf[Array[Long]],
           ${x2t.asInstanceOf[Expr[Array[?]]]}.asInstanceOf[Array[Long]])
       }
+    } else if (optValueType(tpe1).isDefined) {
+      optValueType(tpe1).get.asType match
+        case '[t1] =>
+          val x1 = x1t.asInstanceOf[Expr[Array[Opt[t1]]]]
+          val x2 = x2t.asInstanceOf[Expr[Array[Opt[t1]]]]
+          '{
+            ($x1 eq $x2) || (($x1 != null) && ($x2 != null) && {
+              val l = $x1.length
+              ($x2.length == l) && {
+                var i = 0
+                while (i < l && $x1(i) === $x2(i)) i += 1
+                i == l
+              }
+            })
+          }
     } else if (tpe1 =:= floatTpe) {
       '{ java.util.Arrays.equals(${x1t.asInstanceOf[Expr[Array[Float]]]}, ${x2t.asInstanceOf[Expr[Array[Float]]]}) }
     } else if (tpe1 =:= doubleTpe) {
@@ -3226,7 +3262,11 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     val implValueCodec = findImplicitValueCodec(tpe, isAdtLeaf)
     if (implValueCodec.isDefined) '{ ${implValueCodec.get}.nullValue }
     else if (nonNullType(tpe).isDefined) '{ null.asInstanceOf[T] }
-    else if (isOpaque(tpe)) {
+    else if (isOpt(tpe)) {
+      val tpe1 = typeArg1(tpe)
+      if (!isSupportedByOpt(tpe1)) cannotFindValueCodecError(tpe)
+      tpe1.asType match { case '[t1] => '{ Opt.empty[t1].asInstanceOf[T] } }
+    } else if (isOpaque(tpe)) {
       val sTpe = opaqueDealias(tpe)
       sTpe.asType match { case '[st] => '{ ${genNullValue[st](sTpe :: types.tail)}.asInstanceOf[T] } }
     } else if (isLiteralUnion(tpe)) {
@@ -3461,7 +3501,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     // Fields of non-empty lists are always required because they have no empty value to use for missing fields
     val required = fields.foldLeft(Set.newBuilder[String]) { (acc, fieldInfo) =>
       if (!((!cfg.requireDefaultFields && fieldInfo.symbol.flags.is(Flags.HasDefault)) ||
-        isOption(fieldInfo.resolvedTpe, types) || isNullable(opaqueDealias(fieldInfo.resolvedTpe)) ||
+        isOption(fieldInfo.resolvedTpe, types) || isNullable(opaqueDealias(fieldInfo.resolvedTpe)) || isOptOrSubtype(fieldInfo.resolvedTpe) ||
         (!cfg.requireCollectionFields && isCollection(fieldInfo.resolvedTpe) &&
           !isNonEmptyList(fieldInfo.resolvedTpe)))) {
         acc.addOne(fieldInfo.mappedName)
@@ -3548,7 +3588,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
             }.getOrElse(genNullValue[ft](fTpe :: types).asTerm)
           val valDef =
             if (withNullValuesOfDependentDefaults.contains(mappedName) ||
-              !cfg.checkFieldDuplication && fTpe <:< TypeRepr.of[AnyRef]) {
+              !cfg.checkFieldDuplication && (fTpe <:< TypeRepr.of[AnyRef] || isOptOrSubtype(fTpe))) {
               val initSym = symbol(freshName("_i"), fTpe)
               val initValDef = ValDef(initSym, new Some(initVal.changeOwner(initSym)))
               initValDefs.addOne((mappedName, initValDef))
@@ -3574,7 +3614,12 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
             '{ $x eq $nullVal }
           } else {
             val n = Ref(paramVars(i >> 5).symbol).asExpr.asInstanceOf[Expr[Int]]
-            '{ ($n & ${Expr(1 << i)}) != 0 }
+            val isAbsent = '{ ($n & ${Expr(1 << i)}) != 0 }
+            val fTpe = fieldInfo.resolvedTpe
+            optValueType(fTpe) match
+              case Some(tpe1) if cfg.useDefaultForNullOrEmpty && findImplicitValueCodec(fTpe).isEmpty => tpe1.asType match
+                case '[t1] => '{ $isAbsent || ${readVar.asExpr}.asInstanceOf[Opt[t1]].isEmpty }
+              case _ => isAbsent
           }
         setDependentDefaultValues.addOne(If(isMissing.asTerm,
           Assign(readVar, genDefaultValue(fieldInfo, reversedArgss).get), Literal(UnitConstant())))
@@ -3648,7 +3693,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
             // Default values of option and collection fields are used for missing fields only
             val default =
               if (!cfg.useDefaultForNullOrEmpty && fieldInfo.defaultValue.isDefined &&
-                (isOption(fTpe, types) || isCollection(fTpe))) genNullValue[ft](allTypes)
+                (isOption(fTpe, types) || isOptOrSubtype(fTpe) || isCollection(fTpe))) genNullValue[ft](allTypes)
               else initValDefs.get(fieldInfo.mappedName).fold(tmpVar)(initValDef => Ref(initValDef.symbol))
                 .asExpr.asInstanceOf[Expr[ft]]
             val readVal =
@@ -3996,6 +4041,30 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
               } else {
                 $in.rollbackToken()
                 ${genReadVal[t1](types1, genNullValue[t1](types1), isStringified, false, in)}.asInstanceOf[T]
+              }
+            }
+          }
+    } else if (isOpt(tpe)) {
+      checkRecursionInTypes(types)
+      val tpe1 = typeArg1(tpe)
+      if (!isSupportedByOpt(tpe1)) cannotFindValueCodecError(tpe)
+      val types1 = tpe1 :: types
+      tpe1.asType match
+        case '[t1] =>
+          val readVal1 = genReadVal[t1](types1, genNullValue[t1](types1), isStringified, false, in)
+          '{
+            if ($in.isNextToken('n')) {
+              $in.readNullOrError((), "expected value or null")
+              $default
+            } else {
+              $in.rollbackToken()
+              ${
+                if (tpe1 =:= booleanTpe || isDecimal64(tpe1) || tpe1 <:< TypeRepr.of[AnyRef]) '{ Opt.unchecked[t1]($readVal1).asInstanceOf[T] }
+                else '{
+                  val x = Opt.unchecked[t1]($readVal1)
+                  if (!x.isDefined) $in.decodeError("illegal value")
+                  x.asInstanceOf[T]
+                }
               }
             }
           }
@@ -4530,6 +4599,23 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
                   else genWriteVal('v, allTypes, fieldInfo.isStringified, None, out)
                 }
               }
+            } else if (optValueType(fTpe).isDefined) {
+              val tpe1 = optValueType(fTpe).get
+              tpe1.asType match
+                case '[t1] =>
+                  if (cfg.transientNone) '{
+                    val v = ${getter.asInstanceOf[Expr[ft]]}.asInstanceOf[Opt[t1]]
+                    if (v.isDefined && (v !== ${d.asExpr.asInstanceOf[Expr[ft]]}.asInstanceOf[Opt[t1]])) {
+                      ${genWriteConstantKey(fieldInfo.mappedName, out)}
+                      ${genWriteDefinedOpt('v, tpe1, allTypes, fieldInfo.isStringified, out)}
+                    }
+                  } else '{
+                    val v = ${getter.asInstanceOf[Expr[ft]]}.asInstanceOf[Opt[t1]]
+                    if (v !== ${d.asExpr.asInstanceOf[Expr[ft]]}.asInstanceOf[Opt[t1]]) {
+                      ${genWriteConstantKey(fieldInfo.mappedName, out)}
+                      ${genWriteVal('{ v.asInstanceOf[ft] }, allTypes, fieldInfo.isStringified, None, out)}
+                    }
+                  }
             } else if (cfg.transientEmpty && fTpe <:< iterableOfWildcardTpe) '{
               val v = ${getter.asInstanceOf[Expr[ft & Iterable[?]]]}
               if (!v.isEmpty && v != ${d.asExpr.asInstanceOf[Expr[ft]]}) {
@@ -4608,6 +4694,16 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
                 ${genWriteConstantKey(fieldInfo.mappedName, out)}
                 ${genWriteVal(getter.asInstanceOf[Expr[ft]], allTypes, fieldInfo.isStringified, None, out)}
               }
+            } else if (cfg.transientNone && optValueType(fTpe).isDefined) {
+              val tpe1 = optValueType(fTpe).get
+              tpe1.asType match
+                case '[t1] => '{
+                  val v = ${getter.asInstanceOf[Expr[ft]]}.asInstanceOf[Opt[t1]]
+                  if (v.isDefined) {
+                    ${genWriteConstantKey(fieldInfo.mappedName, out)}
+                    ${genWriteDefinedOpt('v, tpe1, allTypes, fieldInfo.isStringified, out)}
+                  }
+                }
             } else if (cfg.transientEmpty && fTpe <:< iterableOfWildcardTpe) '{
               val v = ${getter.asInstanceOf[Expr[ft & Iterable[?]]]}
               if (!v.isEmpty) {
@@ -4699,6 +4795,13 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
           case '[t1] => genWriteVal[t1]('{ $m.asInstanceOf[t1] }, tpe1 :: types.tail, isStringified, None, out)
       case _ => genWriteVal(m, types, isStringified, None, out)
 
+  // Passes the whole value to an implicit codec of `Opt[A]` or its opaque subtype, if any
+  private def genWriteDefinedOpt[A: Type](v: Expr[Opt[A]], tpe1: TypeRepr, types: List[TypeRepr], isStringified: Boolean,
+                                          out: Expr[JsonWriter])(using Quotes): Expr[Unit] =
+    val fTpe = types.head
+    if (isOpt(fTpe) && findImplicitValueCodec(fTpe).isEmpty) genWriteVal('{ $v.unsafeGet }, tpe1 :: types, isStringified, None, out)
+    else fTpe.asType match { case '[ft] => genWriteVal('{ $v.asInstanceOf[ft] }, types, isStringified, None, out) }
+
   private def genWriteVal[T: Type](m: Expr[T], types: List[TypeRepr], isStringified: Boolean,
                                    optWriteDiscriminator: Option[WriteDiscriminator],
                                    out: Expr[JsonWriter], isAdtLeaf: Boolean = false)(using Quotes): Expr[Unit] = {
@@ -4721,6 +4824,16 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
               else ${genWriteVal[t1]('{ $x.asInstanceOf[t1] }, types1, isStringified, None, out)}
             }
           }
+    } else if (isOpt(tpe)) {
+      checkRecursionInTypes(types)
+      val tpe1 = typeArg1(tpe)
+      if (!isSupportedByOpt(tpe1)) cannotFindValueCodecError(tpe)
+      tpe1.asType match
+        case '[t1] => '{
+          val x = $m.asInstanceOf[Opt[t1]]
+          if (x.isDefined) ${genWriteVal('{ x.unsafeGet }, tpe1 :: types, isStringified, None, out)}
+          else $out.writeNull()
+        }
     } else if (isOpaque(tpe)) {
       val sTpe = opaqueDealias(tpe)
       sTpe.asType match

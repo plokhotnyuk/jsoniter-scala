@@ -139,6 +139,8 @@ Features:
   decimal numbers of up to 16 digits, stored without boxing, with fast arithmetic and comparison operations, and `Decimal64Of`
   for the same numbers with units of measurement checked in compile time, like `Decimal64Of["price"]`. Codecs for both,
   including map keys, are derived automatically
+- Provides `Opt` for Scala 3 in the separate `jsoniter-scala-opt` module: an opaque type for optional values, that are
+  stored without wrapping and boxing, with inlined `Option`-like methods. Codecs for it are derived automatically
 - Supports first-order and higher-kinded types, and type aliases of all types above
 - Supports 2 representations of ADTs with a sealed trait or a Scala class as a base type and non-abstract classes or
   objects as leaf classes: a discriminator field with a string value, or string values for objects and wrapper JSON
@@ -286,6 +288,23 @@ To use `Decimal64` with Scala 3, also add its module with a "compile" scope (ava
 ```sbt
 libraryDependencies += "com.github.plokhotnyuk.jsoniter-scala" %% "jsoniter-scala-decimal64" % "2.45.0"
 ```
+To use `Opt` with Scala 3, also add its module with a "compile" scope (available since 2.46.0):
+```sbt
+libraryDependencies += "com.github.plokhotnyuk.jsoniter-scala" %% "jsoniter-scala-opt" % "2.45.0"
+```
+```scala
+import com.github.plokhotnyuk.jsoniter_scala.opt._
+
+case class Banner(id: Opt[String] = Opt.empty, w: Opt[Int] = Opt.empty, h: Opt[Int] = Opt.empty) // has `String`, `int`, and `int` fields
+
+def area(x: Banner): Int = x.w.getOrElse(0) * x.h.getOrElse(0)
+```
+`Opt` reserves one value of each type for `Opt.empty`: `MinValue` for `Byte`, `Short`, `Int`, `Long`, `Float`, and
+`Double`, `MaxValue` for `Char`, and `null` for reference types. `Opt(x)` throws `IllegalArgumentException` for reserved
+values of primitive types, and parsing of them fails with a decoding error. `Boolean` is stored as `Byte`, and `Decimal64`
+is stored as `long` and never uses the reserved bits, so they have no restrictions. Values are boxed in generic code, like in `List[Opt[Int]]`, and `toString` returns the reserved value for
+`Opt.empty`.
+
 At the start of a Scala CLI script, use the "dep" scope for the core library and the "compileOnly.dep" scope for the
 macros library:
 ```scala
