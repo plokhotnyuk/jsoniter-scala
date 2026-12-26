@@ -106,7 +106,31 @@ class JsonCodecMakerNewKeywordSpec extends VerifyingSpec {
         "No implicit 'com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec[_ >: scala.Nothing <: scala.Any]' defined for 'A'."
       })
     }
-    "don't generate codecs for classes with ambiguous given codecs of nested classes when derivation of nested classes is turned off" in {
+    "don't generate codecs for classes with ambiguous given codecs of nested classes" in {
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class Inner(i: Int)
+          |
+          |given codec1: JsonValueCodec[Inner] = JsonCodecMaker.make
+          |given codec2: JsonValueCodec[Inner] = JsonCodecMaker.make
+          |
+          |case class Outer(inner: Inner)
+          |
+          |JsonCodecMaker.make[Outer]""".stripMargin
+      }).getMessage.contains {
+        "Cannot use an implicit 'com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec[_ >: scala.Nothing <: scala.Any]' " +
+          "for 'Inner': both given instance codec2 and given instance codec1 match type"
+      })
+      assert(intercept[TestFailedException](assertCompiles {
+        """given codec1: JsonKeyCodec[UserId] = null
+          |given codec2: JsonKeyCodec[UserId] = null
+          |
+          |case class Outer(m: Map[UserId, Int])
+          |
+          |JsonCodecMaker.make[Outer]""".stripMargin
+      }).getMessage.contains {
+        "Cannot use an implicit 'com.github.plokhotnyuk.jsoniter_scala.core.JsonKeyCodec[_ >: scala.Nothing <: scala.Any]' " +
+          "for 'com.github.plokhotnyuk.jsoniter_scala.macros.UserId': both given instance codec2 and given instance codec1 match type"
+      })
       assert(intercept[TestFailedException](assertCompiles {
         """case class Inner(i: Int)
           |

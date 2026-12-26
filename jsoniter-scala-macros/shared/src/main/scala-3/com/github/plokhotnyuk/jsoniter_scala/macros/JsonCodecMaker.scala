@@ -1303,10 +1303,14 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     Implicits.search(jsonKeyCodecTpe.appliedTo(tpe)) match
       case s: ImplicitSearchSuccess => new Some(s.tree.asExpr.asInstanceOf[Expr[JsonKeyCodec[?]]])
       case _: NoMatchingImplicits => None
+      case f: AmbiguousImplicits => cannotUseImplicitError(TypeRepr.of[JsonKeyCodec[?]], tpe, f.explanation)
       case f: ImplicitSearchFailure =>
         keyCodecSearchFailures.update(tpe, f.explanation)
         None
   })
+
+  private def cannotUseImplicitError(codecTpe: TypeRepr, tpe: TypeRepr, cause: String): Nothing =
+    fail(s"Cannot use an implicit '${codecTpe.show}' for '${tpe.show}': $cause.")
 
   // Implicit codecs of ADT leaf classes cannot write discriminator fields, so they are ignored when derivation of nested
   // classes is turned off
@@ -1316,6 +1320,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       Implicits.search(jsonValueCodecTpe.appliedTo(tpe)) match
         case s: ImplicitSearchSuccess => new Some(s.tree.asExpr.asInstanceOf[Expr[JsonValueCodec[?]]])
         case _: NoMatchingImplicits => None
+        case f: AmbiguousImplicits => cannotUseImplicitError(TypeRepr.of[JsonValueCodec[?]], tpe, f.explanation)
         case f: ImplicitSearchFailure =>
           valueCodecSearchFailures.update(tpe, f.explanation)
           None
@@ -2943,10 +2948,10 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
 
   // Returns `true` if a key codec for the type can be derived, otherwise fails
   private def checkNestedKeyDerivation(tpe: TypeRepr): Boolean = cfg.deriveNestedClasses ||
-    fail(keyCodecSearchFailures.get(tpe).fold {
-      s"No implicit '${TypeRepr.of[JsonKeyCodec[?]].show}' defined for '${tpe.show}'. Please provide an implicitly " +
-        s"accessible codec for it or turn on the '${Type.show[CodecMakerConfig]}.deriveNestedClasses' option."
-    }(cause => s"Cannot use an implicit '${TypeRepr.of[JsonKeyCodec[?]].show}' for '${tpe.show}': $cause."))
+    keyCodecSearchFailures.get(tpe).fold {
+      fail(s"No implicit '${TypeRepr.of[JsonKeyCodec[?]].show}' defined for '${tpe.show}'. Please provide an implicitly " +
+        s"accessible codec for it or turn on the '${Type.show[CodecMakerConfig]}.deriveNestedClasses' option.")
+    }(cannotUseImplicitError(TypeRepr.of[JsonKeyCodec[?]], tpe, _))
 
   private def cannotFindValueCodecError(tpe: TypeRepr): Nothing =
     fail(if ((tpe.typeSymbol.flags.is(Flags.Abstract) || tpe.typeSymbol.flags.is(Flags.Trait)) &&
@@ -2961,10 +2966,10 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     cfg.deriveNestedClasses || isAdtLeaf || {
       val tpe = types.head
       tpe =:= types.last || tpe <:< optionOfWildcardTpe
-    } || fail(valueCodecSearchFailures.get(types.head).fold {
-      s"No implicit '${TypeRepr.of[JsonValueCodec[?]].show}' defined for '${types.head.show}'. Please provide an " +
-        s"implicitly accessible codec for it or turn on the '${Type.show[CodecMakerConfig]}.deriveNestedClasses' option."
-    }(cause => s"Cannot use an implicit '${TypeRepr.of[JsonValueCodec[?]].show}' for '${types.head.show}': $cause."))
+    } || valueCodecSearchFailures.get(types.head).fold {
+      fail(s"No implicit '${TypeRepr.of[JsonValueCodec[?]].show}' defined for '${types.head.show}'. Please provide an " +
+        s"implicitly accessible codec for it or turn on the '${Type.show[CodecMakerConfig]}.deriveNestedClasses' option.")
+    }(cannotUseImplicitError(TypeRepr.of[JsonValueCodec[?]], types.head, _))
 
   private def namedValueOpt(namedAnnotation: Option[Term], tpe: TypeRepr): Option[String] = namedAnnotation.map {
     case Apply(_, List(arg)) =>
