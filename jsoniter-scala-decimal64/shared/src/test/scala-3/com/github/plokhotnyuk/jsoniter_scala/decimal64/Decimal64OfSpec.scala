@@ -206,6 +206,25 @@ class Decimal64OfSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyC
       amounts.max shouldBe Amount[EUR](3.5)
       amounts.toSet.contains(Amount[EUR](2.5)) shouldBe true
       amounts.toArray.getClass shouldBe classOf[Array[Long]]
+      val total1 = amounts.total // types of totals should be inferred
+      (total1: Amount[EUR]) shouldBe Amount[EUR](5)
+      val total2 = amounts.toArray.total
+      (total2: Amount[EUR]) shouldBe Amount[EUR](5)
+      val total3 = List(Decimal64.One, Decimal64.Ten).total
+      (total3: Decimal64) shouldBe Decimal64.fromInt(11)
+      amounts.iterator.total shouldBe Amount[EUR](5)
+      Map(1 -> Amount[EUR](2.5)).values.total shouldBe Amount[EUR](2.5)
+      Option(Amount[EUR](2.5)).total shouldBe Amount[EUR](2.5)
+      List.empty[Amount[EUR]].total shouldBe Amount[EUR](0)
+      Array.empty[Amount[EUR]].total shouldBe Amount[EUR](0)
+      new Array[Amount[EUR]](2).total shouldBe Amount[EUR](0) // is filled by `0L` bits
+      forAll(Gen.listOf(genNumber), minSuccessful(1000)) { xs =>
+        val expected = xs.sum
+        xs.total shouldBe expected
+        xs.toArray.total shouldBe expected
+        xs.map(_.as["unit"]).total.toDecimal64 shouldBe expected
+        xs.map(_.as["unit"]).toArray.total.toDecimal64 shouldBe expected
+      }
     }
     "not be mixed by mistake" in {
       val amount = Amount[EUR](1)
@@ -265,6 +284,8 @@ class Decimal64OfSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyC
       assertTypeError("val x: Amount[PLN] = price * quantity")
       assertTypeError("val x: Price[EUR, Item] = price * quantity")
       assertTypeError("val x: Rate[EUR, PLN] = amount / amountInPln")
+      assertTypeError("val x: Amount[PLN] = List(amount).total")
+      assertTypeError("List(amount, price).total")
       assertTypeError("List(amount).sum") // an instance of `Numeric` would allow multiplication of amounts
     }
     "have the same results of operations as Decimal64" in {

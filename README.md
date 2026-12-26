@@ -662,6 +662,25 @@ enum Value {
 def prices(xs: List[Value]): List[Price] = xs.collect { case Value.OfPrice(x) => x }
 ```
 
+14. `xs.sum` and `xs.product` aren't compiled for collections and arrays of `Decimal64Of` numbers with units, because they
+need `Numeric`, that would also allow multiplication of amounts by amounts:
+```scala
+import com.github.plokhotnyuk.jsoniter_scala.decimal64._
+
+type Amount = Decimal64Of["amount"]
+
+val amounts: List[Amount] = List("19.99", "0.01").map(x => Decimal64.fromString(x).as["amount"])
+
+amounts.sum // No given instance of type Numeric[...] was found for parameter num of method sum
+```
+
+Workaround: use the `total` extension method of `Decimal64`, that is available without additional imports. It adds numbers
+one by one, and returns the sum with the same unit, or zero for empty collections and arrays:
+```scala
+val sum1: Amount = amounts.total // the same as amounts.foldLeft(Decimal64.Zero.as["amount"])(_ + _)
+val sum2: Amount = amounts.toArray.total // doesn't box numbers
+```
+
 ## How to develop
 
 Feel free to ask questions in [chat](https://gitter.im/plokhotnyuk/jsoniter-scala), open issues, 

@@ -59,6 +59,8 @@ type Decimal64 = Decimal64.Of[NoUnit]
   *
   * Use `Decimal64.fromString("19.99").as["price"]` to add the unit, and `toDecimal64` to remove it.
   *
+  * Use `xs.total` for sums of collections and arrays, because `xs.sum` isn't compiled for numbers with units.
+  *
   * Units don't exist in runtime, so matching by types, like `case x: Decimal64Of["price"]`, isn't compiled.
   *
   * Pass `Decimal64.Of` instead of this alias as an argument for `F[_]`, because the alias crashes compilers of Scala 3.9+.
@@ -143,7 +145,7 @@ object Decimal64 extends Decimal64Units {
     *
     * Generic methods box values and round half to even after each operation, so prefer operations of [[Decimal64]] in hot code.
     *
-    * Numbers with units have `Ordering` only, because products of them have other units.
+    * Numbers with units have `Ordering` only, because products of them have other units. Use `xs.total` for sums of them.
     */
   implicit val decimal64Fractional: Fractional[Decimal64] = new Decimal64Fractional
 

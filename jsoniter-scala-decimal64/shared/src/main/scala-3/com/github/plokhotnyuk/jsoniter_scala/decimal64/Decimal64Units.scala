@@ -109,4 +109,40 @@ private[decimal64] trait Decimal64Units {
     */
   implicit def decimal64Ordering[U]: Ordering[Decimal64Of[U]] =
     Decimal64.decimal64Fractional.asInstanceOf[Ordering[Decimal64Of[U]]]
+
+  extension [U](xs: IterableOnce[Decimal64Of[U]]) {
+    /**
+      * Returns the sum with the same unit, or zero for empty collections. Rounds half to even after each addition.
+      *
+      * Use it instead of `xs.sum`, that isn't compiled for numbers with units, because `Numeric` would allow products of them.
+      *
+      * @return the sum of all numbers
+      */
+    def total: Decimal64Of[U] = {
+      val it = xs.iterator
+      var sum = Decimal64.Zero.as[U]
+      while (it.hasNext) sum = sum + it.next()
+      sum
+    }
+  }
+
+  extension [U](xs: Array[Decimal64Of[U]]) {
+    /**
+      * Returns the sum with the same unit, or zero for empty arrays. Rounds half to even after each addition.
+      *
+      * Doesn't box numbers, so is preferred over `total` for collections and `xs.sum` in hot code.
+      *
+      * @return the sum of all numbers
+      */
+    def total: Decimal64Of[U] = {
+      val len = xs.length
+      var sum = Decimal64.Zero.as[U]
+      var i = 0
+      while (i < len) {
+        sum = sum + xs(i)
+        i += 1
+      }
+      sum
+    }
+  }
 }
