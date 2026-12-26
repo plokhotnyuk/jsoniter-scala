@@ -161,7 +161,9 @@ case class NullableArrayDefaults(a: Array[Int] | Null = Array(1, 2), ia: IArray[
                                  as: Array[Int | Null] = Array[Int | Null](1, null),
                                  aa: Array[Array[Int] | Null] = Array[Array[Int] | Null](Array(1), null))
 
-case class NullableOptions(a: Option[Option[Int] | Null], b: Option[Int] | Null)
+case class NullableOption(x: Option[Int] | Null)
+
+case class OptionOfNullable(x: Option[Int | Null])
 
 case class NullableRecursive(x: NullableRecursive | Null)
 
@@ -699,10 +701,22 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
       verifySer(make[NullableArrayDefaults], NullableArrayDefaults(), "{}")
       verifySer(make[NullableArrayDefaults], NullableArrayDefaults(Array(3), null, Array[Int | Null](null), Array[Array[Int] | Null](null)),
         """{"a":[3],"ia":null,"as":[null],"aa":[null]}""")
-      verifySerDeser(make[NullableOptions], NullableOptions(Some(Some(1)), Some(2)),
-        """{"a":{"type":"Some","value":1},"b":2}""")
-      verifySerDeser(make[NullableOptions](CodecMakerConfig.withTransientNull(true)), NullableOptions(None, None), """{"b":null}""")
-      verifySerDeser(make[NullableOptions](CodecMakerConfig.withTransientNull(true)), NullableOptions(None, null), "{}")
+      verifySerDeser({
+        given JsonValueCodec[Option[Int] | Null] = new JsonValueCodec[Option[Int] | Null]:
+          def decodeValue(in: JsonReader, default: Option[Int] | Null): Option[Int] | Null =
+            if (in.isNextToken('n')) {
+              in.readNullOrError((), "expected value or null")
+              null
+            } else {
+              in.rollbackToken()
+              Some(in.readInt()).filter(_ >= 0)
+            }
+          def encodeValue(x: Option[Int] | Null, out: JsonWriter): Unit =
+            if (x == null) out.writeNull()
+            else out.writeVal(x.asInstanceOf[Option[Int]].getOrElse(-1))
+          def nullValue: Option[Int] | Null = null
+        make[List[Option[Int] | Null]]
+      }, List(None, null, Some(1)), "[-1,null,1]")
       readFromString("[1,null,2]")(using make[Array[Int | Null]]) shouldBe Array[Int | Null](1, null, 2)
       readFromString("""["VVV",null]""")(using make[Array[String | Null]]) shouldBe Array[String | Null]("VVV", null)
       readFromString("""[1,null]""")(using make[Array[DefaultItem | Null]](CodecMakerConfig.withInlineOneValueClasses(true))) shouldBe
@@ -722,6 +736,20 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
         given JsonValueCodec[NullableItem | Null] = make[NullableItem | Null]
         make[NonNullableItem]
       }, """{"x":null}""", "expected '{'")
+    }
+    "don't generate codecs for types with different empty values that cannot be distinguished in JSON" in {
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[List[Option[Int] | Null]]"""
+      }).getMessage.contains("Cannot distinguish different empty values of"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[Option[String | Null]]"""
+      }).getMessage.contains("Cannot distinguish different empty values of"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[NullableOption]"""
+      }).getMessage.contains("Cannot distinguish different empty values of"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[OptionOfNullable]"""
+      }).getMessage.contains("Cannot distinguish different empty values of"))
     }
     "don't generate codecs for recursive types that are unions with null by default" in {
       assert(intercept[TestFailedException](assertCompiles {
@@ -838,6 +866,9 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
       assert(intercept[TestFailedException](assertCompiles {
         """JsonCodecMaker.make[OptRecursive]"""
       }).getMessage.contains("Recursive type(s) detected"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[List[Opt[Int] | Null]]"""
+      }).getMessage.contains("Cannot distinguish different empty values of"))
     }
   }
 }

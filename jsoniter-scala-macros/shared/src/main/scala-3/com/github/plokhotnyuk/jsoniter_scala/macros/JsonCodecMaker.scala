@@ -1325,6 +1325,18 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     }
   }
 
+  // Different empty values cannot be distinguished after parsing when all of them are serialized to JSON `null`
+  private def checkEmptyValues(tpe: TypeRepr, nonNullTpe: TypeRepr, enclosingTypes: List[TypeRepr]): Unit =
+    val ambiguousTpe =
+      if (nonNullTpe <:< optionOfWildcardTpe || isOptOrSubtype(nonNullTpe)) new Some(tpe)
+      else enclosingTypes match
+        case optTpe :: types if isOption(optTpe, types) => new Some(optTpe)
+        case _ => None
+    ambiguousTpe.foreach { x =>
+      fail(s"Cannot distinguish different empty values of '${x.show}' in JSON. Please consider using a type with only one " +
+        "empty value or a custom implicitly accessible codec for it.")
+    }
+
   private def summonOrdering(tpe: TypeRepr): Term = inferredOrderings.getOrElseUpdate(tpe, {
     val orderingTpeApplied = TypeRepr.of[Ordering].appliedTo(tpe)
     Implicits.search(orderingTpeApplied) match
@@ -4028,12 +4040,10 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       val tpe1 = nonNullType(tpe).get
       val types1 = tpe1 :: types.tail
       checkRecursionInTypes(types1)
+      checkEmptyValues(tpe, tpe1, types.tail)
       tpe1.asType match
         case '[t1] =>
-          // JSON `null` is parsed to `None` for unions of options with `Null`
-          if (tpe1 <:< optionOfWildcardTpe) {
-            '{ ${genReadVal[t1](types1, genNullValue[t1](types1), isStringified, false, in)}.asInstanceOf[T] }
-          } else withDecoderFor(new DecoderMethodKey(tpe, isStringified, false), default, in) { (in, _) =>
+          withDecoderFor(new DecoderMethodKey(tpe, isStringified, false), default, in) { (in, _) =>
             '{
               if ($in.isNextToken('n')) {
                 $in.readNullOrError((), "expected value or null")
@@ -4812,13 +4822,10 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       val tpe1 = nonNullType(tpe).get
       val types1 = tpe1 :: types.tail
       checkRecursionInTypes(types1)
+      checkEmptyValues(tpe, tpe1, types.tail)
       tpe1.asType match
         case '[t1] =>
-          if (tpe1 <:< optionOfWildcardTpe) '{ // representation of options depends on enclosing types
-            val x = $m
-            if (x == null) $out.writeNull()
-            else ${genWriteVal[t1]('{ x.asInstanceOf[t1] }, types1, isStringified, None, out)}
-          } else withEncoderFor(new EncoderMethodKey(tpe, isStringified, None), m, out) { (out, x) =>
+          withEncoderFor(new EncoderMethodKey(tpe, isStringified, None), m, out) { (out, x) =>
             '{
               if ($x == null) $out.writeNull()
               else ${genWriteVal[t1]('{ $x.asInstanceOf[t1] }, types1, isStringified, None, out)}

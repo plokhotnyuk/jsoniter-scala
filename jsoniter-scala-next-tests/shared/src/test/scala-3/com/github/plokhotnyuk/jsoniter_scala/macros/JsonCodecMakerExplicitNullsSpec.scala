@@ -100,10 +100,22 @@ class JsonCodecMakerExplicitNullsSpec extends VerifyingSpec {
       verifySer(make[NullableArrayDefaults], NullableArrayDefaults(), "{}")
       verifySer(make[NullableArrayDefaults], NullableArrayDefaults(Array(3), null, Array[Int | Null](null), Array[Array[Int] | Null](null)),
         """{"a":[3],"ia":null,"as":[null],"aa":[null]}""")
-      verifySerDeser(make[NullableOptions], NullableOptions(Some(Some(1)), Some(2)),
-        """{"a":{"type":"Some","value":1},"b":2}""")
-      verifySerDeser(make[NullableOptions](CodecMakerConfig.withTransientNull(true)), NullableOptions(None, None), """{"b":null}""")
-      verifySerDeser(make[NullableOptions](CodecMakerConfig.withTransientNull(true)), NullableOptions(None, null), "{}")
+      verifySerDeser({
+        given JsonValueCodec[Option[Int] | Null] = new JsonValueCodec[Option[Int] | Null]:
+          def decodeValue(in: JsonReader, default: Option[Int] | Null): Option[Int] | Null =
+            if (in.isNextToken('n')) {
+              in.readNullOrError((), "expected value or null")
+              null
+            } else {
+              in.rollbackToken()
+              Some(in.readInt()).filter(_ >= 0)
+            }
+          def encodeValue(x: Option[Int] | Null, out: JsonWriter): Unit =
+            if (x == null) out.writeNull()
+            else out.writeVal(x.asInstanceOf[Option[Int]].getOrElse(-1))
+          def nullValue: Option[Int] | Null = null
+        make[List[Option[Int] | Null]]
+      }, List(None, null, Some(1)), "[-1,null,1]")
       readFromString("[1,null,2]")(using make[Array[Int | Null]]) shouldBe Array[Int | Null](1, null, 2)
       readFromString("""["VVV",null]""")(using make[Array[String | Null]]) shouldBe Array[String | Null]("VVV", null)
       readFromString("""[1,null]""")(using make[Array[DefaultItem | Null]](CodecMakerConfig.withInlineOneValueClasses(true))) shouldBe
