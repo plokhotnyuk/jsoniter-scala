@@ -226,7 +226,7 @@ lazy val `jsoniter-scala-coreNative` = `jsoniter-scala-core`.native
 // Has sources for Scala 3 only, it's an empty and unpublished module for Scala 2 to be a dependency of `jsoniter-scala-macros`
 lazy val `jsoniter-scala-decimal64` = crossProject(JVMPlatform, JSPlatform, NativePlatform)
   .crossType(CrossType.Full)
-  .dependsOn(`jsoniter-scala-core` % Test)
+  .dependsOn(`jsoniter-scala-opt`, `jsoniter-scala-core` % Test)
   .settings(commonSettings)
   .settings(publishSettings)
   .settings(
@@ -259,7 +259,6 @@ lazy val `jsoniter-scala-decimal64Native` = `jsoniter-scala-decimal64`.native
 // Has sources for Scala 3 only, it's an empty and unpublished module for Scala 2 to be a dependency of `jsoniter-scala-macros`
 lazy val `jsoniter-scala-opt` = crossProject(JVMPlatform, JSPlatform, NativePlatform)
   .crossType(CrossType.Full)
-  .dependsOn(`jsoniter-scala-decimal64`)
   .settings(commonSettings)
   .settings(publishSettings)
   .settings(
@@ -350,6 +349,10 @@ lazy val `jsoniter-scala-next-tests` = crossProject(JVMPlatform, JSPlatform, Nat
       case _ => Seq( // the same tests are also compiled with explicit nulls
         (LocalRootProject / baseDirectory).value / "jsoniter-scala-opt" / "shared" / "src" / "test" / "scala-3"
       )
+    }),
+    Test / unmanagedSources ++= (CrossVersion.partialVersion(scalaVersion.value) match {
+      case Some((2, _)) => Seq()
+      case _ => ((LocalRootProject / baseDirectory).value / "jsoniter-scala-decimal64" / "shared" / "src" / "test" / "scala-3" ** "Decimal64OptSpec.scala").get
     }),
     scalacOptions ++= (CrossVersion.partialVersion(scalaVersion.value) match {
       case Some((2, _)) => Seq()

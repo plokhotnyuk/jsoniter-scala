@@ -21,15 +21,16 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.opt
 
-import com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64
 import scala.compiletime.{erasedValue, error, summonFrom}
 
 object Opt {
-  /** Evidence that the type is `Decimal64` with any unit, because inline matching by `Decimal64.Of[?]` crashes compilers. */
-  final class IsDecimal64[A]
-
-  object IsDecimal64 {
-    inline given [U]: IsDecimal64[Decimal64.Of[U]] = new IsDecimal64[Decimal64.Of[U]]
+  /**
+    * Allows using of an opaque type of `Long` in `Opt`. Define a transparent inline given instance of it in the companion of the
+    * type, only when bits of its values are never equal to `Long.MinValue`, that is reserved for the empty value.
+    */
+  trait LongBits[-A] {
+    /** Compares bits of values, that can be `Long.MinValue` for empty ones. It should be equal to itself only. */
+    def equal(x: Long, y: Long): Boolean
   }
 
   /** Returns the empty value. */
@@ -44,7 +45,7 @@ object Opt {
     case _: Char => '\uffff'.asInstanceOf[Opt[A]]
     case _: Boolean => (-128: Byte).asInstanceOf[Opt[A]]
     case _: AnyRef => null.asInstanceOf[Opt[A]]
-    case _ => summonFrom { case _: Opt.IsDecimal64[A] => -9223372036854775808L.asInstanceOf[Opt[A]] }
+    case _ => summonFrom { case _: Opt.LongBits[A] => -9223372036854775808L.asInstanceOf[Opt[A]] }
 
   /**
     * Returns a value, or the empty one for `null`.
@@ -61,7 +62,7 @@ object Opt {
     case y: Char => checked(y).asInstanceOf[Opt[A]]
     case y: Boolean => unchecked(y)
     case y: AnyRef => y.asInstanceOf[Opt[A]]
-    case y => summonFrom { case _: Opt.IsDecimal64[A] => y.asInstanceOf[Opt[A]] }
+    case y => summonFrom { case _: Opt.LongBits[A] => y.asInstanceOf[Opt[A]] }
 
   /** Returns a value without checking that it isn't reserved for the empty one. */
   inline def unchecked[A](x: A): Opt[A] = inline x match
@@ -76,7 +77,7 @@ object Opt {
       (if (y) (1: Byte)
       else (0: Byte)).asInstanceOf[Opt[A]]
     case y: AnyRef => y.asInstanceOf[Opt[A]]
-    case y => summonFrom { case _: Opt.IsDecimal64[A] => y.asInstanceOf[Opt[A]] }
+    case y => summonFrom { case _: Opt.LongBits[A] => y.asInstanceOf[Opt[A]] }
 
   /** Evaluates only one of the passed expressions, is used by other methods to avoid redundant checks in inlined code. */
   inline def choose[A, B](x: Opt[A], inline defined: B, inline empty: B): B = inline erasedValue[A] match
@@ -108,7 +109,7 @@ object Opt {
       if (x.asInstanceOf[AnyRef] ne null) defined
       else empty
     case _ => summonFrom {
-      case _: Opt.IsDecimal64[A] =>
+      case _: Opt.LongBits[A] =>
         if (x.asInstanceOf[Long] != -9223372036854775808L) defined
         else empty
     }
@@ -150,11 +151,6 @@ object Opt {
     if (x == '\uffff') reservedValue()
     x
 
-  /** Is called by inlined code of `===` for bits of `Decimal64` values, that can be `0L` for zeros from new arrays. */
-  def equal(x: Long, y: Long): Boolean =
-    if (x == -9223372036854775808L || y == -9223372036854775808L) x == y
-    else x.asInstanceOf[Decimal64] === y.asInstanceOf[Decimal64]
-
   /** Is called by inlined code of `get`. */
   def noValue(): Nothing = throw new NoSuchElementException("Opt.empty.get")
 }
@@ -170,7 +166,7 @@ extension [A](x: Opt[A]) {
     case _: Char => x.asInstanceOf[Char] != '\uffff'
     case _: Boolean => x.asInstanceOf[Byte] != -128
     case _: AnyRef => x.asInstanceOf[AnyRef] ne null
-    case _ => summonFrom { case _: Opt.IsDecimal64[A] => x.asInstanceOf[Long] != -9223372036854775808L }
+    case _ => summonFrom { case _: Opt.LongBits[A] => x.asInstanceOf[Long] != -9223372036854775808L }
 
   inline def isEmpty: Boolean = Opt.choose(x, false, true)
 
@@ -185,7 +181,7 @@ extension [A](x: Opt[A]) {
     case _: Char => x.asInstanceOf[Char] == y.asInstanceOf[Char]
     case _: Boolean => x.asInstanceOf[Byte] == y.asInstanceOf[Byte]
     case _: AnyRef => x.asInstanceOf[A] == y.asInstanceOf[A]
-    case _ => summonFrom { case _: Opt.IsDecimal64[A] => Opt.equal(x.asInstanceOf[Long], y.asInstanceOf[Long]) }
+    case _ => summonFrom { case bits: Opt.LongBits[A] => bits.equal(x.asInstanceOf[Long], y.asInstanceOf[Long]) }
 
   inline def !==(y: Opt[A]): Boolean = !(x === y)
 
@@ -200,7 +196,7 @@ extension [A](x: Opt[A]) {
     case _: Char => x.asInstanceOf[A]
     case _: Boolean => (x.asInstanceOf[Byte] == 1).asInstanceOf[A]
     case _: AnyRef => x.asInstanceOf[A]
-    case _ => summonFrom { case _: Opt.IsDecimal64[A] => x.asInstanceOf[A] }
+    case _ => summonFrom { case _: Opt.LongBits[A] => x.asInstanceOf[A] }
 
   /** Returns the value or throws `NoSuchElementException` for the empty one. */
   inline def get: A = Opt.choose[A, A](x, x.unsafeGet, Opt.noValue())

@@ -21,6 +21,7 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.decimal64
 
+import com.github.plokhotnyuk.jsoniter_scala.opt.Opt
 import scala.annotation.implicitNotFound
 import scala.util.NotGiven
 
@@ -102,8 +103,20 @@ private[decimal64] trait CanDivideLowPriority {
   given ratio[U]: CanDivide[U, U, NoUnit] = of
 }
 
+/**
+  * Is used by inlined code of `Opt` for numbers with any unit.
+  */
+object Decimal64LongBits extends Opt.LongBits[Any] {
+  def equal(x: Long, y: Long): Boolean = Decimal64.===(x.asInstanceOf[Decimal64])(y.asInstanceOf[Decimal64])
+}
+
 // Members have the lower priority than members of `Decimal64`, so `decimal64Fractional` is preferred for numbers without units
 private[decimal64] trait Decimal64Units {
+  /**
+    * Allows storing of numbers in `Opt` without boxing, because their bits are never equal to `Long.MinValue`.
+    */
+  transparent inline given decimal64LongBits[U]: Opt.LongBits[Decimal64Of[U]] = Decimal64LongBits
+
   /**
     * Allows using of methods of collections, like `xs.sorted` or `xs.max`, for numbers with units.
     */

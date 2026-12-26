@@ -302,8 +302,20 @@ def area(x: Banner): Int = x.w.getOrElse(0) * x.h.getOrElse(0)
 `Opt` reserves one value of each type for `Opt.empty`: `MinValue` for `Byte`, `Short`, `Int`, `Long`, `Float`, and
 `Double`, `MaxValue` for `Char`, and `null` for reference types. `Opt(x)` throws `IllegalArgumentException` for reserved
 values of primitive types, and parsing of them fails with a decoding error. `Boolean` is stored as `Byte`, and `Decimal64`
-is stored as `long` and never uses the reserved bits, so they have no restrictions. Values are boxed in generic code, like in `List[Opt[Int]]`, and `toString` returns the reserved value for
-`Opt.empty`.
+is stored as `long` and never uses the reserved bits, so they have no restrictions. Values are boxed in generic code, like in
+`List[Opt[Int]]`, and `toString` returns the reserved value for `Opt.empty`.
+
+When the reserved value of a primitive type is a valid value for you, use a union with `Null` instead:
+```scala
+case class Reading(min: Int | Null = null, max: Int | Null = null) // all `Int` values are supported, including `Int.MinValue`
+
+def minOrZero(x: Reading): Int = x.min match
+  case v: Int => v
+  case _ => 0
+```
+`T | Null` allocates less than `Option[T]`: a primitive value is boxed, but not wrapped by `Some`, and `null` allocates
+nothing. It doesn't need the `jsoniter-scala-opt` module, and codecs for it are derived too, see [known issues](#known-issues)
+for restrictions. For reference types `Opt[T]` and `T | Null` are both stored as is, without additional allocations.
 
 At the start of a Scala CLI script, use the "dep" scope for the core library and the "compileOnly.dep" scope for the
 macros library:

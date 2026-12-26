@@ -21,7 +21,6 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.opt
 
-import com.github.plokhotnyuk.jsoniter_scala.decimal64.{Decimal64, Decimal64Of}
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
@@ -45,8 +44,6 @@ class OptSpec extends AnyWordSpec with Matchers {
       for (x <- Byte.MinValue + 1 to Byte.MaxValue) Opt(x.toByte).toOption shouldBe Some(x.toByte)
       for (x <- Short.MinValue + 1 to Short.MaxValue) if (Opt(x.toShort).get != x) fail()
       for (x <- 0 until Char.MaxValue) if (Opt(x.toChar).get != x) fail()
-      for (x <- Seq(Decimal64.NaN, Decimal64.NegativeInfinity, Decimal64.MinusOne, Decimal64.Zero, Decimal64.fromUnderlying(Long.MinValue),
-        new Array[Decimal64](1)(0))) Opt(x).toOption shouldBe Some(x)
       Opt(true).toOption shouldBe Some(true)
       Opt(false).toOption shouldBe Some(false)
       assert(Opt(Double.NaN).get.isNaN)
@@ -78,18 +75,12 @@ class OptSpec extends AnyWordSpec with Matchers {
       Opt.empty[Boolean].isEmpty shouldBe true
       Opt.empty[Boolean].getOrElse(true) shouldBe true
       Opt.empty[String].isEmpty shouldBe true
-      Opt.empty[Decimal64].isEmpty shouldBe true
-      Opt.empty[Decimal64Of["price"]].toOption shouldBe None
-      intercept[NoSuchElementException](Opt.empty[Decimal64].get)
       intercept[NoSuchElementException](Opt.empty[Int].get)
       intercept[NoSuchElementException](Opt.empty[String].get)
     }
     "transform values" in {
       Opt(2).map(_ * 1.5).get shouldBe 3.0
       Opt("VVV").map(_.length).get shouldBe 3
-      Opt(2).map(Decimal64.fromInt).map(_ + Decimal64.One).get.toInt shouldBe 3
-      Opt(Decimal64.One.as["price"]).map(_ + Decimal64.One.as["price"]).get.toDecimal64.toInt shouldBe 2
-      Opt.empty[Decimal64].map(_ => unexpected(): Decimal64).isEmpty shouldBe true
       Opt(1).map(_ => noString).isEmpty shouldBe true
       Opt.empty[Int].map(_ => unexpected(): Int).isEmpty shouldBe true
       Opt(2).flatMap(x => Opt(x + 1L)).get shouldBe 3L
@@ -124,12 +115,6 @@ class OptSpec extends AnyWordSpec with Matchers {
       (Opt.empty[Double] === Opt(1.0)) shouldBe false
       (Opt(false) === Opt.empty[Boolean]) shouldBe false
       (Opt(new String("VVV")) === Opt("VVV")) shouldBe true
-      (Opt(Decimal64.One) === Opt(Decimal64.One)) shouldBe true
-      (Opt(Decimal64.One) === Opt(Decimal64.Ten)) shouldBe false
-      (Opt(Decimal64.NaN) === Opt(Decimal64.NaN)) shouldBe false // the same as for `Double`
-      (Opt(new Array[Decimal64](1)(0)) === Opt(Decimal64.Zero)) shouldBe true // new arrays are filled by `0L` bits
-      (Opt(Decimal64.Zero) === Opt.empty[Decimal64]) shouldBe false
-      (Opt.empty[Decimal64] === Opt.empty[Decimal64]) shouldBe true
       (Opt.empty[String] === Opt.empty[String]) shouldBe true
       Person("A", Opt(Address(Opt("B"), Opt(1)))) shouldBe Person("A", Opt(Address(Opt("B"), Opt(1))))
       Person("A") should not be Person("A", Opt(Address()))
@@ -152,8 +137,8 @@ class OptSpec extends AnyWordSpec with Matchers {
       assertDoesNotCompile("val x: Opt[Int] = null")
       assertDoesNotCompile("val x: Opt[String] = null")
       assertDoesNotCompile("val x: Opt[Int] = 5")
-      assertDoesNotCompile("val x: Opt[Decimal64] = Decimal64.One")
-      assertDoesNotCompile("val x: Opt[Decimal64] = Opt(1L)")
+      assertDoesNotCompile("Opt.empty[Unit]")
+      assertDoesNotCompile("Opt.empty[Long | Unit]")
       assertDoesNotCompile("Opt(1) + 1")
       assertDoesNotCompile("""Opt("VVV").length""")
       assertDoesNotCompile("def f[A](x: Opt[A], y: A): A = x.getOrElse(y)")

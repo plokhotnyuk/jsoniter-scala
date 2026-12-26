@@ -21,16 +21,14 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.opt
 
-import com.github.plokhotnyuk.jsoniter_scala.decimal64.{Decimal64, Decimal64Of}
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
+import java.nio.charset.StandardCharsets.ISO_8859_1
 
 class OptFields(val i: Opt[Int], val l: Opt[Long], val d: Opt[Double], val f: Opt[Float],
                 val b: Opt[Byte], val s: Opt[Short], val c: Opt[Char], val z: Opt[Boolean],
-                val r: Opt[String], val m: Opt[Decimal64], val u: Opt[Decimal64Of["price"]]) {
+                val r: Opt[String]) {
   def area(k: Int): Opt[Int] = i.map(_ * k).filter(_ > 0)
-
-  def sum(x: Decimal64): Opt[Decimal64] = m.map(_ + x).filter(_ > x)
 
   def length: Int = r.fold(0)(_.length)
 
@@ -44,10 +42,9 @@ class OptJVMSpec extends AnyWordSpec with Matchers {
     "be stored without boxing" in {
       classOf[OptFields].getDeclaredFields.map(x => (x.getName, x.getType.getName)).toSet shouldBe Set(
         ("i", "int"), ("l", "long"), ("d", "double"), ("f", "float"), ("b", "byte"), ("s", "short"),
-        ("c", "char"), ("z", "byte"), ("r", "java.lang.String"), ("m", "long"), ("u", "long"))
+        ("c", "char"), ("z", "byte"), ("r", "java.lang.String"))
       classOf[OptFields].getMethod("area", classOf[Int]).getReturnType shouldBe classOf[Int]
-      classOf[OptFields].getMethod("sum", classOf[Long]).getReturnType shouldBe classOf[Long]
-      new Array[Opt[Decimal64]](1).getClass shouldBe classOf[Array[Long]]
+      new Array[Opt[Long]](1).getClass shouldBe classOf[Array[Long]]
     }
     "not generate functions" in {
       classOf[OptFields].getDeclaredMethods.filter(_.isSynthetic) shouldBe empty

@@ -33,6 +33,9 @@ type OptRepr[A] = A match
   * `Double`, `MaxValue` for `Char`, and `null` for reference types. `Boolean` is stored as `Byte`, and `Decimal64` never has
   * bits that are reserved for the empty value, so all their values are supported.
   *
+  * When the reserved value of a primitive type is a valid value, use `T | Null` instead, like `Int | Null`. It boxes values,
+  * but allocates less than `Option[T]` because it doesn't wrap them by `Some`.
+  *
   * All methods are inlined, so they are compiled only when the type of the value is known. Generic code, like elements
   * of `List[Opt[Int]]`, uses boxed values. The `toString` method returns the reserved value for the empty one, so use
   * `toOption` for printing.
