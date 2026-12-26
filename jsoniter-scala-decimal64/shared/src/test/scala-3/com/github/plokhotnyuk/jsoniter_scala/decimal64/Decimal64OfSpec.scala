@@ -41,10 +41,10 @@ import scala.compiletime.{erasedValue, error}
   *  - the cost of type safety: units exist in compile time only, so numbers are `Long` values, and arrays of them are `long[]`
   *  - binary fractions: decimal ones are stored exactly, up to 16 digits
   *  - sums of collections and arrays: `total` keeps the unit, and returns zero for empty ones
-  *  - matching by types of numbers, that cannot work without units in runtime: isn't compiled
+  *  - matching by types of numbers, that cannot work without units in runtime: isn't compiled, except `inline x match`
   *
   * Challenges that are solved by additional code in the companion object:
-  *  - `as` adds any unit without checks: constructors of `Price`, `Quantity`, and `Amount` are used instead
+  *  - `as` adds any unit without checks: constructors of `Price`, `Quantity`, `Amount`, and `Rate` are used instead
   *  - digits that cannot be paid: constructors of `Price` and `Amount` round to cents, `rounded` does it for results of operations
   *  - `Double` literals, like `9.95`, that `Decimal64.fromDouble` converts to 9.949999999999999: constructors restore them
   *  - behavior that depends on the unit: `Label` and `scaleOf` select it in compile time
@@ -93,7 +93,7 @@ class Decimal64OfSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyC
       (ratio: Decimal64) shouldBe Decimal64.fromString("0.5")
       Amount[EUR](100).divide(Quantity[Item](3), 2, RoundingMode.DOWN) shouldBe Price[EUR, Item](33.33)
       Amount[EUR](100).divide(Price[EUR, Item](3), 0, RoundingMode.DOWN) shouldBe Quantity[Item](33)
-      d64"$quantity x $price EUR = $amount%.2f EUR" shouldBe "2.5 x 19.99 EUR = 49.98 EUR"
+      d64"$quantity x ${price.label} = ${amount.label}" shouldBe "2.5 x 19.99 EUR/item = 49.975 EUR" // units are from types
     }
     "convert currencies" in {
       val price = Price[EUR, Item](19.99)
@@ -115,6 +115,7 @@ class Decimal64OfSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyC
       val restoredRate = pln / eur // the type should be inferred
       (restoredRate: Rate[EUR, PLN]) shouldBe eurToPln
       eur.fma(eurToPln, Amount[PLN](0.2)) shouldBe Amount[PLN](400)
+      Amount[EUR](1000000) * Rate[EUR, PLN](4.2537) shouldBe Amount[PLN](4253700) // rates aren't rounded to cents
 
       given inverse[A <: Currency, B <: Currency]: UnitProduct[("rate", A, B), ("rate", B, A), NoUnit] = UnitProduct.of
 
@@ -216,6 +217,8 @@ class Decimal64OfSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyC
         val x = Decimal64.fromUnscaled(m, scale)
         val rounded = x.round(2, RoundingMode.HALF_EVEN)
         Quantity[Item](x.show.toDouble).toDecimal64 shouldBe x
+        Rate[EUR, PLN](x).toDecimal64 shouldBe x
+        Rate[EUR, PLN](x.show.toDouble).toDecimal64 shouldBe x
         Price[EUR, Item](x).toDecimal64 shouldBe rounded
         Price[EUR, Item](x.show.toDouble).toDecimal64 shouldBe rounded
         Amount[EUR](x).toDecimal64 shouldBe rounded
@@ -268,6 +271,13 @@ class Decimal64OfSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyC
       intercept[IllegalArgumentException](Payments("XXX", Array(Decimal64.Ten)))
       val values = List(Value.OfPrice(price), Value.OfQuantity(quantity))
       values.collect { case Value.OfPrice(x) => x } shouldBe List(price)
+
+      inline def isPrice[U](inline x: Decimal64Of[U]): Boolean = inline x match {
+        case _: Price[EUR, Item] => true
+        case _ => false
+      }
+
+      isPrice(price) shouldBe false // is compiled, but skips the case for the type of numbers silently
     }
     "not be mixed by mistake" in {
       val amount = Amount[EUR](1)
@@ -302,6 +312,10 @@ class Decimal64OfSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyC
       assertTypeError("amount.as[(\"price\", EUR, Item)]")
       assertTypeError("number.as") // the unit is unknown
       assertTypeError("number.as + number.as")
+      assertTypeError("val x = number.as; x")
+      assertTypeError("val x = number.as + number.as; x")
+      assertTypeError("def x = number.as; x")
+      assertTypeError("val f = (x: Decimal64) => x.as; f")
       assertTypeError("(price: Any) match { case x: Price[EUR, Item] => x }")
       assertTypeError("List[Any](amount, 7L).collect { case x: Amount[EUR] => x }")
       assertTypeError("List[Any](number, 7L).collect { case x: Decimal64 => x }")
@@ -383,7 +397,7 @@ class Decimal64OfSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyC
           tx.toScientificString shouldBe x.toScientificString
           sameResult(tx.unscaledValue, x.unscaledValue)
           sameResult(tx.scale, x.scale)
-          d64"$tx $tx%.3f" shouldBe d64"$x $x%.3f"
+          d64"$tx" shouldBe d64"$x" // formats that depend on the locale are tested in `Decimal64Spec`
       }
     }
     "have the same results of operations with different types as Decimal64" in {
@@ -433,7 +447,7 @@ class Decimal64OfSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyC
   *
   * Values should be created by the constructors below instead of `as`, that adds any unit without checks:
   *  - `Price` and `Amount` round to cents half to even, so digits that cannot be paid don't get in from outside
-  *  - `Quantity` doesn't round, because goods can be measured with any precision
+  *  - `Quantity` and `Rate` don't round, because goods can be measured with any precision, and rates have more digits than cents
   *  - all of them accept `Double` values and restore decimal literals of up to 15 digits, like `9.95`
   *
   * Results of operations aren't rounded to cents, use `round`, `multiply`, or `divide` with the required scale for that.
@@ -490,12 +504,18 @@ object Decimal64OfSpec {
     def apply[C <: Currency](x: Double): Amount[C] = apply[C](fromShortestDecimal(x))
   }
 
-  val eurToPln: Rate[EUR, PLN] = Amount[PLN](5) / Amount[EUR](1)
-  val eurToUsd: Rate[EUR, USD] = Amount[USD](1.25) / Amount[EUR](1)
-  val plnToEur: Rate[PLN, EUR] = Amount[EUR](1) / Amount[PLN](5)
-  val plnToUsd: Rate[PLN, USD] = Amount[USD](1) / Amount[PLN](4)
-  val usdToEur: Rate[USD, EUR] = Amount[EUR](1) / Amount[USD](1.25)
-  val usdToPln: Rate[USD, PLN] = Amount[PLN](4) / Amount[USD](1)
+  object Rate {
+    def apply[A <: Currency, B <: Currency](x: Decimal64): Rate[A, B] = x.as[("rate", A, B)]
+
+    def apply[A <: Currency, B <: Currency](x: Double): Rate[A, B] = apply[A, B](fromShortestDecimal(x))
+  }
+
+  val eurToPln: Rate[EUR, PLN] = Rate[EUR, PLN](5)
+  val eurToUsd: Rate[EUR, USD] = Rate[EUR, USD](1.25)
+  val plnToEur: Rate[PLN, EUR] = Rate[PLN, EUR](0.2)
+  val plnToUsd: Rate[PLN, USD] = Rate[PLN, USD](0.25)
+  val usdToEur: Rate[USD, EUR] = Rate[USD, EUR](0.8)
+  val usdToPln: Rate[USD, PLN] = Rate[USD, PLN](4)
 
   // How to select behavior by units
   //
@@ -527,7 +547,7 @@ object Decimal64OfSpec {
   }
 
   // 2. Is replaced by the constant in compile time. The unit should be known in the place of the call, so generic callers should
-  // be `inline` too. Match by `erasedValue[U]`, because `inline x match` by types of numbers isn't compiled
+  // be `inline` too. Match by `erasedValue[U]`, because `inline x match` by types of numbers silently selects `case _`
   inline def scaleOf[U]: Int = inline erasedValue[U] match {
     case _: ("price", c, m) => 2
     case _: ("amount", c) => 2

@@ -61,7 +61,8 @@ type Decimal64 = Decimal64.Of[NoUnit]
   *
   * Use `xs.total` for sums of collections and arrays, because `xs.sum` isn't compiled for numbers with units.
   *
-  * Units don't exist in runtime, so matching by types, like `case x: Decimal64Of["price"]`, isn't compiled.
+  * Units don't exist in runtime, so matching by types, like `case x: Decimal64Of["price"]`, isn't compiled. The exception is
+  * `inline x match`, that silently skips such cases and selects `case _`, so use `inline erasedValue[U] match` instead.
   *
   * Pass `Decimal64.Of` instead of this alias as an argument for `F[_]`, because the alias crashes compilers of Scala 3.9+.
   */
@@ -451,8 +452,9 @@ object Decimal64 extends Decimal64Units {
       * @tparam U the unit
       * @return the same number
       */
-    inline def as[U]: Of[U] = summonFrom {
-      case _: (Any =:= U) => error("the unit is unknown, provide it like `as[\"price\"]`") // `Any` is inferred for omitted units
+    inline def as[U]: Of[U] = summonFrom { // `Any` or `Nothing` are inferred for omitted units
+      case _: (Any =:= U) => error("the unit is unknown, provide it like `as[\"price\"]`")
+      case _: (Nothing =:= U) => error("the unit is unknown, provide it like `as[\"price\"]`")
       case _ => x
     }
   }

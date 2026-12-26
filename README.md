@@ -644,8 +644,9 @@ Workaround: use `Decimal64.Of` instead of the alias:
 object Repos { val repo = new Repo[Decimal64.Of] }
 ```
 
-13. Units of `Decimal64Of` don't exist in runtime. Matching by its types isn't compiled, but generic code with `ClassTag`,
-`isInstanceOf`, and `asInstanceOf` accept numbers with any unit, and even `Long` values:
+13. Units of `Decimal64Of` don't exist in runtime. Matching by its types isn't compiled, except `inline x match`, that
+silently selects `case _`, so use `inline erasedValue[U] match` instead. Generic code with `ClassTag`, `isInstanceOf`, and
+`asInstanceOf` accept numbers with any unit, and even `Long` values:
 ```scala
 def pick[T: ClassTag](xs: List[Any]): List[T] = xs.collect { case x: T => x }
 

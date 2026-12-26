@@ -942,6 +942,7 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
         })).foreach { s =>
         s shouldBe d64"$x ${x}%.2f"
       }
+      d64"${Decimal64.fromString("49.975").as["EUR"]}%.2f EUR" shouldBe "49.98 EUR"
       unrelated("a", List(1)) shouldBe "a List(1)"
       d64"${Nil} ${List("a")} ${Map(1 -> "b")} ${Decimal64Spec.Id(1L)}" shouldBe "List() List(a) Map(1 -> b) 1"
       val default = new Array[Decimal64](1)(0) // new arrays are filled by `0L` bits
