@@ -31,14 +31,21 @@ object TestUtils extends Assertions {
   }.toString
 
   // Returns `None` when parsing in another thread is blocked
-  def readInOtherThread[A](codec: JsonValueCodec[A], json: String): Option[A] = {
+  def readInOtherThread[A](codec: JsonValueCodec[A], json: String): Option[A] =
+    runInOtherThread(readFromString[A](json)(codec))
+
+  // Returns `None` when parsing and serialization in another thread are blocked
+  def readAndWriteInOtherThread[A](codec: JsonValueCodec[A], json: String): Option[String] =
+    runInOtherThread(writeToString[A](readFromString[A](json)(codec))(codec))
+
+  private[this] def runInOtherThread[A](f: => A): Option[A] = {
     val result = new java.util.concurrent.atomic.AtomicReference[Option[A]](None)
     val thread = new Thread(new Runnable {
-      def run(): Unit = result.set(Some(readFromString[A](json)(codec)))
+      def run(): Unit = result.set(Some(f))
     })
     thread.setDaemon(true)
     thread.start()
-    thread.join(5000)
+    thread.join(2000)
     result.get
   }
 

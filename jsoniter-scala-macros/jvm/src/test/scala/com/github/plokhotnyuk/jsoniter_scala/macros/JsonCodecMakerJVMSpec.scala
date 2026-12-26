@@ -24,6 +24,7 @@ package com.github.plokhotnyuk.jsoniter_scala.macros
 import com.github.plokhotnyuk.jsoniter_scala.core._
 import com.github.plokhotnyuk.jsoniter_scala.macros.JsonCodecMaker._
 import scala.annotation.tailrec
+import scala.collection.immutable.{BitSet, IntMap, LongMap}
 
 case class WideClass(
   field0: Int = 0, field1: String = "", field2: Option[Long] = _root_.scala.None, field3: Boolean = false,
@@ -63,6 +64,32 @@ case class WideClass(
   field136: Int = 0, field137: String = "", field138: Option[Long] = _root_.scala.None, field139: Boolean = false,
   field140: Int = 0, field141: String = "", field142: Option[Long] = _root_.scala.None, field143: Boolean = false)
 
+case class ArrayDefaults(xs: Array[Array[Int]] = _root_.scala.Array(_root_.scala.Array(1)))
+
+object CodecsUsedOnInit {
+  val jsons: List[String] = List("""{"x":1,"xs":[]}""", "[[1],[2]]", """{"1":"a","2":"b"}""", """{"1":"a","2":"b"}""",
+    """{"a":[1]}""", "[1,2]", """["HIGH","LOW"]""", """["MAY","JUNE"]""", """{"xs":[[2]]}""")
+  val codecOfClass: JsonValueCodec[ClassUsedOnInit] = make
+  val codecOfLists: JsonValueCodec[List[Vector[Int]]] = make
+  val codecOfIntMap: JsonValueCodec[IntMap[String]] = make
+  val codecOfLongMap: JsonValueCodec[LongMap[String]] = make
+  val codecOfMap: JsonValueCodec[Map[String, Array[Int]]] = make
+  val codecOfBitSet: JsonValueCodec[BitSet] = make
+  val codecOfScalaEnums: JsonValueCodec[List[LevelUsedOnInit.Value]] = make
+  val codecOfJavaEnums: JsonValueCodec[List[java.time.Month]] = make
+  val codecOfArrayDefaults: JsonValueCodec[ArrayDefaults] = make
+  val serializedOnInit: List[Option[String]] = List[JsonValueCodec[_]](codecOfClass, codecOfLists, codecOfIntMap, codecOfLongMap,
+    codecOfMap, codecOfBitSet, codecOfScalaEnums, codecOfJavaEnums, codecOfArrayDefaults).zip(jsons).map {
+    case (codec, json) => TestUtils.readAndWriteInOtherThread(codec, json)
+  }
+}
+
+case class ClassUsedOnInit(x: Int, xs: List[Int])
+
+object LevelUsedOnInit extends Enumeration {
+  val HIGH, LOW = Value
+}
+
 object WideClassCodec {
   val codec: JsonValueCodec[WideClass] = make
   val parsedOnInit: Option[WideClass] = TestUtils.readInOtherThread(codec, """{"field143":true,"field0":1}""")
@@ -88,6 +115,11 @@ class JsonCodecMakerJVMSpec extends VerifyingSpec {
       verifySerDeser(make[Map[_root_.java.time.Month, Int]], Map(_root_.java.time.Month.DECEMBER -> 12), """{"DECEMBER":12}""")
       verifySerDeser(make[Map[_root_.java.time.Month, Int]](CodecMakerConfig.withJavaEnumValueNameMapper(JsonCodecMaker.enforce_snake_case)),
         Map(_root_.java.time.Month.DECEMBER -> 12), """{"december":12}""")
+    }
+    "generate codecs which can be used by other threads during initialization of objects that define them" in {
+      LevelUsedOnInit.HIGH // is initialized before using by other threads
+      CodecsUsedOnInit.serializedOnInit shouldBe
+        CodecsUsedOnInit.jsons.updated(0, """{"x":1}""").map(x => _root_.scala.Some(x))
     }
     "serialize and deserialize case classes with more than 64 fields by methods which are small enough for JIT compilers" in {
       val codec = make[WideClass]
