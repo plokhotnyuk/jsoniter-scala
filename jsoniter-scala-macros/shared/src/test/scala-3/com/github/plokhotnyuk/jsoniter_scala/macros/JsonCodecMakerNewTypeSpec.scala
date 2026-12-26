@@ -32,8 +32,11 @@ import org.scalatest.exceptions.TestFailedException
 import scala.annotation.switch
 import scala.collection.mutable
 import scala.compiletime.{error, requireConst}
+import scala.compiletime.testing.{typeCheckErrors, typeChecks}
+import scala.deriving.Mirror
 import scala.jdk.CollectionConverters._
 import scala.language.implicitConversions
+import scala.reflect.ClassTag
 import scala.util.hashing.MurmurHash3
 
 opaque type Gram = Double
@@ -172,6 +175,430 @@ case class NullableRecursiveRoot(x: NullableRecursive | Null)
 case class NullableItems(xs: List[String | Null])
 
 case class NonNullableItem(x: NullableItem)
+
+case class NullableAndNonNullableItems(x: NullableItem, y: NullableItem | Null)
+
+case class NullableUnion(x: Int | String | Null)
+
+case class NullableLiteralOrString(x: "a" | String | Null)
+
+case class NullableOpaqueOption(x: OptCountTypes.OptCount | Null)
+
+object OptCountTypes:
+  opaque type OptCount = Option[Int]
+
+  def optCount(x: Option[Int]): OptCount = x
+
+  val optCountCodec: JsonValueCodec[OptCount] = new JsonValueCodec[OptCount]:
+    def decodeValue(in: JsonReader, default: OptCount): OptCount = Some(in.readInt()).filter(_ >= 0)
+    def encodeValue(x: OptCount, out: JsonWriter): Unit = out.writeVal(x.getOrElse(-1))
+    def nullValue: OptCount = None
+
+class OpaqueOptionValue(val x: OptCountTypes.OptCount) extends AnyVal
+
+case class NullableOpaqueOptionValue(x: OpaqueOptionValue | Null)
+
+class PrivateItem(x: Int):
+  def toInt: Int = x
+
+  override def equals(that: Any): Boolean = that match
+    case item: PrivateItem => item.toInt == x
+    case _ => false
+
+  override def hashCode: Int = x
+
+object PrivateItem:
+  val codec: JsonValueCodec[PrivateItem] = new JsonValueCodec[PrivateItem]:
+    def decodeValue(in: JsonReader, default: PrivateItem): PrivateItem = new PrivateItem(in.readInt())
+    def encodeValue(x: PrivateItem, out: JsonWriter): Unit = out.writeVal(x.toInt)
+    def nullValue: PrivateItem = new PrivateItem(0)
+
+case class NullableArrayUnionDefault(x: Array[Int] | Array[String] | Null = null)
+
+case class NullableBigInts(xs: List[BigInt | Null])
+
+case class NullableNestedItems(xs: List[List[String | Null]])
+
+case class NullableUnionWithItems(x: Int | List[String | Null] | Null)
+
+case class NullablePair(x: (String, String | Null))
+
+class OptionValue(val x: Option[Int]) extends AnyVal
+
+case class NullableOptionValue(x: OptionValue | Null)
+
+case class OptionOfNullableItem(x: Option[NullableItem])
+
+sealed trait NullableTree
+
+case class NullableNode(x: NullableNode | Null) extends NullableTree
+
+case class CustomItem(x: String)
+
+object CustomItem:
+  given codec: JsonValueCodec[CustomItem] = NullableCodecs.itemCodec("custom:")
+
+case class CustomItems(xs: List[CustomItem])
+
+case class NullableCustomItem(x: CustomItem | Null)
+
+case class NullableCustomItems(xs: List[CustomItem | Null])
+
+case class CustomAndNullableItems(x: CustomItem, y: CustomItem | Null)
+
+trait Names[A]:
+  def name(x: A): String
+  def valueOf(s: String): A
+
+object ItemNames extends Names[NullableItem]:
+  def name(x: NullableItem): String = x.x.asInstanceOf[String]
+  def valueOf(s: String): NullableItem = NullableItem(s)
+
+trait NullableMeta:
+  type T
+
+object NullableStringMeta extends NullableMeta:
+  type T = String | Null
+
+class UnionParent(val a: String)
+
+class UnionChild1(a: String, val b: Int) extends UnionParent(a)
+
+class UnionChild2(a: String, val c: Int) extends UnionParent(a)
+
+case class ClassUnion(x: UnionChild1 | UnionChild2)
+
+case class NullableClassUnion(x: UnionChild1 | UnionChild2 | Null)
+
+case class EitherWithNullableItem(x: Either[String, CustomItem | Null])
+
+case class NullableEither(x: Either[String | Null, CustomItem])
+
+trait RightOps[F[_]]:
+  def get[A](x: F[A]): A
+  def pure[A](x: A): F[A]
+
+type EitherOfString[A] = Either[String, A]
+
+object EitherOfStringOps extends RightOps[EitherOfString]:
+  def get[A](x: EitherOfString[A]): A = x.toOption.get
+  def pure[A](x: A): EitherOfString[A] = Right(x)
+
+type EitherOfNullable[A] = Either[String | Null, A]
+
+object EitherOfNullableOps extends RightOps[EitherOfNullable]:
+  def get[A](x: EitherOfNullable[A]): A = x.toOption.get
+  def pure[A](x: A): EitherOfNullable[A] = Right(x)
+
+trait Repr[A]:
+  type T
+  def get(x: A): T
+  def pure(x: T): A
+
+val nullableItemRepr: Repr[NullableItem] { type T = String | Null } = new Repr[NullableItem]:
+  type T = String | Null
+  def get(x: NullableItem): String | Null = x.x
+  def pure(x: String | Null): NullableItem = NullableItem(x)
+
+case class ItemWithPrivateCodec(x: String)
+
+object ItemWithPrivateCodec:
+  private given codec: JsonValueCodec[ItemWithPrivateCodec] = NullableCodecs.anyCodec
+
+case class ItemWithProtectedCodec(x: String)
+
+object ItemWithProtectedCodec:
+  protected[macros] given codec: JsonValueCodec[ItemWithProtectedCodec] =
+    NullableCodecs.mappedCodec(make[String], new ItemWithProtectedCodec(_), _.x)
+
+case class NullableChildOrParent(x: UnionChild1 | UnionParent | Null)
+
+case class RedundantUnion(x: "a" | String | Int)
+
+sealed trait ItemsWithCodecs
+
+case class ItemWithCodecInParent(x: String) extends ItemsWithCodecs
+
+object ItemsWithCodecs:
+  given codec: JsonValueCodec[ItemWithCodecInParent] =
+    NullableCodecs.mappedCodec(make[String], new ItemWithCodecInParent(_), _.x)
+
+case class ItemWithListCodec(x: String)
+
+object ItemWithListCodec:
+  given listCodec: JsonValueCodec[List[ItemWithListCodec]] =
+    NullableCodecs.mappedCodec(make[String], x => new ItemWithListCodec(x) :: Nil, _.head.x)
+
+class OuterOfItems:
+  case class Item(x: String)
+
+  object Item:
+    given codec: JsonValueCodec[Item] = NullableCodecs.mappedCodec(make[String], new Item(_), _.x)
+
+  case class OtherItem(x: String)
+
+object ItemTypes:
+  val outer: OuterOfItems = new OuterOfItems
+
+  case class Item(x: String)
+
+  given itemCodec: JsonValueCodec[Item] = NullableCodecs.mappedCodec(make[String], new Item(_), _.x)
+
+trait InheritedCodec[A]:
+  given codec: JsonValueCodec[A] = NullableCodecs.mappedCodec(make[String], fromString, _.toString)
+
+  def fromString(x: String): A
+
+case class ItemWithInheritedCodec(x: String):
+  override def toString: String = x
+
+object ItemWithInheritedCodec extends InheritedCodec[ItemWithInheritedCodec]:
+  def fromString(x: String): ItemWithInheritedCodec = new ItemWithInheritedCodec(x)
+
+object NullableInheritedCodec extends InheritedCodec[ItemWithInheritedCodec | Null]:
+  def fromString(x: String): ItemWithInheritedCodec | Null = null
+
+class SealedLeaf(val a: Int) extends SealedParent
+
+class SealedLeafChild(val b: String) extends SealedLeaf(1)
+
+sealed trait SealedParent
+
+case class SealedLeafChildOrParent(x: SealedLeafChild | SealedParent | Null)
+
+case class ChildrenOrParents(x: List[UnionChild1] | List[UnionParent] | Null)
+
+case class RedundantUnions(x: List[Int] | Seq[Int], y: None.type | Option[Int] = None)
+
+object UnionEnum1 extends Enumeration:
+  val A: Value = Value
+
+object UnionEnum2 extends Enumeration:
+  val B: Value = Value
+
+object OpaqueTypeClasses:
+  opaque type OpaqueNames[A] = Names[A]
+
+  def opaqueNames[A](names: Names[A]): OpaqueNames[A] = names
+
+  extension [A](x: OpaqueNames[A]) def toCodec: JsonValueCodec[A] = NullableCodecs.namesCodec(x)
+
+trait Writer[-A]:
+  def write(x: A): String
+
+object NullableItemWriter extends Writer[NullableItem | Null]:
+  def write(x: NullableItem | Null): String =
+    if (x == null) "none"
+    else x.toString
+
+case class ItemWithCodecMethod(x: String)
+
+object ItemWithCodecMethod:
+  implicit def codec: JsonValueCodec[ItemWithCodecMethod] =
+    NullableCodecs.mappedCodec(make[String], new ItemWithCodecMethod(_), _.x)
+
+case class ItemWithInlineCodec(x: String)
+
+object ItemWithInlineCodec:
+  inline given codec: JsonValueCodec[ItemWithInlineCodec] =
+    NullableCodecs.mappedCodec(make[String], new ItemWithInlineCodec(_), _.x)
+
+case class ItemWithCodecConversion(x: String)
+
+object ItemWithCodecConversion:
+  implicit def toCodec(settings: NullableProperty): JsonValueCodec[ItemWithCodecConversion] = NullableCodecs.anyCodec
+
+case class ItemWithDefaultParamOfCodec(x: String)
+
+object ItemWithDefaultParamOfCodec:
+  given codec(using settings: NullableProperty = NullableProperty(1)): JsonValueCodec[ItemWithDefaultParamOfCodec] =
+    NullableCodecs.anyCodec
+
+trait InheritedCodecWithParam[A]:
+  given codec(using Ordering[Int]): JsonValueCodec[A] = NullableCodecs.anyCodec
+
+case class ItemWithInheritedCodecWithParam(x: String)
+
+object ItemWithInheritedCodecWithParam extends InheritedCodecWithParam[ItemWithInheritedCodecWithParam]
+
+object NullableInheritedCodecWithParam extends InheritedCodecWithParam[ItemWithInheritedCodecWithParam | Null]
+
+trait NullableTag1
+
+trait NullableTag2
+
+object NullableTags extends NullableTag1 with NullableTag2:
+  override def toString: String = "tags"
+
+case class NullableIntersection(x: (NullableTag1 | Null) & (NullableTag2 | Null))
+
+case class DynamicItem(x: Any, y: Any | Null)
+
+case class RedundantNullableUnion(x: List[CustomItem | Null] | Seq[CustomItem | Null])
+
+object RedundantUnionTypes:
+  type Name = String
+
+  type NameOrA = "A" | Name
+
+object SomeTypes:
+  opaque type NullableSome = Some[String | Null]
+
+case class NullableSomeValue(x: SomeTypes.NullableSome, y: Int)
+
+object NullableCodecs:
+  def mappedCodec[A, B](codec: JsonValueCodec[A], f: A => B, g: B => A): JsonValueCodec[B] = new JsonValueCodec[B]:
+    def decodeValue(in: JsonReader, default: B): B = f(codec.decodeValue(in, codec.nullValue))
+    def encodeValue(x: B, out: JsonWriter): Unit = codec.encodeValue(g(x), out)
+    def nullValue: B = null.asInstanceOf[B]
+
+  // Doesn't support `null` values
+  def productCodec[A](mirror: Mirror.ProductOf[A]): JsonValueCodec[A] = new JsonValueCodec[A]:
+    def decodeValue(in: JsonReader, default: A): A = mirror.fromProduct(Tuple1(in.readString("")))
+    def encodeValue(x: A, out: JsonWriter): Unit = out.writeVal(x.asInstanceOf[Product].productElement(0).toString)
+    def nullValue: A = null.asInstanceOf[A]
+
+  // Serializes `null` values as `"none"`
+  def anyCodec[A]: JsonValueCodec[A] = new JsonValueCodec[A]:
+    def decodeValue(in: JsonReader, default: A): A = in.decodeError("not supported")
+    def encodeValue(x: A, out: JsonWriter): Unit = out.writeVal(if (x == null) "none" else x.toString)
+    def nullValue: A = null.asInstanceOf[A]
+
+  // Doesn't support `null` values
+  def itemCodec(prefix: String): JsonValueCodec[CustomItem] = new JsonValueCodec[CustomItem]:
+    def decodeValue(in: JsonReader, default: CustomItem): CustomItem = CustomItem(in.readString("").stripPrefix(prefix))
+    def encodeValue(x: CustomItem, out: JsonWriter): Unit = out.writeVal(prefix + x.x)
+    def nullValue: CustomItem = null.asInstanceOf[CustomItem]
+
+  // Serializes `null` values as `"none"`
+  def noneCodec[A](codec: JsonValueCodec[A]): JsonValueCodec[A | Null] = new JsonValueCodec[A | Null]:
+    def decodeValue(in: JsonReader, default: A | Null): A | Null =
+      in.setMark()
+      if (in.readString("") == "none") {
+        in.resetMark()
+        null
+      } else {
+        in.rollbackToMark()
+        codec.decodeValue(in, codec.nullValue)
+      }
+    def encodeValue(x: A | Null, out: JsonWriter): Unit =
+      if (x == null) out.writeVal("none")
+      else codec.encodeValue(x.asInstanceOf[A], out)
+    def nullValue: A | Null = null
+
+  // Doesn't support `null` values
+  def namesCodec[A](names: Names[A]): JsonValueCodec[A] = new JsonValueCodec[A]:
+    def decodeValue(in: JsonReader, default: A): A = names.valueOf(in.readString(""))
+    def encodeValue(x: A, out: JsonWriter): Unit = out.writeVal(names.name(x))
+    def nullValue: A = null.asInstanceOf[A]
+
+  // Serializes `None` as `-1`
+  val optionCodec: JsonValueCodec[Option[Int]] = new JsonValueCodec[Option[Int]]:
+    def decodeValue(in: JsonReader, default: Option[Int]): Option[Int] = Some(in.readInt()).filter(_ >= 0)
+    def encodeValue(x: Option[Int], out: JsonWriter): Unit = out.writeVal(x.getOrElse(-1))
+    def nullValue: Option[Int] = None
+
+  val nodeCodec: JsonValueCodec[NullableNode] = new JsonValueCodec[NullableNode]:
+    def decodeValue(in: JsonReader, default: NullableNode): NullableNode =
+      in.readInt()
+      NullableNode(null)
+    def encodeValue(x: NullableNode, out: JsonWriter): Unit = out.writeVal(1)
+    def nullValue: NullableNode = null.asInstanceOf[NullableNode]
+
+  val unionCodec: JsonValueCodec[Int | String] = new JsonValueCodec[Int | String]:
+    def decodeValue(in: JsonReader, default: Int | String): Int | String =
+      val isString = in.isNextToken('"')
+      in.rollbackToken()
+      if (isString) in.readString("")
+      else in.readInt()
+    def encodeValue(x: Int | String, out: JsonWriter): Unit = x match
+      case i: Int => out.writeVal(i)
+      case s: String => out.writeVal(s)
+    def nullValue: Int | String = 0
+
+  // Supports only lists with one element
+  def listCodec[A](codec: JsonValueCodec[A]): JsonValueCodec[List[A]] = new JsonValueCodec[List[A]]:
+    def decodeValue(in: JsonReader, default: List[A]): List[A] =
+      in.isNextToken('[')
+      val x = codec.decodeValue(in, codec.nullValue)
+      in.isNextToken(']')
+      x :: Nil
+    def encodeValue(x: List[A], out: JsonWriter): Unit =
+      out.writeArrayStart()
+      codec.encodeValue(x.head, out)
+      out.writeArrayEnd()
+    def nullValue: List[A] = Nil
+
+  def nullableCodec[A](codec: JsonValueCodec[A]): JsonValueCodec[A | Null] = new JsonValueCodec[A | Null]:
+    def decodeValue(in: JsonReader, default: A | Null): A | Null =
+      if (in.isNextToken('n')) {
+        in.readNullOrError((), "expected value or null")
+        null
+      } else {
+        in.rollbackToken()
+        codec.decodeValue(in, codec.nullValue)
+      }
+    def encodeValue(x: A | Null, out: JsonWriter): Unit =
+      if (x == null) out.writeNull()
+      else codec.encodeValue(x.asInstanceOf[A], out)
+    def nullValue: A | Null = null
+
+  def pairCodec[A, B](codec1: JsonValueCodec[A], codec2: JsonValueCodec[B]): JsonValueCodec[(A, B)] = new JsonValueCodec[(A, B)]:
+    def decodeValue(in: JsonReader, default: (A, B)): (A, B) =
+      in.isNextToken('[')
+      val x1 = codec1.decodeValue(in, codec1.nullValue)
+      in.isNextToken(',')
+      val x2 = codec2.decodeValue(in, codec2.nullValue)
+      in.isNextToken(']')
+      (x1, x2)
+    def encodeValue(x: (A, B), out: JsonWriter): Unit =
+      out.writeArrayStart()
+      codec1.encodeValue(x._1, out)
+      codec2.encodeValue(x._2, out)
+      out.writeArrayEnd()
+    def nullValue: (A, B) = (codec1.nullValue, codec2.nullValue)
+
+  // Supports only maps with one entry
+  def entryCodec[A, B](keyCodec: JsonKeyCodec[A], valueCodec: JsonValueCodec[B]): JsonValueCodec[Map[A, B]] =
+    new JsonValueCodec[Map[A, B]]:
+      def decodeValue(in: JsonReader, default: Map[A, B]): Map[A, B] =
+        in.isNextToken('{')
+        val key = keyCodec.decodeKey(in)
+        val value = valueCodec.decodeValue(in, valueCodec.nullValue)
+        in.isNextToken('}')
+        Map((key, value))
+      def encodeValue(x: Map[A, B], out: JsonWriter): Unit =
+        out.writeObjectStart()
+        keyCodec.encodeKey(x.head._1, out)
+        valueCodec.encodeValue(x.head._2, out)
+        out.writeObjectEnd()
+      def nullValue: Map[A, B] = Map.empty
+
+  val stringKeyCodec: JsonKeyCodec[String] = new JsonKeyCodec[String]:
+    def decodeKey(in: JsonReader): String = in.readKeyAsString()
+    def encodeKey(x: String, out: JsonWriter): Unit = out.writeKey(x)
+
+  def writerCodec[A](writer: Writer[A]): JsonValueCodec[A] = new JsonValueCodec[A]:
+    def decodeValue(in: JsonReader, default: A): A = in.decodeError("not supported")
+    def encodeValue(x: A, out: JsonWriter): Unit = out.writeVal(writer.write(x))
+    def nullValue: A = null.asInstanceOf[A]
+
+  def keyAndValueCodec[A](codec: JsonValueCodec[A]): JsonCodec[A] = new JsonCodec[A]:
+    def decodeValue(in: JsonReader, default: A): A = codec.decodeValue(in, default)
+    def encodeValue(x: A, out: JsonWriter): Unit = codec.encodeValue(x, out)
+    def nullValue: A = codec.nullValue
+    def decodeKey(in: JsonReader): A = in.decodeError("not supported")
+    def encodeKey(x: A, out: JsonWriter): Unit = out.encodeError("not supported")
+
+  // Serializes sizes of arrays
+  val arrayUnionCodec: JsonValueCodec[Array[Int] | Array[String] | Null] = new JsonValueCodec[Array[Int] | Array[String] | Null]:
+    def decodeValue(in: JsonReader, default: Array[Int] | Array[String] | Null): Array[Int] | Array[String] | Null =
+      in.decodeError("not supported")
+    def encodeValue(x: Array[Int] | Array[String] | Null, out: JsonWriter): Unit = x match
+      case is: Array[Int] => out.writeVal(is.length)
+      case ss: Array[String] => out.writeVal(ss.length)
+      case _ => out.writeNull()
+    def nullValue: Array[Int] | Array[String] | Null = null
 
 case class DefaultItem(x: Int = 1)
 
@@ -351,6 +778,36 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
       }).getMessage.contains {
         """No implicit 'com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec[_ >: scala.Nothing <: scala.Any]' defined for '"A" | "B" | 1'."""
       })
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[ClassUnion](CodecMakerConfig.withEncodingOnly(true))"""
+      }).getMessage.contains("No implicit"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[NullableClassUnion](CodecMakerConfig.withEncodingOnly(true))"""
+      }).getMessage.contains("No implicit"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[NullableChildOrParent]"""
+      }).getMessage.contains("No implicit"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[SealedLeafChildOrParent]"""
+      }).getMessage.contains("No implicit"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[ChildrenOrParents]"""
+      }).getMessage.contains("No implicit"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[EmptyTuple | (Int, Int)]"""
+      }).getMessage.contains("No implicit"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[java.util.concurrent.TimeUnit | java.math.RoundingMode]"""
+      }).getMessage.contains("No implicit"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[Map[java.util.concurrent.TimeUnit | java.math.RoundingMode, Int]]"""
+      }).getMessage.contains("No implicit"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[UnionEnum1.Value | UnionEnum2.Value]"""
+      }).getMessage.contains("No implicit"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[List[Int] | List[String]]"""
+      }).getMessage.contains("No implicit"))
     }
     "serialize and deserialize Scala3 opaque types" in {
       case class Planet(@stringified radius: Meter, mass: Gram)
@@ -732,10 +1189,424 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
         given JsonValueCodec[List[String]] = make[List[String]]
         make[NullableItems]
       }, NullableItems(List("VVV", null)), """{"xs":["VVV",null]}""")
-      verifyDeserError({
-        given JsonValueCodec[NullableItem | Null] = make[NullableItem | Null]
-        make[NonNullableItem]
-      }, """{"x":null}""", "expected '{'")
+      verifySerDeser(make[List[NullableLiteralOrString]],
+        List(NullableLiteralOrString(null), NullableLiteralOrString("a"), NullableLiteralOrString("b")),
+        """[{"x":null},{"x":"a"},{"x":"b"}]""")
+      verifySerDeser({
+        given JsonValueCodec[Int | String] = NullableCodecs.unionCodec
+        make[List[NullableUnion]]
+      }, List(NullableUnion(null), NullableUnion(1), NullableUnion("VVV")), """[{"x":null},{"x":1},{"x":"VVV"}]""")
+      verifySerDeser({
+        given JsonValueCodec[NullableNode] = NullableCodecs.nodeCodec
+        make[NullableTree](CodecMakerConfig.withDeriveNestedClasses(false))
+      }, NullableNode(NullableNode(null)), """{"type":"NullableNode","x":1}""")
+      verifySerDeser({
+        given listCodec(using ord: Ordering[Int]): JsonValueCodec[List[String]] = make[List[String]]
+        make[NullableItems]
+      }, NullableItems(List("VVV", null)), """{"xs":["VVV",null]}""")
+      verifySerDeser({
+        given JsonValueCodec[String | Null] = make[String | Null]
+        given listCodec[A](using codec: JsonValueCodec[A]): JsonValueCodec[List[A]] = NullableCodecs.listCodec(codec)
+        make[NullableItems]
+      }, NullableItems(List(null)), """{"xs":[null]}""")
+      verifySerDeser({
+        given listCodec(using ord: Ordering[Int]): JsonValueCodec[List[BigInt | Null]] =
+          make[List[BigInt | Null]](CodecMakerConfig.withIsStringified(true))
+        make[NullableBigInts]
+      }, NullableBigInts(List(BigInt(1), null)), """{"xs":["1",null]}""")
+      verifySerDeser({
+        given itemCodec(using ord: Ordering[Int]): JsonValueCodec[NullableItem | Null] = make[NullableItem | Null]
+        itemCodec
+      }, NullableItem(null), """{"x":null}""")
+      verifySerDeser({
+        given stringCodec(using ord: Ordering[Int]): JsonValueCodec[String | Null] = make[String | Null]
+        given listCodec[A](using codec: JsonValueCodec[A]): JsonValueCodec[List[A]] = NullableCodecs.listCodec(codec)
+        make[NullableItems]
+      }, NullableItems(List(null)), """{"xs":[null]}""")
+      verifySerDeser({
+        given JsonValueCodec[String] = make[String]
+        given listCodec[A](using codec: JsonValueCodec[A]): JsonValueCodec[List[A | Null]] =
+          NullableCodecs.listCodec(NullableCodecs.nullableCodec(codec))
+        make[List[NullableItems]]
+      }, List(NullableItems(List(null)), NullableItems(List("VVV"))), """[{"xs":[null]},{"xs":["VVV"]}]""")
+      verifySerDeser({
+        given JsonValueCodec[OptCountTypes.OptCount] = OptCountTypes.optCountCodec
+        make[List[NullableOpaqueOption]]
+      }, List(NullableOpaqueOption(OptCountTypes.optCount(None)), NullableOpaqueOption(null)), """[{"x":-1},{"x":null}]""")
+      verifySerDeser({
+        given JsonValueCodec[OptCountTypes.OptCount] = OptCountTypes.optCountCodec
+        make[List[NullableOpaqueOptionValue]](CodecMakerConfig.withInlineOneValueClasses(true))
+      }, List(NullableOpaqueOptionValue(new OpaqueOptionValue(OptCountTypes.optCount(None))), NullableOpaqueOptionValue(null)),
+        "[-1,null]")
+      verifySerDeser({
+        given JsonValueCodec[PrivateItem] = PrivateItem.codec
+        make[List[PrivateItem | Null]](CodecMakerConfig.withInlineOneValueClasses(true))
+      }, List(new PrivateItem(1), null), "[1,null]")
+      verifySer({
+        given JsonValueCodec[Array[Int] | Array[String] | Null] = NullableCodecs.arrayUnionCodec
+        make[List[NullableArrayUnionDefault]]
+      }, List(NullableArrayUnionDefault(), NullableArrayUnionDefault(Array(1, 2))), """[{},{"x":2}]""")
+      verifySerDeser({
+        given Names[NullableItem] = ItemNames
+        given namesCodec[A](using names: Names[A]): JsonValueCodec[A] = NullableCodecs.namesCodec(names)
+        make[List[NullableItem | Null]]
+      }, List(NullableItem("VVV"), null), """["VVV",null]""")
+      verifySerDeser({
+        given itemCodec: JsonValueCodec[CustomItem | Null] = make[CustomItem | Null]
+        itemCodec
+      }, CustomItem("VVV"), "\"custom:VVV\"")
+      verifySerDeser({
+        given noneCodec[A](using codec: JsonValueCodec[A]): JsonValueCodec[A | Null] = NullableCodecs.noneCodec(codec)
+        make[CustomItem | Null]
+      }, CustomItem("VVV"), "\"custom:VVV\"")
+      verifySerDeser({
+        given meta: NullableStringMeta.type = NullableStringMeta
+        given metaCodec(using m: NullableMeta): JsonValueCodec[m.T] =
+          NullableCodecs.noneCodec(make[String]).asInstanceOf[JsonValueCodec[m.T]]
+        make[List[NullableItem]]
+      }, List(NullableItem("VVV"), NullableItem(null)), """[{"x":"VVV"},{"x":"none"}]""")
+      verifySerDeser({
+        given meta: NullableStringMeta.type = NullableStringMeta
+        given metaCodec(using m: NullableMeta): JsonValueCodec[List[m.T]] =
+          NullableCodecs.listCodec(NullableCodecs.noneCodec(make[String])).asInstanceOf[JsonValueCodec[List[m.T]]]
+        make[NullableItems]
+      }, NullableItems(List(null)), """{"xs":["none"]}""")
+      verifySerDeser({
+        given JsonValueCodec[Option[Int]] = NullableCodecs.optionCodec
+        make[List[NullableOptionValue]](CodecMakerConfig.withInlineOneValueClasses(true))
+      }, List(NullableOptionValue(new OptionValue(None)), NullableOptionValue(null)), "[-1,null]")
+      verifySerDeser({
+        given itemCodec: JsonValueCodec[CustomItem | Null] = NullableCodecs.noneCodec(NullableCodecs.itemCodec("nullable:"))
+        make[List[CustomAndNullableItems]]
+      }, List(CustomAndNullableItems(CustomItem("VVV"), CustomItem("WWW")), CustomAndNullableItems(CustomItem("VVV"), null)),
+        """[{"x":"custom:VVV","y":"nullable:WWW"},{"x":"custom:VVV","y":"none"}]""")
+      verifySerDeser({
+        given Names[NullableItem | Null] = new Names[NullableItem | Null]:
+          def name(x: NullableItem | Null): String = if (x == null) "none" else ItemNames.name(x.asInstanceOf[NullableItem])
+          def valueOf(s: String): NullableItem | Null = if (s == "none") null else NullableItem(s)
+        given namesCodec[A](using names: Names[A]): JsonValueCodec[A] = NullableCodecs.namesCodec(names)
+        make[List[NullableItem | Null]]
+      }, List(NullableItem("VVV"), null), """["VVV","none"]""")
+      verifySerDeser({
+        given ops: RightOps[EitherOfString] = EitherOfStringOps
+        given itemCodec: JsonValueCodec[CustomItem | Null] = NullableCodecs.nullableCodec(NullableCodecs.itemCodec("nullable:"))
+        given rightCodec[F[_], A](using ops: RightOps[F], codec: JsonValueCodec[A]): JsonValueCodec[F[A]] =
+          NullableCodecs.mappedCodec(codec, ops.pure, ops.get)
+        make[List[EitherWithNullableItem]]
+      }, List(EitherWithNullableItem(Right(CustomItem("VVV"))), EitherWithNullableItem(Right(null))),
+        """[{"x":"nullable:VVV"},{"x":null}]""")
+      verifySerDeser({
+        given ops: RightOps[EitherOfNullable] = EitherOfNullableOps
+        given rightCodec[F[_], A](using ops: RightOps[F], codec: JsonValueCodec[A]): JsonValueCodec[F[A]] =
+          NullableCodecs.mappedCodec(codec, ops.pure, ops.get)
+        make[NullableEither]
+      }, NullableEither(Right(CustomItem("VVV"))), """{"x":"custom:VVV"}""")
+      verifySerDeser({
+        given meta: NullableStringMeta.type = NullableStringMeta
+        given stringCodec: JsonValueCodec[String | Null] = NullableCodecs.noneCodec(make[String])
+        given listCodec(using m: NullableMeta, codec: JsonValueCodec[m.T]): JsonValueCodec[List[m.T]] =
+          NullableCodecs.listCodec(codec)
+        make[NullableItems]
+      }, NullableItems(List(null)), """{"xs":["none"]}""")
+      verifySerDeser({
+        given repr: (Repr[NullableItem] { type T = String | Null }) = nullableItemRepr
+        given stringCodec(using Ordering[Int]): JsonValueCodec[String | Null] = NullableCodecs.noneCodec(make[String])
+        given reprCodec[A, B](using r: Repr[A] { type T = B }, codec: JsonValueCodec[B]): JsonValueCodec[A] =
+          NullableCodecs.mappedCodec(codec, r.pure, r.get)
+        make[List[NullableItem]]
+      }, List(NullableItem("VVV"), NullableItem(null)), """["VVV","none"]""")
+      verifySerDeser({
+        given itemCodec: JsonValueCodec[CustomItem | Null] = NullableCodecs.nullableCodec(NullableCodecs.itemCodec("nullable:"))
+        given noneCodec[A](using codec: JsonValueCodec[A]): JsonValueCodec[A | Null] = NullableCodecs.noneCodec(codec)
+        make[List[CustomAndNullableItems]]
+      }, List(CustomAndNullableItems(CustomItem("VVV"), CustomItem("WWW")), CustomAndNullableItems(CustomItem("VVV"), null)),
+        """[{"x":"custom:VVV","y":"nullable:WWW"},{"x":"custom:VVV","y":null}]""")
+      verifySerDeser({
+        object Codecs1:
+          given codec1: JsonValueCodec[CustomItem] = NullableCodecs.itemCodec("1:")
+        object Codecs2:
+          given codec2: JsonValueCodec[CustomItem] = NullableCodecs.itemCodec("2:")
+        import Codecs1.codec1
+        import Codecs2.codec2
+        def codec: JsonValueCodec[List[CustomAndNullableItems]] =
+          given itemCodec: JsonValueCodec[CustomItem] = NullableCodecs.itemCodec("local:")
+          make
+        codec
+      }, List(CustomAndNullableItems(CustomItem("VVV"), CustomItem("WWW")), CustomAndNullableItems(CustomItem("VVV"), null)),
+        """[{"x":"local:VVV","y":"local:WWW"},{"x":"local:VVV","y":null}]""")
+      verifySerDeser({
+        object Codecs:
+          given itemCodec: JsonValueCodec[CustomItem] = NullableCodecs.itemCodec("local:")
+          given intCodec: JsonValueCodec[Int] = make[Int]
+          given listCodec[A](using codec: JsonValueCodec[A]): JsonValueCodec[List[A]] = NullableCodecs.listCodec(codec)
+          given pairCodec[A, B](using codec1: JsonValueCodec[A], codec2: JsonValueCodec[B]): JsonValueCodec[(A, B)] =
+            NullableCodecs.pairCodec(codec1, codec2)
+          val codec: JsonValueCodec[Vector[CustomAndNullableItems]] = make
+        Codecs.codec
+      }, Vector(CustomAndNullableItems(CustomItem("VVV"), null)), """[{"x":"local:VVV","y":null}]""")
+      verifySerDeser({
+        object Codecs:
+          given enumCodec[E <: java.lang.Enum[E]](using ClassTag[E]): JsonValueCodec[E] = NullableCodecs.anyCodec
+          given itemCodec: JsonValueCodec[NullableItem | Null] = make[NullableItem | Null]
+        Codecs.itemCodec
+      }, NullableItem("VVV"), """{"x":"VVV"}""")
+      verifySerDeser({
+        given itemCodec: JsonValueCodec[ItemWithPrivateCodec | Null] = make[ItemWithPrivateCodec | Null]
+        itemCodec
+      }, ItemWithPrivateCodec("VVV"), """{"x":"VVV"}""")
+      verifySerDeser({
+        given itemCodec: JsonValueCodec[ItemWithProtectedCodec | Null] = make[ItemWithProtectedCodec | Null]
+        itemCodec
+      }, ItemWithProtectedCodec("VVV"), """"VVV"""")
+      verifySerDeser({
+        given productCodec[A](using mirror: Mirror.ProductOf[A]): JsonValueCodec[A] = NullableCodecs.productCodec(mirror)
+        make[List[NullableItem | Null]]
+      }, List(NullableItem("VVV"), null), """["VVV",null]""")
+      verifySerDeser({
+        given itemCodec: JsonValueCodec[CustomItem | Null] = NullableCodecs.nullableCodec(NullableCodecs.itemCodec("nullable:"))
+        make[List[(CustomItem | Null) *: Int *: EmptyTuple]]
+      }, List((CustomItem("VVV"), 1), (null, 2)), """[["nullable:VVV",1],[null,2]]""")
+      verifySerDeser({
+        object Codecs:
+          given itemCodec: JsonValueCodec[CustomItem | Null] = NullableCodecs.nullableCodec(NullableCodecs.itemCodec("nullable:"))
+          inline given listCodec[A](using codec: JsonValueCodec[A]): JsonValueCodec[List[A]] = NullableCodecs.listCodec(codec)
+          val codec: JsonValueCodec[NullableCustomItems] = make
+        Codecs.codec
+      }, NullableCustomItems(List(null)), """{"xs":[null]}""")
+      verifySerDeser({
+        given itemCodec(using Ordering[Int]): JsonValueCodec[CustomItem | Null] =
+          NullableCodecs.noneCodec(NullableCodecs.itemCodec("nullable:"))
+        given iterableCodec[A, F <: Iterable[A]](using codec: JsonValueCodec[A]): JsonValueCodec[F] =
+          NullableCodecs.listCodec(codec).asInstanceOf[JsonValueCodec[F]]
+        make[NullableCustomItems]
+      }, NullableCustomItems(List(null)), """{"xs":["none"]}""")
+      verifySer({
+        given nullableCodec[A >: Null <: AnyRef]: JsonValueCodec[A] = NullableCodecs.anyCodec
+        make[List[NullableItem | Null]]
+      }, List(NullableItem("VVV"), null), """["NullableItem(VVV)","none"]""")
+      verifySerDeser({
+        object Codecs:
+          given itemCodec: JsonValueCodec[CustomItem] = NullableCodecs.itemCodec("local:")
+          given anyCodec[A]: JsonValueCodec[A] = NullableCodecs.anyCodec
+          val codec: JsonValueCodec[CustomAndNullableItems] = make
+        Codecs.codec
+      }, CustomAndNullableItems(CustomItem("VVV"), CustomItem("WWW")), """{"x":"local:VVV","y":"local:WWW"}""")
+      verifySerDeser({
+        given eitherCodec: JsonValueCodec[Either[Nothing, Int]] = NullableCodecs.mappedCodec(make[Int], Right(_), _.toOption.get)
+        make[List[Either[Nothing, Int]]]
+      }, List(Right(1)), """[1]""")
+      verifySerDeser({
+        given mapCodec: JsonValueCodec[Map[String, Null]] =
+          NullableCodecs.mappedCodec(make[String], x => Map((x, null)), _.head._1)
+        make[List[Map[String, Null]]]
+      }, List(Map("VVV" -> null)), """["VVV"]""")
+      verifySerDeser({
+        inline given autoCodec[A]: JsonValueCodec[A] = make[A]
+        make[List[NullableItem | Null]]
+      }, List(NullableItem("VVV"), null), """[{"x":"VVV"},null]""")
+      verifySer({
+        inline given autoCodec[A]: JsonValueCodec[A] = NullableCodecs.noneCodec(make[A]).asInstanceOf[JsonValueCodec[A]]
+        make[List[NullableItem | Null]]
+      }, List(NullableItem("VVV"), null), """[{"x":"VVV"},"none"]""")
+      verifySerDeser({
+        inline given listCodec[A]: JsonValueCodec[List[A]] = make[List[A]]
+        make[NullableItems]
+      }, NullableItems(List("VVV", null)), """{"xs":["VVV",null]}""")
+      verifySerDeser({
+        inline given autoCodec[A]: JsonValueCodec[A] = make[A]
+        given listCodec[A](using codec: JsonValueCodec[A]): JsonValueCodec[List[A]] = NullableCodecs.listCodec(codec)
+        make[List[List[NullableItem | Null]]]
+      }, List(List(null)), """[[null]]""")
+      verifySerDeser({
+        object Codecs:
+          given stringCodec: JsonValueCodec[String] = make
+          given iterableCodec[A, F <: Iterable[A]](using codec: JsonValueCodec[A]): JsonValueCodec[F] =
+            NullableCodecs.listCodec(codec).asInstanceOf[JsonValueCodec[F]]
+          given itemCodec: JsonValueCodec[NullableItem | Null] = make[NullableItem | Null]
+        Codecs.itemCodec
+      }, NullableItem("VVV"), """{"x":"VVV"}""")
+      verifySerDeser({
+        given unionCodec: JsonValueCodec[String | Int] = NullableCodecs.mappedCodec(make[String], _.stripPrefix("custom:"), "custom:" + _)
+        make[List[RedundantUnion]]
+      }, List(RedundantUnion("VVV")), """[{"x":"custom:VVV"}]""")
+      verifySer(make[List[OptionValue | Null]](CodecMakerConfig.withEncodingOnly(true)),
+        List(new OptionValue(Some(1)), new OptionValue(None), null), """[1,null,null]""")
+      verifySer(make[List[Option[Int] | Null]](CodecMakerConfig.withEncodingOnly(true)), List(Some(1), None, null),
+        """[1,null,null]""")
+      verifySerDeser({
+        given itemCodec: JsonValueCodec[ItemTypes.outer.Item | Null] = make[ItemTypes.outer.Item | Null]
+        itemCodec
+      }, ItemTypes.outer.Item("VVV"), """"VVV"""")
+      verifySerDeser({
+        given itemCodec: JsonValueCodec[ItemWithCodecInParent | Null] = make[ItemWithCodecInParent | Null]
+        itemCodec
+      }, ItemWithCodecInParent("VVV"), """"VVV"""")
+      verifySerDeser({
+        given itemsCodec: JsonValueCodec[List[ItemWithListCodec] | Null] = make[List[ItemWithListCodec] | Null]
+        itemsCodec
+      }, List(ItemWithListCodec("VVV")), """"VVV"""")
+      verifySerDeser({
+        given nullableItemCodec: JsonValueCodec[ItemTypes.Item | Null] = make[ItemTypes.Item | Null]
+        nullableItemCodec
+      }, ItemTypes.Item("VVV"), """"VVV"""")
+      verifySerDeser({
+        import NullableInheritedCodec.given
+        make[List[ItemWithInheritedCodec]]
+      }, List(ItemWithInheritedCodec("VVV")), """["VVV"]""")
+      verifySerDeser({
+        object Codecs:
+          given codec: JsonValueCodec[CustomItem] = NullableCodecs.itemCodec("outer:")
+          object Nested:
+            given codec: JsonValueCodec[CustomItem | Null] = make[CustomItem | Null]
+        Codecs.Nested.codec
+      }, CustomItem("VVV"), """"custom:VVV"""")
+      verifySerDeser({
+        given itemNames: Names[NullableItem] = ItemNames
+        inline given namesCodec[A]: JsonValueCodec[A] = NullableCodecs.namesCodec(scala.compiletime.summonInline[Names[A]])
+        make[List[NullableItem | Null]]
+      }, List(NullableItem("VVV"), null), """["VVV",null]""")
+      verifySerDeser({
+        inline given productCodec[A]: JsonValueCodec[A] =
+          NullableCodecs.productCodec(scala.compiletime.summonInline[Mirror.ProductOf[A]])
+        make[List[NullableItem | Null]]
+      }, List(NullableItem("VVV"), null), """["VVV",null]""")
+      verifySerDeser({
+        import OpaqueTypeClasses.*
+        given itemNames: OpaqueNames[NullableItem] = opaqueNames(ItemNames)
+        given namesCodec[A](using names: OpaqueNames[A]): JsonValueCodec[A] = names.toCodec
+        make[List[NullableItem | Null]]
+      }, List(NullableItem("VVV"), null), """["VVV",null]""")
+      verifySerDeser({
+        given keyCodec: JsonKeyCodec[String] = NullableCodecs.stringKeyCodec
+        given stringCodec: JsonValueCodec[String | Null] = NullableCodecs.noneCodec(make[String])
+        inline given mapCodec[A, B]: JsonValueCodec[Map[A, B]] =
+          NullableCodecs.entryCodec(scala.compiletime.summonInline[JsonKeyCodec[A]], scala.compiletime.summonInline[JsonValueCodec[B]])
+        make[List[Map[String, String | Null]]]
+      }, List(Map("VVV" -> null)), """[{"VVV":"none"}]""")
+      verifySerDeser({
+        given itemCodec: JsonValueCodec[CustomItem | Null] = NullableCodecs.nullableCodec(NullableCodecs.itemCodec("nullable:"))
+        inline given listCodec[A](using codec: JsonValueCodec[A | Null]): JsonValueCodec[List[A]] =
+          NullableCodecs.listCodec(codec).asInstanceOf[JsonValueCodec[List[A]]]
+        make[CustomItems]
+      }, CustomItems(List(CustomItem("VVV"))), """{"xs":["nullable:VVV"]}""")
+      verifySer({
+        inline given listCodec[A]: JsonValueCodec[List[A]] =
+          given codec: JsonValueCodec[A] = NullableCodecs.anyCodec
+          NullableCodecs.listCodec(summon[JsonValueCodec[A]])
+        make[List[List[NullableItem | Null]]]
+      }, List(List(null)), """[["none"]]""")
+      verifySer({
+        given itemWriter: Writer[NullableItem | Null] = NullableItemWriter
+        given writerCodec[A](using writer: Writer[A]): JsonValueCodec[A] = NullableCodecs.writerCodec(writer)
+        make[List[NullableItem]]
+      }, List(NullableItem("VVV")), """["NullableItem(VVV)"]""")
+      verifySerDeser({
+        given itemCodec: JsonValueCodec[ItemWithCodecMethod | Null] = make[ItemWithCodecMethod | Null]
+        itemCodec
+      }, ItemWithCodecMethod("VVV"), """"VVV"""")
+      verifySerDeser({
+        given itemCodec: JsonValueCodec[ItemWithInlineCodec | Null] = make[ItemWithInlineCodec | Null]
+        itemCodec
+      }, ItemWithInlineCodec("VVV"), """"VVV"""")
+      verifySerDeser({
+        given settings: NullableProperty = NullableProperty(1)
+        given itemCodec: JsonValueCodec[ItemWithCodecConversion | Null] = make[ItemWithCodecConversion | Null]
+        itemCodec
+      }, ItemWithCodecConversion("VVV"), """{"x":"VVV"}""")
+      verifySerDeser(make[List[List[NullableItem] | List[NullableItem | Null] | Null]], List(List(null), null), """[[null],null]""")
+      verifySerDeser(make[List[RedundantUnions]], List(RedundantUnions(List(1), Some(2)), RedundantUnions(Nil)),
+        """[{"x":[1],"y":2},{}]""")
+      verifySerDeser(make[Map[String | Null, Int]], Map("VVV" -> 1), """{"VVV":1}""")
+      verifySerDeser({
+        given stringCodec: JsonValueCodec["A" | String] = make["A" | String]
+        stringCodec
+      }, "VVV", "\"VVV\"")
+      verifySerDeser({
+        given stringCodec: JsonValueCodec[String] = make["A" | String]
+        stringCodec
+      }, "VVV", "\"VVV\"")
+      verifySerDeser({
+        given nameCodec: JsonValueCodec[RedundantUnionTypes.NameOrA] = make[RedundantUnionTypes.NameOrA]
+        nameCodec
+      }, "VVV", "\"VVV\"")
+      verifySerDeser({
+        implicit def listCodec(using ord: Ordering[Int]): JsonValueCodec[List[Int] | Seq[Int]] = make[List[Int] | Seq[Int]]
+        listCodec
+      }, List(1, 2), "[1,2]")
+      verifySerDeser({
+        given itemCodec: JsonValueCodec[CustomItem] = NullableCodecs.itemCodec("outer:")
+        object Codecs:
+          given nullableCodec[A](using codec: JsonValueCodec[A]): JsonValueCodec[A | Null] = NullableCodecs.noneCodec(codec)
+          val codec: JsonValueCodec[List[CustomAndNullableItems]] = make[List[CustomAndNullableItems]]
+        Codecs.codec
+      }, List(CustomAndNullableItems(CustomItem("VVV"), null)), """[{"x":"outer:VVV","y":"none"}]""")
+      verifySerDeser({
+        given itemCodec: JsonValueCodec[CustomItem] = NullableCodecs.itemCodec("outer:")
+        given listCodec[A](using codec: JsonValueCodec[A]): JsonValueCodec[List[A]] = NullableCodecs.listCodec(codec)
+        object Codecs:
+          inline given nullableCodec[A](using codec: JsonValueCodec[A]): JsonValueCodec[A | Null] =
+            NullableCodecs.nullableCodec(codec)
+          val codec: JsonValueCodec[CustomItems] = make[CustomItems]
+        Codecs.codec
+      }, CustomItems(List(CustomItem("VVV"))), """{"xs":["outer:VVV"]}""")
+      verifySer({
+        given JsonValueCodec[Any | Null] = NullableCodecs.anyCodec
+        make[List[DynamicItem]]
+      }, List(DynamicItem("VVV", "WWW"), DynamicItem("VVV", null)), """[{"x":"VVV","y":"WWW"},{"x":"VVV","y":"none"}]""")
+      verifySer({
+        given JsonValueCodec[Any] = NullableCodecs.anyCodec
+        make[List[DynamicItem]]
+      }, List(DynamicItem("VVV", null)), """[{"x":"VVV","y":"none"}]""")
+      verifySer({
+        given JsonValueCodec[(NullableTag1 & NullableTag2) | Null] = NullableCodecs.anyCodec
+        make[List[NullableIntersection]]
+      }, List(NullableIntersection(NullableTags), NullableIntersection(null)), """[{"x":"tags"},{"x":"none"}]""")
+      verifySer({
+        given listCodec[A](using ev: A <:< AnyRef): JsonValueCodec[List[A]] = NullableCodecs.anyCodec
+        make[List[List[List[String | Null]]]]
+      }, List(List(List("VVV", null))), """["List(List(VVV, null))"]""")
+      verifySer({
+        inline given listCodec[A](using eq: CanEqual[A, A]): JsonValueCodec[List[A]] = NullableCodecs.anyCodec
+        make[List[List[String | Null]]]
+      }, List(List("VVV", null)), """["List(VVV, null)"]""")
+      verifySer({
+        given listCodec[A](using ev: A <:< List[?]): JsonValueCodec[List[A]] = NullableCodecs.anyCodec
+        make[List[List[List[String | Null]]]]
+      }, List(List(List("VVV", null))), """["List(List(VVV, null))"]""")
+      verifySer({
+        given vectorCodec[A, B](using ev: A <:< Iterable[B], codec: JsonValueCodec[B]): JsonValueCodec[Vector[A]] =
+          NullableCodecs.mappedCodec(NullableCodecs.listCodec(codec), xs => ???, _.head.toList)
+        given JsonValueCodec[CustomItem | Null] = NullableCodecs.noneCodec(CustomItem.codec)
+        make[List[Vector[List[CustomItem | Null]]]]
+      }, List(Vector(List(null))), """[["none"]]""")
+      verifySerDeser({
+        given JsonValueCodec[Seq[CustomItem]] =
+          NullableCodecs.mappedCodec(NullableCodecs.listCodec(CustomItem.codec), xs => xs, _.toList)
+        make[List[RedundantNullableUnion]]
+      }, List(RedundantNullableUnion(List(CustomItem("VVV"), null))), """[{"x":["custom:VVV",null]}]""")
+      verifySerDeser({
+        given JsonValueCodec[CustomItem | Null] = NullableCodecs.noneCodec(CustomItem.codec)
+        given listCodec[A](using codec: JsonValueCodec[A]): JsonValueCodec[List[A] | Seq[A]] =
+          NullableCodecs.mappedCodec(NullableCodecs.listCodec(codec), xs => xs, _.toList)
+        make[List[Seq[CustomItem | Null]]]
+      }, List(List(null)), """[["none"]]""")
+      verifySerDeser({
+        given itemCodec: JsonValueCodec[NullableItem] = make[NullableItem | Null]
+        itemCodec
+      }, NullableItem("VVV"), """{"x":"VVV"}""")
+      verifySerDeser({
+        given stringCodec: JsonValueCodec[String] = make["A" | String | Null]
+        stringCodec
+      }, "VVV", "\"VVV\"")
+      verifySer({
+        given listCodec[A](using ev: Null <:< A): JsonValueCodec[List[A]] = NullableCodecs.anyCodec
+        make[List[List[String]]]
+      }, List(List("VVV")), """["List(VVV)"]""")
+      verifySerDeser({
+        given itemCodec: JsonCodec[CustomItem | Null] = NullableCodecs.keyAndValueCodec(NullableCodecs.noneCodec(CustomItem.codec))
+        given listCodec[A](using codec: JsonCodec[A]): JsonValueCodec[List[A]] = NullableCodecs.listCodec(codec)
+        make[CustomItems]
+      }, CustomItems(List(CustomItem("VVV"))), """{"xs":["custom:VVV"]}""")
     }
     "don't generate codecs for types with different empty values that cannot be distinguished in JSON" in {
       assert(intercept[TestFailedException](assertCompiles {
@@ -750,6 +1621,184 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
       assert(intercept[TestFailedException](assertCompiles {
         """JsonCodecMaker.make[OptionOfNullable]"""
       }).getMessage.contains("Cannot distinguish different empty values of"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[NullableOpaqueOption]"""
+      }).getMessage.contains("Cannot distinguish different empty values of"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[NullableOptionValue](CodecMakerConfig.withInlineOneValueClasses(true))"""
+      }).getMessage.contains("Cannot distinguish different empty values of"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[OptionOfNullableItem](CodecMakerConfig.withInlineOneValueClasses(true))"""
+      }).getMessage.contains("Cannot distinguish different empty values of"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[NullableAndNonNullableItems](CodecMakerConfig.withInlineOneValueClasses(true))"""
+      }).getMessage.contains("Cannot distinguish different empty values of"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[NullableSomeValue](CodecMakerConfig.withInlineOneValueClasses(true))"""
+      }).getMessage.contains("Cannot distinguish different empty values of"))
+    }
+    "don't generate codecs when found implicit codecs are ambiguous or have different nullability" in {
+      assert(intercept[TestFailedException](assertCompiles {
+        """given codec1: JsonValueCodec[NullableItem] = JsonCodecMaker.make
+          |given codec2: JsonValueCodec[NullableItem] = JsonCodecMaker.make
+          |val codec: JsonValueCodec[NullableItem | Null] = JsonCodecMaker.make[NullableItem | Null]""".stripMargin
+      }).getMessage.contains("Cannot use an implicit"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """given JsonValueCodec[NullableItem | Null] = JsonCodecMaker.make[NullableItem | Null]
+          |JsonCodecMaker.make[NullableAndNonNullableItems]""".stripMargin
+      }).getMessage.contains("Cannot use an implicit"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """given JsonValueCodec[String] = JsonCodecMaker.make
+          |given listCodec[A](using codec: JsonValueCodec[A]): JsonValueCodec[List[A]] = NullableCodecs.listCodec(codec)
+          |JsonCodecMaker.make[NullableItems]""".stripMargin
+      }).getMessage.contains("Cannot use an implicit"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """given JsonValueCodec[List[String]] = JsonCodecMaker.make
+          |given listCodec[A](using codec: JsonValueCodec[A]): JsonValueCodec[List[A]] = NullableCodecs.listCodec(codec)
+          |JsonCodecMaker.make[NullableNestedItems]""".stripMargin
+      }).getMessage.contains("Cannot use an implicit"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """given itemCodec(using ord: Ordering[Int]): JsonValueCodec[NullableItem | Null] = JsonCodecMaker.make[NullableItem | Null]
+          |JsonCodecMaker.make[NonNullableItem]""".stripMargin
+      }).getMessage.contains("Cannot use an implicit"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """given JsonValueCodec[Int | List[String]] = ???
+          |JsonCodecMaker.make[NullableUnionWithItems]""".stripMargin
+      }).getMessage.contains("No implicit"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """given JsonValueCodec[CustomItem | Null] = NullableCodecs.nullableCodec(CustomItem.codec)
+          |given listCodec[A](using codec: JsonValueCodec[A]): JsonValueCodec[List[A]] = NullableCodecs.listCodec(codec)
+          |JsonCodecMaker.make[CustomItems]""".stripMargin
+      }).getMessage.contains("Cannot use an implicit"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """given listCodec[A](using codec: JsonValueCodec[A]): JsonValueCodec[List[A | Null]] =
+          |  NullableCodecs.listCodec(NullableCodecs.nullableCodec(codec))
+          |JsonCodecMaker.make[CustomItems]""".stripMargin
+      }).getMessage.contains("Cannot use an implicit"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """given Names[NullableItem] = ItemNames
+          |given listCodec[A](using names: Names[A]): JsonValueCodec[List[A]] =
+          |  NullableCodecs.listCodec(NullableCodecs.namesCodec(names))
+          |JsonCodecMaker.make[List[List[NullableItem | Null]]]""".stripMargin
+      }).getMessage.contains("Cannot use an implicit"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """given listCodec[F[X] <: Iterable[X], A](using codec: JsonValueCodec[A]): JsonValueCodec[F[A]] =
+          |  NullableCodecs.listCodec(codec).asInstanceOf[JsonValueCodec[F[A]]]
+          |JsonCodecMaker.make[NullableCustomItems]""".stripMargin
+      }).getMessage.contains("Cannot use an implicit"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """given itemCodec: JsonValueCodec[NullableItem | Null] = JsonCodecMaker.make[NullableItem | Null]
+          |JsonCodecMaker.make[NonNullableItem]""".stripMargin
+      }).getMessage.contains("'itemCodec'"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """given meta: NullableStringMeta.type = NullableStringMeta
+          |given stringCodec: JsonValueCodec[String] = JsonCodecMaker.make
+          |given listCodec(using m: NullableMeta, codec: JsonValueCodec[m.T]): JsonValueCodec[List[m.T]] = NullableCodecs.listCodec(codec)
+          |JsonCodecMaker.make[NullableItems]""".stripMargin
+      }).getMessage.contains("Cannot use an implicit"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """given repr: (Repr[NullableItem] { type T = String | Null }) = nullableItemRepr
+          |given stringCodec: JsonValueCodec[String] = JsonCodecMaker.make
+          |given reprCodec[A, B](using r: Repr[A] { type T = B }, codec: JsonValueCodec[B]): JsonValueCodec[A] =
+          |  NullableCodecs.mappedCodec(codec, r.pure, r.get)
+          |JsonCodecMaker.make[List[NullableItem]]""".stripMargin
+      }).getMessage.contains("Cannot use an implicit"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """given iterableCodec[A, F <: Iterable[A]](using codec: JsonValueCodec[A]): JsonValueCodec[F] =
+          |  NullableCodecs.listCodec(codec).asInstanceOf[JsonValueCodec[F]]
+          |JsonCodecMaker.make[NullableCustomItems]""".stripMargin
+      }).getMessage.contains("Cannot use an implicit"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """given pairCodec[H, T <: Tuple](using codec: JsonValueCodec[H]): JsonValueCodec[H *: T] = ???
+          |JsonCodecMaker.make[List[(CustomItem | Null, Int)]]""".stripMargin
+      }).getMessage.contains("Cannot use an implicit"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """given itemCodec[A](using codec: JsonValueCodec[List[A]]): JsonValueCodec[A] = ???
+          |JsonCodecMaker.make[List[NullableItem]](CodecMakerConfig.withDeriveNestedClasses(false))""".stripMargin
+      }).getMessage.contains("diverging"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """given JsonValueCodec[NullableItem] = JsonCodecMaker.make
+          |inline given listCodec[A]: JsonValueCodec[List[A]] =
+          |  NullableCodecs.listCodec(scala.compiletime.summonInline[JsonValueCodec[A]])
+          |JsonCodecMaker.make[List[List[NullableItem | Null]]]""".stripMargin
+      }).getMessage.contains("Cannot use an implicit"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """given JsonValueCodec[NullableItem] = JsonCodecMaker.make
+          |inline given pairCodec[A, B]: JsonValueCodec[(A, B)] =
+          |  NullableCodecs.pairCodec(scala.compiletime.summonInline[JsonValueCodec[A]], scala.compiletime.summonInline[JsonValueCodec[B]])
+          |JsonCodecMaker.make[List[(NullableItem, NullableItem | Null)]]""".stripMargin
+      }).getMessage.contains("Cannot use an implicit"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """given JsonValueCodec[NullableItem] = JsonCodecMaker.make
+          |given listCodec[A](using codec: JsonValueCodec[A]): JsonValueCodec[List[A]] = NullableCodecs.listCodec(codec)
+          |inline given listsCodec[A]: JsonValueCodec[List[List[A]]] =
+          |  NullableCodecs.listCodec(scala.compiletime.summonInline[JsonValueCodec[List[A]]])
+          |JsonCodecMaker.make[List[List[List[NullableItem | Null]]]]""".stripMargin
+      }).getMessage.contains("Cannot use an implicit"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """inline given autoCodec[A]: JsonValueCodec[A] = JsonCodecMaker.make[A]
+          |inline given listCodec[A]: JsonValueCodec[List[A]] =
+          |  NullableCodecs.listCodec(scala.compiletime.summonInline[JsonValueCodec[A]])
+          |JsonCodecMaker.make[List[List[NullableItem | Null]]]""".stripMargin
+      }).getMessage.contains("Cannot use an implicit"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """given JsonValueCodec[NullableItem] = JsonCodecMaker.make
+          |implicit class CodecOps[A](codec: JsonValueCodec[A]):
+          |  def toListCodec: JsonValueCodec[List[A]] = NullableCodecs.listCodec(codec)
+          |inline given listCodec[A]: JsonValueCodec[List[A]] = scala.compiletime.summonInline[JsonValueCodec[A]].toListCodec
+          |JsonCodecMaker.make[List[List[NullableItem | Null]]]""".stripMargin
+      }).getMessage.contains("Cannot use an implicit"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """inline given listCodec[A]: JsonValueCodec[List[A]] =
+          |  NullableCodecs.listCodec(NullableCodecs.productCodec(scala.compiletime.summonInline[Mirror.ProductOf[A]]))
+          |JsonCodecMaker.make[List[List[NullableItem | Null]]]""".stripMargin
+      }).getMessage.contains("it requires an instance of `Mirror`"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """import NullableInheritedCodecWithParam.given
+          |JsonCodecMaker.make[List[ItemWithInheritedCodecWithParam]]""".stripMargin
+      }).getMessage.contains("Cannot use an implicit"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """given itemsCodec: JsonValueCodec[List[CustomItem | Null]] =
+          |  NullableCodecs.listCodec(NullableCodecs.nullableCodec(CustomItem.codec))
+          |JsonCodecMaker.make[CustomItems]""".stripMargin
+      }).getMessage.contains("'itemsCodec'"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """given JsonCodec[CustomItem] = NullableCodecs.keyAndValueCodec(CustomItem.codec)
+          |given listCodec[A](using codec: JsonCodec[A]): JsonValueCodec[List[A]] =
+          |  NullableCodecs.listCodec(codec)
+          |JsonCodecMaker.make[NullableCustomItems]""".stripMargin
+      }).getMessage.contains("Cannot use an implicit"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """given JsonCodec[CustomItem] = NullableCodecs.keyAndValueCodec(CustomItem.codec)
+          |given listCodec[A](using codec: JsonValueCodec[A] & JsonKeyCodec[A]): JsonValueCodec[List[A]] =
+          |  NullableCodecs.listCodec(codec)
+          |JsonCodecMaker.make[NullableCustomItems]""".stripMargin
+      }).getMessage.contains("Cannot use an implicit"))
+      // Before Scala 3.7 a hidden codec can be detected but cannot be used
+      val canUseHiddenCodecs = typeChecks("(q: scala.quoted.Quotes) => (tpe: q.reflect.TypeRepr) => q.reflect.Implicits.searchIgnoring(tpe)()")
+      typeCheckErrors {
+        """object Codecs:
+          |  given (using Ordering[Int]): JsonValueCodec[CustomItem | Null] = NullableCodecs.noneCodec(CustomItem.codec)
+          |  given JsonValueCodec[CustomItem] = NullableCodecs.itemCodec("outer:")
+          |  val codec: JsonValueCodec[NullableCustomItem] = JsonCodecMaker.make""".stripMargin
+      }.exists(_.message.contains("Cannot use an implicit")) shouldBe !canUseHiddenCodecs
+      typeCheckErrors {
+        """object Codecs:
+          |  given JsonValueCodec[NullableItem] = JsonCodecMaker.make[NullableItem](CodecMakerConfig.withTransientNull(true))
+          |  object Nested:
+          |    given JsonValueCodec[NullableItem | Null] = JsonCodecMaker.make[NullableItem | Null]""".stripMargin
+      }.exists(_.message.contains("Cannot use an implicit")) shouldBe !canUseHiddenCodecs
+      typeCheckErrors {
+        """class Codecs:
+          |  case class Item(x: String)
+          |  given JsonValueCodec[Item] = NullableCodecs.anyCodec
+          |  object Nested:
+          |    given nullableCodec: JsonValueCodec[Item | Null] = JsonCodecMaker.make[Item | Null]""".stripMargin
+      }.exists(_.message.contains("Cannot use an implicit")) shouldBe !canUseHiddenCodecs
+      typeCheckErrors {
+        """given itemCodec: JsonValueCodec[ItemWithDefaultParamOfCodec | Null] =
+          |  JsonCodecMaker.make[ItemWithDefaultParamOfCodec | Null]""".stripMargin
+      }.exists(_.message.contains("Cannot use an implicit")) shouldBe !canUseHiddenCodecs
     }
     "don't generate codecs for recursive types that are unions with null by default" in {
       assert(intercept[TestFailedException](assertCompiles {

@@ -557,14 +557,15 @@ import DeResultCodecs.given
 ```
 
 7. `JsonCodecMaker.make` calls fail to derive codecs for Scala 3 union types (except unions of literals of the
-same type, like `"A" | "B"`, and unions of a supported type with `Null`, like `String | Null`), including opaque types
-of them.
+same type, like `"A" | "B"`, unions of a supported type with `Null`, like `String | Null`, and unions where other types are
+redundant, like `List[Int] | Seq[Int]`), including opaque types of them.
 
 Without the `-Yexplicit-nulls` compiler option, the compiler infers `String` instead of `String | Null` as a type of the
 root value, so please pass it explicitly, like here: `given JsonValueCodec[String | Null] = JsonCodecMaker.make[String | Null]`.
 
 Types with different empty values, like `Option[T] | Null`, `Option[T | Null]`, and `Opt[T] | Null`, are also not supported,
-because all these values are serialized to the same JSON `null`. Use `Option[T]`, `T | Null`, or `Opt[T]` instead.
+because all these values are serialized to the same JSON `null`. Use `Option[T]`, `T | Null`, or `Opt[T]` instead. Only
+encoding-only codecs support them.
 
 JSON `null` is parsed to `null` of `T | Null` without calling a custom codec of `T`. If that codec handles JSON `null`
 itself, like codecs for JSON ASTs do, then define it for the union too:
@@ -572,13 +573,43 @@ itself, like codecs for JSON ASTs do, then define it for the union too:
 given JsonValueCodec[Json | Null] = jsonCodec.asInstanceOf[JsonValueCodec[Json | Null]]
 ```
 
-Without the `-Yexplicit-nulls` compiler option, implicit codecs for `T` and `T | Null` in the same scope are ambiguous: they
-are reported as errors for nested values, and `make[T | Null]` derives a codec for `T` instead of using the custom one.
-Define only the codec for `T` as implicit, it is also used for values of `T | Null`:
+For types that are wrapped by opaque types or value classes, custom codecs should serialize their empty values to other JSON than
+`null` to be distinguished in unions with `Null`.
+
+Without the `-Yexplicit-nulls` compiler option, or with `unsafeNulls`, the compiler doesn't distinguish implicit codecs for `T`
+and `T | Null`. The macro does that by their declared types, and reports a compile-time error when a suitable codec cannot be
+selected:
+- parameterless codecs for `T` and `T | Null` that are defined in the same scope are ambiguous
+- a codec for `T | Null` isn't used for `T`, a codec for `List[T | Null]` isn't used for `List[T]`, and a generic codec, like
+`given [A](using JsonValueCodec[A]): JsonValueCodec[List[A]]`, isn't used when a codec for `T | Null` was passed to it, or summoned
+by its inline code, instead of a codec for `T`, or vice versa
+
+A codec for `List[T]` isn't used for `List[T | Null]` too, but a new codec is derived with a compile-time warning. Define implicit
+codecs for both types when they should have the same JSON representation.
+
+Implicit values that are summoned by inline codecs are checked only when their types depend on type parameters of the codec. Codecs
+for `A | Null` should be passed to them by `using` parameters, because `summonInline[JsonValueCodec[A | Null]]` isn't distinguished
+from `summonInline[JsonValueCodec[A]]`.
+
+A codec for `T` is preferred for `T | Null` over codecs for any type, like `given [A]: JsonValueCodec[A]`, unless the
+`-Yexplicit-nulls` compiler option is turned on.
+
+Codecs for any type get `null` values of `T | Null` too. If they don't expect `null`, then use an upper bound to skip them for such
+values, like here: `given [A <: AnyRef: ClassTag]: JsonValueCodec[A]`. Bounds don't skip nested `null` values without the
+`-Yexplicit-nulls` compiler option, so `given [A <: AnyRef]: JsonValueCodec[List[A]]` is used for `List[T | Null]`.
+
+With Scala versions before 3.7 a codec for `T` can also hide a codec for `T | Null`, or vice versa. It is reported when the hidden
+codec is defined in an enclosing class or object, or when it has parameters or is ambiguous in the implicit scope of `T`, like
+companion objects of `T` and its parents. Hidden codecs that are local, imported, or top-level cannot be detected.
+
+Prefer to define only the codec for `T` as implicit, it is also used for values of `T | Null`:
 ```scala
 given fooCodec: JsonValueCodec[Foo] = ??? // a custom codec
 val nullableFooCodec: JsonValueCodec[Foo | Null] = JsonCodecMaker.make[Foo | Null] // uses `fooCodec`
 ```
+To use generic codecs for types with nullable type arguments, like `List[Foo | Null]`, define the codec for `Foo | Null` as implicit
+instead of the codec for `Foo`, or declare the generic codec for `List[A | Null]` and handle `null` values in it.
+If codecs for both `T` and `T | Null` are required, then use the `-Yexplicit-nulls` compiler option.
 
 Workaround: define custom codecs for other union types with `implicit val` before the `JsonCodecMaker.make` call, like [here](https://github.com/plokhotnyuk/jsoniter-scala/blob/7da4af1c45e11f3877708ab6d394dad9f92a3766/jsoniter-scala-macros/shared/src/test/scala-3/com/github/plokhotnyuk/jsoniter_scala/macros/JsonCodeMakerNewTypeSpec.scala#L16-L45)
 and [here](https://github.com/plokhotnyuk/jsoniter-scala/blob/7da4af1c45e11f3877708ab6d394dad9f92a3766/jsoniter-scala-macros/shared/src/test/scala-3/com/github/plokhotnyuk/jsoniter_scala/macros/JsonCodeMakerNewTypeSpec.scala#L47-L137).
