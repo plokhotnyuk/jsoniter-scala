@@ -32,6 +32,15 @@ lazy val updateVersionInReadmeAndExamples: ReleaseStep = { st: State =>
   st
 }
 
+// Maven Central doesn't require checksums of signatures, but counts them in its monthly limit of published files
+lazy val removeSignatureChecksums: ReleaseStep = { st: State =>
+  val stagingDir = Project.extract(st).get(LocalRootProject / target) / "sona-staging"
+  val files = (stagingDir ** ("*.asc.md5" || "*.asc.sha1")).get
+  IO.delete(files)
+  st.log.info(s"Removed ${files.size} checksums of signatures from $stagingDir")
+  st
+}
+
 addCommandAlias(
   "releaseTest",
   "+jsoniter-scala-coreJVM/test; +jsoniter-scala-coreJS/test; +jsoniter-scala-coreNative/test; " +
@@ -73,6 +82,7 @@ releaseProcess := Seq[ReleaseStep](
   commitReleaseVersion,
   tagRelease,
   releaseStepCommandAndRemaining("releasePublish"),
+  removeSignatureChecksums,
   releaseStepCommand("sonaRelease"),
   setNextVersion,
   commitNextVersion,
