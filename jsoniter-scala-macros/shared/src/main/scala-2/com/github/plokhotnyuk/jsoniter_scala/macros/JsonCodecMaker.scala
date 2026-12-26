@@ -2597,7 +2597,9 @@ object JsonCodecMaker {
         // unexpected ones. Keys of short objects are searched cyclically from the expected key at `i` to skip missing
         // optional fields faster. If the key was not matched by bytes with the expected one, the search starts from the
         // next key and the expected key is compared last (escaped keys are not matched by bytes). Keys of other objects
-        // are searched by hash codes
+        // are searched by hash codes. For objects with more than 64 keys it is done in a separate method, because HotSpot
+        // doesn't compile methods that exceed 8000 bytes of bytecode, while keys in the expected order don't need the
+        // search at all
         val findFieldIndex = {
           val num = readFields.size
           if (readFields.isEmpty) q"i = $num"
@@ -2618,20 +2620,27 @@ object JsonCodecMaker {
                   }) ()"""
             }
           } else {
-            def genCollisions(fs: collection.Seq[FieldInfo]): Tree =
-              fs.foldRight(q"()": Tree) { (fieldInfo, acc) =>
-                q"if (in.isCharBufEqualsTo(l, ${fieldInfo.mappedName})) i = ${readFieldIndices(fieldInfo.mappedName)} else $acc"
-              }
-
-            val hashCode = (fi: FieldInfo) => JsonReader.toHashCode(fi.mappedName.toCharArray, fi.mappedName.length)
-            val cases = groupByOrdered(readFields)(hashCode).map { case (hash, fs) =>
-              cq"$hash => ${genCollisions(fs)}"
-            } :+ cq"_ => ()"
-            val setIndex =
-              q"""i = $num
-                  (in.charBufToHashCode(l): @_root_.scala.annotation.switch) match {
+            def genSearch(default: Tree, found: Int => Tree): Tree = {
+              val hashCode = (fi: FieldInfo) => JsonReader.toHashCode(fi.mappedName.toCharArray, fi.mappedName.length)
+              val cases = groupByOrdered(readFields)(hashCode).map { case (hash, fs) =>
+                cq"$hash => ${fs.foldRight(default) { (fieldInfo, acc) =>
+                  q"if (in.isCharBufEqualsTo(l, ${fieldInfo.mappedName})) ${found(readFieldIndices(fieldInfo.mappedName))} else $acc"
+                }}"
+              } :+ cq"_ => $default"
+              q"""(in.charBufToHashCode(l): @_root_.scala.annotation.switch) match {
                     case ..$cases
                   }"""
+            }
+
+            val setIndex =
+              if (readFields.size <= 64) {
+                q"""i = $num
+                    ${genSearch(q"()", i => q"i = $i")}"""
+              } else {
+                val name = TermName(c.freshName("k"))
+                trees += q"private[this] def $name(in: _root_.com.github.plokhotnyuk.jsoniter_scala.core.JsonReader, l: _root_.scala.Int): _root_.scala.Int = ${genSearch(q"$num", i => q"$i")}"
+                q"i = $name(in, l)"
+              }
             if (isMatchedByBytes) q"if (l >= 0) $setIndex"
             else setIndex
           }
