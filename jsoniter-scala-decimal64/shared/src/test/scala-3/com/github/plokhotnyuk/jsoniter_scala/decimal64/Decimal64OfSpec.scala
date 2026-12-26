@@ -92,6 +92,13 @@ class Decimal64OfSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyC
       val restoredRate = pln / eur // the type should be inferred
       (restoredRate: Rate[EUR, PLN]) shouldBe eurToPln
       eur.fma(eurToPln, Amount[PLN](0.2)) shouldBe Amount[PLN](400)
+
+      given inverse[A <: Currency, B <: Currency]: UnitProduct[("rate", A, B), ("rate", B, A), NoUnit] = UnitProduct.of
+
+      val one = eurToPln * plnToEur // the type should be inferred, both orders of factors give the same unit
+      (one: Decimal64) shouldBe Decimal64.One
+      val inverseRate = Decimal64.One / eurToPln // the type should be inferred
+      (inverseRate: Rate[PLN, EUR]) shouldBe plnToEur
     }
     "support quantities of different dimensions" in {
       val lamps = Quantity[Item](3)
@@ -153,6 +160,28 @@ class Decimal64OfSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyC
       x5.toDecimal64 shouldBe b.toDecimal64
       val x6 = c / b // isn't ambiguous
       (x6: Decimal64Of["A"]) shouldBe a
+
+      given percentage: UnitProduct["C", "percent", "C"] = UnitProduct.of
+
+      val percent = Decimal64.fromString("0.5").as["percent"]
+      val x7 = c * percent
+      (x7: Decimal64Of["C"]).show shouldBe "3"
+      val x8 = c / c // the ratio is preferred over percents
+      (x8: Decimal64) shouldBe Decimal64.One
+      val x9 = x7 / percent
+      (x9: Decimal64Of["C"]) shouldBe c
+    }
+    "not allow numbers without units as factors of declared products" in {
+      given generic[U]: UnitProduct[U, "A", "B"] = UnitProduct.of
+
+      val n = Decimal64.fromInt(2)
+      val a = Decimal64.fromInt(3).as["A"]
+      val x1 = n * a
+      (x1: Decimal64Of["A"]).show shouldBe "6"
+      val x2 = a * n
+      (x2: Decimal64Of["A"]) shouldBe x1
+      assertTypeError("UnitProduct.of[NoUnit, \"A\", \"B\"]")
+      assertTypeError("UnitProduct.of[\"A\", NoUnit, \"B\"]")
     }
     "be created from doubles without loss of digits and rounded to cents" in {
       Quantity[Item](9.95).show shouldBe "9.95" // `Decimal64.fromDouble(9.95)` returns 9.949999999999999
@@ -209,6 +238,12 @@ class Decimal64OfSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyC
       assertTypeError("price / quantity")
       assertTypeError("number / price")
       assertTypeError("amount.as[(\"price\", EUR, Item)]")
+      assertTypeError("number.as") // the unit is unknown
+      assertTypeError("number.as + number.as")
+      assertTypeError("(price: Any) match { case x: Price[EUR, Item] => x }")
+      assertTypeError("List[Any](amount, 7L).collect { case x: Amount[EUR] => x }")
+      assertTypeError("List[Any](number, 7L).collect { case x: Decimal64 => x }")
+      "val x: Price[EUR, Item] = number.as" should compile
       assertTypeError("price % quantity")
       assertTypeError("price % number")
       assertTypeError("price.round(2, RoundingMode.UP) + number")

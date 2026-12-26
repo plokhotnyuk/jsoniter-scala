@@ -605,6 +605,63 @@ object Graph {
 }
 ```
 
+11. Conflicting `UnitProduct` declarations for `Decimal64Of` aren't reported when they are in different scopes: the
+innermost one is selected silently:
+```scala
+type Price = Decimal64Of["price"]
+type Quantity = Decimal64Of["quantity"]
+
+object Units { given net: UnitProduct["price", "quantity", "net"] = UnitProduct.of }
+object Other { given gross: UnitProduct["price", "quantity", "gross"] = UnitProduct.of }
+
+import Units.given
+
+def total(price: Price, quantity: Quantity) = {
+  import Other.given
+  price * quantity // returns Decimal64Of["gross"]
+}
+```
+
+Workaround: keep all products in a single object, where conflicts are reported as ambiguous, and declare types of results,
+because the expected type selects the right product:
+```scala
+def total(price: Price, quantity: Quantity): Decimal64Of["net"] = {
+  import Other.given
+  price * quantity
+}
+```
+
+12. The Scala 3.9+ compiler [crashes](https://github.com/scala/scala3/issues/27930) with errors like
+`J (of class java.lang.Character)` when `Decimal64Of` is passed as an argument for `F[_]`:
+```scala
+class Repo[F[_]]
+
+object Repos { val repo = new Repo[Decimal64Of] }
+```
+
+Workaround: use `Decimal64.Of` instead of the alias:
+```scala
+object Repos { val repo = new Repo[Decimal64.Of] }
+```
+
+13. Units of `Decimal64Of` don't exist in runtime. Matching by its types isn't compiled, but generic code with `ClassTag`,
+`isInstanceOf`, and `asInstanceOf` accept numbers with any unit, and even `Long` values:
+```scala
+def pick[T: ClassTag](xs: List[Any]): List[T] = xs.collect { case x: T => x }
+
+pick[Price](List(quantity, 7L)) // returns both values as prices
+```
+
+Workaround: wrap numbers that should be distinguished in runtime by classes:
+```scala
+enum Value {
+  case OfPrice(value: Price)
+  case OfQuantity(value: Quantity)
+}
+
+def prices(xs: List[Value]): List[Price] = xs.collect { case Value.OfPrice(x) => x }
+```
+
 ## How to develop
 
 Feel free to ask questions in [chat](https://gitter.im/plokhotnyuk/jsoniter-scala), open issues, 

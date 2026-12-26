@@ -23,7 +23,8 @@ package com.github.plokhotnyuk.jsoniter_scala.decimal64
 
 import java.math.{BigDecimal, BigInteger, RoundingMode}
 import scala.annotation.{switch, targetName}
-import scala.reflect.ClassTag
+import scala.compiletime.{error, summonFrom}
+import scala.reflect.{ClassTag, TypeTest}
 import scala.scalajs.js
 import scala.util.control.NoStackTrace
 
@@ -57,6 +58,10 @@ type Decimal64 = Decimal64.Of[NoUnit]
   * unit, division by a number with the same unit returns [[Decimal64]]. Other combinations of units need [[UnitProduct]].
   *
   * Use `Decimal64.fromString("19.99").as["price"]` to add the unit, and `toDecimal64` to remove it.
+  *
+  * Units don't exist in runtime, so matching by types, like `case x: Decimal64Of["price"]`, isn't compiled.
+  *
+  * Pass `Decimal64.Of` instead of this alias as an argument for `F[_]`, because the alias crashes compilers of Scala 3.9+.
   */
 type Decimal64Of[U] = Decimal64.Of[U]
 
@@ -120,6 +125,12 @@ object Decimal64 extends Decimal64Units {
     * Allows creation of `Array[Decimal64]` values that are arrays of primitives (`long[]`) in runtime.
     */
   implicit def decimal64ClassTag[U]: ClassTag[Of[U]] = ClassTag.Long
+
+  /**
+    * Forbids matching by types of numbers, because `decimal64ClassTag` would accept any unit and any `Long` value.
+    */
+  inline given decimal64TypeTest[S, U]: TypeTest[S, Of[U]] =
+    error("cannot match by the type of Decimal64 numbers, they are not distinguishable from Long values in runtime")
 
   /**
     * Allows `==` and `!=` for values of this type with the same unit only.
@@ -433,12 +444,15 @@ object Decimal64 extends Decimal64Units {
 
   extension (x: Decimal64) {
     /**
-      * Adds the unit of measurement.
+      * Adds the unit of measurement. Isn't compiled when the unit is neither provided nor known from the expected type.
       *
       * @tparam U the unit
       * @return the same number
       */
-    inline def as[U]: Of[U] = x
+    inline def as[U]: Of[U] = summonFrom {
+      case _: (Any =:= U) => error("the unit is unknown, provide it like `as[\"price\"]`") // `Any` is inferred for omitted units
+      case _ => x
+    }
   }
 
   // Arithmetic operations without the rounding mode round half to even to 16 significant digits (or less for subnormal

@@ -35,8 +35,11 @@ sealed trait NoUnit
   * given total: UnitProduct["price", "quantity", "amount"] = UnitProduct.of
   * }}}
   *
-  * Declare each product once, without the swapped one. If declarations give different units for the same operation, it isn't
-  * compiled as ambiguous, until the expected type selects one of them.
+  * Declare each product once, without the swapped one, and without [[NoUnit]] as a factor. If declarations from the same scope
+  * give different units for the same operation, it isn't compiled as ambiguous, until the expected type selects one of them.
+  *
+  * Keep all products in a single object, because conflicts between scopes aren't reported: declarations and imports of an inner
+  * scope silently hide ones of outer scopes, and any of them hide ones from companions.
   *
   * Give names to instances, because generated names of anonymous ones are the same for all string literals. Import them by
   * `import x.given`, or define them in companions of types that are used as units, where they are found without imports.
@@ -49,7 +52,10 @@ object UnitProduct {
   /**
     * Returns an instance for any units, that is shared to avoid allocations.
     */
-  def of[A, B, C]: UnitProduct[A, B, C] = instance.asInstanceOf[UnitProduct[A, B, C]]
+  def of[A, B, C](using
+      @implicitNotFound("NoUnit cannot be a factor, numbers without units keep the unit of another factor") a: NotGiven[A =:= NoUnit],
+      @implicitNotFound("NoUnit cannot be a factor, numbers without units keep the unit of another factor") b: NotGiven[B =:= NoUnit]
+  ): UnitProduct[A, B, C] = instance.asInstanceOf[UnitProduct[A, B, C]]
 }
 
 /**
@@ -58,11 +64,12 @@ object UnitProduct {
 @implicitNotFound("cannot multiply numbers with units ${A} and ${B}, define a given UnitProduct for them")
 final class CanMultiply[A, B, C] private[decimal64] ()
 
-// Both orders have the same priority to not select one of conflicting products silently, squares are supported by `direct` only
+// Both orders have the same priority to not select one of conflicting products silently. `swapped` is disabled when `direct` gives
+// the same unit, like for squares. Multiplication by numbers without units is supported by `byNumber` only
 object CanMultiply extends CanMultiplyLowPriority {
-  given direct[A, B, C](using UnitProduct[A, B, C]): CanMultiply[A, B, C] = of
+  given direct[A, B, C](using UnitProduct[A, B, C], NotGiven[A =:= NoUnit]): CanMultiply[A, B, C] = of
 
-  given swapped[A, B, C](using UnitProduct[B, A, C], NotGiven[A =:= B]): CanMultiply[A, B, C] = of
+  given swapped[A, B, C](using UnitProduct[B, A, C], NotGiven[UnitProduct[A, B, C]], NotGiven[A =:= NoUnit]): CanMultiply[A, B, C] = of
 }
 
 private[decimal64] trait CanMultiplyLowPriority {
@@ -79,11 +86,12 @@ private[decimal64] trait CanMultiplyLowPriority {
 @implicitNotFound("cannot divide numbers with units ${C} and ${A}, define a given UnitProduct for them")
 final class CanDivide[C, A, B] private[decimal64] ()
 
-// Both divisors have the same priority to not select one of conflicting products silently, squares are supported by `byFirst` only
+// Both divisors have the same priority to not select one of conflicting products silently. `bySecond` is disabled when `byFirst`
+// gives the same unit, like for squares. Division of numbers with the same unit is supported by `ratio` only
 object CanDivide extends CanDivideLowPriority {
-  given byFirst[A, B, C](using UnitProduct[A, B, C]): CanDivide[C, A, B] = of
+  given byFirst[A, B, C](using UnitProduct[A, B, C], NotGiven[A =:= C]): CanDivide[C, A, B] = of
 
-  given bySecond[A, B, C](using UnitProduct[A, B, C], NotGiven[A =:= B]): CanDivide[C, B, A] = of
+  given bySecond[A, B, C](using UnitProduct[A, B, C], NotGiven[UnitProduct[B, A, C]], NotGiven[B =:= C]): CanDivide[C, B, A] = of
 }
 
 private[decimal64] trait CanDivideLowPriority {
