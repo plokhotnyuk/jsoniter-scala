@@ -715,6 +715,26 @@ val sum1: Amount = amounts.total // the same as amounts.foldLeft(Decimal64.Zero.
 val sum2: Amount = amounts.toArray.total // doesn't box numbers
 ```
 
+15. In Scala 3, a `JsonCodecMaker.make` call that derives codecs for more than ~250 different classes fails to compile
+with the `a parameter list's length cannot exceed 254` error. The macro defines an array of field names per class outside
+the generated codec class, and the compiler passes each of them as a parameter of its constructor, but JVMs limit the
+number of parameters.
+
+It will be fixed after migration of `jsoniter-scala` from Scala 3.3 LTS to Scala 3.9 LTS, where macros can define classes
+with their own fields (`Symbol.newClass` and `ClassDef.apply` are experimental in Scala 3.3), so these arrays will be
+stored in fields of the codec, as in Scala 2. Using Scala 3.9 with current versions of `jsoniter-scala` doesn't help.
+
+Workaround: define separate codecs for some of the nested classes to not count them and their nested classes:
+```scala
+case class Root(orders: Orders, catalog: Catalog)
+
+given JsonValueCodec[Orders] = JsonCodecMaker.make // up to ~250 classes
+given JsonValueCodec[Catalog] = JsonCodecMaker.make // up to ~250 classes
+given JsonValueCodec[Root] = JsonCodecMaker.make
+```
+Separate codecs of ADT leaf classes don't write discriminator fields, so for ADTs with that many case classes it works
+only when the discriminator is turned off by `withDiscriminatorFieldName(None)`.
+
 ## How to develop
 
 Feel free to ask questions in [chat](https://gitter.im/plokhotnyuk/jsoniter-scala), open issues, 
