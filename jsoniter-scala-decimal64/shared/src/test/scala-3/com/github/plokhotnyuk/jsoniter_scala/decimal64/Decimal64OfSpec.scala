@@ -26,7 +26,30 @@ import org.scalacheck.Gen
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import org.scalatestplus.scalacheck.ScalaCheckPropertyChecks
+import scala.compiletime.{erasedValue, error}
 
+/**
+  * Tests of [[Decimal64Of]] that are also examples to borrow, until the documentation module is created.
+  *
+  * The modeled domain is trading of goods in different currencies: goods are sold by items, metres, or square metres, prices are
+  * for one of these units, amounts are products of prices and quantities, and rates convert prices and amounts between currencies.
+  *
+  * Challenges that are solved by the module:
+  *  - adding or comparing numbers with different units, like EUR and PLN, or prices and amounts: isn't compiled
+  *  - multiplication and division that change units: one `UnitProduct` declares the product for both orders of factors and both
+  *    divisions, undeclared products aren't compiled, conflicting ones in the same scope need the expected type to select one
+  *  - the cost of type safety: units exist in compile time only, so numbers are `Long` values, and arrays of them are `long[]`
+  *  - binary fractions: decimal ones are stored exactly, up to 16 digits
+  *  - sums of collections and arrays: `total` keeps the unit, and returns zero for empty ones
+  *  - matching by types of numbers, that cannot work without units in runtime: isn't compiled
+  *
+  * Challenges that are solved by additional code in the companion object:
+  *  - `as` adds any unit without checks: constructors of `Price`, `Quantity`, and `Amount` are used instead
+  *  - digits that cannot be paid: constructors of `Price` and `Amount` round to cents, `rounded` does it for results of operations
+  *  - `Double` literals, like `9.95`, that `Decimal64.fromDouble` converts to 9.949999999999999: constructors restore them
+  *  - behavior that depends on the unit: `Label` and `scaleOf` select it in compile time
+  *  - units that are known in runtime only: `CurrencyTag` keeps the currency for the whole array, `Value` wraps each number
+  */
 class Decimal64OfSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyChecks {
   import Decimal64OfSpec.{given, _}
 
@@ -225,6 +248,26 @@ class Decimal64OfSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyC
         xs.map(_.as["unit"]).total.toDecimal64 shouldBe expected
         xs.map(_.as["unit"]).toArray.total.toDecimal64 shouldBe expected
       }
+    }
+    "select behavior by units instead of matching by types of numbers" in {
+      val price = Price[EUR, Item](19.99)
+      val quantity = Quantity[Metre](2.1234)
+      val amount = Amount[PLN](1.5)
+      price.label shouldBe "19.99 EUR/item"
+      quantity.label shouldBe "2.1234 m"
+      amount.label shouldBe "1.5 PLN"
+      assertTypeError("eurToPln.label") // the instance for rates isn't declared
+      (quantity * Decimal64.One).rounded shouldBe Quantity[Metre](2.123)
+      (amount / Decimal64.fromInt(7)).rounded shouldBe Amount[PLN](0.21)
+      assertTypeError("eurToPln.rounded") // the scale for rates isn't declared
+      val payments = Payments("PLN", Array("10", "2.5").map(Decimal64.fromString(_)))
+      payments.amounts.getClass shouldBe classOf[Array[Long]]
+      payments.totalInEur shouldBe Amount[EUR](2.5)
+      Payments("EUR", Array(Decimal64.Ten)).totalInEur shouldBe Amount[EUR](10)
+      Payments("USD", Array(Decimal64.Ten)).totalInEur shouldBe Amount[EUR](8)
+      intercept[IllegalArgumentException](Payments("XXX", Array(Decimal64.Ten)))
+      val values = List(Value.OfPrice(price), Value.OfQuantity(quantity))
+      values.collect { case Value.OfPrice(x) => x } shouldBe List(price)
     }
     "not be mixed by mistake" in {
       val amount = Amount[EUR](1)
@@ -453,6 +496,82 @@ object Decimal64OfSpec {
   val plnToUsd: Rate[PLN, USD] = Amount[USD](1) / Amount[PLN](4)
   val usdToEur: Rate[USD, EUR] = Amount[EUR](1) / Amount[USD](1.25)
   val usdToPln: Rate[USD, PLN] = Amount[PLN](4) / Amount[USD](1)
+
+  // How to select behavior by units
+  //
+  // Numbers are `Long` values in runtime, so `case x: Price[EUR, Item]` isn't compiled. Match by units instead, they are known
+  // in compile time. If they aren't, keep a value that represents the unit next to numbers:
+  //  1. `Label`: a type class, when behavior depends on the unit and new units can be added anywhere
+  //  2. `scaleOf`: an inline match, when only a constant depends on the unit and all units are known in one place
+  //  3. `CurrencyTag`: a tag, when the unit is known in runtime only, but is the same for many numbers
+  //  4. `Value`: a wrapper, when numbers with different units are mixed in one collection, allocates an object per number
+
+  // 1. Instances for new units can be declared anywhere, a missing one is reported in compile time. Numbers are passed without
+  // boxing. Name the instances: anonymous ones for units that are string literals get the same name and aren't compiled together
+  trait Label[U] {
+    def apply(x: Decimal64Of[U]): String
+  }
+
+  object Label {
+    given price[C <: Currency, M <: Measure](using c: ValueOf[C], m: ValueOf[M]): Label[("price", C, M)] with {
+      def apply(x: Price[C, M]): String = s"${x.show} ${c.value}/${m.value}"
+    }
+
+    given quantity[M <: Measure](using m: ValueOf[M]): Label[("quantity", M)] with {
+      def apply(x: Quantity[M]): String = s"${x.show} ${m.value}"
+    }
+
+    given amount[C <: Currency](using c: ValueOf[C]): Label[("amount", C)] with {
+      def apply(x: Amount[C]): String = s"${x.show} ${c.value}"
+    }
+  }
+
+  // 2. Is replaced by the constant in compile time. The unit should be known in the place of the call, so generic callers should
+  // be `inline` too. Match by `erasedValue[U]`, because `inline x match` by types of numbers isn't compiled
+  inline def scaleOf[U]: Int = inline erasedValue[U] match {
+    case _: ("price", c, m) => 2
+    case _: ("amount", c) => 2
+    case _: ("quantity", m) => 3
+    case _ => error("the scale for the unit isn't declared")
+  }
+
+  extension [U](x: Decimal64Of[U]) {
+    def label(using l: Label[U]): String = l(x)
+
+    inline def rounded: Decimal64Of[U] = x.round(scaleOf[U], RoundingMode.HALF_EVEN)
+  }
+
+  // 3. Matching by the tag tells the compiler which currency `C` is, and warns if some of them are missed. One tag is enough for
+  // the whole array, that is still `long[]` in runtime
+  enum CurrencyTag[C <: Currency] {
+    case Euro extends CurrencyTag[EUR]
+    case Zloty extends CurrencyTag[PLN]
+    case Dollar extends CurrencyTag[USD]
+  }
+
+  final class Payments[C <: Currency](val currency: CurrencyTag[C], val amounts: Array[Amount[C]]) {
+    def totalInEur: Amount[EUR] = currency match {
+      case CurrencyTag.Euro => amounts.total // is `Amount[EUR]` here
+      case CurrencyTag.Zloty => amounts.total * plnToEur // is `Amount[PLN]` here, `usdToEur` isn't compiled
+      case CurrencyTag.Dollar => amounts.total * usdToEur
+    }
+  }
+
+  object Payments {
+    // The only place where the unit is selected in runtime, for example, by the currency code from a parsed message
+    def apply(code: String, xs: Array[Decimal64]): Payments[? <: Currency] = code match {
+      case "EUR" => new Payments(CurrencyTag.Euro, xs.map(Amount[EUR](_)))
+      case "PLN" => new Payments(CurrencyTag.Zloty, xs.map(Amount[PLN](_)))
+      case "USD" => new Payments(CurrencyTag.Dollar, xs.map(Amount[USD](_)))
+      case _ => throw new IllegalArgumentException("unknown currency")
+    }
+  }
+
+  // 4. Is the simplest one
+  enum Value {
+    case OfPrice(value: Price[EUR, Item])
+    case OfQuantity(value: Quantity[Metre])
+  }
 
   // All these currencies have 2 digits after the decimal point
   private def roundToCents(x: Decimal64): Decimal64 = x.round(2, RoundingMode.HALF_EVEN)

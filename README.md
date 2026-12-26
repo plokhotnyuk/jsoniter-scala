@@ -652,7 +652,36 @@ def pick[T: ClassTag](xs: List[Any]): List[T] = xs.collect { case x: T => x }
 pick[Price](List(quantity, 7L)) // returns both values as prices
 ```
 
-Workaround: wrap numbers that should be distinguished in runtime by classes:
+Workarounds (see [`Decimal64OfSpec`](https://github.com/plokhotnyuk/jsoniter-scala/blob/master/jsoniter-scala-decimal64/shared/src/test/scala-3/com/github/plokhotnyuk/jsoniter_scala/decimal64/Decimal64OfSpec.scala)
+for the full code of tested examples with prices, quantities, and amounts in different currencies):
+- When the unit is known in compile time, select behavior by a type class. Name its instances, because anonymous ones for
+string literals get the same name and aren't compiled together:
+```scala
+trait Label[U] { def apply(x: Decimal64Of[U]): String }
+
+object Label {
+  given price: Label["price"] with { def apply(x: Price): String = "$" + x.show }
+  given quantity: Label["quantity"] with { def apply(x: Quantity): String = x.show + " pcs" }
+}
+
+extension [U](x: Decimal64Of[U]) def label(using l: Label[U]): String = l(x)
+```
+- When the unit is known in runtime only, but is the same for many numbers, keep one tag for all of them. Matching by the
+tag restores the unit:
+```scala
+enum Tag[U] {
+  case OfPrice extends Tag["price"]
+  case OfQuantity extends Tag["quantity"]
+}
+
+final class Column[U](val tag: Tag[U], val values: Array[Decimal64Of[U]]) {
+  def total: String = tag match {
+    case Tag.OfPrice => "$" + values.total.show // `values` is `Array[Price]` here
+    case Tag.OfQuantity => values.total.show + " pcs"
+  }
+}
+```
+- When numbers with different units are mixed in one collection, wrap them by classes, that allocates an object per number:
 ```scala
 enum Value {
   case OfPrice(value: Price)
