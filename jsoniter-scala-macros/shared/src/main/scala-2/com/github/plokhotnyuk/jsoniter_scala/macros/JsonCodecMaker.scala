@@ -2304,6 +2304,9 @@ object JsonCodecMaker {
                   i == l
                 }
               })"""
+        } else if (tpe1 <:< typeOf[AnyRef]) {
+          q"""_root_.java.util.Arrays.equals(x1.asInstanceOf[_root_.scala.Array[_root_.scala.AnyRef]],
+                x2.asInstanceOf[_root_.scala.Array[_root_.scala.AnyRef]])"""
         } else q"_root_.java.util.Arrays.equals(x1, x2)"
       }
 

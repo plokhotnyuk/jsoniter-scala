@@ -56,6 +56,17 @@ class JsonCodecMakerExplicitNullsSpec extends VerifyingSpec {
       verifyDeser(codecOfMap, ExplicitNullsJavaEnum.values.map(x => (x, x.ordinal)).toMap,
         ExplicitNullsJavaEnum.values.map(x => s"\"$x\":${x.ordinal}").mkString("{", ",", "}"))
     }
+    "deserialize arrays" in {
+      readFromString("[true,false]")(using make[Array[Boolean]]) shouldBe Array(true, false)
+      readFromString("[1,2]")(using make[Array[Byte]]) shouldBe Array[Byte](1, 2)
+      readFromString("[1,2]")(using make[Array[Short]]) shouldBe Array[Short](1, 2)
+      readFromString("[1,2]")(using make[Array[Int]]) shouldBe Array(1, 2)
+      readFromString("[1,2]")(using make[Array[Long]]) shouldBe Array(1L, 2L)
+      readFromString("[1.5,2.5]")(using make[Array[Float]]) shouldBe Array(1.5f, 2.5f)
+      readFromString("[1.5,2.5]")(using make[Array[Double]]) shouldBe Array(1.5, 2.5)
+      readFromString("""["V","W"]""")(using make[Array[Char]]) shouldBe Array('V', 'W')
+      readFromString("""["VVV","WWW"]""")(using make[Array[String]]) shouldBe Array("VVV", "WWW")
+    }
     "deserialize integers with decimal notation" in {
       verifyDeser(make[List[Int]](CodecMakerConfig.withAllowDecimalNotationForIntegers(true)), List(1, 20), "[1.0,2e1]")
       verifyDeser(make[List[BigInt]](CodecMakerConfig.withAllowDecimalNotationForIntegers(true)), List(BigInt(1), BigInt(20)),

@@ -276,6 +276,8 @@ object SharedEmptyMutables {
   val ms: collection.mutable.Set[Int] = collection.mutable.Set.empty
 }
 
+case class ReferenceArrayDefaults(s: Array[String] = Array("VVV"), bi: Array[BigInt] = Array(BigInt(1)))
+
 case class SharedEmptyMutableDefaults(
   ab: collection.mutable.ArrayBuffer[Int] = SharedEmptyMutables.ab,
   lb: collection.mutable.ListBuffer[Int] = SharedEmptyMutables.lb,
@@ -3019,6 +3021,9 @@ class JsonCodecMakerSpec extends VerifyingSpec {
     "don't serialize default values of case classes that defined for fields when the transientDefault flag is on (by default)" in {
       val codecOfDefaults: JsonValueCodec[Defaults] = make
       verifySer(codecOfDefaults, Defaults(), "{}")
+      val codecOfReferenceArrayDefaults = make[ReferenceArrayDefaults]
+      verifySer(codecOfReferenceArrayDefaults, ReferenceArrayDefaults(), "{}")
+      verifySer(codecOfReferenceArrayDefaults, ReferenceArrayDefaults(_root_.scala.Array("WWW"), _root_.scala.Array(BigInt(1))), """{"s":["WWW"]}""")
       verifySer(codecOfDefaults, Defaults(oc = _root_.scala.None, l = _root_.scala.collection.immutable.Nil), """{}""")
     }
     "throw parse exception for missing field with default value when the requireDefaultFields flag is on" in {

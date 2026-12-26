@@ -3066,7 +3066,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       ref
     }), List(arg1.asTerm, arg2.asTerm)).asExpr.asInstanceOf[Expr[Boolean]]
 
-  private def genArrayEquals[T: Type](tpe: TypeRepr, x1t: Expr[T], x2t: Expr[T]): Expr[Boolean] =
+  private def genArrayEquals[T: Type](tpe: TypeRepr, x1t: Expr[T], x2t: Expr[T])(using Quotes): Expr[Boolean] =
     val tpe1 = typeArg1(tpe)
     if (tpe1 <:< arrayOfWildcardTpe) {
       tpe1.asType match
@@ -3148,7 +3148,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     } else if (tpe1 =:= charTpe) {
       '{ java.util.Arrays.equals(${x1t.asInstanceOf[Expr[Array[Char]]]}, ${x2t.asInstanceOf[Expr[Array[Char]]]}) }
     } else if (tpe1 <:< anyRefTpe) {
-      '{ java.util.Arrays.equals(${x1t.asInstanceOf[Expr[Array[AnyRef]]]}, ${x2t.asInstanceOf[Expr[Array[AnyRef]]]}) }
+      '{ java.util.Arrays.equals($x1t.asInstanceOf[Array[AnyRef | Null]], $x2t.asInstanceOf[Array[AnyRef | Null]]) }
     } else fail(s"Can't compare arrays of type ${tpe1.show}")
 
   private def withDecoderFor[T: Type](refKey: DecoderMethodKey, arg: Expr[T], in: Expr[JsonReader])
@@ -3918,16 +3918,19 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
                                                                      x: Expr[G], in: Expr[JsonReader])(using Quotes): Expr[Unit] =
       '{ $x.addOne(${genReadVal(types, genNullValue[V](types), isStringified, false, in)}) }
 
+  // Results are cast because with explicit nulls the compiler treats values returned by Java methods as nullable
   private def genArraysCopyOf[T: Type](tpe: TypeRepr, x: Expr[Array[T]], newLen: Expr[Int])(using Quotes): Expr[Array[T]] = {
-    if (tpe =:= booleanTpe) '{ java.util.Arrays.copyOf(${x.asInstanceOf[Expr[Array[Boolean]]]}, $newLen) }
-    else if (tpe =:= byteTpe) '{ java.util.Arrays.copyOf(${x.asInstanceOf[Expr[Array[Byte]]]}, $newLen) }
-    else if (tpe =:= shortTpe) '{ java.util.Arrays.copyOf(${x.asInstanceOf[Expr[Array[Short]]]}, $newLen) }
-    else if (tpe =:= intTpe) '{ java.util.Arrays.copyOf(${x.asInstanceOf[Expr[Array[Int]]]}, $newLen) }
-    else if (tpe =:= longTpe) '{ java.util.Arrays.copyOf(${x.asInstanceOf[Expr[Array[Long]]]}, $newLen) }
-    else if (tpe =:= floatTpe) '{ java.util.Arrays.copyOf(${x.asInstanceOf[Expr[Array[Float]]]}, $newLen) }
-    else if (tpe =:= doubleTpe) '{ java.util.Arrays.copyOf(${x.asInstanceOf[Expr[Array[Double]]]}, $newLen) }
-    else if (tpe =:= charTpe) '{ java.util.Arrays.copyOf(${x.asInstanceOf[Expr[Array[Char]]]}, $newLen) }
-    else if (tpe <:< anyRefTpe) '{ java.util.Arrays.copyOf(${x.asInstanceOf[Expr[Array[AnyRef & T]]]}, $newLen) }
+    if (tpe =:= booleanTpe) '{ java.util.Arrays.copyOf(${x.asInstanceOf[Expr[Array[Boolean]]]}, $newLen).asInstanceOf[Array[Boolean]] }
+    else if (tpe =:= byteTpe) '{ java.util.Arrays.copyOf(${x.asInstanceOf[Expr[Array[Byte]]]}, $newLen).asInstanceOf[Array[Byte]] }
+    else if (tpe =:= shortTpe) '{ java.util.Arrays.copyOf(${x.asInstanceOf[Expr[Array[Short]]]}, $newLen).asInstanceOf[Array[Short]] }
+    else if (tpe =:= intTpe) '{ java.util.Arrays.copyOf(${x.asInstanceOf[Expr[Array[Int]]]}, $newLen).asInstanceOf[Array[Int]] }
+    else if (tpe =:= longTpe) '{ java.util.Arrays.copyOf(${x.asInstanceOf[Expr[Array[Long]]]}, $newLen).asInstanceOf[Array[Long]] }
+    else if (tpe =:= floatTpe) '{ java.util.Arrays.copyOf(${x.asInstanceOf[Expr[Array[Float]]]}, $newLen).asInstanceOf[Array[Float]] }
+    else if (tpe =:= doubleTpe) '{ java.util.Arrays.copyOf(${x.asInstanceOf[Expr[Array[Double]]]}, $newLen).asInstanceOf[Array[Double]] }
+    else if (tpe =:= charTpe) '{ java.util.Arrays.copyOf(${x.asInstanceOf[Expr[Array[Char]]]}, $newLen).asInstanceOf[Array[Char]] }
+    else if (tpe <:< anyRefTpe) '{
+      java.util.Arrays.copyOf($x.asInstanceOf[Array[AnyRef & T] & Array[(AnyRef & T) | Null]], $newLen).asInstanceOf[Array[AnyRef & T]]
+    }
     else fail(s"Can't find Arrays.copyOf for ${tpe.show}")
   }.asInstanceOf[Expr[Array[T]]]
 
