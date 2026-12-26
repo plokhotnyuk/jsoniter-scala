@@ -22,6 +22,7 @@
 package com.github.plokhotnyuk.jsoniter_scala.decimal64
 
 import scala.annotation.implicitNotFound
+import scala.util.NotGiven
 
 /**
   * The unit of numbers that have no unit of measurement.
@@ -33,6 +34,9 @@ sealed trait NoUnit
   * {{{
   * given total: UnitProduct["price", "quantity", "amount"] = UnitProduct.of
   * }}}
+  *
+  * Declare each product once, without the swapped one. If declarations give different units for the same operation, it isn't
+  * compiled as ambiguous, until the expected type selects one of them.
   *
   * Give names to instances, because generated names of anonymous ones are the same for all string literals. Import them by
   * `import x.given`, or define them in companions of types that are used as units, where they are found without imports.
@@ -54,15 +58,14 @@ object UnitProduct {
 @implicitNotFound("cannot multiply numbers with units ${A} and ${B}, define a given UnitProduct for them")
 final class CanMultiply[A, B, C] private[decimal64] ()
 
+// Both orders have the same priority to not select one of conflicting products silently, squares are supported by `direct` only
 object CanMultiply extends CanMultiplyLowPriority {
   given direct[A, B, C](using UnitProduct[A, B, C]): CanMultiply[A, B, C] = of
+
+  given swapped[A, B, C](using UnitProduct[B, A, C], NotGiven[A =:= B]): CanMultiply[A, B, C] = of
 }
 
-private[decimal64] trait CanMultiplyLowPriority extends CanMultiplyLowestPriority {
-  given swapped[A, B, C](using UnitProduct[B, A, C]): CanMultiply[A, B, C] = of
-}
-
-private[decimal64] trait CanMultiplyLowestPriority {
+private[decimal64] trait CanMultiplyLowPriority {
   private val instance = new CanMultiply[Any, Any, Any]
 
   protected def of[A, B, C]: CanMultiply[A, B, C] = instance.asInstanceOf[CanMultiply[A, B, C]]
@@ -76,15 +79,14 @@ private[decimal64] trait CanMultiplyLowestPriority {
 @implicitNotFound("cannot divide numbers with units ${C} and ${A}, define a given UnitProduct for them")
 final class CanDivide[C, A, B] private[decimal64] ()
 
+// Both divisors have the same priority to not select one of conflicting products silently, squares are supported by `byFirst` only
 object CanDivide extends CanDivideLowPriority {
   given byFirst[A, B, C](using UnitProduct[A, B, C]): CanDivide[C, A, B] = of
+
+  given bySecond[A, B, C](using UnitProduct[A, B, C], NotGiven[A =:= B]): CanDivide[C, B, A] = of
 }
 
-private[decimal64] trait CanDivideLowPriority extends CanDivideLowestPriority {
-  given bySecond[A, B, C](using UnitProduct[A, B, C]): CanDivide[C, B, A] = of
-}
-
-private[decimal64] trait CanDivideLowestPriority {
+private[decimal64] trait CanDivideLowPriority {
   private val instance = new CanDivide[Any, Any, Any]
 
   protected def of[C, A, B]: CanDivide[C, A, B] = instance.asInstanceOf[CanDivide[C, A, B]]

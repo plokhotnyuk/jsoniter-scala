@@ -280,8 +280,11 @@ object Decimal64 extends Decimal64Units {
 
   /**
     * Converts from `Double`, rounding the exact binary value half to even to 16 significant digits. The result is canonized.
-    * Decimal numbers that have up to 15 significant digits are restored, so `0.1` is converted to `0.1`, except those that
-    * are stored as subnormal doubles (less than `2.2250738585072014E-308` by the absolute value).
+    *
+    * '''Warning:''' decimal literals, even short ones, can be converted to different numbers: `0.1` is converted to `0.1`, but
+    * `9.95` is converted to `9.949999999999999`, because the 16th digit can be affected by the error of the binary value. Use
+    * `fromString(x.toString)` to restore decimal numbers that have up to 15 significant digits, except those that are stored as
+    * subnormal doubles (less than `2.2250738585072014E-308` by the absolute value).
     *
     * @param x the number to convert
     * @return the nearest value, infinity for infinities, or NaN for NaNs

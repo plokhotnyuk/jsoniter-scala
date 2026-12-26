@@ -356,6 +356,8 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
       }
       Seq(0.0, 0.1, 0.3, 0.5, 1.0, 1e16, 9007199254740991.0, 9007199254740992.0, 9007199254740994.0, 9.007199254740992e+30, Double.MinPositiveValue, Double.MaxValue).foreach(checkDouble)
       Decimal64.fromDouble(0.1).toBigDecimal shouldBe new BigDecimal("0.1")
+      Decimal64.fromDouble(9.95).toBigDecimal shouldBe new BigDecimal("9.949999999999999")
+      Decimal64.fromString(9.95.toString).toBigDecimal shouldBe new BigDecimal("9.95")
       Decimal64.fromFloat(0.1f).toBigDecimal shouldBe new BigDecimal("0.1000000014901161")
       Decimal64.fromFloat(0.1f, RoundingMode.UP).toBigDecimal shouldBe new BigDecimal("0.1000000014901162")
       forAll(Gen.choose(Int.MinValue, Int.MaxValue).map(java.lang.Float.intBitsToFloat).filter(_.isFinite), minSuccessful(10000)) { x =>

@@ -30,128 +30,214 @@ import org.scalatestplus.scalacheck.ScalaCheckPropertyChecks
 class Decimal64OfSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyChecks {
   import Decimal64OfSpec.{given, _}
 
-  private val genValue: Gen[Decimal64] = Gen.frequency(
+  private val genNonFiniteOrZero: Gen[Decimal64] =
+    Gen.oneOf(Decimal64.Zero, Decimal64.NaN, Decimal64.PositiveInfinity, Decimal64.NegativeInfinity)
+  // Numbers of any scale for quantities and for multipliers or divisors without units, because they aren't rounded
+  private val genNumber: Gen[Decimal64] = Gen.frequency(
     (10, Gen.zip(Gen.choose(-9999999999999999L, 9999999999999999L), Gen.choose(-4, 20))
       .map { case (m, s) => Decimal64.fromUnscaled(m, s) }),
     (10, Gen.zip(Gen.choose(-9999L, 9999L), Gen.choose(0, 4)).map { case (m, s) => Decimal64.fromUnscaled(m, s) }),
-    (1, Gen.oneOf(Decimal64.Zero, Decimal64.NaN, Decimal64.PositiveInfinity, Decimal64.NegativeInfinity)))
+    (1, genNonFiniteOrZero),
+    (1, Gen.const(Decimal64.One)))
+  // Numbers with up to 2 digits after the decimal point for prices and amounts. Their constructors round to cents, so don't change
+  // these numbers, and results of operations can be compared with results for the same numbers without units. Numbers have up to
+  // 16 digits, so results of operations still need rounding
+  private val genMoney: Gen[Decimal64] = Gen.frequency(
+    (10, Gen.zip(Gen.choose(-9999999999999999L, 9999999999999999L), Gen.choose(-4, 2))
+      .map { case (m, s) => Decimal64.fromUnscaled(m, s) }),
+    (10, Gen.zip(Gen.choose(-9999L, 9999L), Gen.choose(0, 2)).map { case (m, s) => Decimal64.fromUnscaled(m, s) }),
+    (1, genNonFiniteOrZero))
   private val genRoundingMode: Gen[RoundingMode] = Gen.oneOf(RoundingMode.values.toSeq.filter(_ != RoundingMode.UNNECESSARY))
   private val genScale: Gen[Int] = Gen.choose(-3, 12)
 
   "Decimal64Of" should {
     "calculate totals of orders" in {
-      val price = Price("19.99")
-      val quantity = Quantity("2.5")
-      val fee = Amount("0.35")
+      val price = Price[EUR, Item](19.99)
+      val quantity = Quantity[Item](2.5)
+      val fee = Amount[EUR](0.35)
       val discount = Decimal64.fromString("0.1")
-      val amount: Amount = price * quantity
-      amount shouldBe Amount("49.975")
+      val amount: Amount[EUR] = price * quantity
+      amount.show shouldBe "49.975" // only constructors round to cents
       quantity * price shouldBe amount
-      price.multiply(quantity, 2, RoundingMode.HALF_EVEN) shouldBe Amount("49.98")
-      price.fma(quantity, fee) shouldBe Amount("50.325")
-      (amount - amount * discount).round(2, RoundingMode.HALF_UP) shouldBe Amount("44.98")
-      val restoredPrice: Price = amount / quantity
+      price.multiply(quantity, 2, RoundingMode.HALF_EVEN) shouldBe Amount[EUR](49.98)
+      price.fma(quantity, fee).show shouldBe "50.325"
+      (amount - amount * discount).round(2, RoundingMode.HALF_UP) shouldBe Amount[EUR](44.98)
+      val restoredPrice: Price[EUR, Item] = amount / quantity
       restoredPrice shouldBe price
-      val restoredQuantity: Quantity = amount / price
+      val restoredQuantity: Quantity[Item] = amount / price
       restoredQuantity shouldBe quantity
-      val ratio: Decimal64 = fee / Amount("0.7")
-      ratio shouldBe Decimal64.fromString("0.5")
-      Amount("100").divide(Quantity("3"), 2, RoundingMode.DOWN) shouldBe Price("33.33")
-      Amount("100").divide(Price("3"), 0, RoundingMode.DOWN) shouldBe Quantity("33")
-      d64"$quantity x $price = $amount%.2f" shouldBe "2.5 x 19.99 = 49.98"
+      val ratio = fee / Amount[EUR](0.7) // the type should be inferred
+      (ratio: Decimal64) shouldBe Decimal64.fromString("0.5")
+      Amount[EUR](100).divide(Quantity[Item](3), 2, RoundingMode.DOWN) shouldBe Price[EUR, Item](33.33)
+      Amount[EUR](100).divide(Price[EUR, Item](3), 0, RoundingMode.DOWN) shouldBe Quantity[Item](33)
+      d64"$quantity x $price EUR = $amount%.2f EUR" shouldBe "2.5 x 19.99 EUR = 49.98 EUR"
+    }
+    "convert currencies" in {
+      val price = Price[EUR, Item](19.99)
+      val quantity = Quantity[Item](4)
+      val eur = price * quantity
+      val pln: Amount[PLN] = eur * eurToPln
+      pln shouldBe Amount[PLN](399.8)
+      val usd: Amount[USD] = eurToUsd * eur
+      usd shouldBe Amount[USD](99.95)
+      usd * usdToPln shouldBe pln
+      pln * plnToUsd shouldBe usd
+      pln * plnToEur shouldBe eur
+      usd * usdToEur shouldBe eur
+      val priceInPln: Price[PLN, Item] = price * eurToPln
+      priceInPln shouldBe Price[PLN, Item](99.95)
+      priceInPln * quantity shouldBe pln
+      val restoredEur: Amount[EUR] = pln / eurToPln
+      restoredEur shouldBe eur
+      val restoredRate = pln / eur // the type should be inferred
+      (restoredRate: Rate[EUR, PLN]) shouldBe eurToPln
+      eur.fma(eurToPln, Amount[PLN](0.2)) shouldBe Amount[PLN](400)
+    }
+    "support quantities of different dimensions" in {
+      val lamps = Quantity[Item](3)
+      val lampPrice = Price[EUR, Item](12.5)
+      val cable = Quantity[Metre](12.5)
+      val cablePrice = Price[EUR, Metre](0.84)
+      val width = Quantity[Metre](2.4)
+      val height = Quantity[Metre](3.5)
+      val tiles = width * height // the type should be inferred
+      (tiles: Quantity[SquareMetre]) shouldBe Quantity[SquareMetre](8.4)
+      val tilePrice = Price[EUR, SquareMetre](24.9)
+      lampPrice * lamps + cablePrice * cable + tilePrice * tiles shouldBe Amount[EUR](257.16)
+      val restoredHeight = tiles / width // the type should be inferred
+      (restoredHeight: Quantity[Metre]) shouldBe height
+      val restoredTiles: Quantity[SquareMetre] = Amount[EUR](209.16) / tilePrice
+      restoredTiles shouldBe tiles
+      val restoredCablePrice: Price[EUR, Metre] = Amount[EUR](10.5) / cable
+      restoredCablePrice shouldBe cablePrice
+      val ratio = cable / width // the type should be inferred
+      (ratio: Decimal64) shouldBe Decimal64.fromString("12.5") / Decimal64.fromString("2.4")
+      assertTypeError("lamps + cable")
+      assertTypeError("cable + tiles")
+      assertTypeError("cable < tiles")
+      assertTypeError("lampPrice + cablePrice")
+      assertTypeError("lampPrice * cable")
+      assertTypeError("cablePrice * tiles")
+      assertTypeError("tilePrice * width")
+      assertTypeError("lamps * lamps")
+      assertTypeError("lamps * cable")
+      assertTypeError("tiles * width") // the product isn't declared
+      assertTypeError("width / tiles")
+      assertTypeError("val x: Quantity[Metre] = width * height")
+    }
+    "not select one of conflicting products silently" in {
+      given first: UnitProduct["A", "B", "C"] = UnitProduct.of
+
+      given second: UnitProduct["B", "A", "D"] = UnitProduct.of
+
+      given third: UnitProduct["E", "A", "C"] = UnitProduct.of
+
+      val a = Decimal64.fromInt(2).as["A"]
+      val b = Decimal64.fromInt(3).as["B"]
+      val c = Decimal64.fromInt(6).as["C"]
+      assertTypeError("a * b")
+      assertTypeError("b * a")
+      assertTypeError("a.multiply(b, 2, RoundingMode.UP)")
+      assertTypeError("c / a")
+      assertTypeError("c.divide(a, 2, RoundingMode.UP)")
+      val x1: Decimal64Of["C"] = a * b // the expected type selects the product
+      x1 shouldBe c
+      val x2: Decimal64Of["D"] = a * b
+      x2.toDecimal64 shouldBe c.toDecimal64
+      val x3: Decimal64Of["C"] = b * a
+      x3 shouldBe c
+      a.fma(b, c) shouldBe c + c // the last argument selects the product
+      val x4: Decimal64Of["B"] = c / a
+      x4 shouldBe b
+      val x5: Decimal64Of["E"] = c / a
+      x5.toDecimal64 shouldBe b.toDecimal64
+      val x6 = c / b // isn't ambiguous
+      (x6: Decimal64Of["A"]) shouldBe a
+    }
+    "be created from doubles without loss of digits and rounded to cents" in {
+      Quantity[Item](9.95).show shouldBe "9.95" // `Decimal64.fromDouble(9.95)` returns 9.949999999999999
+      Price[EUR, Item](9.95).show shouldBe "9.95"
+      Price[EUR, Item](0.1 + 0.2).show shouldBe "0.3"
+      Amount[EUR](8.045).show shouldBe "8.04" // ties are rounded half to even
+      Amount[EUR](8.055).show shouldBe "8.06"
+      forAll(Gen.choose(-999999999999999L, 999999999999999L), Gen.choose(0, 15), minSuccessful(1000)) { (m, scale) =>
+        val x = Decimal64.fromUnscaled(m, scale)
+        val rounded = x.round(2, RoundingMode.HALF_EVEN)
+        Quantity[Item](x.show.toDouble).toDecimal64 shouldBe x
+        Price[EUR, Item](x).toDecimal64 shouldBe rounded
+        Price[EUR, Item](x.show.toDouble).toDecimal64 shouldBe rounded
+        Amount[EUR](x).toDecimal64 shouldBe rounded
+        Amount[EUR](x.show.toDouble).toDecimal64 shouldBe rounded
+      }
     }
     "be supported by collections and arrays" in {
-      val amounts = List("3.5", "-1", "2.50").map(Amount(_))
-      amounts.foldLeft(Amount("0"))(_ + _) shouldBe Amount("5")
-      amounts.sorted shouldBe List("-1", "2.5", "3.5").map(Amount(_))
-      amounts.max shouldBe Amount("3.5")
-      amounts.toSet.contains(Amount("2.5")) shouldBe true
+      val amounts = List(3.5, -1.0, 2.5).map(Amount[EUR](_))
+      amounts.foldLeft(Amount[EUR](0))(_ + _) shouldBe Amount[EUR](5)
+      amounts.sorted shouldBe List(-1.0, 2.5, 3.5).map(Amount[EUR](_))
+      amounts.max shouldBe Amount[EUR](3.5)
+      amounts.toSet.contains(Amount[EUR](2.5)) shouldBe true
       amounts.toArray.getClass shouldBe classOf[Array[Long]]
     }
-    "calculate physical quantities" in {
-      import Physics.{given, _}
-
-      val distance = Decimal64.fromString("1.5").as["km"]
-      val length = Decimal64.fromInt(250).as["m"]
-      val time = Decimal64.fromInt(50).as["s"]
-      val force = Decimal64.fromInt(3).as["N"]
-      val total: Metres = distance * metresInKilometre + length
-      total shouldBe Decimal64.fromInt(1750).as["m"]
-      val totalInKilometres: Kilometres = total / metresInKilometre
-      totalInKilometres shouldBe Decimal64.fromString("1.75").as["km"]
-      val speed: Speed = total / time
-      speed shouldBe Decimal64.fromInt(35).as["m/s"]
-      val acceleration: Acceleration = speed / time
-      acceleration shouldBe Decimal64.fromString("0.7").as["m/s^2"]
-      val restoredTotal: Metres = speed * time
-      restoredTotal shouldBe total
-      val area: Area = length * length
-      area shouldBe Decimal64.fromInt(62500).as["m^2"]
-      val volume: Volume = area * length
-      volume shouldBe Decimal64.fromInt(15625000).as["m^3"]
-      val height: Metres = volume / area
-      height shouldBe length
-      val ratio: Decimal64 = length / total
-      ratio shouldBe Decimal64.One / Decimal64.fromInt(7)
-      val work: Energy = force * length
-      work shouldBe Decimal64.fromInt(750).as["J"]
-      assertTypeError("length + distance")
-      assertTypeError("length < distance")
-      assertTypeError("length + area")
-      assertTypeError("speed + acceleration")
-      assertTypeError("distance * distance") // the product isn't declared
-      assertTypeError("val x: Speed = time / length")
-      assertTypeError("val x: Kilometres = distance * metresInKilometre")
-
-      given torque: UnitProduct["N", "m", "N*m"] = UnitProduct.of
-
-      assertTypeError("force * length") // is ambiguous without the expected type
-      val moment: Decimal64Of["N*m"] = force * length
-      moment shouldBe Decimal64.fromInt(750).as["N*m"]
-    }
     "not be mixed by mistake" in {
-      val amount = Amount("1")
-      val price = Price("1")
-      val quantity = Quantity("1")
+      val amount = Amount[EUR](1)
+      val price = Price[EUR, Item](1)
+      val quantity = Quantity[Item](1)
+      val amountInPln = Amount[PLN](1)
+      val priceInPln = Price[PLN, Item](1)
       val number = Decimal64.One
-      (amount == Amount("1") && price == Price("1") && quantity == Quantity("1") && number == Decimal64.One) shouldBe true
+      (amount == Amount[EUR](1) && price == Price[EUR, Item](1) && quantity == Quantity[Item](1) &&
+        number == Decimal64.One) shouldBe true
       "amount + amount" should compile
       "price * quantity" should compile
       "number * price" should compile
-      "val x: Amount = 1" shouldNot typeCheck
+      "amount * eurToPln" should compile
+      "val x: Amount[EUR] = 1" shouldNot typeCheck
       assertTypeError("amount + price")
       assertTypeError("amount - quantity")
       assertTypeError("amount + number")
       assertTypeError("number + amount")
+      assertTypeError("amount + amountInPln")
+      assertTypeError("price - priceInPln")
       assertTypeError("amount * amount")
       assertTypeError("amount * price")
       assertTypeError("price * price")
       assertTypeError("quantity * quantity")
+      assertTypeError("quantity * eurToPln")
+      assertTypeError("amountInPln * eurToPln") // the opposite rate is required
+      assertTypeError("amount / eurToPln")
+      assertTypeError("amountInPln / price")
       assertTypeError("price / quantity")
       assertTypeError("number / price")
-      assertTypeError("amount.as[\"price\"]")
+      assertTypeError("amount.as[(\"price\", EUR, Item)]")
       assertTypeError("price % quantity")
+      assertTypeError("price % number")
+      assertTypeError("price.round(2, RoundingMode.UP) + number")
       assertTypeError("price.fma(quantity, price)")
+      assertTypeError("price.fma(quantity, amountInPln)")
+      assertTypeError("price.fma(number, amount)")
       assertTypeError("price.multiply(price, 2, RoundingMode.UP)")
       assertTypeError("price.divide(quantity, 2, RoundingMode.UP)")
       assertTypeError("price < amount")
+      assertTypeError("price < priceInPln")
       assertTypeError("price.compareTo(amount)")
       assertTypeError("price.min(amount)")
       assertTypeError("price.clamp(price, amount)")
       assertTypeError("price == amount")
+      assertTypeError("price == priceInPln")
       assertTypeError("price == number")
-      assertTypeError("val x: Price = number")
+      assertTypeError("val x: Price[EUR, Item] = number")
       assertTypeError("val x: Decimal64 = price")
-      assertTypeError("val x: Amount = price * price")
-      assertTypeError("val x: Price = price * quantity")
+      assertTypeError("val x: Amount[PLN] = price * quantity")
+      assertTypeError("val x: Price[EUR, Item] = price * quantity")
+      assertTypeError("val x: Rate[EUR, PLN] = amount / amountInPln")
       assertTypeError("List(amount).sum") // an instance of `Numeric` would allow multiplication of amounts
     }
     "have the same results of operations as Decimal64" in {
-      forAll(genValue, Gen.oneOf(genValue, Gen.const(Decimal64.One)), genValue, genRoundingMode, genScale, minSuccessful(1000)) {
-        (x, y, z, mode, scale) =>
-          val tx = Amount(x)
-          val ty = Amount(y)
-          val tz = Amount(z)
+      forAll(genMoney, genMoney, genMoney, genNumber, genRoundingMode, genScale, minSuccessful(1000)) {
+        (x, y, z, n, mode, scale) =>
+          val tx = Amount[EUR](x)
+          val ty = Amount[EUR](y)
+          val tz = Amount[EUR](z)
           Decimal64.toUnderlying(tx) shouldBe Decimal64.toUnderlying(x)
           tx.abs.toDecimal64 shouldBe x.abs
           (-tx).toDecimal64 shouldBe -x
@@ -159,18 +245,18 @@ class Decimal64OfSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyC
           tx.+(ty, mode).toDecimal64 shouldBe x.+(y, mode)
           (tx - ty).toDecimal64 shouldBe x - y
           tx.-(ty, mode).toDecimal64 shouldBe x.-(y, mode)
-          (tx * y).toDecimal64 shouldBe x * y
-          tx.*(y, mode).toDecimal64 shouldBe x.*(y, mode)
-          (tx / y).toDecimal64 shouldBe x / y
-          tx./(y, mode).toDecimal64 shouldBe x./(y, mode)
+          (tx * n).toDecimal64 shouldBe x * n
+          tx.*(n, mode).toDecimal64 shouldBe x.*(n, mode)
+          (tx / n).toDecimal64 shouldBe x / n
+          tx./(n, mode).toDecimal64 shouldBe x./(n, mode)
           tx / ty shouldBe x / y
           tx./(ty, mode) shouldBe x./(y, mode)
-          tx.multiply(y, scale, mode).toDecimal64 shouldBe x.multiply(y, scale, mode)
-          tx.divide(y, scale, mode).toDecimal64 shouldBe x.divide(y, scale, mode)
+          tx.multiply(n, scale, mode).toDecimal64 shouldBe x.multiply(n, scale, mode)
+          tx.divide(n, scale, mode).toDecimal64 shouldBe x.divide(n, scale, mode)
           tx.divide(ty, scale, mode) shouldBe x.divide(y, scale, mode)
           (tx % ty).toDecimal64 shouldBe x % y
-          tx.fma(y, tz).toDecimal64 shouldBe x.fma(y, z)
-          tx.fma(y, tz, mode).toDecimal64 shouldBe x.fma(y, z, mode)
+          tx.fma(n, tz).toDecimal64 shouldBe x.fma(n, z)
+          tx.fma(n, tz, mode).toDecimal64 shouldBe x.fma(n, z, mode)
           tx.round(scale, mode).toDecimal64 shouldBe x.round(scale, mode)
           tx.compareTo(ty) shouldBe x.compareTo(y)
           tx < ty shouldBe x < y
@@ -202,31 +288,31 @@ class Decimal64OfSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyC
       }
     }
     "have the same results of operations with different types as Decimal64" in {
-      forAll(genValue, genValue, genValue, genRoundingMode, genScale, minSuccessful(1000)) { (x, y, z, mode, scale) =>
-        val amount = Amount(x)
-        val price = Price(x)
-        val quantity = Quantity(x)
-        (price * Quantity(y)).toDecimal64 shouldBe x * y
-        (quantity * Price(y)).toDecimal64 shouldBe x * y
-        (x * Price(y)).toDecimal64 shouldBe x * y
-        x.*(Price(y), mode).toDecimal64 shouldBe x.*(y, mode)
-        x.multiply(Price(y), scale, mode).toDecimal64 shouldBe x.multiply(y, scale, mode)
-        x.fma(Price(y), Price(z)).toDecimal64 shouldBe x.fma(y, z)
-        x.fma(Price(y), Price(z), mode).toDecimal64 shouldBe x.fma(y, z, mode)
-        price.*(Quantity(y), mode).toDecimal64 shouldBe x.*(y, mode)
-        quantity.*(Price(y), mode).toDecimal64 shouldBe x.*(y, mode)
-        price.multiply(Quantity(y), scale, mode).toDecimal64 shouldBe x.multiply(y, scale, mode)
-        quantity.multiply(Price(y), scale, mode).toDecimal64 shouldBe x.multiply(y, scale, mode)
-        price.fma(Quantity(y), Amount(z)).toDecimal64 shouldBe x.fma(y, z)
-        quantity.fma(Price(y), Amount(z)).toDecimal64 shouldBe x.fma(y, z)
-        price.fma(Quantity(y), Amount(z), mode).toDecimal64 shouldBe x.fma(y, z, mode)
-        quantity.fma(Price(y), Amount(z), mode).toDecimal64 shouldBe x.fma(y, z, mode)
-        (amount / Price(y)).toDecimal64 shouldBe x / y
-        (amount / Quantity(y)).toDecimal64 shouldBe x / y
-        amount./(Price(y), mode).toDecimal64 shouldBe x./(y, mode)
-        amount./(Quantity(y), mode).toDecimal64 shouldBe x./(y, mode)
-        amount.divide(Price(y), scale, mode).toDecimal64 shouldBe x.divide(y, scale, mode)
-        amount.divide(Quantity(y), scale, mode).toDecimal64 shouldBe x.divide(y, scale, mode)
+      forAll(genMoney, genNumber, genMoney, genRoundingMode, genScale, minSuccessful(1000)) { (x, y, z, mode, scale) =>
+        val price = Price[EUR, Item](x)
+        val quantity = Quantity[Item](y)
+        val amount = Amount[EUR](z)
+        (y * price).toDecimal64 shouldBe y * x
+        (price * quantity).toDecimal64 shouldBe x * y
+        (quantity * price).toDecimal64 shouldBe y * x
+        y.*(price, mode).toDecimal64 shouldBe y.*(x, mode)
+        price.*(quantity, mode).toDecimal64 shouldBe x.*(y, mode)
+        quantity.*(price, mode).toDecimal64 shouldBe y.*(x, mode)
+        y.multiply(price, scale, mode).toDecimal64 shouldBe y.multiply(x, scale, mode)
+        price.multiply(quantity, scale, mode).toDecimal64 shouldBe x.multiply(y, scale, mode)
+        quantity.multiply(price, scale, mode).toDecimal64 shouldBe y.multiply(x, scale, mode)
+        y.fma(price, Price[EUR, Item](z)).toDecimal64 shouldBe y.fma(x, z)
+        price.fma(quantity, amount).toDecimal64 shouldBe x.fma(y, z)
+        quantity.fma(price, amount).toDecimal64 shouldBe y.fma(x, z)
+        y.fma(price, Price[EUR, Item](z), mode).toDecimal64 shouldBe y.fma(x, z, mode)
+        price.fma(quantity, amount, mode).toDecimal64 shouldBe x.fma(y, z, mode)
+        quantity.fma(price, amount, mode).toDecimal64 shouldBe y.fma(x, z, mode)
+        (amount / price).toDecimal64 shouldBe z / x
+        (amount / quantity).toDecimal64 shouldBe z / y
+        amount./(price, mode).toDecimal64 shouldBe z./(x, mode)
+        amount./(quantity, mode).toDecimal64 shouldBe z./(y, mode)
+        amount.divide(price, scale, mode).toDecimal64 shouldBe z.divide(x, scale, mode)
+        amount.divide(quantity, scale, mode).toDecimal64 shouldBe z.divide(y, scale, mode)
       }
     }
   }
@@ -237,66 +323,85 @@ class Decimal64OfSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyC
 }
 
 /**
-  * An example of numbers with units of measurement, that are type-safe and stored without boxing.
+  * An example of prices, quantities, and amounts in different currencies, that are type-safe and stored without boxing.
   *
-  * The single declaration of the product allows `Price * Quantity = Amount`, `Quantity * Price = Amount`,
-  * `Amount / Quantity = Price`, and `Amount / Price = Quantity`.
+  * Each declaration of the product works in all directions and for all currencies, like
+  * `Price[EUR, Metre] * Quantity[Metre] = Amount[EUR]`, `Amount[EUR] / Quantity[Metre] = Price[EUR, Metre]`,
+  * `Amount[EUR] * Rate[EUR, PLN] = Amount[PLN]`, and `Amount[PLN] / Amount[EUR] = Rate[EUR, PLN]`.
+  *
+  * Quantities have different dimensions: count of items has no dimension, but is a separate unit to not be mixed with other
+  * numbers, length has 1 dimension, and area has 2 of them. Prices are for the unit of quantity.
+  *
+  * Values should be created by the constructors below instead of `as`, that adds any unit without checks:
+  *  - `Price` and `Amount` round to cents half to even, so digits that cannot be paid don't get in from outside
+  *  - `Quantity` doesn't round, because goods can be measured with any precision
+  *  - all of them accept `Double` values and restore decimal literals of up to 15 digits, like `9.95`
+  *
+  * Results of operations aren't rounded to cents, use `round`, `multiply`, or `divide` with the required scale for that.
   */
 object Decimal64OfSpec {
-  type Amount = Decimal64Of["amount"]
+  type EUR = "EUR"
 
-  type Price = Decimal64Of["price"]
+  type PLN = "PLN"
 
-  type Quantity = Decimal64Of["quantity"]
+  type USD = "USD"
 
-  given total: UnitProduct["price", "quantity", "amount"] = UnitProduct.of
+  type Currency = EUR | PLN | USD
 
-  object Amount {
-    def apply(x: Decimal64): Amount = x.as["amount"]
+  type Item = "item"
 
-    def apply(s: String): Amount = Decimal64.fromString(s).as["amount"]
-  }
+  type Metre = "m"
+
+  type SquareMetre = "m^2"
+
+  type Measure = Item | Metre | SquareMetre
+
+  type Price[C <: Currency, M <: Measure] = Decimal64Of[("price", C, M)]
+
+  type Quantity[M <: Measure] = Decimal64Of[("quantity", M)]
+
+  type Amount[C <: Currency] = Decimal64Of[("amount", C)]
+
+  type Rate[A <: Currency, B <: Currency] = Decimal64Of[("rate", A, B)] // the price of `A` in `B`
+
+  given total[C <: Currency, M <: Measure]: UnitProduct[("price", C, M), ("quantity", M), ("amount", C)] = UnitProduct.of
+
+  given area: UnitProduct[("quantity", Metre), ("quantity", Metre), ("quantity", SquareMetre)] = UnitProduct.of
+
+  given amountConversion[A <: Currency, B <: Currency]: UnitProduct[("rate", A, B), ("amount", A), ("amount", B)] = UnitProduct.of
+
+  given priceConversion[A <: Currency, B <: Currency, M <: Measure]: UnitProduct[("rate", A, B), ("price", A, M), ("price", B, M)] =
+    UnitProduct.of
 
   object Price {
-    def apply(x: Decimal64): Price = x.as["price"]
+    def apply[C <: Currency, M <: Measure](x: Decimal64): Price[C, M] = roundToCents(x).as[("price", C, M)]
 
-    def apply(s: String): Price = Decimal64.fromString(s).as["price"]
+    def apply[C <: Currency, M <: Measure](x: Double): Price[C, M] = apply[C, M](fromShortestDecimal(x))
   }
 
   object Quantity {
-    def apply(x: Decimal64): Quantity = x.as["quantity"]
+    def apply[M <: Measure](x: Decimal64): Quantity[M] = x.as[("quantity", M)]
 
-    def apply(s: String): Quantity = Decimal64.fromString(s).as["quantity"]
+    def apply[M <: Measure](x: Double): Quantity[M] = apply[M](fromShortestDecimal(x))
   }
 
-  // Units are labels only, so relations between them, including conversion factors, should be declared
-  object Physics {
-    type Metres = Decimal64Of["m"]
+  object Amount {
+    def apply[C <: Currency](x: Decimal64): Amount[C] = roundToCents(x).as[("amount", C)]
 
-    type Kilometres = Decimal64Of["km"]
-
-    type Area = Decimal64Of["m^2"]
-
-    type Volume = Decimal64Of["m^3"]
-
-    type Speed = Decimal64Of["m/s"]
-
-    type Acceleration = Decimal64Of["m/s^2"]
-
-    type Energy = Decimal64Of["J"]
-
-    val metresInKilometre: Decimal64Of["m/km"] = Decimal64.fromInt(1000).as["m/km"]
-
-    given metresInKilometreTimesKilometres: UnitProduct["m/km", "km", "m"] = UnitProduct.of
-
-    given lengthTimesLength: UnitProduct["m", "m", "m^2"] = UnitProduct.of
-
-    given areaTimesLength: UnitProduct["m^2", "m", "m^3"] = UnitProduct.of
-
-    given speedTimesTime: UnitProduct["m/s", "s", "m"] = UnitProduct.of
-
-    given accelerationTimesTime: UnitProduct["m/s^2", "s", "m/s"] = UnitProduct.of
-
-    given forceTimesLength: UnitProduct["N", "m", "J"] = UnitProduct.of
+    def apply[C <: Currency](x: Double): Amount[C] = apply[C](fromShortestDecimal(x))
   }
+
+  val eurToPln: Rate[EUR, PLN] = Amount[PLN](5) / Amount[EUR](1)
+  val eurToUsd: Rate[EUR, USD] = Amount[USD](1.25) / Amount[EUR](1)
+  val plnToEur: Rate[PLN, EUR] = Amount[EUR](1) / Amount[PLN](5)
+  val plnToUsd: Rate[PLN, USD] = Amount[USD](1) / Amount[PLN](4)
+  val usdToEur: Rate[USD, EUR] = Amount[EUR](1) / Amount[USD](1.25)
+  val usdToPln: Rate[USD, PLN] = Amount[PLN](4) / Amount[USD](1)
+
+  // All these currencies have 2 digits after the decimal point
+  private def roundToCents(x: Decimal64): Decimal64 = x.round(2, RoundingMode.HALF_EVEN)
+
+  // Restores decimal literals of up to 15 digits, while `Decimal64.fromDouble` rounds the exact binary value to 16 digits, so
+  // returns 9.949999999999999 for 9.95
+  private def fromShortestDecimal(x: Double): Decimal64 = Decimal64.fromString(x.toString)
 }
