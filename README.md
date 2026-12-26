@@ -126,7 +126,8 @@ Features:
 - Derives codecs for primitives, boxed primitives, Java enums, Scala enumerations, Scala 3 enums, tuples, `String`,
   `BigInt`, `BigDecimal`, `Option`, `Either`, `java.util.UUID`, `java.time.*` (ISO-8601 representation only), Scala
   collections, iterators, arrays (including immutable arrays in Scala 3), module classes, literal types
-  (including Scala 3 unions of literals of the same type), value classes, and case classes with fields of these types
+  (including Scala 3 unions of literals of the same type), value classes, case classes with fields of these types, and
+  Scala 3 unions of any of these types with `Null`, like `String | Null`
 - Derives codecs for non-case Scala classes that have getters for all arguments of the primary constructor
 - Supports primary constructors with multiple parameter lists and default values, including default values in
   non-first parameter lists that depend on preceding parameters (evaluated for missing fields after parsing all fields
@@ -201,8 +202,7 @@ Compile-time options of `CodecMakerConfig`:
 - Skips unexpected fields, or rejects them with a parse exception (`skipUnexpectedFields`)
 - Turns off skipping serialization of fields with default values (`transientDefault`), empty collections
   (`transientEmpty`), or empty options (`transientNone`)
-- Skips serialization of fields with `null` values for custom codecs of Scala 3 union types with `Null`
-  (`transientNull`, Scala 3 only)
+- Skips serialization of fields with `null` values for Scala 3 union types with `Null` (`transientNull`, Scala 3 only)
 - Requires collection fields (`requireCollectionFields`) or fields with default values (`requireDefaultFields`) in JSON
   input
 - Uses default values of option and collection fields for missing fields only, instead of also for `null` values and
@@ -522,9 +522,13 @@ import DeResultCodecs.given
 ```
 
 7. `JsonCodecMaker.make` calls fail to derive codecs for Scala 3 union types (except unions of literals of the
-same type, like `"A" | "B"`), including opaque types of them.
+same type, like `"A" | "B"`, and unions of a supported type with `Null`, like `String | Null`), including opaque types
+of them. For options, like `Option[String] | Null`, JSON `null` is parsed to `None`.
 
-Workaround: define custom codecs for these types with `implicit val` before the `JsonCodecMaker.make` call, like [here](https://github.com/plokhotnyuk/jsoniter-scala/blob/7da4af1c45e11f3877708ab6d394dad9f92a3766/jsoniter-scala-macros/shared/src/test/scala-3/com/github/plokhotnyuk/jsoniter_scala/macros/JsonCodeMakerNewTypeSpec.scala#L16-L45)
+Without the `-Yexplicit-nulls` compiler option, the compiler infers `String` instead of `String | Null` as a type of the
+root value, so please pass it explicitly, like here: `given JsonValueCodec[String | Null] = JsonCodecMaker.make[String | Null]`.
+
+Workaround: define custom codecs for other union types with `implicit val` before the `JsonCodecMaker.make` call, like [here](https://github.com/plokhotnyuk/jsoniter-scala/blob/7da4af1c45e11f3877708ab6d394dad9f92a3766/jsoniter-scala-macros/shared/src/test/scala-3/com/github/plokhotnyuk/jsoniter_scala/macros/JsonCodeMakerNewTypeSpec.scala#L16-L45)
 and [here](https://github.com/plokhotnyuk/jsoniter-scala/blob/7da4af1c45e11f3877708ab6d394dad9f92a3766/jsoniter-scala-macros/shared/src/test/scala-3/com/github/plokhotnyuk/jsoniter_scala/macros/JsonCodeMakerNewTypeSpec.scala#L47-L137).
 
 8. The default name mapper strips simple names of ADT leaf classes or objects up to the last dot, if they contain dots.

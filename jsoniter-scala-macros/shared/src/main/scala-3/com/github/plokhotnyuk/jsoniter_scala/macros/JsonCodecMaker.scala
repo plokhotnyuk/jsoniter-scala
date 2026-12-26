@@ -1172,9 +1172,34 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
   private def isOption(tpe: TypeRepr, types: List[TypeRepr]): Boolean = tpe <:< optionOfWildcardTpe &&
     (cfg.skipNestedOptionValues || !types.headOption.exists(_ <:< optionOfWildcardTpe))
 
-  private def isNullable(tpe: TypeRepr): Boolean = tpe match
-    case OrType(left, right) => isNullable(right) || isNullable(left)
-    case _ => tpe =:= nullTpe
+  private def isNullable(tpe: TypeRepr): Boolean = unionTypes(tpe.dealias).exists(_ =:= nullTpe)
+
+  // Returns `T` for `T | Null`, where `T` is not a union or it is a union of literals of the same type
+  private def nonNullType(tpe: TypeRepr): Option[TypeRepr] =
+    if (isNullable(tpe)) {
+      val types = unionTypes(tpe.dealias).foldLeft(new ArrayBuffer[TypeRepr]) { (acc, x) =>
+        if (!(x =:= nullTpe || acc.exists(_ =:= x))) acc.addOne(x)
+        acc
+      }
+      if (types.isEmpty) None
+      else {
+        val tpe1 = types.reduceLeft(OrType(_, _))
+        if (types.tail.isEmpty || isLiteralUnion(tpe1)) new Some(tpe1)
+        else None
+      }
+    } else None
+
+  // Returns `T` for `T | Null` and opaque types of it, when `T` is an array
+  private def nonNullArrayType(tpe: TypeRepr): Option[TypeRepr] =
+    nonNullType(opaqueDealias(tpe)).filter(x => x <:< arrayOfWildcardTpe || isIArray(x))
+
+  // Without explicit nulls the compiler doesn't distinguish `T` and `T | Null` in type arguments of found codecs
+  private def haveSameNullability(tpe1: TypeRepr, tpe2: TypeRepr): Boolean =
+    isNullable(tpe1) == isNullable(tpe2) &&
+      ((nonNullType(tpe1).getOrElse(tpe1).dealias, nonNullType(tpe2).getOrElse(tpe2).dealias) match
+        case (AppliedType(tycon1, args1), AppliedType(tycon2, args2)) if tycon1 =:= tycon2 =>
+          args1.corresponds(args2)(haveSameNullability)
+        case _ => true)
 
   private def isIArray(tpe: TypeRepr): Boolean = tpe.typeSymbol.fullName == "scala.IArray$package$.IArray"
 
@@ -1318,7 +1343,14 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     if (isAdtLeaf && !cfg.deriveNestedClasses && cfg.discriminatorFieldName.isDefined) None
     else inferredValueCodecs.getOrElseUpdate(tpe, {
       Implicits.search(jsonValueCodecTpe.appliedTo(tpe)) match
-        case s: ImplicitSearchSuccess => new Some(s.tree.asExpr.asInstanceOf[Expr[JsonValueCodec[?]]])
+        case s: ImplicitSearchSuccess =>
+          val codecTpe = typeArg1(s.tree.tpe.widen.baseType(jsonValueCodecTpe.typeSymbol))
+          val isGeneric = s.tree match // type arguments inferred for generic codecs can miss `Null`
+            case _: Apply | _: TypeApply => true
+            case _ => false
+          if (if (isGeneric) isNullable(tpe) == isNullable(codecTpe) else haveSameNullability(tpe, codecTpe)) {
+            new Some(s.tree.asExpr.asInstanceOf[Expr[JsonValueCodec[?]]])
+          } else None
         case _: NoMatchingImplicits => None
         case f: AmbiguousImplicits => cannotUseImplicitError(TypeRepr.of[JsonValueCodec[?]], tpe, f.explanation)
         case f: ImplicitSearchFailure =>
@@ -2009,7 +2041,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     })
   }).asInstanceOf[ClassInfo]
 
-  private def isValueClass(tpe: TypeRepr): Boolean = !isConstType(tpe) && isNonAbstractScalaClass(tpe) &&
+  private def isValueClass(tpe: TypeRepr): Boolean = !isConstType(tpe) && !isNullable(tpe) && isNonAbstractScalaClass(tpe) &&
     (tpe <:< anyValTpe || cfg.inlineOneValueClasses && !isCollection(tpe) && getClassInfo(tpe).fields.size == 1)
 
   // Inlined one value classes can have transient fields with default values, so for them the only non-transient field
@@ -3068,7 +3100,13 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
 
   private def genArrayEquals[T: Type](tpe: TypeRepr, x1t: Expr[T], x2t: Expr[T])(using Quotes): Expr[Boolean] =
     val tpe1 = typeArg1(tpe)
-    if (tpe1 <:< arrayOfWildcardTpe) {
+    val nonNullTpe1 = nonNullArrayType(tpe1)
+    if (nonNullTpe1.isDefined) {
+      val tpe2 = tpe match
+        case AppliedType(tycon, _) => tycon.appliedTo(nonNullTpe1.get)
+      tpe2.asType match
+        case '[t2] => genArrayEquals[t2](tpe2, '{ $x1t.asInstanceOf[t2] }, '{ $x2t.asInstanceOf[t2] })
+    } else if (tpe1 <:< arrayOfWildcardTpe) {
       tpe1.asType match
         case '[t1] =>
           val x1 = x1t.asInstanceOf[Expr[Array[t1]]]
@@ -3147,7 +3185,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       '{ java.util.Arrays.equals(${x1t.asInstanceOf[Expr[Array[Double]]]}, ${x2t.asInstanceOf[Expr[Array[Double]]]}) }
     } else if (tpe1 =:= charTpe) {
       '{ java.util.Arrays.equals(${x1t.asInstanceOf[Expr[Array[Char]]]}, ${x2t.asInstanceOf[Expr[Array[Char]]]}) }
-    } else if (tpe1 <:< anyRefTpe) {
+    } else if (tpe1 <:< anyRefTpe || isNullable(tpe1)) {
       '{ java.util.Arrays.equals($x1t.asInstanceOf[Array[AnyRef | Null]], $x2t.asInstanceOf[Array[AnyRef | Null]]) }
     } else fail(s"Can't compare arrays of type ${tpe1.show}")
 
@@ -3187,6 +3225,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     val tpe = types.head
     val implValueCodec = findImplicitValueCodec(tpe, isAdtLeaf)
     if (implValueCodec.isDefined) '{ ${implValueCodec.get}.nullValue }
+    else if (nonNullType(tpe).isDefined) '{ null.asInstanceOf[T] }
     else if (isOpaque(tpe)) {
       val sTpe = opaqueDealias(tpe)
       sTpe.asType match { case '[st] => '{ ${genNullValue[st](sTpe :: types.tail)}.asInstanceOf[T] } }
@@ -3422,7 +3461,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     // Fields of non-empty lists are always required because they have no empty value to use for missing fields
     val required = fields.foldLeft(Set.newBuilder[String]) { (acc, fieldInfo) =>
       if (!((!cfg.requireDefaultFields && fieldInfo.symbol.flags.is(Flags.HasDefault)) ||
-        isOption(fieldInfo.resolvedTpe, types) || isNullable(fieldInfo.resolvedTpe) ||
+        isOption(fieldInfo.resolvedTpe, types) || isNullable(opaqueDealias(fieldInfo.resolvedTpe)) ||
         (!cfg.requireCollectionFields && isCollection(fieldInfo.resolvedTpe) &&
           !isNonEmptyList(fieldInfo.resolvedTpe)))) {
         acc.addOne(fieldInfo.mappedName)
@@ -3434,15 +3473,15 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     // starts with the empty value of its type (`null`, `None`, or an empty collection), or with a non-empty list that
     // its decoder returns for `[]` like a default value. If the field still holds that value after parsing, it was
     // missing, `null`, or empty, and it gets its default value like other fields with defaults. Fields of other types,
-    // fields of inlined one value classes that decode JSON `null` by their values, and fields with implicit codecs that
-    // can return their empty values for present values, use presence flags instead
+    // fields of inlined one value classes that decode JSON `null` by their values, fields of unions with `Null`, and
+    // fields with implicit codecs that can return their empty values for present values, use presence flags instead
     val nullValuesOfDependentDefaultsBuilder = Set.newBuilder[String]
     val nullChecksOfDependentDefaultsBuilder = Set.newBuilder[String]
     fields.foreach { fieldInfo =>
       val mappedName = fieldInfo.mappedName
       val fTpe = fieldInfo.resolvedTpe
       if (withDependentDefaultValues.contains(mappedName) && fTpe <:< TypeRepr.of[AnyRef] && !isConstType(fTpe) &&
-        !isBoxedPrimitive(fTpe) && !isValueClass(fTpe) && findImplicitValueCodec(fTpe).isEmpty &&
+        !isBoxedPrimitive(fTpe) && !isValueClass(fTpe) && !isNullable(opaqueDealias(fTpe)) && findImplicitValueCodec(fTpe).isEmpty &&
         (cfg.useDefaultForNullOrEmpty || !isOption(fTpe, types) && !isCollection(fTpe))) {
         nullValuesOfDependentDefaultsBuilder += mappedName
         // Decoders reject JSON `null` when the empty value is `null`, so it is checked before decoding
@@ -3940,7 +3979,27 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     val tpe = types.head
     val implValueCodec = findImplicitValueCodec(tpe, isAdtLeaf)
     if (implValueCodec.isDefined) '{ ${implValueCodec.get.asInstanceOf[Expr[JsonValueCodec[T]]]}.decodeValue($in, $default) }
-    else if (isOpaque(tpe)) {
+    else if (nonNullType(tpe).isDefined) {
+      val tpe1 = nonNullType(tpe).get
+      val types1 = tpe1 :: types.tail
+      checkRecursionInTypes(types1)
+      tpe1.asType match
+        case '[t1] =>
+          // JSON `null` is parsed to `None` for unions of options with `Null`
+          if (tpe1 <:< optionOfWildcardTpe) {
+            '{ ${genReadVal[t1](types1, genNullValue[t1](types1), isStringified, false, in)}.asInstanceOf[T] }
+          } else withDecoderFor(new DecoderMethodKey(tpe, isStringified, false), default, in) { (in, _) =>
+            '{
+              if ($in.isNextToken('n')) {
+                $in.readNullOrError((), "expected value or null")
+                null.asInstanceOf[T]
+              } else {
+                $in.rollbackToken()
+                ${genReadVal[t1](types1, genNullValue[t1](types1), isStringified, false, in)}.asInstanceOf[T]
+              }
+            }
+          }
+    } else if (isOpaque(tpe)) {
       val sTpe = opaqueDealias(tpe)
       sTpe.asType match
         case '[s] =>
@@ -4044,7 +4103,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
           // Immutable arrays are copied without `Arrays.copyOf` to pass separation checking of Scala 3
           val newArrayOnChange = isIArray(tpe) || tpe <:< TypeRepr.of[immutable.ArraySeq[?]] || (tpe1 match
             case _: AppliedType => true
-            case _ => isValueClass(tpe1) || isOpaque(tpe1) || isDecimal64(tpe1) || isLiteralUnion(tpe1) ||
+            case _ => isNullable(tpe1) || isValueClass(tpe1) || isOpaque(tpe1) || isDecimal64(tpe1) || isLiteralUnion(tpe1) ||
               isTypeRef(tpe1))
           tpe1.asType match
             case '[t1] =>
@@ -4453,7 +4512,25 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       (fTpe.asType match { case '[ft] =>
         fDefault match {
           case Some(d) =>
-            if (cfg.transientEmpty && fTpe <:< iterableOfWildcardTpe) '{
+            if (isNullable(opaqueDealias(fTpe))) '{ // empty values differ from `null` that is used for missing fields
+              val v = ${getter.asInstanceOf[Expr[ft]]}
+              if (${
+                val isNonDefault = nonNullArrayType(fTpe) match
+                  case Some(tpe1) => tpe1.asType match
+                    case '[t1] =>
+                      val da = '{ ${d.asExpr.asInstanceOf[Expr[ft]]}.asInstanceOf[t1] }
+                      '{ !${withEqualsFor(new EqualsMethodKey(tpe1), '{ v.asInstanceOf[t1] }, da)((x1, x2) => genArrayEquals(tpe1, x1, x2))} }
+                  case _ => '{ v != ${d.asExpr.asInstanceOf[Expr[ft]]} }
+                if (cfg.transientNull) '{ (v != null) && $isNonDefault }
+                else isNonDefault
+              }) {
+                ${genWriteConstantKey(fieldInfo.mappedName, out)}
+                ${
+                  if (cfg.transientNull) genWriteNonNullVal('v, allTypes, fieldInfo.isStringified, out)
+                  else genWriteVal('v, allTypes, fieldInfo.isStringified, None, out)
+                }
+              }
+            } else if (cfg.transientEmpty && fTpe <:< iterableOfWildcardTpe) '{
               val v = ${getter.asInstanceOf[Expr[ft & Iterable[?]]]}
               if (!v.isEmpty && v != ${d.asExpr.asInstanceOf[Expr[ft]]}) {
                 ${genWriteConstantKey(fieldInfo.mappedName, out)}
@@ -4481,12 +4558,6 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
                     ${genWriteVal('{v.get}, tpe1 :: allTypes, fieldInfo.isStringified, None, out)}
                   }
                 }
-            } else if (cfg.transientNull && isNullable(fTpe)) '{
-              val v = ${getter.asInstanceOf[Expr[ft]]}
-              if ((v != null) && v != ${d.asExpr.asInstanceOf[Expr[ft]]}) {
-                ${genWriteConstantKey(fieldInfo.mappedName, out)}
-                ${genWriteVal('v, allTypes, fieldInfo.isStringified, None, out)}
-              }
             } else if (fTpe <:< arrayOfWildcardTpe) {
               def cond(v: Expr[Array[?]])(using Quotes): Expr[Boolean] =
                 val da = d.asExpr.asInstanceOf[Expr[Array[?]]]
@@ -4526,7 +4597,18 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
               }
             }
           case None =>
-            if (cfg.transientEmpty && fTpe <:< iterableOfWildcardTpe) '{
+            if (isNullable(opaqueDealias(fTpe))) { // empty values differ from `null` that is used for missing fields
+              if (cfg.transientNull) '{
+                val v = ${getter.asInstanceOf[Expr[ft]]}
+                if (v != null) {
+                  ${genWriteConstantKey(fieldInfo.mappedName, out)}
+                  ${genWriteNonNullVal('v, allTypes, fieldInfo.isStringified, out)}
+                }
+              } else '{
+                ${genWriteConstantKey(fieldInfo.mappedName, out)}
+                ${genWriteVal(getter.asInstanceOf[Expr[ft]], allTypes, fieldInfo.isStringified, None, out)}
+              }
+            } else if (cfg.transientEmpty && fTpe <:< iterableOfWildcardTpe) '{
               val v = ${getter.asInstanceOf[Expr[ft & Iterable[?]]]}
               if (!v.isEmpty) {
                 ${genWriteConstantKey(fieldInfo.mappedName, out)}
@@ -4554,12 +4636,6 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
                     ${genWriteVal('{ v.get }, tpe1 :: allTypes, fieldInfo.isStringified, None, out)}
                   }
                 }
-            } else if (cfg.transientNull && isNullable(fTpe)) '{
-              val v = ${getter.asInstanceOf[Expr[ft]]}
-              if (v != null) {
-                ${genWriteConstantKey(fieldInfo.mappedName, out)}
-                ${genWriteVal('v, allTypes, fieldInfo.isStringified, None, out)}
-              }
             } else if (cfg.transientEmpty && fTpe <:< arrayOfWildcardTpe) '{
               val v = ${getter.asInstanceOf[Expr[ft & Array[?]]]}
               if (v.length != 0) {
@@ -4614,13 +4690,38 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       case ConstantType(CharConstant(v)) => '{ $out.writeVal(${Expr(v)}) }
       case _ => cannotFindValueCodecError(tpe)
 
+  // Generates writing of the value that is already checked to be not `null`
+  private def genWriteNonNullVal[T: Type](m: Expr[T], types: List[TypeRepr], isStringified: Boolean,
+                                          out: Expr[JsonWriter])(using Quotes): Expr[Unit] =
+    nonNullType(types.head) match
+      case Some(tpe1) if findImplicitValueCodec(types.head).isEmpty =>
+        tpe1.asType match
+          case '[t1] => genWriteVal[t1]('{ $m.asInstanceOf[t1] }, tpe1 :: types.tail, isStringified, None, out)
+      case _ => genWriteVal(m, types, isStringified, None, out)
+
   private def genWriteVal[T: Type](m: Expr[T], types: List[TypeRepr], isStringified: Boolean,
                                    optWriteDiscriminator: Option[WriteDiscriminator],
                                    out: Expr[JsonWriter], isAdtLeaf: Boolean = false)(using Quotes): Expr[Unit] = {
     val tpe = types.head
     val implValueCodec = findImplicitValueCodec(tpe, isAdtLeaf)
     if (implValueCodec.isDefined) '{ ${implValueCodec.get.asInstanceOf[Expr[JsonValueCodec[T]]]}.encodeValue($m, $out) }
-    else if (isOpaque(tpe)) {
+    else if (nonNullType(tpe).isDefined) {
+      val tpe1 = nonNullType(tpe).get
+      val types1 = tpe1 :: types.tail
+      checkRecursionInTypes(types1)
+      tpe1.asType match
+        case '[t1] =>
+          if (tpe1 <:< optionOfWildcardTpe) '{ // representation of options depends on enclosing types
+            val x = $m
+            if (x == null) $out.writeNull()
+            else ${genWriteVal[t1]('{ x.asInstanceOf[t1] }, types1, isStringified, None, out)}
+          } else withEncoderFor(new EncoderMethodKey(tpe, isStringified, None), m, out) { (out, x) =>
+            '{
+              if ($x == null) $out.writeNull()
+              else ${genWriteVal[t1]('{ $x.asInstanceOf[t1] }, types1, isStringified, None, out)}
+            }
+          }
+    } else if (isOpaque(tpe)) {
       val sTpe = opaqueDealias(tpe)
       sTpe.asType match
         case '[s] =>
@@ -4996,6 +5097,12 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     val rootTpe = TypeRepr.of[A].dealias
     inferredKeyCodecs.put(rootTpe, None)
     inferredValueCodecs.put(rootTpe, None)
+    // Without explicit nulls the codec is also found for the type without `Null`, so ambiguity with it isn't reported
+    nonNullType(rootTpe).foreach { tpe =>
+      Implicits.search(jsonValueCodecTpe.appliedTo(tpe)) match
+        case _: AmbiguousImplicits => inferredValueCodecs.put(tpe, None)
+        case _ =>
+    }
     val types = rootTpe :: Nil
     val codecDef = '{ // FIXME: generate a type class instance using `ClassDef.apply` and `Symbol.newClass` calls after graduating from experimental API: https://www.scala-lang.org/blog/2022/06/21/scala-3.1.3-released.html
       new JsonValueCodec[A] {

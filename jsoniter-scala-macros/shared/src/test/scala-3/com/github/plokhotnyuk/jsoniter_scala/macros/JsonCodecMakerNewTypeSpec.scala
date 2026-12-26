@@ -131,6 +131,47 @@ case class IArrayDefaults(aa: IArray[IArray[Int]] = IArray(IArray[Int](1)), a: I
 
 case class NullableProperty(a: Int | Null | String)
 
+case class NullableItem(x: String | Null)
+
+case class NullableProperties(s: String | Null, i: Int | Null, d: Null | BigDecimal, l: List[Int] | Null,
+                              c: NullableItem | Null, u: "a" | "b" | Null)
+
+case class NullableDefaults(s: String | Null = "VVV", i: Int | Null = 1, l: List[Int] | Null = List(1))
+
+class NullableDependentDefaults(val a: String)(val b: String | Null = a, val c: List[String] | Null = List(a)):
+  override def equals(that: Any): Boolean = that match
+    case x: NullableDependentDefaults => a == x.a && b == x.b && c == x.c
+    case _ => false
+
+  override def hashCode(): Int = a.hashCode
+
+object NullableTypes:
+  type StringOrNull = String | Null
+  type LiteralOrNull = "b" | Null
+  opaque type OpaqueStringOrNull = String | Null
+
+  def opaqueStringOrNull(x: String | Null): OpaqueStringOrNull = x
+
+case class NullableAliases(s: NullableTypes.StringOrNull | String, l: "a" | NullableTypes.LiteralOrNull)
+
+case class NullableOpaque(x: NullableTypes.OpaqueStringOrNull)
+
+case class NullableArrayDefaults(a: Array[Int] | Null = Array(1, 2), ia: IArray[Int] | Null = IArray(1),
+                                 as: Array[Int | Null] = Array[Int | Null](1, null),
+                                 aa: Array[Array[Int] | Null] = Array[Array[Int] | Null](Array(1), null))
+
+case class NullableOptions(a: Option[Option[Int] | Null], b: Option[Int] | Null)
+
+case class NullableRecursive(x: NullableRecursive | Null)
+
+case class NullableRecursiveRoot(x: NullableRecursive | Null)
+
+case class NullableItems(xs: List[String | Null])
+
+case class NonNullableItem(x: NullableItem)
+
+case class DefaultItem(x: Int = 1)
+
 given nullableValueCodec: JsonValueCodec[Int | Null | String] = new JsonValueCodec[Int | Null | String] {
   def decodeValue(in: JsonReader, default: Int | Null | String): Int | Null | String = {
     val t = in.nextToken()
@@ -591,6 +632,76 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
       verifySerDeser(make[List[NullableProperty]],
         List(NullableProperty(null), NullableProperty(1), NullableProperty("VVV")),
         """[{"a":null},{"a":1},{"a":"VVV"}]""")
+    }
+    "serialize and deserialize unions of supported types with null" in {
+      verifySerDeser(make[NullableProperties], NullableProperties(null, null, null, null, null, null),
+        """{"s":null,"i":null,"d":null,"l":null,"c":null,"u":null}""")
+      verifySerDeser(make[NullableProperties], NullableProperties("VVV", 1, BigDecimal(2), Nil, NullableItem(null), "a"),
+        """{"s":"VVV","i":1,"d":2,"l":[],"c":{"x":null},"u":"a"}""")
+      verifySerDeser(make[NullableProperties](CodecMakerConfig.withTransientNull(true)),
+        NullableProperties(null, null, null, List(1), NullableItem(null), null), """{"l":[1],"c":{}}""")
+      verifyDeser(make[NullableProperties], NullableProperties(null, null, null, null, null, null), "{}")
+      verifySerDeser(make[NullableDefaults], NullableDefaults(null, null, null), """{"s":null,"i":null,"l":null}""")
+      verifySerDeser(make[NullableDefaults], NullableDefaults("VVV", 1, List(1)), "{}")
+      verifySerDeser(make[NullableDependentDefaults], new NullableDependentDefaults("a")(null, null), """{"a":"a","b":null,"c":null}""")
+      verifySerDeser(make[NullableDependentDefaults], new NullableDependentDefaults("a")(), """{"a":"a"}""")
+      verifySerDeser(make[List[String | Null]], List("VVV", null), """["VVV",null]""")
+      verifySerDeser(make[Map[String, Int | Null]], Map("a" -> 1, "b" -> null), """{"a":1,"b":null}""")
+      verifyDeser(make[Int | Null], null, "null")
+      verifyDeserError(make[Int | Null], "nul", "unexpected end of input")
+      verifyDeserError(make[Int | Null], "nuts", "expected value or null")
+      verifyDeserError(make[Int | Null], "\"1\"", "illegal number")
+      verifySerDeser({
+        given JsonValueCodec[String] = new JsonValueCodec[String]:
+          def decodeValue(in: JsonReader, default: String): String = in.readString(default).toLowerCase
+          def encodeValue(x: String, out: JsonWriter): Unit = out.writeVal(x.toUpperCase)
+          def nullValue: String = null.asInstanceOf[String]
+        make[List[String | Null]]
+      }, List("vvv", null), """["VVV",null]""")
+      verifySerDeser(make[NullableAliases], NullableAliases(null, "b"), """{"s":null,"l":"b"}""")
+      verifySerDeser(make[NullableAliases], NullableAliases("VVV", null), """{"s":"VVV","l":null}""")
+      verifyDeser(make[NullableOpaque], NullableOpaque(NullableTypes.opaqueStringOrNull(null)), "{}")
+      verifySerDeser(make[NullableOpaque](CodecMakerConfig.withTransientNull(true)),
+        NullableOpaque(NullableTypes.opaqueStringOrNull(null)), "{}")
+      verifySer(make[NullableArrayDefaults], NullableArrayDefaults(), "{}")
+      verifySer(make[NullableArrayDefaults], NullableArrayDefaults(Array(3), null, Array[Int | Null](null), Array[Array[Int] | Null](null)),
+        """{"a":[3],"ia":null,"as":[null],"aa":[null]}""")
+      verifySerDeser(make[NullableOptions], NullableOptions(Some(Some(1)), Some(2)),
+        """{"a":{"type":"Some","value":1},"b":2}""")
+      verifySerDeser(make[NullableOptions](CodecMakerConfig.withTransientNull(true)), NullableOptions(None, None), """{"b":null}""")
+      verifySerDeser(make[NullableOptions](CodecMakerConfig.withTransientNull(true)), NullableOptions(None, null), "{}")
+      readFromString("[1,null,2]")(using make[Array[Int | Null]]) shouldBe Array[Int | Null](1, null, 2)
+      readFromString("""["VVV",null]""")(using make[Array[String | Null]]) shouldBe Array[String | Null]("VVV", null)
+      readFromString("""[1,null]""")(using make[Array[DefaultItem | Null]](CodecMakerConfig.withInlineOneValueClasses(true))) shouldBe
+        Array[DefaultItem | Null](DefaultItem(1), null)
+      verifySerDeser({
+        given JsonValueCodec[Int] = new JsonValueCodec[Int]:
+          def decodeValue(in: JsonReader, default: Int): Int = in.readStringAsInt()
+          def encodeValue(x: Int, out: JsonWriter): Unit = out.writeValAsString(x)
+          def nullValue: Int = 0
+        make[Int | Null]
+      }, 1, "\"1\"")
+      verifySerDeser({
+        given JsonValueCodec[List[String]] = make[List[String]]
+        make[NullableItems]
+      }, NullableItems(List("VVV", null)), """{"xs":["VVV",null]}""")
+      verifyDeserError({
+        given JsonValueCodec[NullableItem | Null] = make[NullableItem | Null]
+        make[NonNullableItem]
+      }, """{"x":null}""", "expected '{'")
+    }
+    "don't generate codecs for recursive types that are unions with null by default" in {
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[NullableRecursive | Null]"""
+      }).getMessage.contains("Recursive type(s) detected"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[List[NullableRecursive | Null]]"""
+      }).getMessage.contains("Recursive type(s) detected"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[NullableRecursiveRoot]"""
+      }).getMessage.contains("Recursive type(s) detected"))
+      verifySerDeser(make[NullableRecursiveRoot](CodecMakerConfig.withAllowRecursiveTypes(true)),
+        NullableRecursiveRoot(NullableRecursive(null)), """{"x":{"x":null}}""")
     }
     "serialize and deserialize case class with union types having null value (transient null behavior)" in {
       verifySerDeser(make[List[NullableProperty]](CodecMakerConfig.withTransientNull(true)),
