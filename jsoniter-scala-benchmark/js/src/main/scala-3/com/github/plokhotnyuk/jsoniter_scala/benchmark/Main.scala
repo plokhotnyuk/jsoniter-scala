@@ -1855,6 +1855,16 @@ object Main {
       B("javaBigDecimal")(benchmark.javaBigDecimal())
     ))
   }, {
+    val benchmark = new RoundTo { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.RoundTo")(
+      B("bigDecimal")(benchmark.bigDecimal()),
+      B("bigInt")(benchmark.bigInt()),
+      B("bigInteger")(benchmark.bigInteger()),
+      B("decimal64")(benchmark.decimal64()),
+      B("primitiveDouble")(benchmark.primitiveDouble()),
+      B("javaBigDecimal")(benchmark.javaBigDecimal())
+    ))
+  }, {
     val benchmark = new ToBigDecimal { size = 512; setup() }
     GS(S(s"$packageName.decimal64.ToBigDecimal")(
       B("bigInt")(benchmark.bigInt()),

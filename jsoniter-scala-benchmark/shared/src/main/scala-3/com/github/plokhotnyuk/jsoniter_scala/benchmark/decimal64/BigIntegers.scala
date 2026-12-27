@@ -47,14 +47,16 @@ object BigIntegers {
   /** Replaces the provided number of lower digits by zeros using the half-even rounding mode. */
   def dropDigits(x: BigInteger, n: Int): BigInteger =
     if (n <= 0) x
-    else {
-      val p = pow10(n)
-      val qr = x.divideAndRemainder(p)
-      var q = qr(0)
-      val diff = qr(1).abs.shiftLeft(1).compareTo(p)
-      if (diff > 0 || diff == 0 && q.testBit(0)) q = q.add(BigInteger.valueOf(x.signum.toLong))
-      q.multiply(p)
-    }
+    else roundTo(x, pow10(n))
+
+  /** Rounds to a multiple of the provided positive tick using the half-even mode. */
+  def roundTo(x: BigInteger, tick: BigInteger): BigInteger = {
+    val qr = x.divideAndRemainder(tick)
+    var q = qr(0)
+    val diff = qr(1).abs.shiftLeft(1).compareTo(tick)
+    if (diff > 0 || diff == 0 && q.testBit(0)) q = q.add(BigInteger.valueOf(x.signum.toLong))
+    q.multiply(tick)
+  }
 
   /** Returns the quotient that is rounded to 16 digits and has `quotientScale` fractional digits. */
   def divide(x: BigInteger, y: BigInteger): BigInteger = round(quotient(x, y))

@@ -39,13 +39,14 @@ object BigInts {
 
   def dropDigits(x: BigInt, n: Int): BigInt =
     if (n <= 0) x
-    else {
-      val p = pow10s(n)
-      var q = x / p
-      val diff = ((x - q * p).abs << 1).compare(p)
-      if (diff > 0 || diff == 0 && q.testBit(0)) q += x.signum
-      q * p
-    }
+    else roundTo(x, pow10s(n))
+
+  def roundTo(x: BigInt, tick: BigInt): BigInt = {
+    var q = x / tick
+    val diff = ((x - q * tick).abs << 1).compare(tick)
+    if (diff > 0 || diff == 0 && q.testBit(0)) q += x.signum
+    q * tick
+  }
 
   def divide(x: BigInt, y: BigInt): BigInt = round(quotient(x, y))
 

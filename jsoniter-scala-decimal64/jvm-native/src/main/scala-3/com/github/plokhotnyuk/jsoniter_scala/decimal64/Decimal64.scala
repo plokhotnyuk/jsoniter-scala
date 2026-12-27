@@ -910,6 +910,40 @@ object Decimal64 extends Decimal64Units {
       else roundSignificand(x & 0x8000000000000000L, m, minExponent - e, minExponent, roundingMode)
     }
 
+    /**
+      * Rounds to a multiple of the provided tick, like prices to a multiple of 0.05. Is exact when the multiple has up to 16
+      * significant digits, unlike `divide(tick, 0, roundingMode) * tick`, otherwise the multiple is rounded to them using the
+      * same rounding mode. The result is canonized. Overflows to infinity.
+      *
+      * @param tick the difference between adjacent multiples, its sign is ignored
+      * @param roundingMode the rounding mode
+      * @return the rounded value, this value if it is infinite, or NaN if any argument is NaN, or `tick` is zero or infinite
+      * @throws java.lang.ArithmeticException if the rounding mode is `RoundingMode.UNNECESSARY`, but rounding is required
+      */
+    def roundTo(tick: Of[U], roundingMode: RoundingMode): Of[U] = {
+      checkRoundingMode(roundingMode)
+      val significandMask = 0x1FFFFFFFFFFFFFL
+      val largeMask = 0x6000000000000000L
+      var m1 = x & significandMask
+      var offset1 = 53
+      if ((x & largeMask) == largeMask) {
+        val infinity = 0x7800000000000000L
+        if ((x & infinity) == infinity) return roundToNonFinite(x, tick)
+        m1 = largeSignificand(x)
+        offset1 = 51
+      }
+      var m2 = tick & significandMask
+      var offset2 = 53
+      if ((tick & largeMask) == largeMask) {
+        val infinity = 0x7800000000000000L
+        if ((tick & infinity) == infinity) return roundToNonFinite(x, tick)
+        m2 = largeSignificand(tick)
+        offset2 = 51
+      }
+      if (m1 == 0L || m2 == 0L) return remainderZero(m2)
+      roundToMultiple(x, m1, m2, (x >>> offset1).toInt & 0x3FF, (tick >>> offset2).toInt & 0x3FF, roundingMode)
+    }
+
     // Comparison operations use the sign of the difference of values that are aligned and converted to doubles, so they need
     // only one load from a small lookup table
 
@@ -2964,6 +2998,58 @@ object Decimal64 extends Decimal64Units {
         if (r != 0L) roundingError()
         q
     }
+
+  // Requires decoded arguments that are not zeros. Quotients are rounded half up at first, see comments in `roundQuotient`
+  private def roundToMultiple(x: Long, m1: Long, m2: Long, e1: Int, e2: Int, roundingMode: RoundingMode): Long = {
+    val de = e1 - e2
+    val k1 = Math.max(de, 0)
+    val k2 = k1 - de
+    if (Math.max(k1, k2) > 18 || Math.max(powerOf10(k1).toDouble * m1.toDouble, powerOf10(k2).toDouble * m2.toDouble) > 4.0E18) {
+      roundToMultipleFar(x, m1, m2, e1, e2, roundingMode)
+    } else {
+      val sign = x & 0x8000000000000000L
+      val m = powerOf10(k1) * m1
+      val d = powerOf10(k2) * m2
+      val q = ((d >>> 1) + m) / d
+      // Is not greater than 8 * 10^18, the significand of the tick isn't scaled to avoid removing of added trailing zeros
+      val z = roundQuotient(sign, q, m - q * d << 1, d, roundingMode) * m2
+      if (z <= 9999999999999999L) pack(sign, z, e2)
+      else fromSignificand(sign, z, 398 - e2, roundingMode)
+    }
+  }
+
+  // Supports any difference of exponents
+  @noinline
+  private def roundToMultipleFar(x: Long, m1: Long, m2: Long, e1: Int, e2: Int, roundingMode: RoundingMode): Long = {
+    val signMask = 0x8000000000000000L
+    val sign = x & signMask
+    if (e1 < e2) pack(sign, roundQuotient(sign, 0L, 1L, 4L, roundingMode) * m2, e2) // is less than a half of the tick
+    else {
+      // The exact multiple is a sum of the value and a correction that has up to 16 digits, so it is rounded only once
+      val rest = remainder(0L, m1, m2, e1, e2)
+      var r = 0L
+      if (rest != 0x31C0000000000000L) r = powerOf10(398 - Decimal64.scale(rest) - e2) * Decimal64.unscaledValue(rest)
+      // Only parity of the quotient is needed and only for ties, when the doubled quotient is odd and is equal modulo 4 to the
+      // product of odd parts of significands, because powers of 5 are equal to 1 and inverses of odd numbers are equal to them
+      val odd1 = m1 >>> java.lang.Long.numberOfTrailingZeros(m1)
+      val odd2 = m2 >>> java.lang.Long.numberOfTrailingZeros(m2)
+      var q = odd1 * odd2 >>> 1 & 1L
+      if (r << 1 >= m2) {
+        q += 1L
+        r -= m2
+      }
+      val c = (roundQuotient(sign, q, r << 1, m2, roundingMode) - q) * m2 - r
+      Decimal64.+(x)(pack((c ^ sign) & signMask, Math.abs(c), e2), roundingMode)
+    }
+  }
+
+  // Requires at least one non-finite value
+  @noinline
+  private def roundToNonFinite(x: Long, tick: Long): Long = {
+    val nan = 0x7C00000000000000L
+    if (x == nan || Decimal64.isZero(tick) || !Decimal64.isFinite(tick)) nan
+    else x
+  }
 
   private def packExact(sign: Long, m: Long, e: Int, roundingMode: RoundingMode): Long =
     if (Integer.compareUnsigned(e, 750) <= 0) pack(sign, m, e)

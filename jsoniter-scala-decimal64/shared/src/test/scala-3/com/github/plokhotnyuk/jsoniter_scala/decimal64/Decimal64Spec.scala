@@ -708,6 +708,52 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
         Decimal64.toUnderlying(d.round(Int.MinValue, RoundingMode.HALF_UP)) shouldBe Decimal64.toUnderlying(Decimal64.Zero)
       }
       Decimal64.toUnderlying(Decimal64.MinusOne.round(Int.MinValue, RoundingMode.UP)) shouldBe 0xF800000000000000L
+
+      def checkRoundTo(x: Long, tick: Long): Unit = {
+        val (a, b) = (raw(x), raw(tick))
+        if (b.isZero) RoundingMode.values.foreach(mode => a.roundTo(b, mode).isNaN shouldBe true)
+        else {
+          val (exact, exactTick) = (a.toBigDecimal, b.toBigDecimal.abs)
+          RoundingMode.values.foreach { mode =>
+            if (mode == RoundingMode.UNNECESSARY && exact.remainder(exactTick).signum != 0) {
+              intercept[ArithmeticException](a.roundTo(b, mode)).getStackTrace shouldBe empty
+            } else {
+              val expected = exact.divide(exactTick, 0, mode).multiply(exactTick)
+              Decimal64.toUnderlying(a.roundTo(b, mode)) shouldBe toCanonizedBits(expected, mode)
+            }
+          }
+        }
+      }
+
+      forAll(genFinitePair, minSuccessful(5000)) { case (x, y) => checkRoundTo(x, y) }
+      forAll(genOperandSignificand, genOperandSignificand, Gen.choose(-22, 22), arbitrary[Boolean], minSuccessful(20000)) { (m, tick, scale, isNeg) =>
+        checkRoundTo(toBits(if (isNeg) 0x8000000000000000L else 0L, m, scale), toBits(0L, tick, 0))
+      }
+      forAll(Gen.choose(1L, maxSignificand), Gen.choose(1L, 2000L), Gen.choose(-1L, 1L), Gen.choose(0, 3), arbitrary[Boolean], minSuccessful(20000)) { (m, q, delta, zeros, isNeg) =>
+        val tick = m / q // the value is a multiple, a tie, or next to them
+        val significand = tick * q / 2L + delta
+        if (tick > 0L && significand >= 0L) {
+          checkRoundTo(toBits(if (isNeg) 0x8000000000000000L else 0L, significand, 0), toBits(0L, tick, 0))
+          checkRoundTo(toBits(0L, significand, 0), toBits(0x8000000000000000L, tick / 1000L + 1L, -zeros))
+        }
+      }
+      forAll(Gen.choose(1L, maxSignificand), Gen.choose(0, 52), Gen.choose(0, 760), Gen.oneOf(0L, 0x8000000000000000L), minSuccessful(5000)) { (m, n, de, sign) =>
+        checkRoundTo(toBits(sign, m | 1L, 398 - de), toBits(0L, 1L << n, 398)) // ties of great quotients
+        checkRoundTo(toBits(sign, m, 398 - de), toBits(0L, 5L << (n % 50), 398))
+      }
+      Seq("0.05", "0.25", "0.03125", "7").foreach { tick =>
+        forAll(Gen.choose(-maxSignificand, maxSignificand), Gen.choose(-3, 16), minSuccessful(2000)) { (m, scale) =>
+          checkRoundTo(toBits(m & 0x8000000000000000L, Math.abs(m), scale), Decimal64.toUnderlying(Decimal64.fromString(tick)))
+        }
+      }
+      forAll(genNonFiniteBits, genFiniteBits, Gen.oneOf(RoundingMode.values.toSeq), minSuccessful(2000)) { (x, y, mode) =>
+        val (a, b) = (raw(x), raw(y))
+        val expected = if (b.isZero) Decimal64.NaN else canonize(a)
+        Decimal64.toUnderlying(a.roundTo(b, mode)) shouldBe Decimal64.toUnderlying(expected)
+        b.roundTo(a, mode).isNaN shouldBe true
+        a.roundTo(a, mode).isNaN shouldBe true
+      }
+      intercept[NullPointerException](Decimal64.fromString("1.9").roundTo(Decimal64.One, null))
       intercept[NullPointerException](Decimal64.fromString("1.9").round(0, null))
       intercept[NullPointerException](Decimal64.fromString("9999999999999999").round(-1, null))
       intercept[NullPointerException](Decimal64.fromString("1.9").round(-400, null))

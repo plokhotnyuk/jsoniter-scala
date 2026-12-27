@@ -776,6 +776,41 @@ object Decimal64 extends Decimal64Units {
       }
     }
 
+    /**
+      * Rounds to a multiple of the provided tick, like prices to a multiple of 0.05. Is exact when the multiple has up to 16
+      * significant digits, unlike `divide(tick, 0, roundingMode) * tick`, otherwise the multiple is rounded to them using the
+      * same rounding mode. The result is canonized. Overflows to infinity.
+      *
+      * @param tick the difference between adjacent multiples, its sign is ignored
+      * @param roundingMode the rounding mode
+      * @return the rounded value, this value if it is infinite, or NaN if any argument is NaN, or `tick` is zero or infinite
+      * @throws java.lang.ArithmeticException if the rounding mode is `RoundingMode.UNNECESSARY`, but rounding is required
+      */
+    def roundTo(tick: Of[U], roundingMode: RoundingMode): Of[U] = {
+      val mode = ordinal(roundingMode)
+      val xh = (x >>> 32).toInt
+      val yh = (tick >>> 32).toInt
+      val e1 = xh >>> 21 & 0x3FF
+      val e2 = yh >>> 21 & 0x3FF
+      val de = e1 - e2
+      val m = ((xh & 0x1FFFFF) * dp(DP32) + unsigned(x.toInt)) * dp(Math.min(Math.max(de, 0), 16))
+      val m2 = (yh & 0x1FFFFF) * dp(DP32) + unsigned(tick.toInt)
+      val d = m2 * dp(Math.min(Math.max(-de, 0), 16))
+      // large significands and non-finite values have exponents that are greater than 767 here
+      if (e1 > 750 || e2 > 750 || m == 0.0 || d == 0.0 || d + m > 9007199254740991.0) roundToAny(x, tick, roundingMode)
+      else {
+        val sign = xh & 0x80000000
+        var q = Math.floor(m / d)
+        val r = (m - q * d) * 2.0 // exact, as other operations here
+        var threshold = d // the minimal doubled remainder to round away from zero
+        if (mode == 6) { // RoundingMode.HALF_EVEN
+          if ((low32(q) & 1) == 0) threshold += 1.0
+        } else if (mode != 4) threshold = roundingThreshold(sign, r, d, mode) // RoundingMode.HALF_UP
+        if (r >= threshold) q += 1.0
+        packDouble(sign, q * m2, e2) // the significand of the tick isn't scaled to avoid removing of added trailing zeros
+      }
+    }
+
     // Comparison operations scale the significand of the argument with the greater exponent by the difference of exponents.
     // Results are exact because the other significand is less than 2^53, while rounded products are not less than 2^53.
 
@@ -3711,6 +3746,83 @@ object Decimal64 extends Decimal64Units {
 
   // Checks for modes that round to nearest
   private def isHalf(roundingMode: RoundingMode): Boolean = Integer.compareUnsigned(roundingMode.ordinal - 4, 3) < 0
+
+  // Supports any values
+  @noinline
+  private def roundToAny(x: Long, tick: Long, roundingMode: RoundingMode): Long = {
+    val significandMask = 0x1FFFFFFFFFFFFFL
+    val largeMask = 0x6000000000000000L
+    var m1 = x & significandMask
+    var offset1 = 53
+    if ((x & largeMask) == largeMask) {
+      val infinity = 0x7800000000000000L
+      if ((x & infinity) == infinity) return roundToNonFinite(x, tick)
+      m1 = largeSignificand(x)
+      offset1 = 51
+    }
+    var m2 = tick & significandMask
+    var offset2 = 53
+    if ((tick & largeMask) == largeMask) {
+      val infinity = 0x7800000000000000L
+      if ((tick & infinity) == infinity) return roundToNonFinite(x, tick)
+      m2 = largeSignificand(tick)
+      offset2 = 51
+    }
+    if (m1 == 0L || m2 == 0L) return remainderZero(m2)
+    roundToMultiple(x, m1, m2, (x >>> offset1).toInt & 0x3FF, (tick >>> offset2).toInt & 0x3FF, roundingMode)
+  }
+
+  // Requires decoded arguments that are not zeros. Quotients are rounded half up at first, see comments in `roundQuotient`
+  private def roundToMultiple(x: Long, m1: Long, m2: Long, e1: Int, e2: Int, roundingMode: RoundingMode): Long = {
+    val de = e1 - e2
+    val k1 = Math.max(de, 0)
+    val k2 = k1 - de
+    if (Math.max(k1, k2) > 18 || Math.max(dp(k1) * m1.toDouble, dp(k2) * m2.toDouble) > 4.0E18) {
+      roundToMultipleFar(x, m1, m2, e1, e2, roundingMode)
+    } else {
+      val sign = x & 0x8000000000000000L
+      val m = pow10s(k1) * m1
+      val d = pow10s(k2) * m2
+      val q = ((d >>> 1) + m) / d
+      // Is not greater than 8 * 10^18, the significand of the tick isn't scaled to avoid removing of added trailing zeros
+      val z = roundQuotient(sign, q, m - q * d << 1, d, roundingMode) * m2
+      if (z <= 9999999999999999L) pack(sign, z, e2)
+      else fromSignificand((sign >>> 32).toInt, z, 398 - e2, roundingMode)
+    }
+  }
+
+  // Supports any difference of exponents
+  @noinline
+  private def roundToMultipleFar(x: Long, m1: Long, m2: Long, e1: Int, e2: Int, roundingMode: RoundingMode): Long = {
+    val signMask = 0x8000000000000000L
+    val sign = x & signMask
+    if (e1 < e2) pack(sign, roundQuotient(sign, 0L, 1L, 4L, roundingMode) * m2, e2) // is less than a half of the tick
+    else {
+      // The exact multiple is a sum of the value and a correction that has up to 16 digits, so it is rounded only once
+      val rest = remainder(0L, m1, m2, e1, e2)
+      var r = 0L
+      if (rest != 0x31C0000000000000L) r = pow10s(398 - Decimal64.scale(rest) - e2) * Decimal64.unscaledValue(rest)
+      // Only parity of the quotient is needed and only for ties, when the doubled quotient is odd and is equal modulo 4 to the
+      // product of odd parts of significands, because powers of 5 are equal to 1 and inverses of odd numbers are equal to them
+      val odd1 = m1 >>> java.lang.Long.numberOfTrailingZeros(m1)
+      val odd2 = m2 >>> java.lang.Long.numberOfTrailingZeros(m2)
+      var q = odd1 * odd2 >>> 1 & 1L
+      if (r << 1 >= m2) {
+        q += 1L
+        r -= m2
+      }
+      val c = (roundQuotient(sign, q, r << 1, m2, roundingMode) - q) * m2 - r
+      Decimal64.+(x)(pack((c ^ sign) & signMask, Math.abs(c), e2), roundingMode)
+    }
+  }
+
+  // Requires at least one non-finite value
+  @noinline
+  private def roundToNonFinite(x: Long, tick: Long): Long = {
+    val nan = 0x7C00000000000000L
+    if (x == nan || Decimal64.isZero(tick) || !Decimal64.isFinite(tick)) nan
+    else x
+  }
 
   // Requires the remainder of a quotient that is rounded to nearest and the difference of its absolute value and a half of the
   // divisor, returns the number to add to the quotient
