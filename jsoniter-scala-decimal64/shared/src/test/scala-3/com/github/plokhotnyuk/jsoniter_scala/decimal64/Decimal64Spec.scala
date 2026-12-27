@@ -368,8 +368,9 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
       def isNear(x: Double, expected: BigDecimal): Boolean = expected.toString.toDouble == x
 
       def checkDoubleLiteral(x: Double): Unit = {
-        val rounded = exact(x).round(new MathContext(15, RoundingMode.HALF_EVEN))
-        val expected = if (isNear(x, rounded)) rounded else exact(x)
+        val y = exact(x)
+        val rounded = y.setScale(y.scale - y.precision + 15, RoundingMode.HALF_EVEN) // see comments in `toCanonizedBits`
+        val expected = if (isNear(x, rounded)) rounded else y
         check(Decimal64.fromDoubleLiteral(x), expected)
         check(Decimal64.fromDoubleLiteral(-x), expected.negate)
       }
@@ -397,7 +398,7 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
         (bits - 3L to bits + 3L).foreach(x => checkDoubleLiteral(java.lang.Double.longBitsToDouble(x)))
       }
       (-1022 to 1023).foreach(n => checkDoubleLiteral(java.lang.Double.longBitsToDouble(n + 1023L << 52))) // powers of 2
-      Seq(0.0, Double.MaxValue, 1E15, 999999999999999.0, 9007199254740993.0, 1E22, 1E23).foreach(checkDoubleLiteral)
+      Seq(0.0, Double.MaxValue, 1E15, 999999999999999.0, 9007199254740993.0, 99999999999999808.0, 1E22, 1E23).foreach(checkDoubleLiteral)
       forAll(Gen.oneOf(Gen.choose(1, 0x007FFFFF), Gen.choose(0x00800000, 0x7F7FFFFF))
         .map(java.lang.Float.intBitsToFloat), minSuccessful(100000))(checkFloatLiteral)
       forAll(Gen.choose(1, 999999), Gen.choose(-37, 32), minSuccessful(10000)) { (m, e) =>
@@ -898,7 +899,8 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
           if (!y.isFinite) java.lang.Double.valueOf(y.toDouble)
           else if (y.signum == 0) BigDecimal.ZERO
           else if (conversion.toLower == 'g') { // JDKs before 17 select the notation before rounding
-            y.toBigDecimal.round(new MathContext(Math.max(precision, 1), RoundingMode.HALF_UP))
+            val x = y.toBigDecimal // see comments in `toCanonizedBits`
+            x.setScale(x.scale - Math.max(x.precision - Math.max(precision, 1), 0), RoundingMode.HALF_UP)
           } else y.toBigDecimal
         val expected = String.format(spec, arg)
         val w = ("0" + width).toInt
