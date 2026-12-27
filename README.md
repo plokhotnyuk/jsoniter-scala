@@ -91,6 +91,10 @@ Projects and a blog post behind SWAR tricks for the JVM:
 - [Johnny Lee's article](https://johnnylee-sde.github.io/Fast-time-string-to-seconds/) - fast conversion of time strings
   to seconds
 
+Ideas for type-safe units of measurement of `Decimal64Of` came from [Soundness](https://github.com/propensive/soundness)
+by [Jon Pretty](https://github.com/propensive): [string literals as currencies](https://github.com/propensive/soundness/blob/aa8df2e8c8bb329f28376cccaf2989af760153c7/lib/plutocrat/src/core/plutocrat.Currency.scala#L62-L73)
+and [units of products selected by the compiler](https://github.com/propensive/soundness/blob/aa8df2e8c8bb329f28376cccaf2989af760153c7/lib/symbolism/src/core/symbolism.Multiplicable.scala#L118-L122).
+
 Big kudos to all contributors:
 
 [![GitHub contributors](https://contrib.rocks/image?repo=plokhotnyuk/jsoniter-scala)](https://github.com/plokhotnyuk/jsoniter-scala/graphs/contributors)

@@ -44,7 +44,32 @@ sealed trait NoUnit
   *
   * Give names to instances, because generated names of anonymous ones are the same for all string literals. Import them by
   * `import x.given`, or define them in companions of types that are used as units, where they are found without imports.
+  *
+  * **How the compiler computes units of products:** no macros are used, only the search of implicit values. For
+  * `price * quantity`:
+  *  1. Units of operands are known: `A = "price"`, `B = "quantity"`. The unit `C` of the result is unknown, or is taken from the
+  *     expected type, or from the last argument of `fma`.
+  *  1. The operator requires evidence of `CanMultiply["price", "quantity", C]`, and its companion has 2 ways to get it: from
+  *     `UnitProduct["price", "quantity", C]` or from the swapped `UnitProduct["quantity", "price", C]`.
+  *  1. The compiler searches for both. The only found declaration sets `C = "amount"`, so the result is `Decimal64Of["amount"]`. If
+  *     both are found with different units, or none of them, then the operation isn't compiled.
+  *  1. The operator is inlined to a call of the same operation for [[Decimal64]], and the evidence is dropped.
+  *
+  * Division works in the same way: `amount / price` requires `CanDivide["amount", "price", B]`, that is found by units of the
+  * product and any of its factors. Generic declarations, like
+  * `given [C, M]: UnitProduct[("price", C, M), ("quantity", M), ("amount", C)]`, work for all currencies and measures, because the
+  * compiler infers `C` and `M` from units of operands.
+  *
+  * Only declared products are found, units aren't simplified: `m / s * s` isn't `m` without declarations for both operations.
+  *
+  * **Cost:** nothing in runtime, there are no evidences in the bytecode. Each multiplication or division that changes the unit
+  * takes 0.3-0.4 ms of compilation time by the warmed up compiler, while multiplication without units takes 0.1-0.15 ms. So 1000 of
+  * them add about 0.2-0.3 seconds. The number of declarations has almost no effect: up to 0.1 ms more for 100 products than for
+  * one. Was measured by Scala 3.3.9 and 3.10.1 with JDK 25 on Apple M5 Pro.
   */
+// Based on the idea of units of products that are selected by the compiler from the Soundness library of Jon Pretty:
+// https://github.com/propensive/soundness/blob/aa8df2e8c8bb329f28376cccaf2989af760153c7/lib/symbolism/src/core/symbolism.Multiplicable.scala#L118-L122
+// https://github.com/propensive/soundness/blob/aa8df2e8c8bb329f28376cccaf2989af760153c7/lib/quantitative/src/core/quantitative.protointernal.scala#L364-L391
 final class UnitProduct[A, B, C] private ()
 
 object UnitProduct {
@@ -60,7 +85,7 @@ object UnitProduct {
 }
 
 /**
-  * Evidence that `A * B = C` for units of measurement. Is derived from [[UnitProduct]].
+  * Evidence that `A * B = C` for units of measurement. Is derived from [[UnitProduct]] by the compiler, see details there.
   */
 @implicitNotFound("cannot multiply numbers with units ${A} and ${B}, define a given UnitProduct for them")
 final class CanMultiply[A, B, C] private[decimal64] ()
@@ -82,7 +107,7 @@ private[decimal64] trait CanMultiplyLowPriority {
 }
 
 /**
-  * Evidence that `C / A = B` for units of measurement. Is derived from [[UnitProduct]].
+  * Evidence that `C / A = B` for units of measurement. Is derived from [[UnitProduct]] by the compiler, see details there.
   */
 @implicitNotFound("cannot divide numbers with units ${C} and ${A}, define a given UnitProduct for them")
 final class CanDivide[C, A, B] private[decimal64] ()

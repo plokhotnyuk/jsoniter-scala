@@ -32,7 +32,8 @@ import scala.compiletime.{erasedValue, error}
   * Tests of [[Decimal64Of]] that are also examples to borrow, until the documentation module is created.
   *
   * The modeled domain is trading of goods in different currencies: goods are sold by items, metres, or square metres, prices are
-  * for one of these units, amounts are products of prices and quantities, and rates convert prices and amounts between currencies.
+  * for one of these units, amounts are products of prices and quantities, discounts are parts of amounts, and rates convert prices
+  * and amounts between currencies.
   *
   * Challenges that are solved by the module:
   *  - adding or comparing numbers with different units, like EUR and PLN, or prices and amounts: isn't compiled
@@ -44,9 +45,10 @@ import scala.compiletime.{erasedValue, error}
   *  - matching by types of numbers, that cannot work without units in runtime: isn't compiled, except `inline x match`
   *
   * Challenges that are solved by additional code in the companion object:
-  *  - `as` adds any unit without checks: constructors of `Price`, `Quantity`, `Amount`, and `Rate` are used instead
+  *  - `as` adds any unit without checks: constructors of `Price`, `Quantity`, `Amount`, `Discount`, and `Rate` are used instead
   *  - digits that cannot be paid: constructors of `Price` and `Amount` round to cents, `rounded` does it for results of operations
-  *  - `Double` literals, like `9.95`, that `Decimal64.fromDouble` converts to 9.949999999999999: constructors restore them
+  *  - `Double` literals, like `9.95`, that `Decimal64.fromDouble` converts to 9.949999999999999: constructors
+  *    use `Decimal64.fromDoubleLiteral` to restore them
   *  - behavior that depends on the unit: `Label` and `scaleOf` select it in compile time
   *  - units that are known in runtime only: `CurrencyTag` keeps the currency for the whole array, `Value` wraps each number
   */
@@ -157,55 +159,57 @@ class Decimal64OfSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyC
       assertTypeError("val x: Quantity[Metre] = width * height")
     }
     "not select one of conflicting products silently" in {
-      given first: UnitProduct["A", "B", "C"] = UnitProduct.of
+      given total: UnitProduct[("price", EUR, Item), ("quantity", Item), ("amount", EUR)] = UnitProduct.of
 
-      given second: UnitProduct["B", "A", "D"] = UnitProduct.of
+      // The wrong currency of the product
+      given totalInPln: UnitProduct[("quantity", Item), ("price", EUR, Item), ("amount", PLN)] = UnitProduct.of
 
-      given third: UnitProduct["E", "A", "C"] = UnitProduct.of
+      // The wrong measure of the quantity
+      given totalOfMetres: UnitProduct[("quantity", Metre), ("price", EUR, Item), ("amount", EUR)] = UnitProduct.of
 
-      val a = Decimal64.fromInt(2).as["A"]
-      val b = Decimal64.fromInt(3).as["B"]
-      val c = Decimal64.fromInt(6).as["C"]
-      assertTypeError("a * b")
-      assertTypeError("b * a")
-      assertTypeError("a.multiply(b, 2, RoundingMode.UP)")
-      assertTypeError("c / a")
-      assertTypeError("c.divide(a, 2, RoundingMode.UP)")
-      val x1: Decimal64Of["C"] = a * b // the expected type selects the product
-      x1 shouldBe c
-      val x2: Decimal64Of["D"] = a * b
-      x2.toDecimal64 shouldBe c.toDecimal64
-      val x3: Decimal64Of["C"] = b * a
-      x3 shouldBe c
-      a.fma(b, c) shouldBe c + c // the last argument selects the product
-      val x4: Decimal64Of["B"] = c / a
-      x4 shouldBe b
-      val x5: Decimal64Of["E"] = c / a
-      x5.toDecimal64 shouldBe b.toDecimal64
-      val x6 = c / b // isn't ambiguous
-      (x6: Decimal64Of["A"]) shouldBe a
+      val price = Price[EUR, Item](2)
+      val quantity = Quantity[Item](3)
+      val amount = Amount[EUR](6)
+      assertTypeError("price * quantity")
+      assertTypeError("quantity * price")
+      assertTypeError("price.multiply(quantity, 2, RoundingMode.UP)")
+      assertTypeError("amount / price")
+      assertTypeError("amount.divide(price, 2, RoundingMode.UP)")
+      val amount1: Amount[EUR] = price * quantity // the expected type selects the product
+      amount1 shouldBe amount
+      val amountInPln: Amount[PLN] = price * quantity
+      amountInPln shouldBe Amount[PLN](6)
+      val amount2: Amount[EUR] = quantity * price
+      amount2 shouldBe amount
+      price.fma(quantity, amount) shouldBe amount + amount // the last argument selects the product
+      val restoredQuantity: Quantity[Item] = amount / price
+      restoredQuantity shouldBe quantity
+      val quantityInMetres: Quantity[Metre] = amount / price
+      quantityInMetres shouldBe Quantity[Metre](3)
+      val restoredPrice = amount / quantity // isn't ambiguous
+      (restoredPrice: Price[EUR, Item]) shouldBe price
 
-      given percentage: UnitProduct["C", "percent", "C"] = UnitProduct.of
+      given discountOfAmount[C <: Currency]: UnitProduct[("amount", C), "discount", ("amount", C)] = UnitProduct.of
 
-      val percent = Decimal64.fromString("0.5").as["percent"]
-      val x7 = c * percent
-      (x7: Decimal64Of["C"]).show shouldBe "3"
-      val x8 = c / c // the ratio is preferred over percents
-      (x8: Decimal64) shouldBe Decimal64.One
-      val x9 = x7 / percent
-      (x9: Decimal64Of["C"]) shouldBe c
+      val discount = Discount(0.5)
+      val discountAmount = amount * discount
+      (discountAmount: Amount[EUR]) shouldBe Amount[EUR](3)
+      val ratio = amount / amount // the ratio is preferred over discounts
+      (ratio: Decimal64) shouldBe Decimal64.One
+      val restoredAmount = discountAmount / discount
+      (restoredAmount: Amount[EUR]) shouldBe amount
     }
     "not allow numbers without units as factors of declared products" in {
-      given generic[U]: UnitProduct[U, "A", "B"] = UnitProduct.of
+      given totalOfAny[U]: UnitProduct[U, ("price", EUR, Item), ("amount", EUR)] = UnitProduct.of
 
-      val n = Decimal64.fromInt(2)
-      val a = Decimal64.fromInt(3).as["A"]
-      val x1 = n * a
-      (x1: Decimal64Of["A"]).show shouldBe "6"
-      val x2 = a * n
-      (x2: Decimal64Of["A"]) shouldBe x1
-      assertTypeError("UnitProduct.of[NoUnit, \"A\", \"B\"]")
-      assertTypeError("UnitProduct.of[\"A\", NoUnit, \"B\"]")
+      val number = Decimal64.fromInt(2)
+      val price = Price[EUR, Item](3)
+      val price1 = number * price
+      (price1: Price[EUR, Item]) shouldBe Price[EUR, Item](6)
+      val price2 = price * number
+      (price2: Price[EUR, Item]) shouldBe price1
+      assertTypeError("UnitProduct.of[NoUnit, (\"price\", EUR, Item), (\"amount\", EUR)]")
+      assertTypeError("UnitProduct.of[(\"price\", EUR, Item), NoUnit, (\"amount\", EUR)]")
     }
     "be created from doubles without loss of digits and rounded to cents" in {
       Quantity[Item](9.95).show shouldBe "9.95" // `Decimal64.fromDouble(9.95)` returns 9.949999999999999
@@ -248,8 +252,8 @@ class Decimal64OfSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyC
         val expected = xs.sum
         xs.total shouldBe expected
         xs.toArray.total shouldBe expected
-        xs.map(_.as["unit"]).total.toDecimal64 shouldBe expected
-        xs.map(_.as["unit"]).toArray.total.toDecimal64 shouldBe expected
+        xs.map(Quantity[Item](_)).total.toDecimal64 shouldBe expected
+        xs.map(Quantity[Item](_)).toArray.total.toDecimal64 shouldBe expected
       }
     }
     "select behavior by units instead of matching by types of numbers" in {
@@ -447,7 +451,8 @@ class Decimal64OfSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyC
   *
   * Values should be created by the constructors below instead of `as`, that adds any unit without checks:
   *  - `Price` and `Amount` round to cents half to even, so digits that cannot be paid don't get in from outside
-  *  - `Quantity` and `Rate` don't round, because goods can be measured with any precision, and rates have more digits than cents
+  *  - `Quantity`, `Discount`, and `Rate` don't round, because goods can be measured with any precision, and others have more digits
+  *    than cents
   *  - all of them accept `Double` values and restore decimal literals of up to 15 digits, like `9.95`
   *
   * Results of operations aren't rounded to cents, use `round`, `multiply`, or `divide` with the required scale for that.
@@ -477,6 +482,8 @@ object Decimal64OfSpec {
 
   type Rate[A <: Currency, B <: Currency] = Decimal64Of[("rate", A, B)] // the price of `A` in `B`
 
+  type Discount = Decimal64Of["discount"] // the part of the amount to subtract, like 0.1 for 10%
+
   given total[C <: Currency, M <: Measure]: UnitProduct[("price", C, M), ("quantity", M), ("amount", C)] = UnitProduct.of
 
   given area: UnitProduct[("quantity", Metre), ("quantity", Metre), ("quantity", SquareMetre)] = UnitProduct.of
@@ -489,25 +496,31 @@ object Decimal64OfSpec {
   object Price {
     def apply[C <: Currency, M <: Measure](x: Decimal64): Price[C, M] = roundToCents(x).as[("price", C, M)]
 
-    def apply[C <: Currency, M <: Measure](x: Double): Price[C, M] = apply[C, M](fromShortestDecimal(x))
+    def apply[C <: Currency, M <: Measure](x: Double): Price[C, M] = apply[C, M](Decimal64.fromDoubleLiteral(x))
   }
 
   object Quantity {
     def apply[M <: Measure](x: Decimal64): Quantity[M] = x.as[("quantity", M)]
 
-    def apply[M <: Measure](x: Double): Quantity[M] = apply[M](fromShortestDecimal(x))
+    def apply[M <: Measure](x: Double): Quantity[M] = apply[M](Decimal64.fromDoubleLiteral(x))
   }
 
   object Amount {
     def apply[C <: Currency](x: Decimal64): Amount[C] = roundToCents(x).as[("amount", C)]
 
-    def apply[C <: Currency](x: Double): Amount[C] = apply[C](fromShortestDecimal(x))
+    def apply[C <: Currency](x: Double): Amount[C] = apply[C](Decimal64.fromDoubleLiteral(x))
+  }
+
+  object Discount {
+    def apply(x: Decimal64): Discount = x.as["discount"]
+
+    def apply(x: Double): Discount = apply(Decimal64.fromDoubleLiteral(x))
   }
 
   object Rate {
     def apply[A <: Currency, B <: Currency](x: Decimal64): Rate[A, B] = x.as[("rate", A, B)]
 
-    def apply[A <: Currency, B <: Currency](x: Double): Rate[A, B] = apply[A, B](fromShortestDecimal(x))
+    def apply[A <: Currency, B <: Currency](x: Double): Rate[A, B] = apply[A, B](Decimal64.fromDoubleLiteral(x))
   }
 
   val eurToPln: Rate[EUR, PLN] = Rate[EUR, PLN](5)
@@ -595,8 +608,4 @@ object Decimal64OfSpec {
 
   // All these currencies have 2 digits after the decimal point
   private def roundToCents(x: Decimal64): Decimal64 = x.round(2, RoundingMode.HALF_EVEN)
-
-  // Restores decimal literals of up to 15 digits, while `Decimal64.fromDouble` rounds the exact binary value to 16 digits, so
-  // returns 9.949999999999999 for 9.95
-  private def fromShortestDecimal(x: Double): Decimal64 = Decimal64.fromString(x.toString)
 }

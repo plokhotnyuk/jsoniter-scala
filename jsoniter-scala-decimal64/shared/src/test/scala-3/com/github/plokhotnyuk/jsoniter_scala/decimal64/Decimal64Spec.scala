@@ -357,7 +357,7 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
       Seq(0.0, 0.1, 0.3, 0.5, 1.0, 1e16, 9007199254740991.0, 9007199254740992.0, 9007199254740994.0, 9.007199254740992e+30, Double.MinPositiveValue, Double.MaxValue).foreach(checkDouble)
       Decimal64.fromDouble(0.1).toBigDecimal shouldBe new BigDecimal("0.1")
       Decimal64.fromDouble(9.95).toBigDecimal shouldBe new BigDecimal("9.949999999999999")
-      Decimal64.fromString(9.95.toString).toBigDecimal shouldBe new BigDecimal("9.95")
+      Decimal64.fromDoubleLiteral(9.95).toBigDecimal shouldBe new BigDecimal("9.95")
       Decimal64.fromFloat(0.1f).toBigDecimal shouldBe new BigDecimal("0.1000000014901161")
       Decimal64.fromFloat(0.1f, RoundingMode.UP).toBigDecimal shouldBe new BigDecimal("0.1000000014901162")
       forAll(Gen.choose(Int.MinValue, Int.MaxValue).map(java.lang.Float.intBitsToFloat).filter(_.isFinite), minSuccessful(10000)) { x =>
@@ -365,6 +365,56 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
         checkAllModes(new BigDecimal(x.toDouble))(Decimal64.fromFloat(x, _))
         Decimal64.fromFloat(x).toFloat shouldBe x
       }
+      def isNear(x: Double, expected: BigDecimal): Boolean = expected.toString.toDouble == x
+
+      def checkDoubleLiteral(x: Double): Unit = {
+        val rounded = exact(x).round(new MathContext(15, RoundingMode.HALF_EVEN))
+        val expected = if (isNear(x, rounded)) rounded else exact(x)
+        check(Decimal64.fromDoubleLiteral(x), expected)
+        check(Decimal64.fromDoubleLiteral(-x), expected.negate)
+      }
+
+      def checkFloatLiteral(x: Float): Unit = {
+        val expected = (1 to 9).iterator.map(n => exact(x.toDouble).round(new MathContext(n, RoundingMode.HALF_EVEN)))
+          .find(y => Decimal64.fromBigDecimal(y).toFloat == x).get
+        check(Decimal64.fromFloatLiteral(x), expected)
+        check(Decimal64.fromFloatLiteral(-x), expected.negate)
+      }
+
+      forAll(Gen.choose(1L, 999999999999999L), Gen.choose(0, 15), Gen.choose(-307, 293), minSuccessful(100000)) { (m, n, e) =>
+        val significand = m / BigInteger.TEN.pow(Math.min(n, 14)).longValue + 1L // has up to 15 digits
+        Seq(e, e % 16).foreach { e =>
+          val expected = new BigDecimal(BigInteger.valueOf(Math.min(significand, 999999999999999L)), -e)
+          check(Decimal64.fromDoubleLiteral(expected.toString.toDouble), expected)
+        }
+      }
+      forAll(Gen.oneOf(genDouble, arbitrary[Long].map(x => java.lang.Double.longBitsToDouble(x)))
+        .filter(x => Math.abs(x) >= 2.2250738585072014E-308 && Math.abs(x) <= Double.MaxValue), minSuccessful(100000)) { x =>
+        checkDoubleLiteral(x)
+      }
+      (-307 to 308).foreach { n => // near to powers of 10
+        val bits = java.lang.Double.doubleToRawLongBits(s"1e$n".toDouble)
+        (bits - 3L to bits + 3L).foreach(x => checkDoubleLiteral(java.lang.Double.longBitsToDouble(x)))
+      }
+      (-1022 to 1023).foreach(n => checkDoubleLiteral(java.lang.Double.longBitsToDouble(n + 1023L << 52))) // powers of 2
+      Seq(0.0, Double.MaxValue, 1E15, 999999999999999.0, 9007199254740993.0, 1E22, 1E23).foreach(checkDoubleLiteral)
+      forAll(Gen.oneOf(Gen.choose(1, 0x007FFFFF), Gen.choose(0x00800000, 0x7F7FFFFF))
+        .map(java.lang.Float.intBitsToFloat), minSuccessful(100000))(checkFloatLiteral)
+      forAll(Gen.choose(1, 999999), Gen.choose(-37, 32), minSuccessful(10000)) { (m, e) =>
+        val expected = new BigDecimal(BigInteger.valueOf(m), -e)
+        check(Decimal64.fromFloatLiteral(Decimal64.fromBigDecimal(expected).toFloat), expected)
+      }
+      (-126 to 127).foreach(n => checkFloatLiteral(java.lang.Float.intBitsToFloat(n + 127 << 23))) // powers of 2
+      Seq(0.0f, 0.1f, 1234.567f, 1048576.25f, 1.6777216E7f, Float.MaxValue).foreach(checkFloatLiteral)
+      Decimal64.fromFloatLiteral(1048576.25f).toBigDecimal shouldBe new BigDecimal("1048576.2") // the tie is rounded half to even
+      Decimal64.fromFloatLiteral(Float.MinPositiveValue).toBigDecimal shouldBe new BigDecimal("1E-45")
+      Decimal64.fromDoubleLiteral(Double.MinPositiveValue).toDouble shouldBe Double.MinPositiveValue
+      Seq(Decimal64.fromDoubleLiteral(Double.NaN), Decimal64.fromFloatLiteral(Float.NaN))
+        .foreach(Decimal64.toUnderlying(_) shouldBe nan)
+      Seq(Decimal64.fromDoubleLiteral(Double.PositiveInfinity), Decimal64.fromFloatLiteral(Float.PositiveInfinity))
+        .foreach(Decimal64.toUnderlying(_) shouldBe positiveInfinity)
+      Seq(Decimal64.fromDoubleLiteral(Double.NegativeInfinity), Decimal64.fromFloatLiteral(Float.NegativeInfinity))
+        .foreach(Decimal64.toUnderlying(_) shouldBe 0xF800000000000000L)
       Decimal64.fromDouble(0.1, RoundingMode.UP).toBigDecimal shouldBe new BigDecimal("0.1000000000000001")
       RoundingMode.values.foreach { mode =>
         Decimal64.toUnderlying(Decimal64.fromDouble(Double.NaN, mode)) shouldBe nan

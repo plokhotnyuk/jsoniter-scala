@@ -66,6 +66,8 @@ type Decimal64 = Decimal64.Of[NoUnit]
   *
   * Pass `Decimal64.Of` instead of this alias as an argument for `F[_]`, because the alias crashes compilers of Scala 3.9+.
   */
+// Based on the idea of string literals as currencies from the Soundness library of Jon Pretty:
+// https://github.com/propensive/soundness/blob/aa8df2e8c8bb329f28376cccaf2989af760153c7/lib/plutocrat/src/core/plutocrat.Currency.scala#L62-L73
 type Decimal64Of[U] = Decimal64.Of[U]
 
 /**
@@ -292,8 +294,7 @@ object Decimal64 extends Decimal64Units {
     *
     * '''Warning:''' decimal literals, even short ones, can be converted to different numbers: `0.1` is converted to `0.1`, but
     * `9.95` is converted to `9.949999999999999`, because the 16th digit can be affected by the error of the binary value. Use
-    * `fromString(x.toString)` to restore decimal numbers that have up to 15 significant digits, except those that are stored as
-    * subnormal doubles (less than `2.2250738585072014E-308` by the absolute value).
+    * `fromDoubleLiteral` to restore decimal numbers that have up to 15 significant digits.
     *
     * @param x the number to convert
     * @return the nearest value, infinity for infinities, or NaN for NaNs
@@ -348,9 +349,42 @@ object Decimal64 extends Decimal64Units {
   }
 
   /**
+    * Converts from `Double`, restoring decimal numbers that have up to 15 significant digits, like `9.95`. Other numbers are
+    * converted in the same way as `fromDouble` does. The result is canonized.
+    *
+    * '''Warning:''' numbers that are stored as subnormal doubles (less than `2.2250738585072014E-308` by the absolute value) have
+    * less precision, so usually aren't restored.
+    *
+    * @param x the number to convert
+    * @return the decimal number that is converted to `x` by `toDouble`, or the nearest value if more than 15 digits are required,
+    *         infinity for infinities, or NaN for NaNs
+    */
+  def fromDoubleLiteral(x: Double): Decimal64 = {
+    val absX = Math.abs(x)
+    if (absX >= 1E-7 && absX < 1E15) {
+      val n = ((java.lang.Double.doubleToRawLongBits(absX) >>> 52).toInt - 1023) * 315653 >> 20
+      var k = 14 - n // from 0 to 22, so powers of 10 are exact
+      var pow10 = dp(k)
+      var m = Math.floor(absX * pow10 + 0.5)
+      if (m > 1E15) {
+        k -= 1
+        pow10 = dp(k)
+        m = Math.floor(absX * pow10 + 0.5)
+      }
+      // Only one number of up to 15 digits can be rounded to `x`, and the quotient of exact operands is rounded once
+      if (m / pow10 != absX) fromAnyDoubleLiteral(x)
+      else {
+        var sign = 0
+        if (x < 0.0) sign = 0x80000000
+        packDouble(sign, m, 398 - k)
+      }
+    } else fromAnyDoubleLiteral(x)
+  }
+
+  /**
     * Converts from `Float`, rounding the exact binary value half to even to 16 significant digits. The result is canonized. The
     * exact value of `0.1f` is `0.100000001490116119384765625`, so it is converted to `0.1000000014901161`. Use
-    * `fromString(x.toString)` to get `0.1`.
+    * `fromFloatLiteral` to get `0.1`.
     *
     * @param x the number to convert
     * @return the nearest value, infinity for infinities, or NaN for NaNs
@@ -404,6 +438,38 @@ object Decimal64 extends Decimal64Units {
       if (z == 0L) z = fromFiniteDouble(x.toDouble, roundingMode)
       z
     }
+  }
+
+  /**
+    * Converts from `Float` to the shortest decimal number that `toFloat` converts back to `x`, like `0.1` for `0.1f`. If there are
+    * several ones, then the nearest to the exact binary value is returned. The result is canonized. Only for 3 powers of 2 it has
+    * one digit more than the shortest one, that is farther, like `1.54742505E+26` instead of `1.5474251E+26`.
+    *
+    * @param x the number to convert
+    * @return the number that has up to 9 significant digits, infinity for infinities, or NaN for NaNs
+    */
+  def fromFloatLiteral(x: Float): Decimal64 = {
+    val absX = Math.abs(x.toDouble)
+    if (absX > 0.0 && absX <= 3.4028234663852886E38) {
+      var sign = 0
+      if (x < 0.0f) sign = 0x80000000
+      // Scales to 5 or 6 digits. Only one number of up to 6 digits can be rounded to normal floats, and 9 digits are always
+      // enough
+      var k = 4 - (((java.lang.Double.doubleToRawLongBits(absX) >>> 52).toInt - 1023) * 315653 >> 20)
+      if (absX < 1.1754943508222875E-38) k -= 5 // less digits can be enough for subnormal floats
+      var z = 0L
+      while ({
+        val pow10 = dp(k & 127)
+        val p = absX * pow10
+        var m = Math.floor(p)
+        val r = floatProductError(absX, pow10, p) + absX * dp((k & 127) + 128) + (p - m)
+        if (r > 0.5 || r == 0.5 && (m.toInt & 1) != 0) m += 1.0
+        z = packDouble(sign, m, 398 - k)
+        k += 1
+        Decimal64.toFloat(z) != x
+      }) ()
+      z
+    } else fromAnyDouble(x.toDouble)
   }
 
   /**
@@ -1235,6 +1301,30 @@ object Decimal64 extends Decimal64Units {
       n -= 6
     }
     long(low32(hi), low32(lo))
+  }
+
+  // Supports any numbers. Decimal numbers of up to 15 digits differ from their doubles by less than 2 units of the 16th digit
+  @noinline
+  private def fromAnyDoubleLiteral(x: Double): Long = {
+    val infinity = 0x7800000000000000L
+    val largeMask = 0x6000000000000000L
+    var z: Long = fromDouble(x)
+    if ((z & infinity) != infinity) {
+      var m = z & 0x1FFFFFFFFFFFFFL
+      var offset = 53
+      if ((z & largeMask) == largeMask) {
+        m = largeSignificand(z)
+        offset = 51
+      }
+      if (m >= 1000000000000000L) { // has 16 digits
+        val q = (m + 5L) / 10L
+        if (Math.abs(m - q * 10L) <= 2L) {
+          val r = pack(z & 0x8000000000000000L, q, ((z >>> offset).toInt & 0x3FF) + 1)
+          if (Decimal64.toDouble(r) == x) z = r
+        }
+      }
+    }
+    z
   }
 
   // Supports any numbers, including zeros, non-finite ones, and those that are close to ties
