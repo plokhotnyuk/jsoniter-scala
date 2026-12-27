@@ -458,7 +458,7 @@ lazy val `jsoniter-scala-benchmark` = crossProject(JVMPlatform, JSPlatform, Nati
       case Some((2, _)) => Seq(
         "io.bullet" %%% "borer-derivation" % "1.8.0",
         "com.avsystem.commons" %%% "commons-core" % "2.33.0",
-        "com.dslplatform" %% "dsl-json-scala" % "2.1.0"
+        "com.dslplatform" %% "dsl-json-scala" % "2.2.0"
       )
       case _ => Seq(
         "org.scala-lang" %% "scala3-staging" % scalaVersion.value, // required by `OpenRTBReading.json4sNative` and `OpenRTBReading.json4sNative` benchmarks for Scala 3
