@@ -129,6 +129,8 @@ object OptCount {
   inline def apply(x: Option[Int]): OptCount = x
 }
 
+case class IArrayUnions(x: IArray[Int] | IArray[Int], y: IArray[Int] | IArray[Int] = IArray(1))
+
 case class IArrays(aa: IArray[IArray[Int]], a: IArray[BigInt])
 
 case class IArrayDefaults(aa: IArray[IArray[Int]] = IArray(IArray[Int](1)), a: IArray[BigInt] = IArray[BigInt](2))
@@ -432,6 +434,30 @@ object NullableTags extends NullableTag1 with NullableTag2:
 
 case class NullableIntersection(x: (NullableTag1 | Null) & (NullableTag2 | Null))
 
+trait ParentTag
+
+class ChildTag extends ParentTag
+
+object ChildTags extends ChildTag with NullableTag1 with NullableTag2:
+  override def toString: String = "tags"
+
+case class EqualIntersections(x: ChildTag & NullableTag1, y: (ChildTag & NullableTag1) | Null)
+
+case class EqualUnion(x: (ChildTag & NullableTag1) | (ChildTag & NullableTag2) | Int)
+
+// Serializes values by the codec for the same type with `Null`
+trait NullableProxyCodec[A] extends JsonValueCodec[A]:
+  val codec: JsonValueCodec[A | Null]
+  def decodeValue(in: JsonReader, default: A): A = codec.decodeValue(in, null).asInstanceOf[A]
+  def encodeValue(x: A, out: JsonWriter): Unit = codec.encodeValue(x, out)
+  def nullValue: A = null.asInstanceOf[A]
+
+case class NestedItem(xs: List[NestedItem])
+
+case class NullableGeneric[A](itemValue: A)
+
+case class NullableGenericItem(x: NullableGeneric[NullableItem | Null])
+
 case class DynamicItem(x: Any, y: Any | Null)
 
 case class RedundantNullableUnion(x: List[CustomItem | Null] | Seq[CustomItem | Null])
@@ -684,6 +710,8 @@ case class OptArrayDefaults(i: Array[Opt[Int]] = Array(Opt(1)), z: Array[Opt[Boo
 
 case class OptSingle(x: Opt[Int])
 
+case class OptUnions(x: Opt[Int] | Opt[Int], y: Opt[Int] | Opt[Int] = Opt(1))
+
 class OptDependentDefaults(val x: Int)(val y: Opt[Int] = Opt(x), val z: Opt[Boolean] = Opt(true)):
   override def equals(that: Any): Boolean = that match
     case o: OptDependentDefaults => x == o.x && y === o.y && z === o.z
@@ -723,6 +751,9 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
       val codecOfDefaults: JsonValueCodec[IArrayDefaults] = make
       verifySer(codecOfDefaults, IArrayDefaults(), "{}")
       verifySer(codecOfDefaults, IArrayDefaults(aa = IArray[IArray[Int]](), a = IArray[BigInt]()), """{}""")
+      val codecOfUnions = make[IArrayUnions]
+      verifySer(codecOfUnions, IArrayUnions(IArray[Int]()), "{}")
+      readFromString("{}")(codecOfUnions).x.length shouldBe 0
     }
     "don't serialize default values of case classes that defined for fields with null arrays" in {
       case class IArrayNullDefaults(aa: IArray[IArray[Int]] = IArray(null.asInstanceOf[IArray[Int]]),
@@ -1591,6 +1622,11 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
         make[List[Seq[CustomItem | Null]]]
       }, List(List(null)), """[["none"]]""")
       verifySerDeser({
+        type RecursiveTuple = (Int, List[RecursiveTuple])
+        given tupleCodec: JsonValueCodec[RecursiveTuple] = make[RecursiveTuple](CodecMakerConfig.withAllowRecursiveTypes(true))
+        make[List[RecursiveTuple]](CodecMakerConfig.withAllowRecursiveTypes(true))
+      }, List((1, List((2, Nil)))), "[[1,[[2,[]]]]]")
+      verifySerDeser({
         given itemCodec: JsonValueCodec[NullableItem] = make[NullableItem | Null]
         itemCodec
       }, NullableItem("VVV"), """{"x":"VVV"}""")
@@ -1607,6 +1643,75 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
         given listCodec[A](using codec: JsonCodec[A]): JsonValueCodec[List[A]] = NullableCodecs.listCodec(codec)
         make[CustomItems]
       }, CustomItems(List(CustomItem("VVV"))), """{"xs":["custom:VVV"]}""")
+      verifySer({
+        given JsonValueCodec[ChildTag & ParentTag & NullableTag1] = NullableCodecs.anyCodec
+        make[List[ChildTag & NullableTag1]]
+      }, List(ChildTags), """["tags"]""")
+      verifySer({
+        given JsonValueCodec[ChildTag & ParentTag & NullableTag1] = NullableCodecs.anyCodec
+        make[EqualIntersections]
+      }, EqualIntersections(ChildTags, null), """{"x":"tags","y":null}""")
+      verifySer({
+        given JsonValueCodec[List[(ChildTag & ParentTag & NullableTag1) | Null]] = NullableCodecs.anyCodec
+        make[List[List[(ChildTag & NullableTag1) | Null]]]
+      }, List(List(ChildTags, null)), """["List(tags, null)"]""")
+      verifySer({
+        given JsonValueCodec[(ChildTag & (NullableTag1 | NullableTag2)) | Int] = NullableCodecs.anyCodec
+        make[List[EqualUnion]]
+      }, List(EqualUnion(ChildTags), EqualUnion(1)), """[{"x":"tags"},{"x":"1"}]""")
+      verifySer({
+        given JsonValueCodec[((NullableTag1 | Null) & (NullableTag2 | Null)) | Int] = NullableCodecs.anyCodec
+        make[List[(NullableTag1 & NullableTag2) | Null | Int]]
+      }, List(NullableTags, null, 1), """["tags","none","1"]""")
+      verifySer({
+        given Writer[List[String | Null] & NullableTag1] = String.valueOf(_)
+        given vectorCodec[A](using writer: Writer[A]): JsonValueCodec[Vector[A]] =
+          NullableCodecs.mappedCodec(make[String], x => ???, xs => writer.write(xs.head))
+        make[List[Vector[List[String] & NullableTag1]]]
+      }, List(Vector(null)), """["null"]""")
+      verifySerDeser({
+        given itemsCodec: JsonValueCodec[List[NestedItem | Null]] with
+          private val codec = make[List[NestedItem | Null]](CodecMakerConfig.withAllowRecursiveTypes(true))
+          def decodeValue(in: JsonReader, default: List[NestedItem | Null]): List[NestedItem | Null] =
+            codec.decodeValue(in, default)
+          def encodeValue(x: List[NestedItem | Null], out: JsonWriter): Unit = codec.encodeValue(x, out)
+          def nullValue: List[NestedItem | Null] = Nil
+        itemsCodec
+      }, List(NestedItem(List(NestedItem(Nil))), null), """[{"xs":[{}]},null]""")
+      verifySerDeser({
+        given itemCodec: NullableProxyCodec[NullableItem] with
+          val codec: JsonValueCodec[NullableItem | Null] = make[NullableItem | Null]
+        make[List[NullableItem]]
+      }, List(NullableItem("VVV")), """[{"x":"VVV"}]""")
+      verifySerDeser({
+        given itemCodec[A](using ev: A =:= A): NullableProxyCodec[NullableItem] with
+          val codec: JsonValueCodec[NullableItem | Null] = make[NullableItem | Null]
+        make[List[NullableItem]]
+      }, List(NullableItem("VVV")), """[{"x":"VVV"}]""")
+      verifySerDeser({
+        implicit object ItemCodec extends NullableProxyCodec[NullableItem]:
+          val codec: JsonValueCodec[NullableItem | Null] = make[NullableItem | Null]
+        make[List[NullableItem]]
+      }, List(NullableItem("VVV")), """[{"x":"VVV"}]""")
+      verifySerDeser({
+        class ItemCodec extends NullableProxyCodec[NullableItem]:
+          val codec: JsonValueCodec[NullableItem | Null] = make[NullableItem | Null]
+        given itemCodec: JsonValueCodec[NullableItem] = new ItemCodec
+        make[List[NullableItem]]
+      }, List(NullableItem("VVV")), """[{"x":"VVV"}]""")
+      verifySer({
+        implicit object ItemCodec extends JsonValueCodec[NestedItem]:
+          private val codec = make[List[NestedItem | Null] | Null]
+          def decodeValue(in: JsonReader, default: NestedItem): NestedItem = in.decodeError("not supported")
+          def encodeValue(x: NestedItem, out: JsonWriter): Unit = codec.encodeValue(x.xs, out)
+          def nullValue: NestedItem = null.asInstanceOf[NestedItem]
+        make[List[NestedItem]]
+      }, List(NestedItem(List(NestedItem(Nil)))), "[[[]]]")
+      verifySerDeser({
+        inline given anyCodec[A]: JsonValueCodec[A] =
+          make[A](CodecMakerConfig.withFieldNameMapper(JsonCodecMaker.enforce_snake_case))
+        make[List[NullableGenericItem]]
+      }, List(NullableGenericItem(NullableGeneric(NullableItem("VVV")))), """[{"x":{"item_value":{"x":"VVV"}}}]""")
     }
     "don't generate codecs for types with different empty values that cannot be distinguished in JSON" in {
       assert(intercept[TestFailedException](assertCompiles {
@@ -1895,6 +2000,7 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
       }, List(OptSingle(empty), OptSingle(Opt(1))), """[{},{"x":1}]""")
       verifySerDeser(make[List[OptOpaque]], List(OptOpaque(OptTypes.score(empty)), OptOpaque(OptTypes.score(Opt(1)))), """[{},{"s":1}]""")
       verifySer(make[List[OptOpaqueDefaults]], List(OptOpaqueDefaults(), OptOpaqueDefaults(OptTypes.score(Opt(2)))), """[{},{"s":2}]""")
+      verifySerDeser(make[List[OptUnions]], List(OptUnions(empty), OptUnions(Opt(2), Opt(3))), """[{},{"x":2,"y":3}]""")
       verifySer(make[OptArrayDefaults], OptArrayDefaults(), "{}")
       verifySer(make[OptArrayDefaults], OptArrayDefaults(Array(empty), Array(Opt(false), Opt.empty), Array(Opt.empty),
         Array(Opt(Decimal64.Zero), Opt.empty)), """{"i":[null],"z":[false,null],"s":[null],"m":[0,null]}""")

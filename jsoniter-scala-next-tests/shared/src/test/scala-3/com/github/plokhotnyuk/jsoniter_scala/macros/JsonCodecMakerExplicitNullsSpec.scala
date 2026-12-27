@@ -529,6 +529,40 @@ class JsonCodecMakerExplicitNullsSpec extends VerifyingSpec {
           NullableCodecs.mappedCodec(NullableCodecs.listCodec(codec), xs => xs, _.toList)
         make[List[Seq[CustomItem | Null]]]
       }, List(List(null)), """[["none"]]""")
+      verifySerDeser({
+        given itemCodec: NullableProxyCodec[NullableItem] with
+          val codec: JsonValueCodec[NullableItem | Null] = make[NullableItem | Null]
+        make[List[NullableItem]]
+      }, List(NullableItem("VVV")), """[{"x":"VVV"}]""")
+      verifySerDeser({
+        given itemCodec[A](using ev: A =:= A): NullableProxyCodec[NullableItem] with
+          val codec: JsonValueCodec[NullableItem | Null] = make[NullableItem | Null]
+        make[List[NullableItem]]
+      }, List(NullableItem("VVV")), """[{"x":"VVV"}]""")
+      verifySerDeser({
+        implicit object ItemCodec extends NullableProxyCodec[NullableItem]:
+          val codec: JsonValueCodec[NullableItem | Null] = make[NullableItem | Null]
+        make[List[NullableItem]]
+      }, List(NullableItem("VVV")), """[{"x":"VVV"}]""")
+      verifySerDeser({
+        class ItemCodec extends NullableProxyCodec[NullableItem]:
+          val codec: JsonValueCodec[NullableItem | Null] = make[NullableItem | Null]
+        given itemCodec: JsonValueCodec[NullableItem] = new ItemCodec
+        make[List[NullableItem]]
+      }, List(NullableItem("VVV")), """[{"x":"VVV"}]""")
+      verifySer({
+        implicit object ItemCodec extends JsonValueCodec[NestedItem]:
+          private val codec = make[List[NestedItem | Null] | Null]
+          def decodeValue(in: JsonReader, default: NestedItem): NestedItem = in.decodeError("not supported")
+          def encodeValue(x: NestedItem, out: JsonWriter): Unit = codec.encodeValue(x.xs, out)
+          def nullValue: NestedItem = null.asInstanceOf[NestedItem]
+        make[List[NestedItem]]
+      }, List(NestedItem(List(NestedItem(Nil)))), "[[[]]]")
+      verifySerDeser({
+        inline given anyCodec[A]: JsonValueCodec[A] =
+          make[A](CodecMakerConfig.withFieldNameMapper(JsonCodecMaker.enforce_snake_case))
+        make[List[NullableGenericItem]]
+      }, List(NullableGenericItem(NullableGeneric(NullableItem("VVV")))), """[{"x":{"item_value":{"x":"VVV"}}}]""")
     }
     "don't generate codecs when values or implicit codecs cannot be distinguished" in {
       assert(intercept[TestFailedException](assertCompiles {

@@ -59,6 +59,7 @@ class JsonCodecMakerNamedTupleSpec extends VerifyingSpec {
         (o = None, l = Nil, s = "VVV"), """{"o":null,"l":[],"s":"VVV"}""")
       verifyDeserError(make[(o: Option[Int], l: List[Int], s: String)](CodecMakerConfig.withRequireCollectionFields(true).withTransientEmpty(false)),
         """{"s":"VVV"}""", """missing required field "l", offset: 0x0000000a""")
+      verifySer(make[(a: IArray[Int] | IArray[Int], s: String)], (a = IArray[Int](), s = "VVV"), """{"s":"VVV"}""")
     }
     "serialize and deserialize named tuples with array and iterator fields" in {
       val codec = make[(a: Array[Int], ia: IArray[Int], s: String)]

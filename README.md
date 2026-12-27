@@ -607,6 +607,10 @@ Prefer to define only the codec for `T` as implicit, it is also used for values 
 given fooCodec: JsonValueCodec[Foo] = ??? // a custom codec
 val nullableFooCodec: JsonValueCodec[Foo | Null] = JsonCodecMaker.make[Foo | Null] // uses `fooCodec`
 ```
+Use `JsonCodecMaker.make[Foo]` in definitions of custom codecs for `Foo`. In classes of these codecs `make[Foo | Null]` ignores
+implicit codecs for `Foo` that are defined outside of the class. When a custom codec for `Foo` calls a codec for `Foo | Null`
+that is made in another object, they call each other endlessly.
+
 To use generic codecs for types with nullable type arguments, like `List[Foo | Null]`, define the codec for `Foo | Null` as implicit
 instead of the codec for `Foo`, or declare the generic codec for `List[A | Null]` and handle `null` values in it.
 If codecs for both `T` and `T | Null` are required, then use the `-Yexplicit-nulls` compiler option.

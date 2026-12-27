@@ -986,6 +986,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
   private val unitTpe = defn.UnitClass.typeRef
   private val nullTpe = defn.NullClass.typeRef
   private val anyTpe = defn.AnyClass.typeRef
+  private lazy val matchableTpe = TypeRepr.of[Matchable]
   private val wildcardBounds = TypeBounds(defn.NothingClass.typeRef, anyTpe)
   private val optionOfWildcardTpe = defn.OptionClass.typeRef.appliedTo(wildcardBounds)
   private val arrayOfWildcardTpe = defn.ArrayClass.typeRef.appliedTo(wildcardBounds)
@@ -1020,6 +1021,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
   private val tupleConsSymbol = Symbol.requiredClass("scala.*:")
   // Types of implicit arguments that are calls of methods
   private val restoredTypes = new mutable.HashMap[Term, TypeRepr]
+  private var rootTpeOpt: Option[TypeRepr] = None
   // `T` for codecs of `T | Null`
   private var nonNullRootTpe: Option[TypeRepr] = None
   private val inferredValueCodecs = new mutable.HashMap[TypeRepr, Option[Expr[JsonValueCodec[?]]]]
@@ -1264,6 +1266,11 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     case ArrayBuffer(tpe1) => new Some(tpe1)
     case _ => None
 
+  // Fields are handled according to their types, so types like `Opt[T] | Opt[T]` are replaced by the remaining type
+  private def fieldType(tpe: TypeRepr): TypeRepr = tpe.dealias match
+    case _: OrType => singleUnionType(tpe).getOrElse(tpe)
+    case _ => tpe
+
   private def unionValueType(tpe: TypeRepr): TypeRepr = singleUnionType(tpe).getOrElse(cannotFindValueCodecError(tpe))
 
   // Keys cannot be `null`, but `T | Null` is handled like `T` when they are the same type for the compiler
@@ -1276,25 +1283,57 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
   }
 
   // Without explicit nulls the compiler doesn't distinguish `T` and `T | Null` in type arguments of found codecs
-  private def haveSameNullability(tpe1: TypeRepr, tpe2: TypeRepr): Boolean = compareNullability(tpe1, tpe2)(_ == _)
+  private def haveSameNullability(tpe1: TypeRepr, tpe2: TypeRepr): Boolean =
+    tpe1 == tpe2 || compareNullability(tpe1, tpe2, new mutable.HashSet)(_ == _)(_ =:= _)
 
   // Returns `true` if the 2nd type has `Null` in all places where the 1st one has it
-  private def isNullAllowed(tpe1: TypeRepr, tpe2: TypeRepr): Boolean = compareNullability(tpe1, tpe2)(!_ || _)
+  private def isNullAllowed(tpe1: TypeRepr, tpe2: TypeRepr): Boolean =
+    tpe1 == tpe2 || compareNullability(tpe1, tpe2, new mutable.HashSet)(!_ || _)(_ <:< _)
 
-  // Compares corresponding parts of types that are the same for the compiler without explicit nulls
-  private def compareNullability(tpe1: TypeRepr, tpe2: TypeRepr)(f: (Boolean, Boolean) => Boolean): Boolean =
+  // Compares types that are the same for the compiler without explicit nulls. Each pair of types is compared once because types can
+  // contain themselves, like recursive tuples
+  private def compareNullability(tpe1: TypeRepr, tpe2: TypeRepr, visited: mutable.HashSet[(TypeRepr, TypeRepr)])
+                                (f: (Boolean, Boolean) => Boolean)(compare: (TypeRepr, TypeRepr) => Boolean): Boolean =
     isWildcard(tpe1) || isWildcard(tpe2) || f(acceptsNull(tpe1), acceptsNull(tpe2)) && ((withoutNull(tpe1), withoutNull(tpe2)) match
+      case types if types._1 == types._2 || !visited.add(types) => true
       case (AppliedType(tycon1, args1), AppliedType(tycon2, args2)) if tycon1 =:= tycon2 =>
-        args1.corresponds(args2)(compareNullability(_, _)(f))
+        args1.corresponds(args2)(compareNullability(_, _, visited)(f)(compare))
       case (tpe1, tpe2) if isTuple(tpe1) && isTuple(tpe2) =>
-        genericTupleTypeArgs(tpe1).corresponds(genericTupleTypeArgs(tpe2))(compareNullability(_, _)(f))
-      case (tpe1: OrType, tpe2: OrType) =>
-        val types = distinctUnionTypes(tpe2)(_ <:< _)
-        distinctUnionTypes(tpe1)(_ <:< _).forall(x => types.exists(y => x =:= y && compareNullability(x, y)(f)))
-      case (tpe1: AndType, tpe2: AndType) =>
-        val types = intersectionTypes(tpe2)
-        intersectionTypes(tpe1).forall(x => types.exists(y => x =:= y && compareNullability(x, y)(f)))
-      case (tpe1, tpe2) => f(containsNull(tpe1), containsNull(tpe2)))
+        genericTupleTypeArgs(tpe1).corresponds(genericTupleTypeArgs(tpe2))(compareNullability(_, _, visited)(f)(compare))
+      // The same unions, intersections, and refinements can be defined differently, so they are compared by the compiler
+      case _ => compareMarked(tpe1, tpe2)(compare))
+
+  private def compareMarked(tpe1: TypeRepr, tpe2: TypeRepr)(compare: (TypeRepr, TypeRepr) => Boolean): Boolean =
+    val markedTpe1 = markNull(tpe1, new mutable.HashMap)
+    val markedTpe2 = markNull(tpe2, new mutable.HashMap)
+    markedTpe1 == tpe1 && markedTpe2 == tpe2 || compare(markedTpe1, markedTpe2)
+
+  // A type that isn't related to other ones, so the compiler doesn't ignore it in unions, as `Null` without explicit nulls
+  private lazy val nullMarkerTpe: TypeRepr =
+    TypeLambda("N" :: Nil, _ => TypeBounds(nothingTpe, matchableTpe) :: Nil, _.param(0)).param(0)
+
+  // Replaces `Null` by the marker type. Returns the provided type if it doesn't contain `Null`. Nested references of recursive
+  // types to themselves are kept as is
+  private def markNull(tpe: TypeRepr, markedTypes: mutable.HashMap[TypeRepr, TypeRepr]): TypeRepr = markedTypes.getOrElse(tpe, {
+    def replace(types: List[TypeRepr])(f: List[TypeRepr] => TypeRepr): TypeRepr =
+      val newTypes = types.map(markNull(_, markedTypes))
+      if (newTypes == types) tpe
+      else f(newTypes)
+
+    markedTypes.update(tpe, tpe)
+    val markedTpe = tpe match
+      case TypeBounds(low, hi) => replace(low :: hi :: Nil)(types => TypeBounds(types.head, types.last))
+      case _ => tpe.dealias match
+        case OrType(left, right) => replace(left :: right :: Nil)(_.reduceLeft(OrType(_, _)))
+        case AndType(left, right) => replace(left :: right :: Nil)(_.reduceLeft(AndType(_, _)))
+        case AppliedType(tycon, typeArgs) => replace(typeArgs)(tycon.appliedTo)
+        case Refinement(parentTpe, name, bounds: TypeBounds) =>
+          replace(parentTpe :: bounds :: Nil)(types => Refinement(types.head, name, types.last))
+        case x if x =:= nullTpe => nullMarkerTpe
+        case _ => tpe
+    markedTypes.update(tpe, markedTpe)
+    markedTpe
+  })
 
   // Returns the type without `Null` and redundant types of unions
   private def withoutNull(tpe: TypeRepr): TypeRepr = tpe.dealias match
@@ -1302,46 +1341,38 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     case x @ AndType(left, right) if acceptsNull(x) => AndType(withoutNull(left), withoutNull(right))
     case x => x
 
-  private def intersectionTypes(tpe: TypeRepr): List[TypeRepr] = tpe.dealias match
-    case AndType(left, right) => intersectionTypes(left) ::: intersectionTypes(right)
-    case x => x :: Nil
-
-  private def containsNull(tpe: TypeRepr): Boolean = tpe match
-    case TypeBounds(low, hi) => containsNull(low) || containsNull(hi)
-    case _ => tpe.dealias match
-      case OrType(left, right) => containsNull(left) || containsNull(right)
-      case AndType(left, right) => containsNull(left) || containsNull(right)
-      case AppliedType(_, typeArgs) => typeArgs.exists(containsNull)
-      case Refinement(parentTpe, _, bounds: TypeBounds) => containsNull(parentTpe) || containsNull(bounds)
-      case x => x =:= nullTpe
-
   // Opaque types don't have base types
   private def baseType(tpe: TypeRepr, sym: Symbol): TypeRepr =
     if (sym.isClassDef) tpe.baseType(sym)
     else tpe.dealias
 
   private def acceptsNull(tpe: TypeRepr): Boolean = tpe.dealias match
+    case OrType(left, right) => acceptsNull(left) || acceptsNull(right)
     case AndType(left, right) => acceptsNull(left) && acceptsNull(right)
-    case x => isNullable(x) || x =:= anyTpe || x =:= TypeRepr.of[Matchable]
+    case x => x =:= nullTpe || x =:= anyTpe || x =:= matchableTpe
 
   // Returns `true` if the 1st type is a subtype of the 2nd one with explicit nulls too, when it is known without them. Used for
   // type classes with variance, like `Decoder[T]` for `Decoder[T | Null]`, or `Encoder[Any]` for `Encoder[T | Null]`
-  private def conformsWithNull(tpe1: TypeRepr, tpe2: TypeRepr): Boolean = (!acceptsNull(tpe1) || acceptsNull(tpe2)) && {
-    val nonNullTpe1 = withoutNull(tpe1)
-    val nonNullTpe2 = withoutNull(tpe2)
-    (baseType(nonNullTpe1, nonNullTpe2.typeSymbol), nonNullTpe2) match
-      case (AppliedType(tycon1, typeArgs1), AppliedType(tycon2, typeArgs2)) if tycon1 =:= tycon2 =>
-        typeArgs2.indices.forall { i =>
-          def isSubtype(x: TypeRepr, y: TypeRepr): Boolean =
-            tycon2.appliedTo(typeArgs2.updated(i, x)) <:< tycon2.appliedTo(typeArgs2.updated(i, y))
+  private def conformsWithNull(tpe1: TypeRepr, tpe2: TypeRepr): Boolean = conformsWithNull(tpe1, tpe2, new mutable.HashSet)
 
-          if (isWildcard(typeArgs1(i)) || isWildcard(typeArgs2(i))) true
-          else if (isSubtype(nothingTpe, anyTpe)) conformsWithNull(typeArgs1(i), typeArgs2(i))
-          else if (isSubtype(anyTpe, nothingTpe)) conformsWithNull(typeArgs2(i), typeArgs1(i))
-          else haveSameNullability(typeArgs1(i), typeArgs2(i))
-        }
-      case _ => !(nonNullTpe1 =:= nonNullTpe2) || haveSameNullability(nonNullTpe1, nonNullTpe2)
-  }
+  private def conformsWithNull(tpe1: TypeRepr, tpe2: TypeRepr, visited: mutable.HashSet[(TypeRepr, TypeRepr)]): Boolean =
+    tpe1 == tpe2 || (!acceptsNull(tpe1) || acceptsNull(tpe2)) && {
+      val nonNullTpe1 = withoutNull(tpe1)
+      val nonNullTpe2 = withoutNull(tpe2)
+      (baseType(nonNullTpe1, nonNullTpe2.typeSymbol), nonNullTpe2) match
+        case _ if !visited.add((nonNullTpe1, nonNullTpe2)) => true
+        case (AppliedType(tycon1, typeArgs1), AppliedType(tycon2, typeArgs2)) if tycon1 =:= tycon2 =>
+          typeArgs2.indices.forall { i =>
+            def isSubtype(x: TypeRepr, y: TypeRepr): Boolean =
+              tycon2.appliedTo(typeArgs2.updated(i, x)) <:< tycon2.appliedTo(typeArgs2.updated(i, y))
+
+            if (isWildcard(typeArgs1(i)) || isWildcard(typeArgs2(i))) true
+            else if (isSubtype(nothingTpe, anyTpe)) conformsWithNull(typeArgs1(i), typeArgs2(i), visited)
+            else if (isSubtype(anyTpe, nothingTpe)) conformsWithNull(typeArgs2(i), typeArgs1(i), visited)
+            else haveSameNullability(typeArgs1(i), typeArgs2(i))
+          }
+        case _ => !(nonNullTpe1 =:= nonNullTpe2) || compareMarked(tpe1, tpe2)(_ <:< _)
+    }
 
   private def isWildcard(tpe: TypeRepr): Boolean = tpe match
     case _: TypeBounds => true
@@ -1493,8 +1524,14 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       ref
     })
 
+  // Implicit codecs aren't used for the root type, including its aliases and unions with redundant types, because the codec that is
+  // being defined can be found for them. Without explicit nulls `T` and `T | Null` are the same types for the compiler
+  private def isRootType(tpe: TypeRepr): Boolean =
+    rootTpeOpt.exists(x => x =:= tpe && (hasExplicitNulls || haveSameNullability(x, tpe)))
+
   private def findImplicitKeyCodec(tpe: TypeRepr): Option[Expr[JsonKeyCodec[?]]] = inferredKeyCodecs.getOrElseUpdate(tpe, {
-    Implicits.search(jsonKeyCodecTpe.appliedTo(tpe)) match
+    if (isRootType(tpe)) None
+    else Implicits.search(jsonKeyCodecTpe.appliedTo(tpe)) match
       case s: ImplicitSearchSuccess => new Some(s.tree.asExpr.asInstanceOf[Expr[JsonKeyCodec[?]]])
       case _: NoMatchingImplicits => None
       case f: AmbiguousImplicits => cannotUseImplicitError(TypeRepr.of[JsonKeyCodec[?]], tpe, f.explanation)
@@ -1550,11 +1587,26 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
 
   private def isImplicit(sym: Symbol): Boolean = sym.flags.is(Flags.Given) || sym.flags.is(Flags.Implicit)
 
-  // Returns `true` for definitions that contain the `make` call, like the implicit codec that is being defined
+  @tailrec
+  private def findOwner(sym: Symbol)(p: Symbol => Boolean): Option[Symbol] =
+    if (sym.isNoSymbol) None
+    else if (p(sym)) new Some(sym)
+    else findOwner(sym.owner)(p)
+
+  // Returns `true` for definitions that contain the `make` call, like the implicit codec that is being defined, including implicit
+  // objects and generic `given ... with` definitions, that have a class with the same name
   private def isEnclosing(sym: Symbol): Boolean =
-    var owner = Symbol.spliceOwner
-    while (!owner.isNoSymbol && owner != sym) owner = owner.owner
-    !owner.isNoSymbol
+    val moduleClass = sym.moduleClass
+    findOwner(Symbol.spliceOwner) { x =>
+      x == sym || x == moduleClass || x.isClassDef && sym.flags.is(Flags.Given) && x.name == sym.name && x.owner == sym.owner
+    }.isDefined
+
+  // Returns `true` for codecs that can be instances of the class that contains the `make` call and is a codec for the same type.
+  // Codecs that are defined in this class are never treated as its instances
+  private def isEnclosingCodec(sym: Symbol, tpe: TypeRepr): Boolean = isEnclosing(sym) ||
+    findOwner(Symbol.spliceOwner) { x =>
+      x.isClassDef && codecValueType(x.typeRef).exists(y => y =:= tpe && haveSameNullability(y, tpe))
+    }.exists(x => findOwner(sym)(_ == x).isEmpty)
 
   @tailrec
   private def resultType(tpe: TypeRepr): TypeRepr = tpe match
@@ -2152,7 +2204,8 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       val codecTpe = jsonValueCodecTpe.appliedTo(tpe)
 
       // The codec that is being defined, or a codec for the `T | Null` type of the root value
-      def isRootCodec(x: NullabilityMismatch): Boolean = nonNullRootTpe.contains(tpe) || isEnclosing(implicitSymbol(x.tree))
+      def isRootCodec(x: NullabilityMismatch): Boolean =
+        nonNullRootTpe.contains(tpe) || isEnclosingCodec(implicitSymbol(x.tree), typeArg1(x.foundTpe))
 
       // Codecs for `T` can be used for `T | Null`, because the derived code handles `null` values
       def isUsedForNonNull(x: NullabilityMismatch): Boolean = isNullable(tpe) && !isNullable(typeArg1(x.foundTpe))
@@ -2194,7 +2247,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
                 }
               case Right(tree) =>
                 // Without explicit nulls a codec for `T` can be defined by the `make` call for `T | Null`
-                if (nonNullRootTpe.exists(_ =:= tpe) && isEnclosing(implicitSymbol(call))) None
+                if (nonNullRootTpe.exists(_ =:= tpe) && isEnclosingCodec(implicitSymbol(call), tpe)) None
                 else if (isNonNullFound && isImplicitForAny(call)) {
                   cause.foreach(nullabilityError(tpe, _))
                   None
@@ -2230,7 +2283,9 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
             }
             codec
 
-      val codec = search(Nil, false, None)
+      val codec =
+        if (isRootType(tpe)) None
+        else search(Nil, false, None)
       if (codec.isEmpty) skippedCodec.foreach { x =>
         warn(s"The found '${implicitSymbol(x.tree).name}' is '${x.foundTpe.show}', so it isn't used for '${tpe.show}', and a new " +
           "codec is derived. Please define an implicit value for this type if they should have the same JSON representation.")
@@ -2821,7 +2876,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
           case (ConstantType(StringConstant(name)), fTpe) =>
             i += 1
             val mappedName = cfg.fieldNameMapper(name).getOrElse(name)
-            new FieldInfo(Symbol.noSymbol, mappedName, Symbol.noSymbol, None, fTpe, false, false, i)
+            new FieldInfo(Symbol.noSymbol, mappedName, Symbol.noSymbol, None, fieldType(fTpe), false, false, i)
           case _ => fail(s"Cannot extract names for '${tpe.show}'.")
         }))
   }).asInstanceOf[NamedTupleInfo]
@@ -2930,7 +2985,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
             case Some(name2) => name2
             case _ => name
         val index = fieldIndex(isTransient)
-        new FieldInfo(symbol, mappedName, getterOrField, defaultValue, fieldTpe, isTransient, isStringified, index)
+        new FieldInfo(symbol, mappedName, getterOrField, defaultValue, fieldType(fieldTpe), isTransient, isStringified, index)
       }
 
     val fieldIndex: Boolean => Int = {
@@ -6112,18 +6167,9 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     x => !seen.add(x)
   }
 
-  private def ignoreCodecs(tpe: TypeRepr): Unit =
-    inferredKeyCodecs.put(tpe, None)
-    inferredValueCodecs.put(tpe, None)
-
   def make[A: Type](using Quotes): Expr[JsonValueCodec[A]] = {
     val rootTpe = TypeRepr.of[A].dealias
-    ignoreCodecs(rootTpe)
-    // The codec that is being defined can be found for the type that remains without redundant types of the union
-    if (isUnion(rootTpe)) singleUnionType(rootTpe).foreach { tpe =>
-      ignoreCodecs(tpe)
-      ignoreCodecs(tpe.dealias)
-    }
+    rootTpeOpt = new Some(rootTpe)
     nonNullRootTpe = nonNullType(rootTpe)
     val types = rootTpe :: Nil
     val codecDef = '{ // FIXME: generate a type class instance using `ClassDef.apply` and `Symbol.newClass` calls after graduating from experimental API: https://www.scala-lang.org/blog/2022/06/21/scala-3.1.3-released.html
