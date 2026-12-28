@@ -30,7 +30,7 @@ type OptRepr[A] = A match
   * An optional value, that is stored without wrapping and boxing.
   *
   * One value of each type is reserved for the empty value: `MinValue` for `Byte`, `Short`, `Int`, `Long`, `Float`, and
-  * `Double`, `MaxValue` for `Char`, and `null` for reference types and named tuples. `Boolean` is stored as `Byte`, and
+  * `Double`, `MaxValue` for `Char`, and `null` for reference types, `IArray`, and named tuples. `Boolean` is stored as `Byte`, and
   * `Decimal64` never has bits that are reserved for the empty value, so all their values are supported.
   *
   * When the reserved value of a primitive type is a valid value, use `T | Null` instead, like `Int | Null`. It boxes values,
@@ -44,10 +44,11 @@ type OptRepr[A] = A match
   *
   * Not supported types:
   *  - `Unit`, value classes, and nested `Opt`
-  *  - `IArray`, use `IArray[T] | Null` instead
-  *  - arrays of `Opt` with named tuples, use other collections instead, like `List[Opt[(x: Int, y: Int)]]`
+  *  - arrays of `Opt` with `IArray` or named tuples, use other collections instead, like `List[Opt[IArray[Int]]]`
   *  - tagged types, like `Int & Tag`, because signatures with them are compiled differently by Scala 3.3 and newer versions, that
   *    leads to `NoSuchMethodError`, use opaque types with upper bounds instead
+  *  - mixing of code compiled by Scala 3.3.3 and newer versions, when it has methods with `Opt` of an opaque type with the `IArray`
+  *    upper bound in their signatures in the scope of that type, because of the same error, use Scala 3.3.4 or newer for all code
   *
   * Stored values aren't hidden in runtime:
   *  - `toString` prints them, like `-2147483648` for the empty `Opt[Int]` or `1` for `Opt(true)`, and throws

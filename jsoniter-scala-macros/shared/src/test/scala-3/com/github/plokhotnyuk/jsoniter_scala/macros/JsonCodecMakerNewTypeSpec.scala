@@ -752,6 +752,19 @@ case class OptOrIArray(x: IArray[Int] | Null = null):
 
   override def hashCode(): Int = java.util.Arrays.hashCode(x.asInstanceOf[Array[Int]])
 
+object OptIArrayTypes:
+  opaque type Ids <: IArray[Int] = IArray[Int]
+
+  def ids(xs: Int*): Ids = IArray(xs*)
+
+  opaque type OptIds = Opt[IArray[Int]]
+
+case class OptIArrays(i: Opt[IArray[Int]] = Opt.empty, s: Opt[IArray[String]] = Opt(OptIArrays.default),
+                      a: Opt[IArray[IArray[Int]]] = Opt.empty, o: Opt[OptIArrayTypes.Ids] = Opt.empty)
+
+object OptIArrays:
+  val default: IArray[String] = IArray("VVV")
+
 case class OptOfOption(x: Opt[Option[Int]])
 
 case class OptionOfOpt(x: Option[Opt[Int]])
@@ -2103,6 +2116,19 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
         make[List[OptOfOption]]
       }, List(OptOfOption(Opt.empty), OptOfOption(Opt(None)), OptOfOption(Opt(Some(1)))), """[{},{"x":-1},{"x":1}]""")
       verifySerDeser(make[List[OptOrIArray]], List(OptOrIArray(), OptOrIArray(IArray(1, 2))), """[{},{"x":[1,2]}]""")
+      val codecOfIArrays = make[OptIArrays]
+      verifySerDeser(codecOfIArrays, OptIArrays(), "{}")
+      verifyDeser(codecOfIArrays, OptIArrays(), """{"i":null,"s":null,"a":null,"o":null}""")
+      verifySer(make[OptIArrays](CodecMakerConfig.withTransientNone(false).withTransientDefault(false)), OptIArrays(),
+        """{"i":null,"s":["VVV"],"a":null,"o":null}""")
+      verifySer(codecOfIArrays, OptIArrays(Opt(IArray[Int]()), Opt.empty), """{"i":[]}""")
+      val jsonOfIArrays = """{"i":[1,2],"s":["WWW"],"a":[[1],[]],"o":[3]}"""
+      val iArrays = readFromString(jsonOfIArrays)(using codecOfIArrays)
+      iArrays.i.get.toList shouldBe List(1, 2)
+      iArrays.o.get.toList shouldBe List(3)
+      verifySer(codecOfIArrays, iArrays, jsonOfIArrays)
+      verifyDeserError(codecOfIArrays, """{"i":[1,x]}""", "illegal number, offset: 0x00000008")
+      verifySer(make[List[Opt[IArray[Int]]]], List(Opt(IArray(1)), Opt.empty), "[[1],null]")
     }
     "don't generate codecs for Opt with unsupported or recursive types" in {
       assert(intercept[TestFailedException](assertCompiles {
@@ -2111,6 +2137,18 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
       assert(intercept[TestFailedException](assertCompiles {
         """JsonCodecMaker.make[OptRecursive]"""
       }).getMessage.contains("Recursive type(s) detected"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[Array[Opt[IArray[Int]]]]"""
+      }).getMessage.contains("Arrays of 'com.github.plokhotnyuk.jsoniter_scala.opt.Opt"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[IArray[Opt[IArray[Int]]]]"""
+      }).getMessage.contains("Arrays of 'com.github.plokhotnyuk.jsoniter_scala.opt.Opt"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[Array[OptIArrayTypes.OptIds]]"""
+      }).getMessage.contains("Arrays of 'com.github.plokhotnyuk.jsoniter_scala.macros.OptIArrayTypes.OptIds"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[IArray[OptIArrayTypes.OptIds]]"""
+      }).getMessage.contains("Arrays of 'com.github.plokhotnyuk.jsoniter_scala.macros.OptIArrayTypes.OptIds"))
       assert(intercept[TestFailedException](assertCompiles {
         """JsonCodecMaker.make[List[Opt[Int] | Null]]"""
       }).getMessage.contains("Cannot distinguish different empty values of"))

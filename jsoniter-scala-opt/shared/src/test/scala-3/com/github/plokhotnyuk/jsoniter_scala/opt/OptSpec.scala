@@ -64,6 +64,10 @@ object OptSpec {
 
   def equalAbs(x: Opt[Abs], y: Opt[Abs]): Boolean = AbsBits.equal(x.asInstanceOf[Long], y.asInstanceOf[Long])
 
+  opaque type Ids <: IArray[Int] = IArray[Int]
+
+  def ids(xs: Int*): Ids = IArray(xs*)
+
   opaque type Unbounded = Int
 
   def unbounded(x: Int): Unbounded = x
@@ -179,12 +183,21 @@ class OptSpec extends AnyWordSpec with Matchers {
       verifyAsOption[1 | 2](Seq[1 | 2](1, 2))
       verifyAsOption[Color](Color.values.toSeq)
       verifyAsOption[Color.Red.type](Seq[Color.Red.type](Color.Red))
+      val ints = IArray(1, 2)
+      verifyAsOption[IArray[Int]](Seq(IArray[Int](), ints, ints, IArray(1, 2))) // are compared by references as other arrays
+      verifyAsOption[IArray[String]](Seq(IArray("VVV"), IArray("VVV")))
+      verifyAsOption[IArray[IArray[Int]]](Seq(IArray(ints), IArray(ints)))
+      verifyAsOption[Array[Int]](Seq(Array(1, 2), Array(1, 2)))
+      Opt(IArray(1, 2)).map(_.length).get shouldBe 2
+      Opt(1).map(x => IArray(x)).get(0) shouldBe 1
+      Opt(null.asInstanceOf[IArray[Int]]).isEmpty shouldBe true
       val nullable: String | Null = noString
       Opt(nullable.asInstanceOf[String]).isEmpty shouldBe true
     }
     "store values of opaque types with upper bounds" in {
       verifyAsOption[Score](Seq(score(0), score(1), score(Int.MaxValue)))
       verifyAsOption[Id](Seq(id(0L), id(1L), id(-1L), id(Long.MaxValue)))
+      verifyAsOption[Ids](Seq(ids(), ids(1, 2)))
       Opt(score(1)).get shouldBe 1
       Opt.empty[Score].isEmpty shouldBe true
       intercept[IllegalArgumentException](Opt(score(Int.MinValue)))
@@ -304,7 +317,8 @@ class OptSpec extends AnyWordSpec with Matchers {
       assertDoesNotCompile("Opt[Int | String](1)")
       assertDoesNotCompile("Opt[AnyVal](true)")
       assertDoesNotCompile("Opt[Any](1)")
-      assertDoesNotCompile("Opt(IArray(1))")
+      assertDoesNotCompile("Opt[IArray[Int] | Int](1)")
+      assertDoesNotCompile("def f[A](x: IArray[A] | A): Opt[IArray[A] | A] = Opt(x)")
     }
   }
 }

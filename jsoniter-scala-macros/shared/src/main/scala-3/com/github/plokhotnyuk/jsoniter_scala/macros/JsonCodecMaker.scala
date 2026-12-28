@@ -995,6 +995,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
   private val iteratorOfWildcardTpe = Symbol.requiredClass("scala.collection.Iterator").typeRef.appliedTo(wildcardBounds)
   private val tupleTpe = Symbol.requiredClass("scala.Tuple").typeRef
   private val iArrayOfAnyRefTpe = TypeRepr.of[IArray[AnyRef]]
+  private val iArrayOfAnyTpe = TypeRepr.of[IArray[Any]]
   private val decimal64Symbol = TypeRepr.of[Decimal64].dealias.typeSymbol // is the same for all units
   private val optSymbol = TypeRepr.of[Opt[Int]].typeSymbol
   private val namedTpe = Symbol.requiredClass("com.github.plokhotnyuk.jsoniter_scala.macros.named").typeRef
@@ -1160,7 +1161,10 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
   private def isSupportedByOpt(tpe: TypeRepr): Boolean =
     tpe <:< TypeRepr.of[AnyRef] || tpe <:< intTpe || tpe <:< longTpe || tpe <:< doubleTpe || tpe <:< booleanTpe ||
       tpe <:< floatTpe || tpe <:< byteTpe || tpe <:< shortTpe || tpe <:< charTpe || isDecimal64OrSubtype(tpe) ||
-      isNamedTupleOrSubtype(tpe)
+      isOpaqueReferenceOrSubtype(tpe)
+
+  // `IArray` and named tuples don't have the `AnyRef` upper bound
+  private def isOpaqueReferenceOrSubtype(tpe: TypeRepr): Boolean = tpe <:< iArrayOfAnyTpe || isNamedTupleOrSubtype(tpe)
 
   // Elements of new arrays have `0L` bits, which would be serialized as `0E-398`
   private def genDecimal64Bits[T: Type](x: Expr[T])(using Quotes): Expr[Long] = '{
@@ -2388,7 +2392,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
   private def genNewArray[T: Type](size: Expr[Int]): Expr[Array[T]] =
     val tpe = TypeRepr.of[T].dealias
     val sTpe = opaqueDealias(tpe)
-    if (isOpt(sTpe) && isNamedTupleOrSubtype(opaqueDealias(typeArg1(sTpe)))) { // the compiler crashes on creation of them
+    if (isOpt(sTpe) && isOpaqueReferenceOrSubtype(opaqueDealias(typeArg1(sTpe)))) { // the compiler crashes on creation of them
       fail(s"Arrays of '${tpe.show}' aren't supported. Please consider using other collections, like 'List' or 'Vector'.")
     }
     Apply(TypeApply(newArray, List(TypeTree.of[T])), List(size.asTerm)).asExpr.asInstanceOf[Expr[Array[T]]]
@@ -5027,7 +5031,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
             } else {
               $in.rollbackToken()
               ${
-                if (tpe1 <:< booleanTpe || isDecimal64OrSubtype(tpe1) || tpe1 <:< TypeRepr.of[AnyRef] || isNamedTupleOrSubtype(tpe1)) {
+                if (tpe1 <:< booleanTpe || isDecimal64OrSubtype(tpe1) || tpe1 <:< TypeRepr.of[AnyRef] || isOpaqueReferenceOrSubtype(tpe1)) {
                   '{ Opt.unchecked[t1]($readVal1).asInstanceOf[T] }
                 } else '{
                   val x = Opt.unchecked[t1]($readVal1)

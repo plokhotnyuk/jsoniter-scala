@@ -27,10 +27,11 @@ import java.nio.charset.StandardCharsets.ISO_8859_1
 
 class OptFields(val i: Opt[Int], val l: Opt[Long], val d: Opt[Double], val f: Opt[Float],
                 val b: Opt[Byte], val s: Opt[Short], val c: Opt[Char], val z: Opt[Boolean],
-                val r: Opt[String], val o: Opt[OptSpec.Score], val u: Opt[OptSpec.Id]) {
+                val r: Opt[String], val o: Opt[OptSpec.Score], val u: Opt[OptSpec.Id],
+                val a: Opt[IArray[Int]]) {
   def area(k: Int): Opt[Int] = i.map(_ * k).filter(_ > 0)
 
-  def length: Int = r.fold(0)(_.length)
+  def length: Int = r.fold(0)(_.length) + a.fold(0)(_.length)
 
   def sum(x: Opt[Long]): Long = l.flatMap(y => x.map(_ + y)).orElse(x).getOrElse(0L)
 
@@ -50,7 +51,8 @@ class OptJVMSpec extends AnyWordSpec with Matchers {
     "be stored without boxing" in {
       classOf[OptFields].getDeclaredFields.map(x => (x.getName, x.getType.getName)).toSet shouldBe Set(
         ("i", "int"), ("l", "long"), ("d", "double"), ("f", "float"), ("b", "byte"), ("s", "short"),
-        ("c", "char"), ("z", "byte"), ("r", "java.lang.String"), ("o", "int"), ("u", "long"))
+        ("c", "char"), ("z", "byte"), ("r", "java.lang.String"), ("o", "int"), ("u", "long"),
+        ("a", "java.lang.Object")) // is the same for all Scala versions
       classOf[OptFields].getMethod("area", classOf[Int]).getReturnType shouldBe classOf[Int]
       new Array[Opt[Long]](1).getClass shouldBe classOf[Array[Long]]
     }

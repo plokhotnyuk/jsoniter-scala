@@ -44,7 +44,7 @@ trait OptOps {
     case _ => summonFrom {
       case _: Opt.LongBits[A] => (-9223372036854775808L).asInstanceOf[Opt[A]]
       case _ =>
-        inline if (OptImpl.isNamedTuple[A]) null.asInstanceOf[Opt[A]]
+        inline if (OptImpl.isOpaqueReference[A]) null.asInstanceOf[Opt[A]]
         else error(OptImpl.unsupportedType)
     }
 
@@ -70,7 +70,7 @@ trait OptOps {
     case _ => summonFrom { // cases of `unchecked` are repeated, because its call isn't compiled for literal types
       case _: Opt.LongBits[A] => x.asInstanceOf[Opt[A]]
       case _ =>
-        inline if (OptImpl.isNamedTuple[A]) x.asInstanceOf[Opt[A]]
+        inline if (OptImpl.isOpaqueReference[A]) x.asInstanceOf[Opt[A]]
         else error(OptImpl.unsupportedType)
     }
 
@@ -90,7 +90,7 @@ trait OptOps {
     case _ => summonFrom {
       case _: Opt.LongBits[A] => x.asInstanceOf[Opt[A]]
       case _ =>
-        inline if (OptImpl.isNamedTuple[A]) x.asInstanceOf[Opt[A]]
+        inline if (OptImpl.isOpaqueReference[A]) x.asInstanceOf[Opt[A]]
         else error(OptImpl.unsupportedType)
     }
 
@@ -113,7 +113,7 @@ trait OptOps {
       case _ => summonFrom {
         case _: Opt.LongBits[A] => x.asInstanceOf[Long] != -9223372036854775808L
         case _ =>
-          inline if (OptImpl.isNamedTuple[A]) x.asInstanceOf[AnyRef] ne null
+          inline if (OptImpl.isOpaqueReference[A]) x.asInstanceOf[AnyRef] ne null
           else error(OptImpl.unsupportedType)
       }
 
@@ -166,11 +166,11 @@ trait OptOps {
 
 /** Is used by inlined code of [[Opt]]. */
 object OptImpl {
-  private[opt] inline val unsupportedType = "Opt supports only reference types, named tuples, Decimal64, primitive types except Unit, and " +
+  private[opt] inline val unsupportedType = "Opt supports only reference types, IArray, named tuples, Decimal64, primitive types except Unit, and " +
     "opaque types that have any of them as an upper bound, like: opaque type Id <: Int = Int. The type should be known in compile time"
 
-  /** Is `true` for named tuples and opaque types that have them as an upper bound. It's always `false` for Scala versions without them. */
-  transparent inline def isNamedTuple[A]: Boolean = ${ OptMacros.isNamedTuple[A] }
+  /** Is `true` for `IArray`, named tuples, and opaque types that have any of them as an upper bound. */
+  transparent inline def isOpaqueReference[A]: Boolean = ${ OptMacros.isOpaqueReference[A] }
 
   /** Evaluates only one of the passed expressions, is used by other methods to avoid redundant checks in inlined code. */
   inline def choose[A, B](x: Opt[A], inline defined: B, inline empty: B): B = inline erasedValue[A] match
@@ -206,7 +206,7 @@ object OptImpl {
         if (x.asInstanceOf[Long] != -9223372036854775808L) defined
         else empty
       case _ =>
-        inline if (isNamedTuple[A]) {
+        inline if (isOpaqueReference[A]) {
           if (x.asInstanceOf[AnyRef] ne null) defined
           else empty
         } else error(unsupportedType)
@@ -226,7 +226,7 @@ object OptImpl {
     case _ => summonFrom {
       case bits: Opt.LongBits[A] => bits.equal(x.asInstanceOf[Long], y.asInstanceOf[Long])
       case _ =>
-        inline if (isNamedTuple[A]) x.asInstanceOf[A] == y.asInstanceOf[A]
+        inline if (isOpaqueReference[A]) x.asInstanceOf[A] == y.asInstanceOf[A]
         else error(unsupportedType)
     }
 
@@ -243,7 +243,7 @@ object OptImpl {
     case _ => summonFrom {
       case _: Opt.LongBits[A] => x.asInstanceOf[A]
       case _ =>
-        inline if (isNamedTuple[A]) x.asInstanceOf[A]
+        inline if (isOpaqueReference[A]) x.asInstanceOf[A]
         else error(unsupportedType)
     }
 

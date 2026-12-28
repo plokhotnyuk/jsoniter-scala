@@ -24,18 +24,18 @@ package com.github.plokhotnyuk.jsoniter_scala.opt
 import scala.quoted._
 
 private[opt] object OptMacros {
-  // Named tuples are opaque types without the `AnyRef` upper bound, so they cannot be matched as other reference types, and they are
-  // found by name because this module is compiled by the Scala version that doesn't have them
-  def isNamedTuple[A: Type](using Quotes): Expr[Boolean] = {
+  // `IArray` and named tuples are opaque types without the `AnyRef` upper bound, so they cannot be matched as other reference types.
+  // Named tuples are found by name because this module is compiled by the Scala version that doesn't have them
+  def isOpaqueReference[A: Type](using Quotes): Expr[Boolean] = {
     import quotes.reflect._
 
-    val moduleSym = defn.ScalaPackageClass.declaredField("NamedTuple")
-    Expr(moduleSym != Symbol.noSymbol && {
-      val sym = moduleSym.typeMember("AnyNamedTuple")
-      sym != Symbol.noSymbol && {
-        val tpe = TypeRepr.of[A]
-        !(tpe =:= TypeRepr.of[Nothing]) && tpe <:< moduleSym.termRef.select(sym)
+    val tpe = TypeRepr.of[A]
+    Expr(!(tpe =:= TypeRepr.of[Nothing]) && (tpe <:< TypeRepr.of[IArray[Any]] || {
+      val moduleSym = defn.ScalaPackageClass.declaredField("NamedTuple")
+      moduleSym != Symbol.noSymbol && {
+        val sym = moduleSym.typeMember("AnyNamedTuple")
+        sym != Symbol.noSymbol && tpe <:< moduleSym.termRef.select(sym)
       }
-    })
+    }))
   }
 }
