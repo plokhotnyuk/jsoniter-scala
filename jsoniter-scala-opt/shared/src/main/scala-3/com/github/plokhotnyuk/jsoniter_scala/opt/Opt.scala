@@ -30,8 +30,8 @@ type OptRepr[A] = A match
   * An optional value, that is stored without wrapping and boxing.
   *
   * One value of each type is reserved for the empty value: `MinValue` for `Byte`, `Short`, `Int`, `Long`, `Float`, and
-  * `Double`, `MaxValue` for `Char`, and `null` for reference types. `Boolean` is stored as `Byte`, and `Decimal64` never has
-  * bits that are reserved for the empty value, so all their values are supported.
+  * `Double`, `MaxValue` for `Char`, and `null` for reference types and named tuples. `Boolean` is stored as `Byte`, and
+  * `Decimal64` never has bits that are reserved for the empty value, so all their values are supported.
   *
   * When the reserved value of a primitive type is a valid value, use `T | Null` instead, like `Int | Null`. It boxes values,
   * but allocates less than `Option[T]` because it doesn't wrap them by `Some`.
@@ -45,7 +45,7 @@ type OptRepr[A] = A match
   * Not supported types:
   *  - `Unit`, value classes, and nested `Opt`
   *  - `IArray`, use `IArray[T] | Null` instead
-  *  - named tuples, use case classes instead
+  *  - arrays of `Opt` with named tuples, use other collections instead, like `List[Opt[(x: Int, y: Int)]]`
   *  - tagged types, like `Int & Tag`, because signatures with them are compiled differently by Scala 3.3 and newer versions, that
   *    leads to `NoSuchMethodError`, use opaque types with upper bounds instead
   *

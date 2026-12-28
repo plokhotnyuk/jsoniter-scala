@@ -1091,6 +1091,11 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     case AppliedType(ntTpe, _) => ntTpe.dealias.typeSymbol.fullName == "scala.NamedTuple$.NamedTuple"
     case _ => false
 
+  private def isNamedTupleOrSubtype(tpe: TypeRepr): Boolean = isNamedTuple(tpe) || isOpaque(tpe) && {
+    val sTpe = opaqueDealias(tpe)
+    isNamedTuple(sTpe) && tpe <:< sTpe
+  }
+
   // Unions are excluded because their class symbol is for the common superclass
   private def isNonAbstractScalaClass(tpe: TypeRepr): Boolean = !isUnion(tpe) && tpe.classSymbol.fold(false) { sym =>
     val flags = sym.flags
@@ -1154,7 +1159,8 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
 
   private def isSupportedByOpt(tpe: TypeRepr): Boolean =
     tpe <:< TypeRepr.of[AnyRef] || tpe <:< intTpe || tpe <:< longTpe || tpe <:< doubleTpe || tpe <:< booleanTpe ||
-      tpe <:< floatTpe || tpe <:< byteTpe || tpe <:< shortTpe || tpe <:< charTpe || isDecimal64OrSubtype(tpe)
+      tpe <:< floatTpe || tpe <:< byteTpe || tpe <:< shortTpe || tpe <:< charTpe || isDecimal64OrSubtype(tpe) ||
+      isNamedTupleOrSubtype(tpe)
 
   // Elements of new arrays have `0L` bits, which would be serialized as `0E-398`
   private def genDecimal64Bits[T: Type](x: Expr[T])(using Quotes): Expr[Long] = '{
@@ -2380,6 +2386,11 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
   }
 
   private def genNewArray[T: Type](size: Expr[Int]): Expr[Array[T]] =
+    val tpe = TypeRepr.of[T].dealias
+    val sTpe = opaqueDealias(tpe)
+    if (isOpt(sTpe) && isNamedTupleOrSubtype(opaqueDealias(typeArg1(sTpe)))) { // the compiler crashes on creation of them
+      fail(s"Arrays of '${tpe.show}' aren't supported. Please consider using other collections, like 'List' or 'Vector'.")
+    }
     Apply(TypeApply(newArray, List(TypeTree.of[T])), List(size.asTerm)).asExpr.asInstanceOf[Expr[Array[T]]]
 
   private def getScalaEnumInfo(tpe: TypeRepr): ScalaEnumInfo = typeInfos.getOrElseUpdate(tpe, {
@@ -5016,8 +5027,9 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
             } else {
               $in.rollbackToken()
               ${
-                if (tpe1 <:< booleanTpe || isDecimal64OrSubtype(tpe1) || tpe1 <:< TypeRepr.of[AnyRef]) '{ Opt.unchecked[t1]($readVal1).asInstanceOf[T] }
-                else '{
+                if (tpe1 <:< booleanTpe || isDecimal64OrSubtype(tpe1) || tpe1 <:< TypeRepr.of[AnyRef] || isNamedTupleOrSubtype(tpe1)) {
+                  '{ Opt.unchecked[t1]($readVal1).asInstanceOf[T] }
+                } else '{
                   val x = Opt.unchecked[t1]($readVal1)
                   if (!x.isDefined) $in.decodeError("illegal value")
                   x.asInstanceOf[T]

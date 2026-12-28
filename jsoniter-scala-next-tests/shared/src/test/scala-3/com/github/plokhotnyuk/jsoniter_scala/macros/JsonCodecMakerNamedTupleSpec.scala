@@ -222,11 +222,70 @@ class JsonCodecMakerNamedTupleSpec extends VerifyingSpec {
           |JsonCodecMaker.make[Outer](CodecMakerConfig.withDeriveNestedClasses(false))""".stripMargin
       }).getMessage.contains(message("Inner")))
     }
-    "don't generate codecs for Opt with named tuples" in {
-      assertDoesNotCompile("Opt((i = 1, s = \"VVV\"))")
+    "serialize and deserialize Opt with named tuples" in {
+      type Point = (x: Int, y: Int)
+
+      val opt = Opt[Point]((x = 1, y = 2))
+      val empty = Opt.empty[Point]
+      opt.isDefined shouldBe true
+      opt.isEmpty shouldBe false
+      opt.get.y shouldBe 2
+      opt.unsafeGet.x shouldBe 1
+      opt.map(_.y).get shouldBe 2
+      opt.flatMap(p => Opt((s = p.x.toString))).get.s shouldBe "1"
+      opt.filter(_.x > 1).isEmpty shouldBe true
+      opt.fold(0)(p => p.x + p.y) shouldBe 3
+      opt.toOption shouldBe Some((x = 1, y = 2))
+      (opt =!= Opt((x = 1, y = 2))) shouldBe false
+      (opt =!= empty) shouldBe true
+      (empty =!= Opt.empty[Point]) shouldBe false
+      empty.isEmpty shouldBe true
+      empty.getOrElse((x = 3, y = 4)).x shouldBe 3
+      empty.orElse(opt).get.x shouldBe 1
+      intercept[NoSuchElementException](empty.get)
+      Opt.unchecked[Point]((x = 1, y = 2)).get.x shouldBe 1
+      Opt.fromOption(Option.empty[Point]).isEmpty shouldBe true
+      Opt.fromOption(Option[Point]((x = 1, y = 2))).get.y shouldBe 2
+      Opt[NamedTuple.Empty](NamedTuple.Empty).isDefined shouldBe true
+      Opt[NamedTuple.Concat[Point, (z: Int)]]((x = 1, y = 2, z = 3)).get.z shouldBe 3
+      Opt(NamedTupleTypes.position(1, 2)).get.x shouldBe 1
+      verifySerDeser(make[Opt[Point]], opt, """{"x":1,"y":2}""")
+      verifyDeser(make[Opt[Point]], empty, "null")
+      verifySerDeser(make[List[Opt[Point]]], List(opt, empty), """[{"x":1,"y":2},null]""")
+      verifySerDeser(make[(p: Opt[Point], s: Opt[String])], (p = opt, s = Opt.empty[String]), """{"p":{"x":1,"y":2}}""")
+      verifySerDeser(make[Opt[NamedTupleTypes.Position]], Opt(NamedTupleTypes.position(1, 2)), """{"x":1,"y":2}""")
+
+      val codec = make[OptNamedTupleFields]
+      verifySerDeser(codec, OptNamedTupleFields(), "{}")
+      verifySerDeser(codec, OptNamedTupleFields(opt, Opt((x = 3, y = 4))), """{"p1":{"x":1,"y":2},"p2":{"x":3,"y":4}}""")
+      verifyDeser(codec, OptNamedTupleFields(), """{"p1":null,"p2":{"x":0,"y":0}}""")
+      verifyDeserError(codec, """{"p1":{"x":1}}""", """missing required field "y", offset: 0x0000000c""")
+      verifySerDeser(make[OptNamedTupleFields](CodecMakerConfig.withTransientNone(false).withTransientDefault(false)),
+        OptNamedTupleFields(), """{"p1":null,"p2":{"x":0,"y":0}}""")
       assert(intercept[TestFailedException](assertCompiles {
-        """JsonCodecMaker.make[Opt[(i: Int, s: String)]]"""
-      }).getMessage.contains("No implicit 'com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec[_ >: scala.Nothing <: scala.Any]' defined for"))
+        """JsonCodecMaker.make[Array[Opt[(x: Int, y: Int)]]]"""
+      }).getMessage.contains("Arrays of 'com.github.plokhotnyuk.jsoniter_scala.opt.Opt"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[IArray[Opt[(x: Int, y: Int)]]]"""
+      }).getMessage.contains("Arrays of 'com.github.plokhotnyuk.jsoniter_scala.opt.Opt"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[Array[NamedTupleTypes.OptPosition]]"""
+      }).getMessage.contains("Arrays of 'com.github.plokhotnyuk.jsoniter_scala.macros.NamedTupleTypes.OptPosition"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[IArray[NamedTupleTypes.OptPosition]]"""
+      }).getMessage.contains("Arrays of 'com.github.plokhotnyuk.jsoniter_scala.macros.NamedTupleTypes.OptPosition"))
+      assertDoesNotCompile("Opt(Opt((x = 1, y = 2)))")
+      assertDoesNotCompile("Opt[(x: Int) | Int](1)")
     }
   }
 }
+
+object NamedTupleTypes {
+  opaque type Position <: (x: Int, y: Int) = (x: Int, y: Int)
+
+  def position(x: Int, y: Int): Position = (x = x, y = y)
+
+  opaque type OptPosition = Opt[(x: Int, y: Int)]
+}
+
+case class OptNamedTupleFields(p1: Opt[(x: Int, y: Int)] = Opt.empty, p2: Opt[(x: Int, y: Int)] = Opt((x = 0, y = 0)))

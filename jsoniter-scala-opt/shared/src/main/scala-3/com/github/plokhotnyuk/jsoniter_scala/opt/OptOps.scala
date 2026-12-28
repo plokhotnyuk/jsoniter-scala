@@ -43,7 +43,9 @@ trait OptOps {
     case _: AnyRef => null.asInstanceOf[Opt[A]]
     case _ => summonFrom {
       case _: Opt.LongBits[A] => (-9223372036854775808L).asInstanceOf[Opt[A]]
-      case _ => error(OptImpl.unsupportedType)
+      case _ =>
+        inline if (OptImpl.isNamedTuple[A]) null.asInstanceOf[Opt[A]]
+        else error(OptImpl.unsupportedType)
     }
 
   /**
@@ -67,7 +69,9 @@ trait OptOps {
     case _: AnyRef => x.asInstanceOf[Opt[A]]
     case _ => summonFrom { // cases of `unchecked` are repeated, because its call isn't compiled for literal types
       case _: Opt.LongBits[A] => x.asInstanceOf[Opt[A]]
-      case _ => error(OptImpl.unsupportedType)
+      case _ =>
+        inline if (OptImpl.isNamedTuple[A]) x.asInstanceOf[Opt[A]]
+        else error(OptImpl.unsupportedType)
     }
 
   /** Returns a value without checking that it isn't reserved, so the reserved value becomes the empty one. */
@@ -85,7 +89,9 @@ trait OptOps {
     case _: AnyRef => x.asInstanceOf[Opt[A]]
     case _ => summonFrom {
       case _: Opt.LongBits[A] => x.asInstanceOf[Opt[A]]
-      case _ => error(OptImpl.unsupportedType)
+      case _ =>
+        inline if (OptImpl.isNamedTuple[A]) x.asInstanceOf[Opt[A]]
+        else error(OptImpl.unsupportedType)
     }
 
   /** Converts an option, see [[apply]] for restrictions. */
@@ -106,7 +112,9 @@ trait OptOps {
       case _: AnyRef => x.asInstanceOf[AnyRef] ne null
       case _ => summonFrom {
         case _: Opt.LongBits[A] => x.asInstanceOf[Long] != -9223372036854775808L
-        case _ => error(OptImpl.unsupportedType)
+        case _ =>
+          inline if (OptImpl.isNamedTuple[A]) x.asInstanceOf[AnyRef] ne null
+          else error(OptImpl.unsupportedType)
       }
 
     inline def isEmpty: Boolean = OptImpl.choose(x, false, true)
@@ -158,8 +166,11 @@ trait OptOps {
 
 /** Is used by inlined code of [[Opt]]. */
 object OptImpl {
-  private[opt] inline val unsupportedType = "Opt supports only reference types, Decimal64, primitive types except Unit, and opaque types " +
-    "that have any of them as an upper bound, like: opaque type Id <: Int = Int. The type should be known in compile time"
+  private[opt] inline val unsupportedType = "Opt supports only reference types, named tuples, Decimal64, primitive types except Unit, and " +
+    "opaque types that have any of them as an upper bound, like: opaque type Id <: Int = Int. The type should be known in compile time"
+
+  /** Is `true` for named tuples and opaque types that have them as an upper bound. It's always `false` for Scala versions without them. */
+  transparent inline def isNamedTuple[A]: Boolean = ${ OptMacros.isNamedTuple[A] }
 
   /** Evaluates only one of the passed expressions, is used by other methods to avoid redundant checks in inlined code. */
   inline def choose[A, B](x: Opt[A], inline defined: B, inline empty: B): B = inline erasedValue[A] match
@@ -194,7 +205,11 @@ object OptImpl {
       case _: Opt.LongBits[A] =>
         if (x.asInstanceOf[Long] != -9223372036854775808L) defined
         else empty
-      case _ => error(unsupportedType)
+      case _ =>
+        inline if (isNamedTuple[A]) {
+          if (x.asInstanceOf[AnyRef] ne null) defined
+          else empty
+        } else error(unsupportedType)
     }
 
   inline def equal[A](x: Opt[A], y: Opt[A]): Boolean = inline erasedValue[A] match
@@ -210,7 +225,9 @@ object OptImpl {
     case _: AnyRef => x.asInstanceOf[A] == y.asInstanceOf[A]
     case _ => summonFrom {
       case bits: Opt.LongBits[A] => bits.equal(x.asInstanceOf[Long], y.asInstanceOf[Long])
-      case _ => error(unsupportedType)
+      case _ =>
+        inline if (isNamedTuple[A]) x.asInstanceOf[A] == y.asInstanceOf[A]
+        else error(unsupportedType)
     }
 
   inline def unsafeGet[A](x: Opt[A]): A = inline erasedValue[A] match
@@ -225,7 +242,9 @@ object OptImpl {
     case _: AnyRef => x.asInstanceOf[A]
     case _ => summonFrom {
       case _: Opt.LongBits[A] => x.asInstanceOf[A]
-      case _ => error(unsupportedType)
+      case _ =>
+        inline if (isNamedTuple[A]) x.asInstanceOf[A]
+        else error(unsupportedType)
     }
 
   private[this] def reservedValue(): Nothing = throw new IllegalArgumentException("value is reserved for Opt.empty")

@@ -304,13 +304,13 @@ case class Banner(id: Opt[String] = Opt.empty, w: Opt[Int] = Opt.empty, h: Opt[I
 def area(x: Banner): Int = x.w.getOrElse(0) * x.h.getOrElse(0)
 ```
 `Opt` reserves one value of each type for `Opt.empty`: `MinValue` for `Byte`, `Short`, `Int`, `Long`, `Float`, and
-`Double`, `MaxValue` for `Char`, and `null` for reference types. `Opt(x)` throws `IllegalArgumentException` for reserved
-values of primitive types, and parsing of them fails with a decoding error. `Boolean` is stored as `Byte`, and `Decimal64`
-is stored as `long` and never uses the reserved bits, so they have no restrictions. Values are boxed in generic code, like in
-`List[Opt[Int]]`. Use `x.fold("none")(_.toString)` for printing (with `_.show` for `Decimal64`), because `toString` prints
-stored values, and `Array.fill(n)(Opt.empty[Int])` for arrays, because elements of new ones are `0` or `false`. `Unit`, value
-classes, nested `Opt`, `IArray`, named tuples, and tagged types like `Int & Tag` aren't supported, see ScalaDoc of `Opt` for
-workarounds.
+`Double`, `MaxValue` for `Char`, and `null` for reference types and named tuples. `Opt(x)` throws
+`IllegalArgumentException` for reserved values of primitive types, and parsing of them fails with a decoding error.
+`Boolean` is stored as `Byte`, and `Decimal64` is stored as `long` and never uses the reserved bits, so they have no
+restrictions. Values are boxed in generic code, like in `List[Opt[Int]]`. Use `x.fold("none")(_.toString)` for printing
+(with `_.show` for `Decimal64`), because `toString` prints stored values, and `Array.fill(n)(Opt.empty[Int])` for
+arrays, because elements of new ones are `0` or `false`. `Unit`, value classes, nested `Opt`, `IArray`, arrays of
+`Opt` with named tuples, and tagged types like `Int & Tag` aren't supported, see ScalaDoc of `Opt` for workarounds.
 
 When the reserved value of a primitive type is a valid value for you, use a union with `Null` instead:
 ```scala
