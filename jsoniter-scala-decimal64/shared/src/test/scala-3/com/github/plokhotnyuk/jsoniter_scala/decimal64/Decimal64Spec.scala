@@ -834,7 +834,7 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
         (a > b) shouldBe expected > 0
         (a >= b) shouldBe expected >= 0
         Decimal64.===(canonize(a))(canonize(b)) shouldBe expected == 0 // to not use operators of ScalaTest
-        Decimal64.!==(canonize(a))(canonize(b)) shouldBe expected != 0
+        Decimal64.=!=(canonize(a))(canonize(b)) shouldBe expected != 0
         (canonize(a) == canonize(b)) shouldBe expected == 0
         val (least, greatest) =
           if (expected < 0) (canonize(a), canonize(b))
@@ -858,12 +858,12 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
         val isZero = a.toBigDecimal.signum == 0
         Decimal64.===(canonize(a))(default) shouldBe isZero
         Decimal64.===(default)(canonize(a)) shouldBe isZero
-        Decimal64.!==(default)(canonize(a)) shouldBe !isZero
+        Decimal64.=!=(default)(canonize(a)) shouldBe !isZero
       }
       Decimal64.===(raw(0L))(raw(0L)) shouldBe true
       Decimal64.===(raw(0L))(Decimal64.Zero) shouldBe true
       Decimal64.===(Decimal64.Zero)(raw(0L)) shouldBe true
-      Decimal64.!==(raw(0L))(Decimal64.Zero) shouldBe false
+      Decimal64.=!=(raw(0L))(Decimal64.Zero) shouldBe false
       Seq(Decimal64.NaN, Decimal64.PositiveInfinity, Decimal64.NegativeInfinity, Decimal64.One).foreach { x =>
         Decimal64.===(raw(0L))(x) shouldBe false
         Decimal64.===(x)(raw(0L)) shouldBe false
@@ -906,7 +906,7 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
             else 0
           }
           (a < b || a <= b || a > b || a >= b || Decimal64.===(canonize(a))(canonize(b))) shouldBe false
-          Decimal64.!==(canonize(a))(canonize(b)) shouldBe true
+          Decimal64.=!=(canonize(a))(canonize(b)) shouldBe true
           Seq(a.min(b), a.max(b), a.clamp(b, b), b.clamp(a, b), b.clamp(b, a)).foreach(z => Decimal64.toUnderlying(z) shouldBe nan)
         }
       }
@@ -933,7 +933,7 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
         val a = Decimal64.fromBigDecimal(x)
         val b = Decimal64.fromString(x.setScale(scale + zeros).toString)
         (a == b) shouldBe Decimal64.===(a)(b)
-        (a != b) shouldBe Decimal64.!==(a)(b)
+        (a != b) shouldBe Decimal64.=!=(a)(b)
         a.hashCode shouldBe b.hashCode
         a.## shouldBe b.##
         (Price(a) == Price(b) && Price(a).hashCode == Price(b).hashCode && Set(a).contains(b) && Map(a -> 1).contains(b) && Option(a) == Option(b)) shouldBe true

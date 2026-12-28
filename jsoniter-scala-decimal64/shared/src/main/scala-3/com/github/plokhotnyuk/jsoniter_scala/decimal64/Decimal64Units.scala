@@ -168,7 +168,8 @@ private[decimal64] trait Decimal64Units {
     /**
       * Returns the sum with the same unit, or zero for empty arrays. Rounds half to even after each addition.
       *
-      * Doesn't box numbers, so is preferred over `total` for collections and `xs.sum` in hot code.
+      * Doesn't box numbers, so prefer arrays over collections in hot code, but don't convert collections by `toArray` only to
+      * call it, because that allocates more than `total` for collections does.
       *
       * @return the sum of all numbers
       */

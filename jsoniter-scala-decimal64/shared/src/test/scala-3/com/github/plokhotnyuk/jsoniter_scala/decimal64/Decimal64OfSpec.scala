@@ -385,8 +385,8 @@ class Decimal64OfSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyC
           tx <= ty shouldBe x <= y
           tx > ty shouldBe x > y
           tx >= ty shouldBe x >= y
-          Decimal64.===(tx)(ty) shouldBe Decimal64.===(x)(y) // `===` and `!==` of ScalaTest are used by operators here
-          Decimal64.!==(tx)(ty) shouldBe Decimal64.!==(x)(y)
+          Decimal64.===(tx)(ty) shouldBe Decimal64.===(x)(y) // `===` of ScalaTest is used by the operator here
+          Decimal64.=!=(tx)(ty) shouldBe Decimal64.=!=(x)(y)
           tx.min(ty).toDecimal64 shouldBe x.min(y)
           tx.max(ty).toDecimal64 shouldBe x.max(y)
           sameResult(tx.clamp(ty, tz).toDecimal64, x.clamp(y, z))

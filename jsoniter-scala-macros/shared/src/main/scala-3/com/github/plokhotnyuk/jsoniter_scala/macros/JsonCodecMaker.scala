@@ -1133,6 +1133,11 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     case AppliedType(tycon, _) => tycon.typeSymbol == decimal64Symbol
     case _ => false
 
+  private def isDecimal64OrSubtype(tpe: TypeRepr): Boolean = isDecimal64(tpe) || isOpaque(tpe) && {
+    val sTpe = opaqueDealias(tpe)
+    isDecimal64(sTpe) && tpe <:< sTpe
+  }
+
   private def isOpt(tpe: TypeRepr): Boolean = tpe match
     case AppliedType(tycon, _) => tycon.typeSymbol == optSymbol
     case _ => false
@@ -1148,8 +1153,8 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     else None
 
   private def isSupportedByOpt(tpe: TypeRepr): Boolean =
-    tpe <:< TypeRepr.of[AnyRef] || tpe =:= intTpe || tpe =:= longTpe || tpe =:= doubleTpe || tpe =:= booleanTpe ||
-      tpe =:= floatTpe || tpe =:= byteTpe || tpe =:= shortTpe || tpe =:= charTpe || isDecimal64(tpe)
+    tpe <:< TypeRepr.of[AnyRef] || tpe <:< intTpe || tpe <:< longTpe || tpe <:< doubleTpe || tpe <:< booleanTpe ||
+      tpe <:< floatTpe || tpe <:< byteTpe || tpe <:< shortTpe || tpe <:< charTpe || isDecimal64OrSubtype(tpe)
 
   // Elements of new arrays have `0L` bits, which would be serialized as `0E-398`
   private def genDecimal64Bits[T: Type](x: Expr[T])(using Quotes): Expr[Long] = '{
@@ -4999,6 +5004,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       checkRecursionInTypes(types)
       val tpe1 = typeArg1(tpe)
       if (!isSupportedByOpt(tpe1)) cannotFindValueCodecError(tpe)
+      checkEmptyValues(tpe, tpe1, types.tail)
       val types1 = tpe1 :: types
       tpe1.asType match
         case '[t1] =>
@@ -5010,7 +5016,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
             } else {
               $in.rollbackToken()
               ${
-                if (tpe1 =:= booleanTpe || isDecimal64(tpe1) || tpe1 <:< TypeRepr.of[AnyRef]) '{ Opt.unchecked[t1]($readVal1).asInstanceOf[T] }
+                if (tpe1 <:< booleanTpe || isDecimal64OrSubtype(tpe1) || tpe1 <:< TypeRepr.of[AnyRef]) '{ Opt.unchecked[t1]($readVal1).asInstanceOf[T] }
                 else '{
                   val x = Opt.unchecked[t1]($readVal1)
                   if (!x.isDefined) $in.decodeError("illegal value")
@@ -5562,13 +5568,13 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
                 case '[t1] =>
                   if (cfg.transientNone) '{
                     val v = ${getter.asInstanceOf[Expr[ft]]}.asInstanceOf[Opt[t1]]
-                    if (v.isDefined && (v !== ${d.asExpr.asInstanceOf[Expr[ft]]}.asInstanceOf[Opt[t1]])) {
+                    if (v.isDefined && (v =!= ${d.asExpr.asInstanceOf[Expr[ft]]}.asInstanceOf[Opt[t1]])) {
                       ${genWriteConstantKey(fieldInfo.mappedName, out)}
                       ${genWriteDefinedOpt('v, tpe1, allTypes, fieldInfo.isStringified, out)}
                     }
                   } else '{
                     val v = ${getter.asInstanceOf[Expr[ft]]}.asInstanceOf[Opt[t1]]
-                    if (v !== ${d.asExpr.asInstanceOf[Expr[ft]]}.asInstanceOf[Opt[t1]]) {
+                    if (v =!= ${d.asExpr.asInstanceOf[Expr[ft]]}.asInstanceOf[Opt[t1]]) {
                       ${genWriteConstantKey(fieldInfo.mappedName, out)}
                       ${genWriteVal('{ v.asInstanceOf[ft] }, allTypes, fieldInfo.isStringified, None, out)}
                     }
@@ -5782,6 +5788,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       checkRecursionInTypes(types)
       val tpe1 = typeArg1(tpe)
       if (!isSupportedByOpt(tpe1)) cannotFindValueCodecError(tpe)
+      checkEmptyValues(tpe, tpe1, types.tail)
       tpe1.asType match
         case '[t1] => '{
           val x = $m.asInstanceOf[Opt[t1]]

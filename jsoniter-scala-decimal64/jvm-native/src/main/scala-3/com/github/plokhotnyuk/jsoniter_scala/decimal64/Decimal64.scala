@@ -38,7 +38,7 @@ import scala.util.control.NoStackTrace
   * There are no implicit conversions from or to other numeric types, because they can round silently.
   *
   * `==`, `!=`, and `hashCode` work with bits as for `Long`, so are numeric for canonized values, also in collections and
-  * case classes. They differ from `===` and `!==` only for NaN, that is equal to itself, and `0L` bits (see below).
+  * case classes. They differ from `===` and `=!=` only for NaN, that is equal to itself, and `0L` bits (see below).
   * Comparison with values of other types by `==` and `!=` isn't compiled. New arrays are filled by `0L` bits, that is zero
   * numerically, but isn't equal to `Decimal64.Zero` by `==`, so use `Array.fill(n)(Decimal64.Zero)` instead.
   *
@@ -149,7 +149,8 @@ object Decimal64 extends Decimal64Units {
     *
     * Generic methods box values and round half to even after each operation, so prefer operations of [[Decimal64]] in hot code.
     *
-    * Numbers with units have `Ordering` only, because products of them have other units. Use `xs.total` for sums of them.
+    * Use `xs.total` instead of `xs.sum`, because it doesn't box intermediate sums. Numbers with units have `Ordering` only,
+    * because products of them have other units, so only `xs.total` is compiled for them.
     */
   implicit val decimal64Fractional: Fractional[Decimal64] = new Decimal64Fractional
 
@@ -1057,7 +1058,7 @@ object Decimal64 extends Decimal64Units {
       * @param y the value to compare with
       * @return the result of the check, always `true` if any argument is NaN
       */
-    def !==(y: Of[U]): Boolean = !Decimal64.===(x)(y)
+    def =!=(y: Of[U]): Boolean = !Decimal64.===(x)(y)
 
     /**
       * Returns the numerically least of two values.

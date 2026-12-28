@@ -37,7 +37,58 @@ type OptRepr[A] = A match
   * but allocates less than `Option[T]` because it doesn't wrap them by `Some`.
   *
   * All methods are inlined, so they are compiled only when the type of the value is known. Generic code, like elements
-  * of `List[Opt[Int]]`, uses boxed values. The `toString` method returns the reserved value for the empty one, so use
-  * `toOption` for printing.
+  * of `List[Opt[Int]]`, uses boxed values. Functions and alternatives are evaluated only when they are needed.
+  *
+  * Opaque types should have the stored type as an upper bound, like `Int` for opaque types of `Int`. Without it methods are
+  * compiled only in the scope of their definition, and values can be boxed.
+  *
+  * Not supported types:
+  *  - `Unit`, value classes, and nested `Opt`
+  *  - `IArray`, use `IArray[T] | Null` instead
+  *  - named tuples, use case classes instead
+  *  - tagged types, like `Int & Tag`, because signatures with them are compiled differently by Scala 3.3 and newer versions, that
+  *    leads to `NoSuchMethodError`, use opaque types with upper bounds instead
+  *
+  * Stored values aren't hidden in runtime:
+  *  - `toString` prints them, like `-2147483648` for the empty `Opt[Int]` or `1` for `Opt(true)`, and throws
+  *    `NullPointerException` for empty values of reference types, so use `x.fold("none")(_.toString)` for printing, or
+  *    `x.fold("none")(_.show)` for `Decimal64`, because its `toString` prints bits, also after `toOption`
+  *  - matching by type, like `case x: Int`, selects empty values of primitive types too, while `case x: Boolean` never selects
+  *    values of `Opt[Boolean]`, so use `fold` or `isDefined`
+  *  - elements of new arrays and uninitialized variables of primitive types are `0` or `false` instead of the empty value, so
+  *    use `Array.fill(n)(Opt.empty[Int])`
+  *  - missing values of Java collections are `0` or `false` too, so use `map.getOrDefault(key, Opt.empty[Int])` instead of
+  *    `map.get(key)`
   */
 opaque type Opt[A] = OptRepr[A]
+
+object Opt extends OptOps {
+  /**
+    * Allows using of an opaque type of `Long` in `Opt`. Define a transparent inline given instance of it in the companion of the
+    * type, only when bits of its values are never equal to `Long.MinValue`, that is reserved for the empty value.
+    * It isn't checked.
+    *
+    * The type should have the `Long | Unit` upper bound, otherwise its values can be boxed:
+    *
+    * ```scala
+    * opaque type Id <: Long | Unit = Long
+    *
+    * object Id {
+    *   transparent inline given Opt.LongBits[Id] = IdBits
+    * }
+    *
+    * object IdBits extends Opt.LongBits[Id] {
+    *   def equal(x: Long, y: Long): Boolean = x == y
+    * }
+    * ```
+    *
+    * Types with the `Long` upper bound don't need the instance, and their values are checked.
+    *
+    * In the scope of its definition the type is the same as `Long`, so there `===` compares bits without calling `equal`, and
+    * `Opt(x)` throws an exception for `Long.MinValue`. Call `equal` of the instance in that scope when it doesn't compare bits only.
+    */
+  trait LongBits[-A] {
+    /** Compares bits of values, that can be `Long.MinValue` for empty ones. It should be equal to itself only. */
+    def equal(x: Long, y: Long): Boolean
+  }
+}

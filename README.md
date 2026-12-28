@@ -307,7 +307,10 @@ def area(x: Banner): Int = x.w.getOrElse(0) * x.h.getOrElse(0)
 `Double`, `MaxValue` for `Char`, and `null` for reference types. `Opt(x)` throws `IllegalArgumentException` for reserved
 values of primitive types, and parsing of them fails with a decoding error. `Boolean` is stored as `Byte`, and `Decimal64`
 is stored as `long` and never uses the reserved bits, so they have no restrictions. Values are boxed in generic code, like in
-`List[Opt[Int]]`, and `toString` returns the reserved value for `Opt.empty`.
+`List[Opt[Int]]`. Use `x.fold("none")(_.toString)` for printing (with `_.show` for `Decimal64`), because `toString` prints
+stored values, and `Array.fill(n)(Opt.empty[Int])` for arrays, because elements of new ones are `0` or `false`. `Unit`, value
+classes, nested `Opt`, `IArray`, named tuples, and tagged types like `Int & Tag` aren't supported, see ScalaDoc of `Opt` for
+workarounds.
 
 When the reserved value of a primitive type is a valid value for you, use a union with `Null` instead:
 ```scala
@@ -563,9 +566,10 @@ redundant, like `List[Int] | Seq[Int]`), including opaque types of them.
 Without the `-Yexplicit-nulls` compiler option, the compiler infers `String` instead of `String | Null` as a type of the
 root value, so please pass it explicitly, like here: `given JsonValueCodec[String | Null] = JsonCodecMaker.make[String | Null]`.
 
-Types with different empty values, like `Option[T] | Null`, `Option[T | Null]`, and `Opt[T] | Null`, are also not supported,
-because all these values are serialized to the same JSON `null`. Use `Option[T]`, `T | Null`, or `Opt[T]` instead. Only
-encoding-only codecs support them.
+Types with different empty values, like `Option[T] | Null`, `Option[T | Null]`, `Opt[T] | Null`, `Opt[Option[T]]`, and
+`Option[Opt[T]]`, are also not supported, because all these values are serialized to the same JSON `null`. Use `Option[T]`,
+`T | Null`, or `Opt[T]` instead, or define a custom codec for the whole type, like `Opt[Option[T]]`, because a codec for
+`Option[T]` isn't enough. Only encoding-only codecs support them without that.
 
 JSON `null` is parsed to `null` of `T | Null` without calling a custom codec of `T`. If that codec handles JSON `null`
 itself, like codecs for JSON ASTs do, then define it for the union too:
@@ -798,9 +802,10 @@ amounts.sum // No given instance of type Numeric[...] was found for parameter nu
 Workaround: use the `total` extension method of `Decimal64`, that is available without additional imports. It adds numbers
 one by one, and returns the sum with the same unit, or zero for empty collections and arrays:
 ```scala
-val sum1: Amount = amounts.total // the same as amounts.foldLeft(Decimal64.Zero.as["amount"])(_ + _)
-val sum2: Amount = amounts.toArray.total // doesn't box numbers
+val sum: Amount = amounts.total // the same as amounts.foldLeft(Decimal64.Zero.as["amount"])(_ + _), but doesn't box sums
 ```
+Store numbers in `Array[Amount]` from the beginning to avoid boxing of them too. Don't call `amounts.toArray.total`, because
+the conversion allocates more than `amounts.total` does. For numbers without units `total` is also more efficient than `sum`.
 
 15. In Scala 3, a `JsonCodecMaker.make` call that derives codecs for more than ~250 different classes fails to compile
 with the `a parameter list's length cannot exceed 254` error. The macro defines an array of field names per class outside

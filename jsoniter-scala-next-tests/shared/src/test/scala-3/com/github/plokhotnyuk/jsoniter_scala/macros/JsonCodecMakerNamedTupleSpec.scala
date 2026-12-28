@@ -23,6 +23,7 @@ package com.github.plokhotnyuk.jsoniter_scala.macros
 
 import com.github.plokhotnyuk.jsoniter_scala.core._
 import com.github.plokhotnyuk.jsoniter_scala.macros.JsonCodecMaker._
+import com.github.plokhotnyuk.jsoniter_scala.opt.Opt
 import org.scalatest.exceptions.TestFailedException
 
 class JsonCodecMakerNamedTupleSpec extends VerifyingSpec {
@@ -220,6 +221,12 @@ class JsonCodecMakerNamedTupleSpec extends VerifyingSpec {
           |
           |JsonCodecMaker.make[Outer](CodecMakerConfig.withDeriveNestedClasses(false))""".stripMargin
       }).getMessage.contains(message("Inner")))
+    }
+    "don't generate codecs for Opt with named tuples" in {
+      assertDoesNotCompile("Opt((i = 1, s = \"VVV\"))")
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[Opt[(i: Int, s: String)]]"""
+      }).getMessage.contains("No implicit 'com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec[_ >: scala.Nothing <: scala.Any]' defined for"))
     }
   }
 }

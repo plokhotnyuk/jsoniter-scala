@@ -36,6 +36,9 @@ object Decimal64OptSpec {
 class Decimal64OptSpec extends AnyWordSpec with Matchers {
   import Decimal64OptSpec._
 
+  // Turns off the implicit conversion of ScalaTest to test `===` of `Opt`
+  override def convertToEqualizer[T](left: T): Equalizer[T] = new Equalizer(left)
+
   private val xs = Seq(Decimal64.NaN, Decimal64.PositiveInfinity, Decimal64.NegativeInfinity, Decimal64.MinusOne, Decimal64.Zero,
     Decimal64.One, Decimal64.Ten, Decimal64.fromUnderlying(Long.MinValue), Decimal64.fromUnderlying(1L), new Array[Decimal64](1)(0))
 
@@ -43,12 +46,16 @@ class Decimal64OptSpec extends AnyWordSpec with Matchers {
 
   "Opt" should {
     "store all numbers" in {
+      for (x <- xs) Opt(x).isDefined shouldBe true
       for (x <- xs) Opt(x).toOption shouldBe Some(x)
+      for (x <- xs) Opt(x).fold("none")(_.show) shouldBe x.show // `toString` prints bits
       Opt(price(Decimal64.One)).isDefined shouldBe true
       Opt.empty[Price].isEmpty shouldBe true
     }
     "have the empty value for numbers" in {
       Opt.empty[Decimal64].isEmpty shouldBe true
+      Opt.empty[Decimal64].isDefined shouldBe false
+      Opt.empty[Decimal64].fold("none")(_.show) shouldBe "none"
       Opt.empty[Decimal64Of["price"]].toOption shouldBe None
       intercept[NoSuchElementException](Opt.empty[Decimal64].get)
     }
@@ -58,8 +65,9 @@ class Decimal64OptSpec extends AnyWordSpec with Matchers {
       Opt.empty[Decimal64].map(_ => unexpected(): Decimal64).isEmpty shouldBe true
     }
     "compare numbers" in {
-      for (x <- xs; y <- xs) (Opt(x) === Opt(y)) shouldBe Decimal64.===(x)(y) // `x === y` is from ScalaTest here
+      for (x <- xs; y <- xs) (Opt(x) === Opt(y)) shouldBe (x === y)
       for (x <- xs) (Opt(x) === Opt.empty[Decimal64]) shouldBe false
+      for (x <- xs) (Opt(x) =!= Opt.empty[Decimal64]) shouldBe true
       (Opt.empty[Decimal64] === Opt.empty[Decimal64]) shouldBe true
     }
     "not compile unsafe or unsupported usage" in {

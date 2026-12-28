@@ -473,7 +473,7 @@ lazy val `jsoniter-scala-benchmarkJVM` = `jsoniter-scala-benchmark`.jvm
   .settings(
     Compile / scalacOptions ++= (CrossVersion.partialVersion(scalaVersion.value) match {
       case Some((2, _)) => Seq()
-      case _ => Seq("-language:strictEquality") // forbids `==` and `!=` for `Decimal64`, use `===` and `!==` instead
+      case _ => Seq("-language:strictEquality") // forbids `==` and `!=` for `Decimal64`, use `===` and `=!=` instead
     }),
     Test / scalacOptions -= "-language:strictEquality", // is inherited from `Compile`, but isn't supported by matchers of ScalaTest
     assembly / assemblyJarName := "benchmarks.jar",

@@ -690,6 +690,8 @@ case class OptPrimitives(i: Opt[Int], l: Opt[Long], d: Opt[Double], f: Opt[Float
 
 case class OptDefaults(i: Opt[Int] = Opt(1), n: Opt[String] = Opt("VVV"), e: Opt[Int] = Opt.empty)
 
+case class OptLiteralDefaults(s: Opt["VVV"] = Opt("VVV"))
+
 case class OptNested(o: Opt[OptDefaults] = Opt.empty, xs: List[Opt[Int]] = Nil, as: Opt[List[Int]] = Opt.empty)
 
 case class OptStringified(@stringified i: Opt[Int], @stringified d: Opt[Double], @stringified m: Opt[Decimal64Of["price"]])
@@ -700,6 +702,63 @@ object OptTypes:
   opaque type Score <: Opt[Int] = Opt[Int]
 
   def score(x: Opt[Int]): Score = x
+
+  opaque type Count <: Int = Int
+
+  def count(x: Int): Count = x
+
+  opaque type Flag <: Boolean = Boolean
+
+  def flag(x: Boolean): Flag = x
+
+  opaque type Cost <: Decimal64 = Decimal64
+
+  def cost(x: Decimal64): Cost = x
+
+  opaque type LongValue <: Long = Long
+
+  def longValue(x: Long): LongValue = x
+
+  opaque type DoubleValue <: Double = Double
+
+  def doubleValue(x: Double): DoubleValue = x
+
+  opaque type FloatValue <: Float = Float
+
+  def floatValue(x: Float): FloatValue = x
+
+  opaque type ByteValue <: Byte = Byte
+
+  def byteValue(x: Byte): ByteValue = x
+
+  opaque type ShortValue <: Short = Short
+
+  def shortValue(x: Short): ShortValue = x
+
+  opaque type CharValue <: Char = Char
+
+  def charValue(x: Char): CharValue = x
+
+case class OptOpaqueValues(c: Opt[OptTypes.Count] = Opt.empty, f: Opt[OptTypes.Flag] = Opt.empty, m: Opt[OptTypes.Cost] = Opt.empty,
+                           l: Opt[1 | 2] = Opt.empty)
+
+case class OptOpaquePrimitives(l: Opt[OptTypes.LongValue] = Opt.empty, d: Opt[OptTypes.DoubleValue] = Opt.empty, f: Opt[OptTypes.FloatValue] = Opt.empty,
+                               b: Opt[OptTypes.ByteValue] = Opt.empty, s: Opt[OptTypes.ShortValue] = Opt.empty, c: Opt[OptTypes.CharValue] = Opt.empty)
+
+case class OptOrIArray(x: IArray[Int] | Null = null):
+  override def equals(that: Any): Boolean = that match
+    case o: OptOrIArray => java.util.Arrays.equals(x.asInstanceOf[Array[Int]], o.x.asInstanceOf[Array[Int]])
+    case _ => false
+
+  override def hashCode(): Int = java.util.Arrays.hashCode(x.asInstanceOf[Array[Int]])
+
+case class OptOfOption(x: Opt[Option[Int]])
+
+case class OptionOfOpt(x: Option[Opt[Int]])
+
+case class OptOfOptionItem(x: Opt[OptionItem])
+
+case class OptionItem(x: Option[Int])
 
 case class OptOpaque(s: OptTypes.Score)
 
@@ -1986,6 +2045,7 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
       verifyDeser(make[OptDefaults](CodecMakerConfig.withUseDefaultForNullOrEmpty(false)), OptDefaults(Opt.empty, Opt.empty), """{"i":null,"n":null}""")
       verifySer(codecOfDefaults, OptDefaults(Opt.empty, Opt.empty), "{}")
       verifySer(make[OptDefaults](CodecMakerConfig.withTransientNone(false)), OptDefaults(Opt.empty, Opt.empty), """{"i":null,"n":null}""")
+      verifySer(make[OptLiteralDefaults](CodecMakerConfig.withTransientNone(false)), OptLiteralDefaults(Opt.empty), """{"s":null}""")
       verifySer(make[OptDefaults](CodecMakerConfig.withTransientDefault(false)), OptDefaults(), """{"i":1,"n":"VVV"}""")
       verifyDeser(codecOfDefaults, OptDefaults(), """{"i":null,"n":null}""")
       verifyDeser(make[OptSingle](CodecMakerConfig.withCheckFieldDuplication(false)), OptSingle(Opt.empty), """{"x":1,"x":null}""")
@@ -2013,6 +2073,36 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
       verifySerDeser(make[Opt[Int]], Opt(1), "1")
       verifySerDeser(make[Opt[Int]], empty, "null")
       verifySerDeser(make[Map[String, Opt[Double]]], Map("a" -> Opt(1.5), "b" -> Opt.empty[Double]), """{"a":1.5,"b":null}""")
+      val codecOfOpaques = make[OptOpaqueValues]
+      verifySerDeser(codecOfOpaques, OptOpaqueValues(Opt(OptTypes.count(1)), Opt(OptTypes.flag(true)), Opt(OptTypes.cost(Decimal64.One)), Opt(2)),
+        """{"c":1,"f":true,"m":1,"l":2}""")
+      verifySerDeser(codecOfOpaques, OptOpaqueValues(), "{}")
+      verifyDeser(codecOfOpaques, OptOpaqueValues(), """{"c":null,"f":null,"m":null,"l":null}""")
+      verifyDeserError(codecOfOpaques, """{"c":-2147483648}""", "illegal value, offset: 0x0000000f")
+      val codecOfOpaquePrimitives = make[OptOpaquePrimitives]
+      verifySerDeser(codecOfOpaquePrimitives, OptOpaquePrimitives(Opt(OptTypes.longValue(1L)), Opt(OptTypes.doubleValue(1.5)), Opt(OptTypes.floatValue(1.5f)),
+        Opt(OptTypes.byteValue(1: Byte)), Opt(OptTypes.shortValue(1: Short)), Opt(OptTypes.charValue('a'))),
+        """{"l":1,"d":1.5,"f":1.5,"b":1,"s":1,"c":"a"}""")
+      verifySerDeser(codecOfOpaquePrimitives, OptOpaquePrimitives(), "{}")
+      verifyDeserError(codecOfOpaquePrimitives, """{"l":-9223372036854775808}""", "illegal value")
+      verifyDeserError(codecOfOpaquePrimitives, """{"d":-1.7976931348623157E308}""", "illegal value")
+      verifyDeserError(codecOfOpaquePrimitives, """{"f":-3.4028235E38}""", "illegal value")
+      verifyDeserError(codecOfOpaquePrimitives, """{"b":-128}""", "illegal value")
+      verifyDeserError(codecOfOpaquePrimitives, """{"s":-32768}""", "illegal value")
+      verifyDeserError(codecOfOpaquePrimitives, """{"c":"\uffff"}""", "illegal value")
+      verifySerDeser({
+        given JsonValueCodec[Opt[Option[Int]]] = new JsonValueCodec[Opt[Option[Int]]] {
+          def decodeValue(in: JsonReader, default: Opt[Option[Int]]): Opt[Option[Int]] =
+            val x = in.readInt()
+            Opt(if (x == -1) None else Some(x))
+
+          def encodeValue(x: Opt[Option[Int]], out: JsonWriter): Unit = out.writeVal(x.get.getOrElse(-1))
+
+          def nullValue: Opt[Option[Int]] = Opt.empty
+        }
+        make[List[OptOfOption]]
+      }, List(OptOfOption(Opt.empty), OptOfOption(Opt(None)), OptOfOption(Opt(Some(1)))), """[{},{"x":-1},{"x":1}]""")
+      verifySerDeser(make[List[OptOrIArray]], List(OptOrIArray(), OptOrIArray(IArray(1, 2))), """[{},{"x":[1,2]}]""")
     }
     "don't generate codecs for Opt with unsupported or recursive types" in {
       assert(intercept[TestFailedException](assertCompiles {
@@ -2024,6 +2114,23 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
       assert(intercept[TestFailedException](assertCompiles {
         """JsonCodecMaker.make[List[Opt[Int] | Null]]"""
       }).getMessage.contains("Cannot distinguish different empty values of"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[List[Opt[Option[Int]]]]"""
+      }).getMessage.contains("Cannot distinguish different empty values of"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[List[Option[Opt[Int]]]]"""
+      }).getMessage.contains("Cannot distinguish different empty values of"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[OptOfOption]"""
+      }).getMessage.contains("Cannot distinguish different empty values of"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[OptionOfOpt]"""
+      }).getMessage.contains("Cannot distinguish different empty values of"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """JsonCodecMaker.make[OptOfOptionItem](CodecMakerConfig.withInlineOneValueClasses(true))"""
+      }).getMessage.contains("Cannot distinguish different empty values of"))
+      verifySerDeser(make[OptOfOptionItem], OptOfOptionItem(Opt(OptionItem(None))), """{"x":{}}""")
+      verifySer(make[OptOfOption](CodecMakerConfig.withEncodingOnly(true)), OptOfOption(Opt(None)), """{"x":null}""")
     }
   }
 }
