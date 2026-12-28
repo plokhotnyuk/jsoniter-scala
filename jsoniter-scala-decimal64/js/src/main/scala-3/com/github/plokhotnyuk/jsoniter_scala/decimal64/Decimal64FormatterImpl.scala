@@ -58,13 +58,19 @@ private[decimal64] object Decimal64FormatterImpl {
           exp += 1
         }
       }
-      if (precision > 0) {
-        val n = precision + 1 - s.length
-        s = s.substring(0, 1) + "." + s.substring(1)
-        if (n > 0) s += Decimal64.zeros(n)
-      } else if ((flags & Alternate) != 0) s += "."
-      layout(s + exponentToString(exp, flags), bits < 0L, flags, width)
+      formatScientific(s, exp, bits < 0L, flags, width, precision)
     }
+  }
+
+  // Requires digits that are rounded to the provided precision
+  private def formatScientific(digits: String, exp: Int, isNeg: Boolean, flags: Int, width: Int, precision: Int): String = {
+    var s = digits
+    if (precision > 0) {
+      val n = precision + 1 - s.length
+      s = s.substring(0, 1) + "." + s.substring(1)
+      if (n > 0) s += Decimal64.zeros(n)
+    } else if ((flags & Alternate) != 0) s += "."
+    layout(s + exponentToString(exp, flags), isNeg, flags, width)
   }
 
   def format(x: Decimal64, conversion: Char, flags: Int, width: Int, precision: Int, specifier: String): String = {
@@ -74,14 +80,19 @@ private[decimal64] object Decimal64FormatterImpl {
       var p = precision
       if (conversion == 'g') { // the precision is a number of significant digits, the notation is selected after rounding
         p = Math.max(p, 1) - 1
+        var rounded = "0"
         var exp = 0
         if (!Decimal64.isZero(x)) {
           val digits = Decimal64.digitCount(bits)
           val maxLength = Math.min(digits, p + 1)
           exp = ~Decimal64.finiteScale(bits) + digits
-          if (dropHalfUp(bits, digits - maxLength).length > maxLength) exp += 1
+          rounded = dropHalfUp(bits, digits - maxLength)
+          if (rounded.length > maxLength) { // is rounded up to the next power of 10
+            rounded = rounded.substring(0, maxLength)
+            exp += 1
+          }
         }
-        if (exp < -4 || exp > p) return formatScientific(x, flags, width, p, specifier)
+        if (exp < -4 || exp > p) return formatScientific(rounded, exp, bits < 0L, flags, width, p)
         p -= exp
       }
       var s = toFixed(bits, p, (flags & Grouped) != 0)

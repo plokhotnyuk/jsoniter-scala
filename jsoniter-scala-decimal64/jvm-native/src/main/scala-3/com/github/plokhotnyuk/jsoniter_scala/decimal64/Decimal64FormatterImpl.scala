@@ -55,34 +55,37 @@ private[decimal64] object Decimal64FormatterImpl {
     val infinity = 0x7800000000000000L
     val symbols = FormatSymbols.get
     if ((bits & infinity) == infinity || !symbols.isSupported) formatByStandardFormatter(x, specifier)
-    else {
-      var m = Decimal64.finiteSignificand(bits)
-      var exp = 0
-      if (m != 0L) { // scale up to 16 digits, then round half up by adding, not printed digits are ignored
-        val digits = Decimal64.digitCount(m)
-        exp = ~Decimal64.finiteScale(bits) + digits
-        m *= Decimal64.powerOf10(16 - digits)
-        if (precision < 15) {
-          m += Decimal64.powerOf10(15 - precision) >>> 1
-          if (m >= 10000000000000000L) { // is rounded up to the next power of 10
-            m = 1000000000000000L
-            exp += 1
-          }
+    else formatScientific(bits < 0L, Decimal64.finiteSignificand(bits), Decimal64.finiteScale(bits), flags, width, precision, symbols)
+  }
+
+  private def formatScientific(isNeg: Boolean, significand: Long, scale: Int, flags: Int, width: Int, precision: Int,
+                               symbols: FormatSymbols): String = {
+    var m = significand
+    var exp = 0
+    if (m != 0L) { // scale up to 16 digits, then round half up by adding, not printed digits are ignored
+      val digits = Decimal64.digitCount(m)
+      exp = ~scale + digits
+      m *= Decimal64.powerOf10(16 - digits)
+      if (precision < 15) {
+        m += Decimal64.powerOf10(15 - precision) >>> 1
+        if (m >= 10000000000000000L) { // is rounded up to the next power of 10
+          m = 1000000000000000L
+          exp += 1
         }
       }
-      val from = width + 24
-      val buf = buffer(from + width + precision + 48)
-      val q = Math.multiplyHigh(m, 6189700196426901375L) >>> 25 // divide a positive long by 100000000
-      val hi = Decimal64.to8Digits(q)
-      ByteArrayAccess.setLong(buf, from + 1, hi)
-      if (precision > 7) ByteArrayAccess.setLong(buf, from + 9, Decimal64.to8Digits(m - q * 100000000L))
-      buf(from) = hi.toByte
-      buf(from + 1) = symbols.decimal
-      var to = from + precision + 2
-      if (precision > 15) writeZeros(from + 17, precision - 15, buf)
-      else if (precision == 0 && (flags & Alternate) == 0) to -= 1
-      layout(bits < 0L, flags, width, from, writeExponent(exp, flags, to, buf), symbols, buf)
     }
+    val from = width + 24
+    val buf = buffer(from + width + precision + 48)
+    val q = Math.multiplyHigh(m, 6189700196426901375L) >>> 25 // divide a positive long by 100000000
+    val hi = Decimal64.to8Digits(q)
+    ByteArrayAccess.setLong(buf, from + 1, hi)
+    if (precision > 7) ByteArrayAccess.setLong(buf, from + 9, Decimal64.to8Digits(m - q * 100000000L))
+    buf(from) = hi.toByte
+    buf(from + 1) = symbols.decimal
+    var to = from + precision + 2
+    if (precision > 15) writeZeros(from + 17, precision - 15, buf)
+    else if (precision == 0 && (flags & Alternate) == 0) to -= 1
+    layout(isNeg, flags, width, from, writeExponent(exp, flags, to, buf), symbols, buf)
   }
 
   def format(x: Decimal64, conversion: Char, flags: Int, width: Int, precision: Int, specifier: String): String = {
@@ -98,7 +101,7 @@ private[decimal64] object Decimal64FormatterImpl {
         if (m == 0L) scale = 0 // can be `0L` bits
         val last = Math.max(p, 1) - 1
         val exp = roundedExponent(m, scale, last)
-        if (exp < -4 || exp > last) return formatScientific(x, flags, width, last, specifier)
+        if (exp < -4 || exp > last) return formatScientific(bits < 0L, m, scale, flags, width, last, symbols)
         p = last - exp
       }
       val digits = scale - p
