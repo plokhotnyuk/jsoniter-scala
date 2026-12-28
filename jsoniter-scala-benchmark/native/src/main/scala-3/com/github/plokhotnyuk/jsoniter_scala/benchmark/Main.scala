@@ -167,6 +167,7 @@ object Main {
     suite[Remainder],
     suite[Round],
     suite[RoundTo],
+    suite[Sqrt],
     suite[ToBigDecimal],
     suite[ToDouble],
     suite[ToFloat],

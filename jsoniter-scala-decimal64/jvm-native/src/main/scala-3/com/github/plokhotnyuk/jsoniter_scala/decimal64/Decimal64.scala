@@ -531,6 +531,49 @@ object Decimal64 extends Decimal64Units {
       case _: (Nothing =:= U) => error("the unit is unknown, provide it like `as[\"price\"]`")
       case _ => x
     }
+
+    /**
+      * Returns the square root, rounding the exact one half to even to 16 significant digits. The result is
+      * canonized, never overflows or underflows. Isn't supported for numbers with units.
+      *
+      * @return the square root, this value if it is a positive infinity, or NaN if it is NaN or less than zero
+      */
+    def sqrt: Decimal64 = {
+      val largeMask = 0x6000000000000000L
+      var m = x & 0x1FFFFFFFFFFFFFL
+      var offset = 53
+      if ((x & largeMask) == largeMask) {
+        val infinity = 0x7800000000000000L
+        if ((x & infinity) == infinity) return sqrtNonFinite(x)
+        m = largeSignificand(x)
+        offset = 51
+      }
+      if (x < 0L || m == 0L) sqrtNonPositive(m)
+      else sqrtFinite(m, (x >>> offset).toInt & 0x3FF)
+    }
+
+    /**
+      * Returns the square root, rounding the exact one by the provided mode to 16 significant digits. The result is
+      * canonized, never overflows or underflows. Isn't supported for numbers with units.
+      *
+      * @param roundingMode the rounding mode
+      * @return the square root, this value if it is a positive infinity, or NaN if it is NaN or less than zero
+      * @throws java.lang.ArithmeticException if the rounding mode is `RoundingMode.UNNECESSARY`, but rounding is required
+      */
+    def sqrt(roundingMode: RoundingMode): Decimal64 = {
+      checkRoundingMode(roundingMode)
+      val largeMask = 0x6000000000000000L
+      var m = x & 0x1FFFFFFFFFFFFFL
+      var offset = 53
+      if ((x & largeMask) == largeMask) {
+        val infinity = 0x7800000000000000L
+        if ((x & infinity) == infinity) return sqrtNonFinite(x)
+        m = largeSignificand(x)
+        offset = 51
+      }
+      if (x < 0L || m == 0L) sqrtNonPositive(m)
+      else sqrtFinite(m, (x >>> offset).toInt & 0x3FF, roundingMode)
+    }
   }
 
   // Arithmetic operations without the rounding mode round half to even to 16 significant digits (or less for subnormal
@@ -1825,6 +1868,43 @@ object Decimal64 extends Decimal64Units {
   private def divideSlow(sign: Long, m: Long, remainder: Long, e: Int): Long =
     if (e < 0) underflow(sign, m, remainder, e)
     else pack(sign, roundDigits(m, remainder, 1), e + 1)
+
+  // Significands are scaled to have 31 or 32 digits and an even exponent, so their roots are in the range from 10^15 to 10^16.
+  // Roots are never ties and are rounded before removing of trailing zeros
+  private def sqrtFinite(m: Long, e: Int): Long = {
+    val digits = (digitCounts(java.lang.Long.numberOfLeadingZeros(m)) + m >>> 58).toInt
+    val k = (e + digits + 1 & 1) + 31 - digits // from 15 to 31
+    val x = preciseDoublePow10s((k << 1) + 128) * m.toDouble
+    val n = powerOf10(k) * m // the lowest 64 bits of the scaled significand
+    // The error of the estimated root is less than 2.2, so after dropping of its fraction and subtraction of 3 it is always less
+    // than the exact one, but not more than by 6.2
+    val q0 = Math.sqrt(x).toLong - 3L
+    val r0 = n - q0 * q0 // is less than 1.3 * 10^17, exact in spite of overflows
+    // The approximation of `0.5 / Math.sqrt(x)` with the relative error up to 3.5% doesn't wait for the square root and replaces
+    // the division. Gives either the right correction or the next one, then the exact remainder selects from them
+    val inv = java.lang.Double.longBitsToDouble(0x5FD6EB50C7B537A9L - (java.lang.Double.doubleToRawLongBits(x) >>> 1))
+    val q = (r0.toDouble * inv + 0.72).toInt + q0
+    val r = n - q * q
+    if ((e & 1 | r) == 0L) packExactRoot(q, k, e)
+    else packRounded(0L, (r + q - 1L >> 63) + q, e - k + 398 >> 1)
+  }
+
+  // Requires an even exponent, so the significand has no trailing zeros (they are possible for the maximal exponent only, that is
+  // odd), and the exact root has no other ones than `k / 2` that are added by scaling
+  private def packExactRoot(q: Long, k: Int, e: Int): Long =
+    (e + 398 >> 1).toLong << 53 | (preciseDoublePow10s(128 - k) * q.toDouble + 0.5).toLong
+
+  // Requires a negative value or zero
+  private def sqrtNonPositive(m: Long): Long =
+    if (m == 0L) 0x31C0000000000000L
+    else 0x7C00000000000000L
+
+  @noinline
+  private def sqrtNonFinite(x: Long): Long = {
+    var z = x
+    if (z != 0x7800000000000000L) z = 0x7C00000000000000L
+    z
+  }
 
   // Remainders are exact because they are less than the divisor and not greater than the dividend by the absolute value
   private def remainder(sign: Long, m1: Long, m2: Long, e1: Int, e2: Int): Long = {
@@ -3135,6 +3215,26 @@ object Decimal64 extends Decimal64Units {
     val r0 = pow10s(k) * m1 - q0 * m2
     val dq = (r0.toDouble * inv + 0.5000001).toInt
     packQuotient(sign, q0 + dq, r0 - dq * m2 << 1, m2, exponent - k, roundingMode)
+  }
+
+  // See comments in `sqrtFinite`
+  private def sqrtFinite(m: Long, e: Int, roundingMode: RoundingMode): Long = {
+    val digits = (digitCounts(java.lang.Long.numberOfLeadingZeros(m)) + m >>> 58).toInt
+    val k = (e + digits + 1 & 1) + 31 - digits
+    val x = preciseDoublePow10s((k << 1) + 128) * m.toDouble
+    val n = powerOf10(k) * m
+    val q0 = Math.sqrt(x).toLong - 3L
+    val r0 = n - q0 * q0
+    val inv = java.lang.Double.longBitsToDouble(0x5FD6EB50C7B537A9L - (java.lang.Double.doubleToRawLongBits(x) >>> 1))
+    val q1 = (r0.toDouble * inv + 0.72).toInt + q0
+    val r1 = n - q1 * q1
+    if ((e & 1 | r1) == 0L) packExactRoot(q1, k, e)
+    else {
+      val correction = r1 + q1 - 1L >> 63
+      val q = q1 + correction
+      val r = ((q1 << 1) - 1L & correction) + r1 // from `1 - q` to `q`, so modes that round to nearest don't change the root
+      packRounded(0L, roundQuotient(0L, q, r, q, roundingMode), e - k + 398 >> 1)
+    }
   }
 
   // Requires non-zero significands, see comments in `multiplySignificands` and `roundProduct`

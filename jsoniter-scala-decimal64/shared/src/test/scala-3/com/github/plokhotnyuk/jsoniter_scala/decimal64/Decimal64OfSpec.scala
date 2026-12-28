@@ -329,6 +329,8 @@ class Decimal64OfSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyC
       assertTypeError("price.round(2, RoundingMode.UP) + number")
       assertTypeError("price.roundTo(quantity, RoundingMode.UP)")
       assertTypeError("price.roundTo(number, RoundingMode.UP)")
+      assertTypeError("price.sqrt")
+      assertTypeError("price.sqrt(RoundingMode.UP)")
       assertTypeError("price.fma(quantity, price)")
       assertTypeError("price.fma(quantity, amountInPln)")
       assertTypeError("price.fma(number, amount)")

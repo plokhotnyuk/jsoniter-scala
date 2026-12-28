@@ -625,6 +625,56 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
       (Decimal64.One.divide(Decimal64.fromInt(3), 2, RoundingMode.HALF_UP) == Decimal64.fromString("0.33")) shouldBe true
       (Decimal64.fromInt(2).divide(Decimal64.fromInt(-3), 0, RoundingMode.UP) == Decimal64.MinusOne) shouldBe true
     }
+    "return square roots with rounding half to even by default and canonization of results" in {
+      def checkSqrt(m: Long, scale: Int): Unit = {
+        val x = raw(toBits(0L, m, scale))
+        val shift = 60 + (scale & 1)
+        val n = BigInteger.valueOf(m).multiply(BigInteger.TEN.pow(shift))
+        var root = BigInteger.ONE.shiftLeft((n.bitLength + 1) / 2) // Newton's method that starts from a greater value
+        var next = root.add(n.divide(root)).shiftRight(1)
+        while (next.compareTo(root) < 0) {
+          root = next
+          next = root.add(n.divide(root)).shiftRight(1)
+        }
+        val exact = new BigDecimal(root, (scale + shift) / 2)
+        // an additional digit for inexact roots to avoid wrong detection of ties
+        val expected =
+          if (root.multiply(root).compareTo(n) == 0) exact
+          else exact.add(new BigDecimal(BigInteger.ONE, exact.scale + 1))
+        check(x.sqrt, expected)
+        checkAllModes(expected)(mode => x.sqrt(mode))
+      }
+
+      (Decimal64.fromInt(2).sqrt == Decimal64.fromString("1.414213562373095")) shouldBe true
+      (Decimal64.fromString("0.0625").sqrt == Decimal64.fromString("0.25")) shouldBe true
+      (Decimal64.fromInt(2).sqrt(RoundingMode.UP) == Decimal64.fromString("1.414213562373096")) shouldBe true
+      Seq( // scaled significands differ from squares, or from squares of ties decreased by 0.25, only by numbers up to 20
+        3411387181853939L, 9999999999999991L, 1000000000000009L, 3027884625829758L, 6712230997512032L, 8651307043426046L,
+        5536090219393377L, 5580530896366683L, 9119412038475269L, 8412371993400171L, 6204990139439912L, 1458802635315803L,
+        4000000000000014L, 1398821177426726L, 9999999999999996L, 1162266259198841L, 2640624999999987L, 9999999999999997L,
+        7656250000000007L, 2250000000000009L, 3866604603315059L, 9999999999999998L, 9999999999999995L, 7459364760413115L
+      ).foreach { m =>
+        checkSqrt(m, 0)
+        checkSqrt(m, 1)
+      }
+      forAll(genOperandSignificand.filter(_ > 0L), genScale, minSuccessful(100000))((m, scale) => checkSqrt(m, scale))
+      forAll(Gen.choose(1L, 99999999L), genScale, minSuccessful(10000))((r, scale) => checkSqrt(r * r, scale))
+      forAll(Gen.choose(1000000000000000L, maxSignificand), Gen.oneOf(15, 16), Gen.choose(0L, 1L), Gen.choose(0L, 1L), minSuccessful(20000)) { (r, digits, tie, delta) =>
+        val root = BigInteger.valueOf(r)
+        val m = root.multiply(root.add(BigInteger.valueOf(tie))).divide(BigInteger.TEN.pow(digits)).longValue + delta // near to squares and ties
+        if (m <= maxSignificand) checkSqrt(m, digits & 1)
+      }
+      forAll(Gen.choose(1L, maxSignificand), genScale, Gen.oneOf(RoundingMode.values.toSeq)) { (m, scale, mode) =>
+        val x = raw(toBits(0x8000000000000000L, m, scale))
+        Decimal64.toUnderlying(x.sqrt) shouldBe nan
+        Decimal64.toUnderlying(x.sqrt(mode)) shouldBe nan
+      }
+      Seq(0L, toBits(0L, 0L, 0)).foreach { zero =>
+        Decimal64.toUnderlying(raw(zero).sqrt) shouldBe toBits(0L, 0L, 0)
+        RoundingMode.values.foreach(mode => Decimal64.toUnderlying(raw(zero).sqrt(mode)) shouldBe toBits(0L, 0L, 0))
+      }
+      intercept[NullPointerException](Decimal64.One.sqrt(null))
+    }
     "return exact and canonized remainders" in {
       def checkRemainder(x: Long, y: Long): Unit = {
         val (a, b) = (raw(x), raw(y))
@@ -1091,6 +1141,15 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
 
       remainder(positiveInfinity, positiveInfinity) shouldBe nan
       remainder(zero, zero) shouldBe nan
+      forAll(genNonFiniteBits) { x =>
+        val expected =
+          if (Decimal64.toUnderlying(raw(x)) == positiveInfinity) positiveInfinity
+          else nan
+        Seq(positiveInfinity -> positiveInfinity, negativeInfinity -> nan, nan -> nan, x -> expected).foreach { case (y, z) =>
+          Decimal64.toUnderlying(raw(y).sqrt) shouldBe z
+          RoundingMode.values.foreach(mode => Decimal64.toUnderlying(raw(y).sqrt(mode)) shouldBe z)
+        }
+      }
       fma(positiveInfinity, one, negativeInfinity) shouldBe nan
       fma(positiveInfinity, minusOne, negativeInfinity) shouldBe negativeInfinity
       fma(positiveInfinity, zero, one) shouldBe nan

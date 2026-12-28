@@ -525,6 +525,24 @@ object Decimal64 extends Decimal64Units {
       case _: (Nothing =:= U) => error("the unit is unknown, provide it like `as[\"price\"]`")
       case _ => x
     }
+
+    /**
+      * Returns the square root, rounding the exact one half to even to 16 significant digits. The result is
+      * canonized, never overflows or underflows. Isn't supported for numbers with units.
+      *
+      * @return the square root, this value if it is a positive infinity, or NaN if it is NaN or less than zero
+      */
+    def sqrt: Decimal64 = squareRoot(x, 6)
+
+    /**
+      * Returns the square root, rounding the exact one by the provided mode to 16 significant digits. The result is
+      * canonized, never overflows or underflows. Isn't supported for numbers with units.
+      *
+      * @param roundingMode the rounding mode
+      * @return the square root, this value if it is a positive infinity, or NaN if it is NaN or less than zero
+      * @throws java.lang.ArithmeticException if the rounding mode is `RoundingMode.UNNECESSARY`, but rounding is required
+      */
+    def sqrt(roundingMode: RoundingMode): Decimal64 = squareRoot(x, ordinal(roundingMode))
   }
 
   // Arithmetic operations without the rounding mode round half to even to 16 significant digits (or less for subnormal
@@ -2309,6 +2327,77 @@ object Decimal64 extends Decimal64Units {
         } else packRoundedQuotient(sign, q0, dq, r2, c, e, roundingMode)
       }
     }
+  }
+
+  // Significands are scaled to have 31 or 32 digits and an even exponent, so their roots are in the range from 10^15 to 10^16.
+  // Roots are never ties and are rounded before removing of trailing zeros. Has no `Long` operations, except packing of results
+  private def squareRoot(x: Long, mode: Int): Long = {
+    val h = (x >>> 32).toInt
+    val l = x.toInt
+    var e = h >>> 21 & 0x3FF
+    var hi = h & 0x1FFFFF
+    var lo = l
+    var rest = 0.0 // the lowest bit of significands that are greater than 2^53
+    if ((h & 0x60000000) == 0x60000000) {
+      if ((h & 0x78000000) == 0x78000000) return sqrtNonFinite(x)
+      e = h >>> 19 & 0x3FF
+      hi = h & 0x7FFFF | 0x200000
+      lo = l & -2
+      rest = l & 1
+    }
+    var m = hi * dp(DP32) + unsigned(lo)
+    if (h < 0 || m == 0.0) return sqrtNonPositive(m)
+    var digits = bits(hi, l) * 1233 >> 12
+    if (m >= dp(digits)) digits += 1
+    val k = (e + digits + 1 & 1) + 31 - digits // from 15 to 31
+    var pow10 = dp(k)
+    if (k > 22) { // greater powers of 10 are not exact, but the scaled significand is less than 10^10
+      m *= dp(k - 22)
+      pow10 = 1.0E22
+    }
+    val p1 = m * pow10
+    val e1 = productError(m, pow10, p1) + rest * pow10
+    val q0 = Math.floor(Math.sqrt(p1)) // with an error up to 3.2
+    val c = q0 * 134217729.0
+    val a = c - (c - q0)
+    val b = q0 - a
+    val p2 = q0 * q0
+    val e2 = ((a * a - p2) + a * b * 2.0) + b * b
+    val d = p1 - p2 // exact, as other operations here, except the last ones for remainders that are greater than 2^53
+    var dq = Math.floor(((d + e1) - e2) / (q0 * 2.0) + 0.5000001) // is either the right correction or the next one
+    var r = (((d - dq * 2.0 * a) + e1) - e2) - (b * 2.0 + dq) * dq // with an error up to 1 if is greater than 2^53
+    val exponent = e - k + 398 >> 1
+    if (r == 0.0 && (e & 1) == 0) {
+      // The significand has no trailing zeros (they are possible for the maximal exponent only, that is odd), so the exact root
+      // has no other ones than are added by scaling
+      long(e + 398 >> 1 << 21, low32(Math.floor((q0 + dq) / dp(k >> 1) + 0.5)))
+    } else {
+      // The exact sum is either not greater than 0 or not less than 8, because the scaled significand is divisible by 10^15
+      if ((r + q0) + dq < 4.0) {
+        dq -= 1.0
+        r = 1.0 // only the sign is used below
+      }
+      if (mode < 4) {
+        if ((mode & 1) == 0) { // RoundingMode.UP and CEILING
+          if (r > 0.0) dq += 1.0
+        } else if (r < 0.0) dq -= 1.0 // RoundingMode.DOWN and FLOOR
+      } else if (mode == 7 && r != 0.0) roundingError() // RoundingMode.UNNECESSARY
+      val q = q0 + dq
+      if (q <= 9007199254740991.0) packDouble(0, q, exponent)
+      else packLong(0, long(q0) + low32(dq).toLong, exponent)
+    }
+  }
+
+  // Requires a negative value or zero
+  private def sqrtNonPositive(m: Double): Long =
+    if (m == 0.0) 0x31C0000000000000L
+    else 0x7C00000000000000L
+
+  @noinline
+  private def sqrtNonFinite(x: Long): Long = {
+    var z = x
+    if (z != 0x7800000000000000L) z = 0x7C00000000000000L
+    z
   }
 
   private def fastAdd(x: Long, y: Long): Long = {

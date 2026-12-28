@@ -1865,6 +1865,12 @@ object Main {
       B("javaBigDecimal")(benchmark.javaBigDecimal())
     ))
   }, {
+    val benchmark = new Sqrt { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.Sqrt")(
+      B("decimal64")(benchmark.decimal64()),
+      B("primitiveDouble")(benchmark.primitiveDouble())
+    ))
+  }, {
     val benchmark = new ToBigDecimal { size = 512; setup() }
     GS(S(s"$packageName.decimal64.ToBigDecimal")(
       B("bigInt")(benchmark.bigInt()),
