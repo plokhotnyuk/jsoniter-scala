@@ -26,6 +26,8 @@ import scala.scalajs.js
 
 // The standard formatter of Scala.js uses the root locale by default. Concatenation of strings is faster than writing of bytes here
 private[decimal64] object Decimal64FormatterImpl {
+  def toUpperCase(s: String): String = s.toUpperCase // doesn't depend on the locale
+
   def formatFixed(x: Decimal64, precision: Int, specifier: String): String = {
     val bits = Decimal64.toUnderlying(x)
     if (isNonFinite(bits)) formatByStandardFormatter(x, specifier)

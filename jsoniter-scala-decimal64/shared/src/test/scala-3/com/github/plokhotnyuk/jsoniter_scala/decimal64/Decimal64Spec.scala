@@ -28,11 +28,19 @@ import org.scalacheck.Gen
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import org.scalatestplus.scalacheck.ScalaCheckPropertyChecks
+import scala.compiletime.testing.typeCheckErrors
 
 class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChecks with Decimal64LocaleChecks {
   private val maxSignificand = 9999999999999999L
   private val positiveInfinity = 0x7800000000000000L
   private val nan = 0x7C00000000000000L
+  private val bigDecimalCodec: JsonValueCodec[scala.math.BigDecimal] = new JsonValueCodec[scala.math.BigDecimal] {
+    override def decodeValue(in: JsonReader, default: scala.math.BigDecimal): scala.math.BigDecimal = in.readBigDecimal(default)
+
+    override def encodeValue(x: scala.math.BigDecimal, out: JsonWriter): Unit = out.writeVal(x)
+
+    override def nullValue: scala.math.BigDecimal = null
+  }
   private val bitsCodec: JsonValueCodec[Long] = new JsonValueCodec[Long] {
     override def decodeValue(in: JsonReader, default: Long): Long = in.readDecimal64()
 
@@ -330,7 +338,7 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
       check(toBits(0x8000000000000000L, 9223372036854776L, -3))
     }
     "convert from Double with rounding half to even by default and canonization of results" in {
-      def exact(x: Double): BigDecimal = { // doesn't depend on `new BigDecimal(x)` that is used by the implementation
+      def exact(x: Double): BigDecimal = { // `new BigDecimal(x)` is wrong for `x < -2^63` on Scala.js before 1.23.0
         val bits = java.lang.Double.doubleToRawLongBits(x)
         val e = (bits >>> 52).toInt & 0x7FF
         val m = BigInteger.valueOf((if (e == 0) 0L else 1L << 52) | bits & 0xFFFFFFFFFFFFFL)
@@ -809,6 +817,9 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
       intercept[NullPointerException](Decimal64.fromString("1.9").round(-400, null))
       intercept[NullPointerException](Decimal64.fromUnscaled(1999L, 400, null))
       intercept[NullPointerException](Decimal64.fromLong(999999999999999999L, null))
+      Seq[() => Any](() => Decimal64.fromLong(5L, null), () => Decimal64.fromUnscaled(5L, 1, null), () => Decimal64.One.round(2, null),
+        () => Decimal64.PositiveInfinity.round(2, null), () => Decimal64.NaN.roundTo(Decimal64.One, null),
+        () => Decimal64.One.sqrt(null)).foreach(f => intercept[NullPointerException](f())) // is checked when rounding isn't required too
       intercept[NullPointerException](Decimal64.fromString("1", null))
       intercept[NullPointerException](Decimal64.fromBigDecimal(BigDecimal.ONE, null))
       intercept[NullPointerException](Decimal64.fromDouble(1.0, null))
@@ -957,6 +968,8 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
         (f.minus(xs(0), xs(1)) == xs(0) - xs(1) && f.negate(xs(0)) == -xs(0) && f.abs(xs(1)) == -xs(1)) shouldBe true
         (xs.map(f.sign) == List(Decimal64.One, Decimal64.MinusOne, Decimal64.One)) shouldBe true
         (f.sign(Decimal64.Zero) == Decimal64.Zero && f.sign(Decimal64.NaN) == Decimal64.NaN) shouldBe true
+        f.signum(Decimal64.NaN) shouldBe 0
+        f.signum(Decimal64.fromInt(-2)) shouldBe -1
         (f.parseString("1.50") == Some(Decimal64.fromString("1.5")) && f.parseString("1.5x") == None) shouldBe true
         f.toInt(Decimal64.fromString("-7.9")) shouldBe -7
         f.toLong(Decimal64.fromString("12345678901.9")) shouldBe 12345678901L
@@ -982,7 +995,11 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
       d64"\u20ac$x%.1f%n%%${null}${'c'}${true}${2L}$hundred%S" shouldBe "\u20ac-1234.6" + System.lineSeparator() + "%nullctrue2100"
       d64"$x%.6s|$x%-8.3S|${Decimal64.fromString("1E-30")}%S" shouldBe "-1234.|-12     |1E-30"
       d64"${0.1}%.1f${7}%03d${"%"}" shouldBe f"${0.1}%.1f${7}%03d" + "%"
-      d64"$x%.100001f" shouldBe "-1234.565" + "0" * 99998
+      d64"$x%.291f" shouldBe "-1234.565" + "0" * 288
+      d64"$x%291s" shouldBe " " * 282 + "-1234.565"
+      Seq("9999999999999999", "-9999999999999999", "0.1234567890123456", "1E-291").map(Decimal64.fromString).foreach { x =>
+        readFromString(d64"$x%.291f")(using bigDecimalCodec).bigDecimal.compareTo(x.toBigDecimal) shouldBe 0 // has up to 307 digits
+      }
       val flagsAndWidths = Seq("", "+", " ", "(", ",", "#", ",(", ",+", "12", "-12", "012", "25", "-25", "025", "+025", "(025", "(-25", " ,(025", "#,025")
 
       def check(bits: Long, flagsAndWidth: String, precision: Int, conversion: Char): Unit = {
@@ -1051,6 +1068,13 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
       assertTypeError("""d64"%f$x"""")
       assertTypeError("""d64"${List(x)}"""")
       assertTypeError("""d64"${Option(x)}%s"""")
+      typeCheckErrors("""d64"$x%.292f"""").map(_.message).mkString should include("width and precision should be less than 292: '%.292f'")
+      typeCheckErrors("""d64"$x%292s"""").map(_.message).mkString should include("width and precision should be less than 292: '%292s'")
+      typeCheckErrors("""d64"$x%99999999999999999999.2e"""").head.message should include("width and precision should be less than 292")
+      typeCheckErrors("""StringContext("a ", " b").d64()""").head.message should include("too few arguments for interpolated string")
+      typeCheckErrors("""StringContext("a").d64(x)""").head.message should include("too many arguments for interpolated string")
+      typeCheckErrors("""StringContext().d64()""").head.message should include("too many arguments for interpolated string")
+      typeCheckErrors("""d64"${summon[Ordering[Decimal64]]}"""").head.message should include("bits of Decimal64 can be printed for")
       val wildcards: List[? <: Decimal64] = List(x)
       val nested: Map[String, List[? <: Decimal64]] = Map("a" -> wildcards)
       val collection = new Decimal64Spec.Prices

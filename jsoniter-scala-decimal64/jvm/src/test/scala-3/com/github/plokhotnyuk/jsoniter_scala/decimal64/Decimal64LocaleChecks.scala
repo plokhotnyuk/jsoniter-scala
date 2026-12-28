@@ -73,5 +73,20 @@ trait Decimal64LocaleChecks extends TestSuiteMixin { this: AnyWordSpec with Matc
           }
         }
       } finally Locale.setDefault(Locale.Category.FORMAT, default)
+      val all = Locale.getDefault
+      val display = Locale.getDefault(Locale.Category.DISPLAY)
+      try {
+        val (en, tr) = (Locale.forLanguageTag("en-US"), Locale.forLanguageTag("tr-TR")) // letters `i` have other upper case for the last one
+        Seq((en, en), (tr, en), (en, tr), (tr, tr)).foreach { case (all, format) =>
+          Locale.setDefault(all)
+          Locale.setDefault(Locale.Category.FORMAT, format)
+          d64"${Decimal64.PositiveInfinity}%S" shouldBe String.format("%S", "Infinity")
+          d64"${Decimal64.PositiveInfinity}%12.3S" shouldBe String.format("%12.3S", "Infinity")
+        }
+      } finally {
+        Locale.setDefault(all)
+        Locale.setDefault(Locale.Category.DISPLAY, display)
+        Locale.setDefault(Locale.Category.FORMAT, default)
+      }
     }
 }

@@ -44,7 +44,7 @@ object Decimal64Formatter {
   def formatString(x: Decimal64, flags: Int, width: Int, precision: Int): String = {
     var s = Decimal64.show(x)
     if (precision >= 0 && precision < s.length) s = s.substring(0, precision)
-    if ((flags & UpperCase) != 0) s = s.toUpperCase
+    if ((flags & UpperCase) != 0) s = Decimal64FormatterImpl.toUpperCase(s)
     val n = width - s.length
     if (n > 0) {
       if ((flags & LeftJustified) != 0) s += " ".repeat(n)
@@ -72,7 +72,7 @@ object Decimal64Formatter {
     Decimal64FormatterImpl.format(x, conversion, flags, width, precision, specifier)
 
   /**
-    * Is slow, so is used for rare cases only: non-finite values, locales with other digits, huge widths and precisions.
+    * Is slow, so is used for rare cases only: non-finite values, and locales with other digits.
     */
   def formatByStandardFormatter(x: Decimal64, specifier: String): String = {
     var arg: AnyRef = null

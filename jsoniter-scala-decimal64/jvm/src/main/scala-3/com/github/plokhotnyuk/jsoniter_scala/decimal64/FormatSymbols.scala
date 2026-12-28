@@ -39,6 +39,8 @@ private[decimal64] object FormatSymbols {
     symbols
   }
 
+  def toUpperCase(s: String): String = s.toUpperCase(Locale.getDefault(Locale.Category.FORMAT))
+
   private def forLocale(locale: Locale): FormatSymbols = {
     val s = String.format(locale, "%,.1f", 1234567.5)
     var decimal = '.'

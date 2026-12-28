@@ -242,6 +242,10 @@ class Decimal64OfSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyC
       (total2: Amount[EUR]) shouldBe Amount[EUR](5)
       val total3 = List(Decimal64.One, Decimal64.Ten).total
       (total3: Decimal64) shouldBe Decimal64.fromInt(11)
+      val total4 = IArray.from(amounts).total
+      (total4: Amount[EUR]) shouldBe Amount[EUR](5)
+      IArray(Decimal64.One, Decimal64.Ten).total shouldBe Decimal64.fromInt(11)
+      IArray.empty[Amount[EUR]].total shouldBe Amount[EUR](0)
       amounts.iterator.total shouldBe Amount[EUR](5)
       Map(1 -> Amount[EUR](2.5)).values.total shouldBe Amount[EUR](2.5)
       Option(Amount[EUR](2.5)).total shouldBe Amount[EUR](2.5)

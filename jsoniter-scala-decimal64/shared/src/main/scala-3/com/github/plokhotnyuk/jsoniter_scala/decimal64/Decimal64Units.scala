@@ -22,7 +22,7 @@
 package com.github.plokhotnyuk.jsoniter_scala.decimal64
 
 import com.github.plokhotnyuk.jsoniter_scala.opt.Opt
-import scala.annotation.implicitNotFound
+import scala.annotation.{implicitNotFound, targetName}
 import scala.util.NotGiven
 
 /**
@@ -183,5 +183,17 @@ private[decimal64] trait Decimal64Units {
       }
       sum
     }
+  }
+
+  extension [U](xs: IArray[Decimal64Of[U]]) {
+    /**
+      * Returns the sum with the same unit, or zero for empty arrays. Rounds half to even after each addition.
+      *
+      * Doesn't box numbers, as for `Array`.
+      *
+      * @return the sum of all numbers
+      */
+    @targetName("totalOfIArray") // the erased signature is the same as for `Array`
+    def total: Decimal64Of[U] = xs.asInstanceOf[Array[Decimal64Of[U]]].total
   }
 }

@@ -26,4 +26,6 @@ private[decimal64] final class FormatSymbols(val decimal: Byte, val grouping: Ch
 
 private[decimal64] object FormatSymbols {
   val get: FormatSymbols = new FormatSymbols('.', ',', true)
+
+  def toUpperCase(s: String): String = s.toUpperCase
 }

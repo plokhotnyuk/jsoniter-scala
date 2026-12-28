@@ -192,7 +192,7 @@ object Decimal64 extends Decimal64Units {
     * case of overflow or underflow
     */
   def fromString(s: String, roundingMode: RoundingMode): Decimal64 = {
-    checkRoundingMode(roundingMode)
+    if (roundingMode eq null) nullRoundingModeError()
     parse(s, roundingMode)
   }
 
@@ -231,6 +231,7 @@ object Decimal64 extends Decimal64Units {
     * @throws java.lang.ArithmeticException if the rounding mode is `RoundingMode.UNNECESSARY`, but rounding is required
     */
   def fromLong(x: Long, roundingMode: RoundingMode): Decimal64 = {
+    if (roundingMode eq null) nullRoundingModeError()
     val m = Math.abs(x) // is still negative for the minimal value
     if (m >>> 53 == 0L) packDouble((x >>> 32).toInt & 0x80000000, unsigned((m >>> 32).toInt) * 4294967296.0 + unsigned(m.toInt), 398)
     else fromLargeSignificand((x >>> 32).toInt & 0x80000000, m, 398, roundingMode)
@@ -269,8 +270,10 @@ object Decimal64 extends Decimal64Units {
     * @throws java.lang.ArithmeticException if the rounding mode is `RoundingMode.UNNECESSARY`, but rounding is required or in
     * case of overflow or underflow
     */
-  def fromUnscaled(unscaledValue: Long, scale: Int, roundingMode: RoundingMode): Decimal64 =
+  def fromUnscaled(unscaledValue: Long, scale: Int, roundingMode: RoundingMode): Decimal64 = {
+    if (roundingMode eq null) nullRoundingModeError()
     fromSignificand((unscaledValue >>> 32).toInt & 0x80000000, Math.abs(unscaledValue), scale, roundingMode)
+  }
 
   // Requires the absolute value of the significand, which is used as an unsigned one
   private def fromSignificand(sign: Int, m: Long, scale: Int, roundingMode: RoundingMode): Decimal64 = {
@@ -340,7 +343,7 @@ object Decimal64 extends Decimal64Units {
     * @throws java.lang.ArithmeticException if the rounding mode is `RoundingMode.UNNECESSARY`, but rounding is required
     */
   def fromDouble(x: Double, roundingMode: RoundingMode): Decimal64 = {
-    checkRoundingMode(roundingMode)
+    if (roundingMode eq null) nullRoundingModeError()
     if ((roundingMode eq RoundingMode.HALF_EVEN) || x == 0.0 || !(Math.abs(x) <= 1.7976931348623157E308)) fromDouble(x)
     else {
       var z = fromNonZeroDouble(x, roundingMode)
@@ -431,7 +434,7 @@ object Decimal64 extends Decimal64Units {
     * @throws java.lang.ArithmeticException if the rounding mode is `RoundingMode.UNNECESSARY`, but rounding is required
     */
   def fromFloat(x: Float, roundingMode: RoundingMode): Decimal64 = {
-    checkRoundingMode(roundingMode)
+    if (roundingMode eq null) nullRoundingModeError()
     val absX = Math.abs(x.toDouble)
     if ((roundingMode eq RoundingMode.HALF_EVEN) || absX == 0.0 || !(absX <= 3.4028234663852886E38)) fromFloat(x)
     else {
@@ -493,7 +496,7 @@ object Decimal64 extends Decimal64Units {
     * case of overflow or underflow
     */
   def fromBigDecimal(x: BigDecimal, roundingMode: RoundingMode): Decimal64 = {
-    checkRoundingMode(roundingMode)
+    if (roundingMode eq null) nullRoundingModeError()
     fromAnyBigDecimal(x, roundingMode)
   }
 
@@ -543,7 +546,10 @@ object Decimal64 extends Decimal64Units {
       * @return the square root, this value if it is a positive infinity, or NaN if it is NaN or less than zero
       * @throws java.lang.ArithmeticException if the rounding mode is `RoundingMode.UNNECESSARY`, but rounding is required
       */
-    def sqrt(roundingMode: RoundingMode): Decimal64 = squareRoot(x, ordinal(roundingMode))
+    def sqrt(roundingMode: RoundingMode): Decimal64 = {
+      if (roundingMode eq null) nullRoundingModeError()
+      squareRoot(x, roundingMode.ordinal)
+    }
   }
 
   // Arithmetic operations without the rounding mode round half to even to 16 significant digits (or less for subnormal
@@ -592,7 +598,7 @@ object Decimal64 extends Decimal64Units {
       * case of overflow
       */
     def +(y: Of[U], roundingMode: RoundingMode): Of[U] = {
-      checkRoundingMode(roundingMode)
+      if (roundingMode eq null) nullRoundingModeError()
       if (roundingMode.ordinal == 6) Decimal64.+(x)(y) // RoundingMode.HALF_EVEN
       else {
         var z = addRounded(x, y, roundingMode)
@@ -641,7 +647,7 @@ object Decimal64 extends Decimal64Units {
       * case of overflow or underflow
       */
     def *(y: Decimal64, roundingMode: RoundingMode): Of[U] = {
-      checkRoundingMode(roundingMode)
+      if (roundingMode eq null) nullRoundingModeError()
       if (roundingMode.ordinal == 6) Decimal64.*(x)(y = y) // RoundingMode.HALF_EVEN
       else {
         var z = multiplyRounded(x, y, roundingMode)
@@ -672,7 +678,7 @@ object Decimal64 extends Decimal64Units {
       * case of overflow or underflow
       */
     def /(y: Decimal64, roundingMode: RoundingMode): Of[U] = {
-      checkRoundingMode(roundingMode)
+      if (roundingMode eq null) nullRoundingModeError()
       if (roundingMode.ordinal == 6) Decimal64./(x)(y = y) // RoundingMode.HALF_EVEN
       else {
         var z = divideRounded(x, y, roundingMode)
@@ -696,7 +702,7 @@ object Decimal64 extends Decimal64Units {
       * case of overflow
       */
     def multiply(y: Decimal64, scale: Int, roundingMode: RoundingMode): Of[U] = {
-      checkRoundingMode(roundingMode)
+      if (roundingMode eq null) nullRoundingModeError()
       if (isZeroOrNonFinite(x) || isZeroOrNonFinite(y)) Decimal64.*(x)(y = y)
       else multiplyToExponent(x, y, 398 - Math.max(Math.min(scale, 398), -999), roundingMode)
     }
@@ -717,7 +723,7 @@ object Decimal64 extends Decimal64Units {
       * case of overflow
       */
     def divide(y: Decimal64, scale: Int, roundingMode: RoundingMode): Of[U] = {
-      checkRoundingMode(roundingMode)
+      if (roundingMode eq null) nullRoundingModeError()
       if (isZeroOrNonFinite(x) || isZeroOrNonFinite(y)) Decimal64./(x)(y = y)
       else divideToExponent(x, y, 398 - Math.max(Math.min(scale, 398), -999), roundingMode)
     }
@@ -756,7 +762,7 @@ object Decimal64 extends Decimal64Units {
       * case of overflow or underflow
       */
     def fma(y: Decimal64, z: Of[U], roundingMode: RoundingMode): Of[U] = {
-      checkRoundingMode(roundingMode)
+      if (roundingMode eq null) nullRoundingModeError()
       if (roundingMode.ordinal == 6) Decimal64.fma(x)(y = y, z = z) // RoundingMode.HALF_EVEN
       else fmaRounded(x, y, z, roundingMode)
     }
@@ -764,7 +770,7 @@ object Decimal64 extends Decimal64Units {
     /**
       * Rounds to the provided number of digits after the decimal point. The result is canonized, so has no trailing zeros up
       * to that scale, unlike results of `BigDecimal.setScale`. Values that have no digits to round, infinities, and NaNs are
-      * just canonized. Overflows to infinity.
+      * returned as is, except `0L` bits that become the canonized zero. Overflows to infinity.
       *
       * @param scale the number of digits after the decimal point to keep: 0 to round to an integer, or negative to round to
       *              tens, hundreds, etc.
@@ -773,6 +779,7 @@ object Decimal64 extends Decimal64Units {
       * @throws java.lang.ArithmeticException if the rounding mode is `RoundingMode.UNNECESSARY`, but rounding is required
       */
     def round(scale: Int, roundingMode: RoundingMode): Of[U] = {
+      if (roundingMode eq null) nullRoundingModeError()
       val h = (x >>> 32).toInt
       val e = h >>> 21 & 0x3FF
       val minExponent = 398 - Math.max(Math.min(scale, 398), -999)
@@ -786,7 +793,7 @@ object Decimal64 extends Decimal64Units {
         val r = m - q * pow10 // exact
         val half = pow10 * 0.5
         var threshold = half // the minimal remainder to round away from zero
-        val mode = ordinal(roundingMode)
+        val mode = roundingMode.ordinal
         if (mode == 6) { // RoundingMode.HALF_EVEN
           if ((low32(q) & 1) == 0) threshold += 1.0
         } else if (mode != 4) threshold = roundingThreshold(sign, r, half, mode) // RoundingMode.HALF_UP
@@ -806,7 +813,8 @@ object Decimal64 extends Decimal64Units {
       * @throws java.lang.ArithmeticException if the rounding mode is `RoundingMode.UNNECESSARY`, but rounding is required
       */
     def roundTo(tick: Of[U], roundingMode: RoundingMode): Of[U] = {
-      val mode = ordinal(roundingMode)
+      if (roundingMode eq null) nullRoundingModeError()
+      val mode = roundingMode.ordinal
       val xh = (x >>> 32).toInt
       val yh = (tick >>> 32).toInt
       val e1 = xh >>> 21 & 0x3FF
@@ -970,7 +978,7 @@ object Decimal64 extends Decimal64Units {
     def isNaN: Boolean = (x >>> 32).toInt == 0x7C000000
 
     /**
-      * Checks if this value is zero with any sign and scale.
+      * Checks if this value is zero.
       *
       * @return the result of the check
       */
@@ -1328,7 +1336,7 @@ object Decimal64 extends Decimal64Units {
       val r = r0 - dq * p
       val half = p >> 1
       var threshold = half // the minimal remainder to round away from zero
-      val mode = ordinal(roundingMode)
+      val mode = roundingMode.ordinal
       if (mode == 6) threshold += ~(ql ^ dq) & 1 // RoundingMode.HALF_EVEN
       else if (mode != 4) threshold = Math.min(roundingThreshold(sign, r, half, mode), 2147483647.0).toInt // RoundingMode.HALF_UP
       if (r >= threshold) dq += 1
@@ -3072,7 +3080,7 @@ object Decimal64 extends Decimal64Units {
       val r = (m - q * half) * 2.0 + (l & 1).toDouble
       val sign = h & 0x80000000
       var threshold = half // the minimal remainder to round away from zero
-      val mode = ordinal(roundingMode)
+      val mode = roundingMode.ordinal
       if (mode == 6) { // RoundingMode.HALF_EVEN
         if ((low32(q) & 1) == 0) threshold += 1.0
       } else if (mode != 4) threshold = roundingThreshold(sign, r, half, mode) // RoundingMode.HALF_UP
@@ -3107,12 +3115,6 @@ object Decimal64 extends Decimal64Units {
     }
   }
 
-  // The explicit check is required because dereferencing of null is an undefined behavior in Scala.js
-  private inline def ordinal(roundingMode: RoundingMode): Int = {
-    if (roundingMode eq null) throw new NullPointerException("roundingMode")
-    roundingMode.ordinal
-  }
-
   // Returns the minimal remainder to round away from zero for all rounding modes except `RoundingMode.HALF_EVEN`
   private def roundingThreshold(sign: Int, r: Double, half: Double, mode: Int): Double =
     if (mode == 0 || mode == 2 && sign == 0 || mode == 3 && sign != 0) 1.0 // RoundingMode.UP, CEILING, and FLOOR
@@ -3129,12 +3131,12 @@ object Decimal64 extends Decimal64Units {
     else if ((roundingMode eq RoundingMode.UP) || (roundingMode eq RoundingMode.CEILING) && sign == 0L ||
       (roundingMode eq RoundingMode.FLOOR) && sign != 0L) 1L
     else {
-      if (roundingMode eq null) throw new NullPointerException("roundingMode")
       if ((roundingMode eq RoundingMode.UNNECESSARY) && r != 0L) roundingError()
       0x7FFFFFFFFFFFFFFFL // is greater than any remainder
     }
 
-  // Rounds down to an integer after dropping from 1 to 17 digits, see comments in `toLong`
+  // Rounds down to an integer after dropping from 1 to 17 digits. The reciprocal is rounded up, that adds less than 0.5 to the
+  // product before the shift by 11 bits at least, so gives the exact quotient
   private def dropDigits(m: Long, digits: Int): Long =
     Math.multiplyHigh(m << 9, reciprocals(digits) + 1L) >>> ((digits * 217706 >>> 16) + 8)
 
@@ -3415,7 +3417,7 @@ object Decimal64 extends Decimal64Units {
   private def pack(sign: Long, m: Long, e: Int): Long =
     if (Integer.compareUnsigned(e, 750) > 0) packExtreme(sign, m, e)
     else {
-      val q = java.lang.Long.rotateRight(m * -3689348814741910323L, 1) // see comments in `canonizeAny`
+      val q = java.lang.Long.rotateRight(m * -3689348814741910323L, 1) // see comments in `canonizeExtreme`
       if (java.lang.Long.compareUnsigned(q, 1844674407370955161L) <= 0) {
         if (m == 0L) 0x31C0000000000000L
         else removeTrailingZeros(sign, q, e + 1)
@@ -4040,6 +4042,7 @@ object Decimal64 extends Decimal64Units {
         a = m
         b = x
       }
+      // The 1st check is required by `productError`, that is exact only for the rounded product
       if (a * pow10 == b && productError(a, pow10, b) == 0.0) z = packLong(sign, long(m), 398 - k)
     }
     z
@@ -4177,7 +4180,7 @@ object Decimal64 extends Decimal64Units {
       r += d
     }
     r += r
-    val mode = ordinal(roundingMode)
+    val mode = roundingMode.ordinal
     val isRoundedUp = // thresholds that are greater by 1 than the divisor are not used because can be inexact
       if (mode == 6) r > d || r == d && (low32(q) & 1) != 0 // RoundingMode.HALF_EVEN
       else if (mode == 5) r > d // RoundingMode.HALF_DOWN
@@ -4241,14 +4244,14 @@ object Decimal64 extends Decimal64Units {
     java.lang.Double.longBitsToDouble(bits).toFloat
   }
 
-  // The explicit check is required because dereferencing of null is an undefined behavior in Scala.js
-  private def checkRoundingMode(roundingMode: RoundingMode): Unit =
-    if (roundingMode eq null) throw new NullPointerException("roundingMode")
-
   // Exceptions are thrown without stack traces, use the `-Dscala.control.noTraceSuppression=true` JVM option to get them
 
   @noinline
   private def overflowOrUnderflowError(): Nothing = throw new ArithmeticException("overflow or underflow") with NoStackTrace
+
+  // The explicit check of null is required because its dereferencing is an undefined behavior in Scala.js
+  @noinline
+  private def nullRoundingModeError(): Nothing = throw new NullPointerException("roundingMode") with NoStackTrace
 
   @noinline
   private def roundingError(): Nothing = throw new ArithmeticException("rounding necessary") with NoStackTrace

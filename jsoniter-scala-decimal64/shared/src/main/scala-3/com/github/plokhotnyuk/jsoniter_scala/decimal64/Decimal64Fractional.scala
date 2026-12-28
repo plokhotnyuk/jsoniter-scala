@@ -40,6 +40,8 @@ private[decimal64] final class Decimal64Fractional extends Fractional[Decimal64]
     if (Decimal64.isNaN(x)) x
     else Decimal64.fromInt(Decimal64.signum(x))
 
+  override def signum(x: Decimal64): Int = Decimal64.signum(x) // is 0 for NaN as for `Double`
+
   override def fromInt(x: Int): Decimal64 = Decimal64.fromInt(x)
 
   override def parseString(s: String): Option[Decimal64] =

@@ -30,17 +30,19 @@ extension (inline sc: StringContext)
     *
     * [[Decimal64]] values, including values of its subtypes and opaque types like `opaque type Price = Decimal64`, are printed by
     * the `show` method when they have no format specifiers. Supported conversions for them are `%s`, `%f`, `%e`, and `%g` with
-    * flags, width, and precision as for `java.math.BigDecimal`: digits are rounded half up, the default
+    * flags, width, and precision (up to 291) as for `java.math.BigDecimal`: digits are rounded half up, the default
     * locale is used. Non-finite values are printed as for `Double`.
     *
-    * Unsupported format specifiers and indexes of arguments aren't compiled. Also, arguments aren't compiled if bits would be
+    * Unsupported format specifiers and indexes of arguments aren't compiled. Also, arguments aren't compiled if bits can be
     * printed for them: types with [[Decimal64]] in type parameters, like `List[Decimal64]`, and collections that extend them.
     * That isn't checked for `Any`, unbounded type parameters, and fields of case classes.
     */
   inline def d64(inline args: Any*): String = ${ Decimal64Interpolator.format('sc, 'args) }
 
 object Decimal64Interpolator {
-  private val maxSize = 100000 // greater widths and precisions are supported by the standard formatter only
+  // The exclusive limit of widths and precisions. Numbers with up to 16 digits before the decimal point that are printed by `%f`
+  // have less than 308 digits, so can be parsed to `BigDecimal` with the default limit of `JsonReader`
+  private val sizeLimit = 292
 
   def format(sc: Expr[StringContext], args: Expr[Seq[Any]])(using Quotes): Expr[String] = {
     import quotes.reflect._
@@ -129,11 +131,6 @@ object Decimal64Interpolator {
         report.errorAndAbort(s"unsupported conversion for Decimal64: '$spec', use one of: s, f, e, g", arg)
       }
       val isString = conversion == 's' || conversion == 'S'
-      try String.format(spec, if (isString) "" else java.math.BigDecimal.ONE)
-      catch {
-        case ex: java.util.IllegalFormatException =>
-          report.errorAndAbort(s"illegal format specifier: '$spec', ${ex.getMessage}", arg)
-      }
       var flags = 0
       if (conversion < 'a') flags = Decimal64Formatter.UpperCase
       var pos = 1
@@ -144,40 +141,44 @@ object Decimal64Interpolator {
         flag = "-#+ 0,(".indexOf(spec.charAt(pos))
       }
 
-      def size(): Long = { // up to 10 digits, longer ones are checked by the standard formatter above
-        var n = 0L
+      def size(): Int = {
+        var n = 0
         while (spec.charAt(pos) >= '0' && spec.charAt(pos) <= '9') {
           n = n * 10 + (spec.charAt(pos) - '0')
+          if (n >= sizeLimit) report.errorAndAbort(s"width and precision should be less than $sizeLimit: '$spec'", arg)
           pos += 1
         }
         n
       }
 
       val width = size()
-      var precision = -1L
+      var precision = -1
       if (spec.charAt(pos) == '.') {
         pos += 1
         precision = size()
       } else if (!isString) precision = 6
+      try String.format(spec, if (isString) "" else java.math.BigDecimal.ONE) // is fast for the checked width and precision
+      catch {
+        case ex: java.util.IllegalFormatException =>
+          report.errorAndAbort(s"illegal format specifier: '$spec', ${ex.getMessage}", arg)
+      }
       if (isString) {
         if (flags == 0 && width == 0 && precision < 0) addString('{ Decimal64.show($x) })
         else {
           addString('{
-            Decimal64Formatter.formatString($x, ${ Expr(flags) }, ${ Expr(width.toInt) }, ${ Expr(precision.toInt) })
+            Decimal64Formatter.formatString($x, ${ Expr(flags) }, ${ Expr(width) }, ${ Expr(precision) })
           })
         }
-      } else if (width > maxSize || precision > maxSize) {
-        addString('{ Decimal64Formatter.formatByStandardFormatter($x, ${ Expr(spec) }) })
       } else if (conversion == 'f' && flags == 0 && width == 0) {
-        addString('{ Decimal64Formatter.formatFixed($x, ${ Expr(precision.toInt) }, ${ Expr(spec) }) })
+        addString('{ Decimal64Formatter.formatFixed($x, ${ Expr(precision) }, ${ Expr(spec) }) })
       } else if (conversion == 'e' || conversion == 'E') {
         addString('{
-          Decimal64Formatter.formatScientific($x, ${ Expr(flags) }, ${ Expr(width.toInt) }, ${ Expr(precision.toInt) }, ${ Expr(spec) })
+          Decimal64Formatter.formatScientific($x, ${ Expr(flags) }, ${ Expr(width) }, ${ Expr(precision) }, ${ Expr(spec) })
         })
       } else {
         addString('{
-          Decimal64Formatter.format($x, ${ Expr(conversion.toLower) }, ${ Expr(flags) }, ${ Expr(width.toInt) },
-            ${ Expr(precision.toInt) }, ${ Expr(spec) })
+          Decimal64Formatter.format($x, ${ Expr(conversion.toLower) }, ${ Expr(flags) }, ${ Expr(width) },
+            ${ Expr(precision) }, ${ Expr(spec) })
         })
       }
     }
@@ -221,6 +222,8 @@ object Decimal64Interpolator {
       case Varargs(xs) => xs
       case _ => report.errorAndAbort("only a list of arguments is supported", args)
     }
+    if (exprs.size < parts.size - 1) report.errorAndAbort("too few arguments for interpolated string", sc)
+    if (exprs.size > parts.size - 1) report.errorAndAbort("too many arguments for interpolated string", sc)
     addPart(parts.head, 0)
     val it = parts.iterator.drop(1)
     exprs.foreach { arg =>
@@ -231,7 +234,7 @@ object Decimal64Interpolator {
       if (isDecimal64(tpe)) {
         addDecimal64('{ $arg.asInstanceOf[Decimal64] }, if (from == 0) "%s" else spec, arg)
       } else if (isNested(tpe)) {
-        report.errorAndAbort(s"bits of Decimal64 would be printed for ${tpe.show}, convert its values by `show`", arg)
+        report.errorAndAbort(s"bits of Decimal64 can be printed for ${tpe.show}, convert its values by `show`", arg)
       } else if (from == 0) addAny(arg)
       else addFormatted(arg, spec)
       addPart(part, from)

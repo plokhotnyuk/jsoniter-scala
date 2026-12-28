@@ -24,6 +24,8 @@ package com.github.plokhotnyuk.jsoniter_scala.decimal64
 import com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64Formatter._
 
 private[decimal64] object Decimal64FormatterImpl {
+  def toUpperCase(s: String): String = FormatSymbols.toUpperCase(s)
+
   def formatFixed(x: Decimal64, precision: Int, specifier: String): String = {
     val bits = Decimal64.toUnderlying(x)
     val infinity = 0x7800000000000000L
