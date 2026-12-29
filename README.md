@@ -17,7 +17,7 @@ serialization performance of jsoniter-scala with: [borer](https://github.com/sir
 [json4s-native](https://github.com/json4s/json4s/tree/master/native),
 [play-json](https://github.com/playframework/play-json),
 [play-json with jsoniter-scala booster](https://github.com/evolution-gaming/play-json-tools/tree/master/play-json-jsoniter),
-[smithy4s-json](https://github.com/disneystreaming/smithy4s/tree/main/modules/json),
+[smithy4s-json](https://github.com/disneystreaming/smithy4s/tree/series/0.19/modules/json),
 [spray-json](https://github.com/spray/spray-json), [uPickle](https://github.com/lihaoyi/upickle),
 [weePickle](https://github.com/rallyhealth/weePickle), [zio-blocks](https://github.com/zio/zio-blocks), 
 [zio-json](https://github.com/zio/zio-json), [zio-schema-json](https://github.com/zio/zio-schema/tree/main/zio-schema-json)
@@ -31,7 +31,7 @@ compare performance of jsoniter-scala with: [circe](https://github.com/circe/cir
 [circe with jsoniter-scala booster](https://github.com/plokhotnyuk/jsoniter-scala/tree/master/jsoniter-scala-circe),
 [play-json](https://github.com/playframework/play-json),
 [play-json with jsoniter-scala booster](https://github.com/evolution-gaming/play-json-tools/tree/master/play-json-jsoniter),
-[smithy4s-json](https://github.com/disneystreaming/smithy4s/tree/main/modules/json),
+[smithy4s-json](https://github.com/disneystreaming/smithy4s/tree/series/0.19/modules/json),
 [uPickle](https://github.com/lihaoyi/upickle), [zio-blocks](https://github.com/zio/zio-blocks), 
 [zio-json](https://github.com/zio/zio-json), and [zio-schema-json](https://github.com/zio/zio-schema/tree/main/zio-schema-json)
 libraries compiled by Scala 3.9.0 with `-opt -opt-inline:**,!java.**` options for optimization and inlining
@@ -44,7 +44,7 @@ that compare performance of jsoniter-scala with: [borer](https://github.com/sirt
 [circe](https://github.com/circe/circe), 
 [circe with jsoniter-scala booster](https://github.com/plokhotnyuk/jsoniter-scala/tree/master/jsoniter-scala-circe),
 [play-json](https://github.com/playframework/play-json),
-[smithy4s-json](https://github.com/disneystreaming/smithy4s/tree/main/modules/json),
+[smithy4s-json](https://github.com/disneystreaming/smithy4s/tree/series/0.19/modules/json),
 [uPickle](https://github.com/lihaoyi/upickle), [zio-json](https://github.com/zio/zio-json), and
 [zio-schema-json](https://github.com/zio/zio-schema/tree/main/zio-schema-json)
 libraries compiled by Scala 3.9.0 with `-opt -opt-inline:**,!java.**` options for optimization and inlining
@@ -69,7 +69,7 @@ and serialization.
 The idea to generate codecs by Scala macros and its main details came from
 [Kryo Macros](https://github.com/evolution-gaming/kryo-macros) (originally developed by [Alexander Nemish](https://github.com/nau)), adapted for JSON.
 
-Other Scala macros features came from [AVSystem Commons](https://github.com/AVSystem/scala-commons/tree/master/commons-macros/src/main/scala/com/avsystem/commons/macros)
+Other Scala macros features came from [AVSystem Commons](https://github.com/AVSystem/scala-commons/tree/master/macros/src/main/scala/com/avsystem/commons/macros)
 and [magnolia](https://github.com/softwaremill/magnolia).
 
 Ideas for the most efficient parsing and serialization of `java.time.*` values came from the `java.time.OffsetDateTime`
