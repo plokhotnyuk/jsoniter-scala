@@ -30,6 +30,12 @@ case class Address(city: Opt[String] = Opt.empty, zip: Opt[Int] = Opt.empty)
 case class Person(name: String, address: Opt[Address] = Opt.empty)
 
 object OptSpec {
+  sealed trait Animal
+
+  case class Dog(name: String) extends Animal
+
+  case class Cat(name: String) extends Animal
+
   enum Color {
     case Red, Green
   }
@@ -100,6 +106,17 @@ class OptSpec extends AnyWordSpec with Matchers {
     empty.map(_ => unexpected(): Int).isDefined shouldBe false
     empty.flatMap(_ => unexpected(): Opt[Int]).isDefined shouldBe false
     empty.foreach(_ => unexpected())
+    empty.nonEmpty shouldBe false
+    empty.knownSize shouldBe 0
+    empty.filterNot(_ => unexpected()).isDefined shouldBe false
+    empty.forall(_ => unexpected()) shouldBe true
+    empty.zip(Opt(1)).isDefined shouldBe false
+    empty.toList shouldBe Nil
+    empty.iterator.hasNext shouldBe false
+    empty.toRight(1) shouldBe Left(1)
+    empty.toLeft(1) shouldBe Right(1)
+    (empty: Iterable[A]) shouldBe Nil
+    empty.size shouldBe 0
     intercept[NoSuchElementException](empty.get)
     xs.foreach { x =>
       def same(y: A): Boolean = x.equals(y) // unlike `==` is `true` for `NaN` and `false` for zeros with different signs
@@ -127,12 +144,31 @@ class OptSpec extends AnyWordSpec with Matchers {
       var n = 0
       opt.foreach(y => if (same(y)) n += 1)
       n shouldBe 1
+      opt.nonEmpty shouldBe true
+      opt.knownSize shouldBe 1
+      opt.filterNot(same).isDefined shouldBe false
+      same(opt.filterNot(!same(_)).get) shouldBe true
+      opt.forall(same) shouldBe true
+      opt.forall(!same(_)) shouldBe false
+      opt.contains(x) shouldBe x == x
+      empty.contains(x) shouldBe false
+      same(opt.zip(Opt(1)).get._1) shouldBe true
+      same(Opt(1).zip(opt).get._2) shouldBe true
+      opt.zip(Opt.empty[Int]).isDefined shouldBe false
+      same(opt.toList.head) shouldBe true
+      opt.toList.size shouldBe 1
+      same(opt.iterator.next()) shouldBe true
+      same(opt.toRight(unexpected(): Int).toOption.get) shouldBe true
+      same(opt.toLeft(unexpected(): Int).swap.toOption.get) shouldBe true
+      same((opt: Iterable[A]).head) shouldBe true
+      opt.size shouldBe 1
       (opt === empty) shouldBe false
       (empty === opt) shouldBe false
       (opt =!= empty) shouldBe true
       xs.foreach { y =>
         (opt === Opt[A](y)) shouldBe x == y
         (opt =!= Opt[A](y)) shouldBe x != y
+        opt.contains(y) shouldBe x == y
       }
     }
   }
@@ -260,6 +296,295 @@ class OptSpec extends AnyWordSpec with Matchers {
       Opt.empty[Int].foreach(_ => unexpected())
       sum shouldBe 1
     }
+    "have other methods of options" in {
+      Opt(1).nonEmpty shouldBe true
+      Opt.empty[Int].nonEmpty shouldBe false
+      Opt(1).knownSize shouldBe 1
+      Opt.empty[Int].knownSize shouldBe 0
+      Opt(2).filterNot(_ > 2).get shouldBe 2
+      Opt(2).filterNot(_ > 1).isEmpty shouldBe true
+      Opt(1).forall(_ == 1) shouldBe true
+      Opt(1).forall(_ == 2) shouldBe false
+      Opt.empty[Int].forall(_ => unexpected()) shouldBe true
+      Opt(1).contains(1) shouldBe true
+      Opt(1).contains(2) shouldBe false
+      Opt(1).contains(Int.MinValue) shouldBe false
+      Opt.empty[Int].contains(Int.MinValue) shouldBe false
+      Opt("VVV").contains(new String("VVV")) shouldBe true
+      Opt("VVV").contains(noString) shouldBe false
+      Opt.empty[String].contains(noString) shouldBe false
+      Opt(Double.NaN).contains(Double.NaN) shouldBe false
+      Opt(0.0).contains(-0.0) shouldBe true
+      Opt(true).contains(true) shouldBe true
+      Opt(true).contains(false) shouldBe false
+      Opt(id(1L)).contains(id(1L)) shouldBe true
+      Opt(abs(1L)).contains(abs(-1L)) shouldBe true
+      var n = 0
+      Opt.empty[Int].contains { n += 1; 1 } shouldBe false // evaluates the argument always as `Option` does
+      Opt.empty[Int].zip { n += 1; Opt(1) }.isEmpty shouldBe true
+      n shouldBe 2
+      Opt("VVV").orNull shouldBe "VVV"
+      Opt.empty[String].orNull == null shouldBe true
+      Opt(List(1)).orNull shouldBe List(1)
+      (Opt(1).orNull: Int | Null) shouldBe 1 // values of primitive types are boxed as for `Option`
+      ((Opt.empty[Int].orNull: Int | Null) == null) shouldBe true
+      assertDoesNotCompile("val x: Int = Opt(1).orNull")
+      Opt(1).toRight(unexpected(): String) shouldBe Right(1)
+      Opt.empty[Int].toRight("VVV") shouldBe Left("VVV")
+      Opt(1).toLeft(unexpected(): String) shouldBe Left(1)
+      Opt.empty[Int].toLeft("VVV") shouldBe Right("VVV")
+      Opt.when(true)(1).get shouldBe 1
+      Opt.when(false)(unexpected(): Int).isEmpty shouldBe true
+      Opt.unless(false)("VVV").get shouldBe "VVV"
+      Opt.unless(true)(unexpected(): String).isEmpty shouldBe true
+      Opt.when(true)(noString).isEmpty shouldBe true
+      intercept[IllegalArgumentException](Opt.when(true)(Int.MinValue))
+    }
+    "accept values of wider types as options" in {
+      val dog = Opt(Dog("A"))
+      val noDog = Opt.empty[Dog]
+      val animal: Opt[Animal] = Opt(Cat("B"))
+      val x1: Animal = dog.getOrElse(Cat("B"))
+      x1 shouldBe Dog("A")
+      val x2: Animal = noDog.getOrElse(Cat("B"))
+      x2 shouldBe Cat("B")
+      val x3: Opt[Animal] = dog.orElse(animal)
+      x3.get shouldBe Dog("A")
+      val x4: Opt[Animal] = noDog.orElse(animal)
+      x4.get shouldBe Cat("B")
+      noDog.orElse(Opt(Cat("B"))).get shouldBe Cat("B")
+      noDog.orElse(Opt.empty[Animal]).isEmpty shouldBe true
+      dog.orElse(Opt.empty).get shouldBe Dog("A")
+      noDog.orElse(Opt.empty).isEmpty shouldBe true
+      Opt(score(1)).orElse(Opt(2)).get shouldBe 1
+      Opt.empty[Score].orElse(Opt(2)).get shouldBe 2
+      Opt.empty[Ids].orElse(Opt(IArray(1))).get.length shouldBe 1
+      Opt.empty["a"].orElse(Opt("b")).get shouldBe "b"
+      Opt.empty["a"].getOrElse("b") shouldBe "b"
+      val x5: AnyVal = Opt(1).getOrElse(2L) // values of different primitive types are boxed as for `Option`
+      x5 shouldBe 1
+      val x6: AnyVal = Opt.empty[Int].getOrElse(2L)
+      x6 shouldBe 2L
+      val x7: Any = Opt.empty[Int].getOrElse("VVV")
+      x7 shouldBe "VVV"
+      dog.contains(Dog("A"): Animal) shouldBe true
+      dog.contains(Cat("A")) shouldBe false
+      Opt(1).contains(1L) shouldBe Option(1).contains(1L)
+      Opt(1).contains("VVV") shouldBe false
+      Opt(1.0).contains(1) shouldBe Option(1.0).contains(1)
+      Opt(Double.NaN).contains(Double.NaN: Any) shouldBe false
+      Opt.empty[Int].contains("VVV") shouldBe false
+      val x8: Opt[(Animal, Int)] = dog.zip(Opt(1))
+      x8.get shouldBe (Dog("A"), 1)
+      assertDoesNotCompile("Opt(1).orElse(Opt(2L))") // the wider type should be supported
+      assertDoesNotCompile("""Opt(1).orElse(Opt("VVV"))""")
+      assertDoesNotCompile("""Opt(Dog("A")).orElse(Opt.empty[Cat])""") // because `Opt` is invariant, use `Opt.empty[Animal]`
+      val x9: Long = Opt.empty[Long].getOrElse(0) // literals are converted as for `Option`
+      x9 shouldBe 0L
+      assertDoesNotCompile("val x: Long = Opt(1).getOrElse(0L)") // is the same for `Option`
+    }
+    "collect values by partial functions" in {
+      Opt(2).collect { case 2 => "two" }.get shouldBe "two"
+      Opt(2).collect { case 1 => "one" }.isEmpty shouldBe true
+      Opt(2).collect { case x if x > 1 => x * 1.5 }.get shouldBe 3.0
+      Opt(2).collect { case x => x + 1L }.get shouldBe 3L
+      Opt("VVV").collect { case s"V${x}V" => x }.get shouldBe "V"
+      Opt(List(1, 2)).collect { case x :: _ => x }.get shouldBe 1
+      Opt(List.empty[Int]).collect { case x :: _ => x }.isEmpty shouldBe true
+      Opt(Color.Red).collect {
+        case Color.Red => 1
+        case Color.Green => 2
+      }.get shouldBe 1
+      Opt(true).collect { case true => false }.get shouldBe false
+      Opt["a" | "b"]("a").collect { case "a" => 1 }.get shouldBe 1
+      Opt(id(1L)).collect { case x if x == id(1L) => x }.get shouldBe id(1L)
+      Opt(ids(1, 2)).collect { case x if x.length == 2 => x(1) }.get shouldBe 2
+      Opt(2.5).collect { case x if x > 2.0 => x.toFloat }.get shouldBe 2.5f
+      Opt(1).collect { case 1 => noString }.isEmpty shouldBe true
+      Opt.empty[Int].collect { case _ => unexpected(): Int }.isEmpty shouldBe true
+      intercept[IllegalArgumentException](Opt(1).collect { case 1 => Int.MinValue })
+      val pf: PartialFunction[Int, String] = { case 1 => "one" }
+      Opt(1).collect(pf).get shouldBe "one"
+      Opt(2).collect(pf).isEmpty shouldBe true
+      Opt(1).collect(pf.andThen(_.length)).get shouldBe 3
+      Opt(2).collect(pf.orElse { case 2 => "two" }).get shouldBe "two"
+      Opt(1).collect(Map(1 -> "one")).get shouldBe "one"
+      Opt(2).collect(Map(1 -> "one")).isEmpty shouldBe true
+      Opt(1).collect(List("zero", "one")).get shouldBe "one"
+      Opt(2).collect(List("zero", "one")).isEmpty shouldBe true
+      Opt(1).collect(Map(1 -> 2)).get shouldBe 2
+      Opt(1L).collect(Map(1L -> true)).get shouldBe true
+      Opt("VVV").collect(Map("VVV" -> 1.5)).get shouldBe 1.5
+      Opt(1).collect(Map(1 -> noString)).isEmpty shouldBe true
+      intercept[IllegalArgumentException](Opt(1).collect(Map(1 -> Int.MinValue)))
+      Opt.empty[Int].collect((unexpected(): PartialFunction[Int, String])).isEmpty shouldBe true
+      var n = 0
+      def next(): Opt[Int] = {
+        n += 1
+        Opt(n)
+      }
+      next().collect {
+        case 2 => "two"
+        case 1 => "one"
+      }.get shouldBe "one"
+      n shouldBe 1
+    }
+    "collect values by functions with pattern matching" in {
+      Opt("abc").collect(_.length match { case 3 => "three" }).get shouldBe "three"
+      Opt("abc").collect(_.length match { case 2 => "two" }).isEmpty shouldBe true
+      Opt("abc").collect(_.length match { case n if n > 2 => n }).get shouldBe 3
+      Opt(4).collect(y => y % 2 match { case 0 => "even" }).get shouldBe "even"
+      Opt(3).collect(y => y % 2 match { case 0 => "even" }).isEmpty shouldBe true
+      Opt(4).collect(y => y match { case _ if y > 0 => y + 1 }).get shouldBe 5
+      Opt(-4).collect(y => y match { case _ if y > 0 => y + 1 }).isEmpty shouldBe true
+      Opt(4).collect((y: Int) => y match { case 4 => y * 2L }).get shouldBe 8L
+      Opt("a").collect(s => s.length match { case 1 => s + s }).get shouldBe "aa"
+      Opt("a").collect(s => (s, s.length) match { case (x, 1) if x == s => x.head }).get shouldBe 'a'
+      Opt(true).collect(y => !y match { case false => y }).get shouldBe true
+      Opt(2.5).collect(y => y.toInt match { case 2 => y * 2 }).get shouldBe 5.0
+      Opt(id(1L)).collect(y => y match { case _ if y == id(1L) => y }).get shouldBe id(1L)
+      Opt(ids(1, 2)).collect(y => y.length match { case 2 => y(0) }).get shouldBe 1
+      Opt(List(1, 2)).collect(_.headOption match { case Some(x) => x }).get shouldBe 1
+      Opt(1).collect(_ match { case 1 => noString }).isEmpty shouldBe true
+      Opt.empty[String].collect(_.length match { case _ => unexpected(): Int }).isEmpty shouldBe true
+      intercept[IllegalArgumentException](Opt("abc").collect(_.length match { case 3 => Int.MinValue }))
+      intercept[IllegalStateException](Opt(1).collect(y => (unexpected(): Int) match { case 1 => y }))
+      Opt("abc").collect(_.length match { case 3 => "three" }).toOption shouldBe Option("abc").collect(_.length match { case 3 => "three" })
+      Opt(3).collect(y => y % 2 match { case 0 => "even" }).toOption shouldBe Option(3).collect(y => y % 2 match { case 0 => "even" })
+      var n = 0
+      Opt(1).collect(y => { n += 1; y + n } match {
+        case 3 => "three"
+        case 2 => "two"
+      }).get shouldBe "two"
+      n shouldBe 1 // evaluates the selector once
+    }
+    "collect values with the same evaluation as options" in {
+      var n = 0
+      val f: Int => Option[String] = x => {
+        n += 1
+        Some(x.toString)
+      }
+      Opt(1).collect(Function.unlift(f)).get shouldBe "1"
+      n shouldBe 1 // calls functions that are passed as values once
+      val pf: PartialFunction[Int, Int] = { case x if { n += 1; x > 0 } => x + 1 }
+      Opt(1).collect(pf).get shouldBe 2
+      n shouldBe 2
+      Opt(-1).collect(pf).isEmpty shouldBe true
+      n shouldBe 3
+      Opt.empty[Int].collect(pf).isEmpty shouldBe true
+      n shouldBe 3
+      Opt(1).collect {
+        case x if { n += 1; x > 1 } => "A"
+        case x if { n += 1; x > 0 } => "B"
+        case x if { n += 1; x > -1 } => "C"
+      }.get shouldBe "B"
+      n shouldBe 5 // evaluates guards of function literals once until the first match
+      def next(): PartialFunction[Int, Int] = {
+        n += 1
+        pf
+      }
+      Opt.empty[Int].collect(next()).isEmpty shouldBe true
+      n shouldBe 5 // doesn't evaluate the function for the empty value
+      Opt(1).collect(next()).get shouldBe 2
+      n shouldBe 7
+    }
+    "collect values by complex partial functions" in {
+      Opt(1).collect { case 1 | 2 => "A" }.get shouldBe "A"
+      Opt(3).collect { case x @ (1 | 2) => x }.isEmpty shouldBe true
+      Opt(2).collect { case x @ (1 | 2) => x }.get shouldBe 2
+      Opt[Animal](Dog("A")).collect { case x: Dog => x.name }.get shouldBe "A"
+      Opt[Animal](Cat("B")).collect { case x: Dog => x.name }.isEmpty shouldBe true
+      Opt[Animal](Cat("B")).collect {
+        case Dog(x) => x
+        case Cat(x) => x + x
+      }.get shouldBe "BB"
+      Opt((1, "VVV")).collect { case (x, y) if x == 1 => y }.get shouldBe "VVV"
+      Opt(Option(1)).collect { case Some(x) => x }.get shouldBe 1
+      Opt(Option.empty[Int]).collect { case Some(x) => x }.isEmpty shouldBe true
+      Opt(1).collect { case x =>
+        val k = 2
+        def add(y: Int): Int = y + k
+        val f = (y: Int) => add(y) * x
+        lazy val z = List(1, 2).map(f).sum
+        z
+      }.get shouldBe 7
+      Opt(1).collect { case x => List(1, 2, 3).collect { case y if y > x => y }.sum }.get shouldBe 5
+      Opt(1).collect { case x => Opt(2).collect { case y if y > x => x + y }.getOrElse(0) }.get shouldBe 3
+      Opt(1).flatMap(x => Opt(2).collect { case y if y > x => x + y }).get shouldBe 3
+      List(1, 2, 3).map(x => Opt(x).collect { case y if y != 2 => y * 2 }.getOrElse(0)) shouldBe List(2, 0, 6)
+      (for (x <- Opt(1); y <- Opt(2).collect { case z if z > x => z }) yield x + y).get shouldBe 3
+      Opt(1).collect { case x if x > 0 => x }.collect { case x if x > 0 => x + 1L }.collect { case 2L => "two" }.get shouldBe "two"
+      Opt("VVV").collect { case x if x.nonEmpty => try x.toInt catch { case _: NumberFormatException => -1 } }.get shouldBe -1
+      intercept[IllegalStateException](Opt(1).collect { case 1 => unexpected(): Int })
+      intercept[IllegalStateException](Opt(1).collect { case x if unexpected() => x })
+      val f = () => Opt(1).collect { case x => x + 1 }
+      f().get shouldBe 2
+      lazy val lz = Opt(1).collect { case x => x + 1 }
+      lz.get shouldBe 2
+      assertDoesNotCompile("""Opt(1).collect { case "VVV" => 1 }""")
+      assertDoesNotCompile("Opt(1).collect { case x => Opt(x + 1) }") // nested values aren't supported
+      typeCheckErrors("Opt(1).collect { case x => Opt(x + 1) }.get").map(_.message).foreach(_ should include("Opt supports only"))
+      assertDoesNotCompile("def f[A](x: Opt[A]): Opt[A] = x.collect { case y => y }")
+    }
+    "zip and unzip values" in {
+      Opt(1).zip(Opt("VVV")).get shouldBe (1, "VVV")
+      Opt(1).zip(Opt.empty[String]).isEmpty shouldBe true
+      Opt.empty[Int].zip(Opt("VVV")).isEmpty shouldBe true
+      val (x1, x2) = Opt((1, "VVV")).unzip
+      x1.get shouldBe 1
+      x2.get shouldBe "VVV"
+      val (y1, y2) = Opt.empty[(Int, String)].unzip
+      y1.isEmpty shouldBe true
+      y2.isEmpty shouldBe true
+      val (z1, z2, z3) = Opt((1, "VVV", true)).unzip3
+      z1.get shouldBe 1
+      z2.get shouldBe "VVV"
+      z3.get shouldBe true
+      val (e1, e2, e3) = Opt.empty[(Int, String, Boolean)].unzip3
+      e1.isEmpty shouldBe true
+      e2.isEmpty shouldBe true
+      e3.isEmpty shouldBe true
+      Opt((1, noString)).unzip._2.isEmpty shouldBe true
+      Opt(1).zip(Opt(2L)).unzip._2.get shouldBe 2L
+      intercept[IllegalArgumentException](Opt((1, Int.MinValue)).unzip)
+      assertDoesNotCompile("Opt(1).unzip")
+      assertDoesNotCompile("Opt((1, 2)).unzip3")
+    }
+    "convert to collections" in {
+      Opt(1).toList shouldBe List(1)
+      Opt.empty[Int].toList shouldBe Nil
+      Opt(true).toList shouldBe List(true)
+      Opt("VVV").iterator.toList shouldBe List("VVV")
+      Opt.empty[String].iterator.hasNext shouldBe false
+      val xs: Iterable[Int] = Opt(1)
+      xs shouldBe List(1)
+      (Opt.empty[String]: Iterable[String]) shouldBe Nil
+      Opt(1).toSeq shouldBe Seq(1)
+      Opt(1).toVector shouldBe Vector(1)
+      Opt("VVV").toSet shouldBe Set("VVV")
+      Opt(1).size shouldBe 1
+      Opt.empty[Int].size shouldBe 0
+      Opt(true).headOption shouldBe Some(true)
+      Opt.empty[Boolean].headOption shouldBe None
+      Opt(1).mkString("[", ",", "]") shouldBe "[1]"
+      Opt(2).sum shouldBe 2
+      Opt(2).foldLeft(1)(_ + _) shouldBe 3
+      Opt(2).count(_ > 1) shouldBe 1
+      Opt(2).find(_ > 2) shouldBe None
+      List(1) ++ Opt(2) shouldBe List(1, 2)
+      List(1) ++ Opt.empty[Int] shouldBe List(1)
+      List(Opt(1), Opt.empty[Int], Opt(3)).flatten shouldBe List(1, 3)
+      List(1, 2, 3).flatMap(x => Opt(x).filter(_ != 2)) shouldBe List(1, 3)
+      (for (x <- List(1, 2, 3); y <- Opt(x) if y > 1) yield y * 2) shouldBe List(4, 6)
+      List(1, 2).zip(Opt("VVV")) shouldBe List((1, "VVV"))
+      Opt(List(1, 2)).flatten shouldBe List(1, 2)
+      Opt(score(1)).toSeq shouldBe Seq(1)
+      Opt(id(1L)).toSeq shouldBe Seq(id(1L))
+      Opt(ids(1, 2)).toSeq.head.length shouldBe 2
+      Opt(1).map(_ + 1).get shouldBe 2 // methods of `Opt` are used instead of methods of collections
+      Opt(1).filter(_ > 1).isEmpty shouldBe true
+      Opt(1).exists(_ == 1) shouldBe true
+    }
     "convert options" in {
       Opt.fromOption(Some(1)).get shouldBe 1
       Opt.fromOption(None: Option[Int]).isEmpty shouldBe true
@@ -312,6 +637,11 @@ class OptSpec extends AnyWordSpec with Matchers {
       assertDoesNotCompile("Opt(Opt(1))")
       assertDoesNotCompile("def f[A](x: A): Opt[A] = Opt.unchecked(x)")
       assertDoesNotCompile("def f[A](x: Opt[A]): A = x.unsafeGet")
+      assertDoesNotCompile("def f[A](x: Opt[A]): List[A] = x.toList")
+      assertDoesNotCompile("def f[A](x: Opt[A]): Iterable[A] = x")
+      assertDoesNotCompile("def f[A](x: Opt[A]): Int = x.size")
+      assertDoesNotCompile("def f[A](x: List[Opt[A]]): List[A] = x.flatten")
+      assertDoesNotCompile("Opt(1).flatten")
       assertDoesNotCompile("val x = Opt.empty")
       assertDoesNotCompile("Opt[Int | Null](1)")
       assertDoesNotCompile("Opt[Int | String](1)")

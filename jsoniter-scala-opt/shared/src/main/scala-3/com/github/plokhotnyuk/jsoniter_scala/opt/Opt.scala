@@ -39,6 +39,26 @@ type OptRepr[A] = A match
   * All methods are inlined, so they are compiled only when the type of the value is known. Generic code, like elements
   * of `List[Opt[Int]]`, uses boxed values. Functions and alternatives are evaluated only when they are needed.
   *
+  * Methods don't box values, don't create functions for passed function literals, and don't allocate other instances,
+  * except methods that return tuples or instances of other types, like `zip`, `unzip`, `toOption`, `toList`, or `toRight`,
+  * and methods that are called with values of wider types, like `Opt(1).getOrElse(2L)`. All exceptions are documented for
+  * corresponding methods.
+  *
+  * Methods have the same names as methods of `Option`, and `Opt.when` with `Opt.unless` are provided too, with the following
+  * differences:
+  *  - `flatten` is missing, because nested `Opt` isn't supported
+  *  - `map`, `collect`, `zip`, `unzip`, `unzip3`, `Opt.when`, and `Opt.unless` return the empty value for `null` results, and
+  *    throw `IllegalArgumentException` for results of primitive types, that are reserved for the empty value
+  *  - `orElse` accepts only alternatives of the same type or of a wider one that is supported, like `Opt[Animal]` for
+  *    `Opt[Dog]`, but not `Opt[Cat]`, because `Opt` isn't covariant
+  *  - `contains` compares as `===` does for values of the same type, so `NaN` isn't contained
+  *  - there are no `Some` and `None` for pattern matching, so use `fold` or `isDefined`
+  *
+  * As `Option`, it is converted implicitly to `Iterable` to use other methods of collections, like `toSeq`, `size`, or
+  * `mkString`, and to mix values with collections, like `List(1) ++ Opt(2)` or `List(Opt(1)).flatten`. The conversion boxes
+  * values of primitive types and allocates a list, so prefer methods of `Opt`, that are used when names are the same. With
+  * the conversion `flatten` is compiled for `Opt` of collections, like `Opt(List(1))`, and returns a collection.
+  *
   * Opaque types should have the stored type as an upper bound, like `Int` for opaque types of `Int`. Without it methods are
   * compiled only in the scope of their definition, and values can be boxed.
   *

@@ -312,6 +312,13 @@ restrictions. Values are boxed in generic code, like in `List[Opt[Int]]`. Use `x
 arrays, because elements of new ones are `0` or `false`. `Unit`, value classes, nested `Opt`, arrays of `Opt`
 with `IArray` or named tuples, and tagged types like `Int & Tag` aren't supported, see ScalaDoc of `Opt` for workarounds.
 
+`Opt` has methods of `Option` with the same names, except `flatten`, and `Opt.when` with `Opt.unless`, so in most cases
+it can replace `Option` without changes of code that uses them. Instead of pattern matching by `Some` and `None` use
+`fold` or `isDefined`, and instead of `==` use `===`. As `Option`, it is converted implicitly to `Iterable` to use
+other methods of collections, like `toSeq` or `size`, and to mix values with collections, like `List(1) ++ Opt(2)` or
+`List(Opt(1)).flatten`, but values of primitive types are boxed by the conversion. `x.collect { case 1 => "one" }` is
+compiled to the pattern matching without creation of the partial function.
+
 When the reserved value of a primitive type is a valid value for you, use a union with `Null` instead:
 ```scala
 case class Reading(min: Int | Null = null, max: Int | Null = null) // all `Int` values are supported, including `Int.MinValue`

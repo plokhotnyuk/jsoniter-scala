@@ -41,6 +41,20 @@ class OptFields(val i: Opt[Int], val l: Opt[Long], val d: Opt[Double], val f: Op
 
   def fromOptions(x: Option[Short], y: Option[String]): Boolean = Opt.fromOption(x).isEmpty || Opt.fromOption(y).isEmpty
 
+  def other(x: Opt[Long]): Boolean = i.nonEmpty && l.contains(1L) && d.forall(_ > 0.0) && r.contains("VVV") &&
+    f.filterNot(_ > 0.0f).knownSize == 0 && l.zip(x).isDefined && r.orNull != null && z.toRight(0).isRight && c.toLeft(0).isLeft
+
+  def collected: Opt[String] = i.collect {
+    case 1 => "one"
+    case x if x > 1 => r.getOrElse("many")
+  }
+
+  def unzipped: (Opt[Int], Opt[Long]) = i.zip(l).unzip
+
+  def created(x: Boolean): Opt[Int] = Opt.when(x)(1).orElse(Opt.unless(x)(2))
+
+  def toCollections: Seq[Any] = i.toList ++ l.iterator ++ d.toSeq
+
   def check(): Int =
     if (i.isDefined) 1
     else 0
@@ -58,6 +72,25 @@ class OptJVMSpec extends AnyWordSpec with Matchers {
     }
     "not generate functions" in {
       classOf[OptFields].getDeclaredMethods.filter(_.isSynthetic) shouldBe empty
+    }
+    "not box values, create functions, or allocate other instances" in {
+      classOf[OptNoAllocations].getDeclaredMethods.filter(_.isSynthetic) shouldBe empty
+      val in = classOf[OptNoAllocations].getResourceAsStream("OptNoAllocations.class")
+      try {
+        val constants = new String(in.readAllBytes, ISO_8859_1)
+        constants should include("opt/OptImpl$")
+        constants should not include "BoxesRunTime"
+        constants should not include "LambdaMetafactory"
+        constants should not include "scala/Function"
+        constants should not include "scala/PartialFunction"
+        constants should not include "scala/Tuple"
+        constants should not include "scala/Some"
+        constants should not include "scala/collection"
+        constants should not include "$anon"
+        constants should not include "opt/Opt$package$"
+        constants should not include "opt/Opt$;"
+      } finally in.close()
+      classOf[OptNoAllocations].getClassLoader.getResource(classOf[OptNoAllocations].getName.replace('.', '/') + "$$anon$1.class") shouldBe null
     }
     "not add unused references to singletons" in { // otherwise the bytecode of big methods can exceed the limit of HotSpot JVMs
       val in = classOf[OptFields].getResourceAsStream("OptFields.class")

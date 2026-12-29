@@ -38,4 +38,37 @@ private[opt] object OptMacros {
       }
     }))
   }
+
+  // Cases of a function literal are moved to the pattern matching to avoid creation of the function. References to its
+  // parameter, including the selector, are replaced by the value, that should be a pure expression
+  def collect[A: Type, B: Type](x: Expr[A], pf: Expr[PartialFunction[A, B]])(using Quotes): Expr[Opt[B]] = {
+    import quotes.reflect._
+
+    def literal(term: Term): Option[(Symbol, Term, List[CaseDef])] = term match
+      case Inlined(_, Nil, t) => literal(t)
+      case Typed(t, _) => literal(t)
+      case Block(Nil, t) => literal(t)
+      case Block(List(DefDef(_, List(TermParamClause(List(param))), _, Some(Match(selector, cases)))), Closure(_, _)) =>
+        Some((param.symbol, selector, cases))
+      case _ => None
+
+    literal(pf.asTerm) match
+      case Some((param, selector, cases)) =>
+        val value = x.asTerm
+        val substitution = new TreeMap {
+          override def transformTerm(tree: Term)(owner: Symbol): Term = tree match
+            case ident: Ident if ident.symbol == param => value
+            case _ => super.transformTerm(tree)(owner)
+        }
+        val owner = Symbol.spliceOwner
+        Match(substitution.transformTerm(selector)(owner), cases.map { case CaseDef(pattern, guard, rhs) =>
+          CaseDef(pattern, guard.map(substitution.transformTerm(_)(owner)),
+            '{ Opt[B](${ substitution.transformTerm(rhs)(owner).asExprOf[B] }) }.asTerm)
+        } :+ CaseDef(Wildcard(), None, '{ Opt.empty[B] }.asTerm)).changeOwner(owner).asExprOf[Opt[B]]
+      case _ => '{ // the function is called once, as `Option.collect` does
+        val result = $pf.applyOrElse[A, Any]($x, OptImpl.noMatch)
+        if (result.asInstanceOf[AnyRef] eq OptImpl.noMatch) Opt.empty[B]
+        else Opt[B](result.asInstanceOf[B])
+      }
+  }
 }
