@@ -81,12 +81,12 @@ class FromLong extends Decimal64NumbersBenchmark {
 
   @Benchmark
   @Platforms(Array(Platform.JVM))
-  def dfp(): Array[Decimal64] = {
+  def dfp(): Array[Long] = {
     val xs = this.longs
-    val zs = this.decimal64Results
+    val zs = this.longResults
     var i = 0
     while (i < zs.length) {
-      zs(i) = Decimal64.fromUnderlying(Decimal64Utils.fromLong(xs(i)))
+      zs(i) = Decimal64Utils.fromLong(xs(i))
       i += 1
     }
     zs

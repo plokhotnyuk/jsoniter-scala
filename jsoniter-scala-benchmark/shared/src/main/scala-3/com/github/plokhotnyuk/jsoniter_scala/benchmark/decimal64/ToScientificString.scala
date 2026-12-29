@@ -45,11 +45,11 @@ class ToScientificString extends Decimal64StringsBenchmark {
   @Benchmark
   @Platforms(Array(Platform.JVM))
   def dfp(): Array[String] = {
-    val xs = this.decimal64s
+    val xs = this.dfps
     val zs = this.stringResults
     var i = 0
     while (i < zs.length) {
-      zs(i) = Decimal64Utils.toScientificString(Decimal64.toUnderlying(xs(i)))
+      zs(i) = Decimal64Utils.toScientificString(xs(i))
       i += 1
     }
     zs

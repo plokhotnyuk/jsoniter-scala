@@ -82,12 +82,12 @@ class Equal extends Decimal64Benchmark {
   @Benchmark
   @Platforms(Array(Platform.JVM))
   def dfp(): Array[Boolean] = {
-    val xs = this.decimal64s
-    val ys = this.decimal64s2
+    val xs = this.dfps
+    val ys = this.dfps2
     val zs = this.booleanResults
     var i = 0
     while (i < zs.length) {
-      zs(i) = Decimal64Utils.isEqual(Decimal64.toUnderlying(xs(i)), Decimal64.toUnderlying(ys(i)))
+      zs(i) = Decimal64Utils.isEqual(xs(i), ys(i))
       i += 1
     }
     zs

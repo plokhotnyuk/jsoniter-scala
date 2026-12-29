@@ -81,11 +81,11 @@ class ToDouble extends Decimal64Benchmark {
   @Benchmark
   @Platforms(Array(Platform.JVM))
   def dfp(): Array[Double] = {
-    val xs = this.decimal64s
+    val xs = this.dfps
     val zs = this.doubleResults
     var i = 0
     while (i < zs.length) {
-      zs(i) = Decimal64Utils.toDouble(Decimal64.toUnderlying(xs(i)))
+      zs(i) = Decimal64Utils.toDouble(xs(i))
       i += 1
     }
     zs

@@ -103,21 +103,21 @@ class RoundTo extends Decimal64Benchmark {
 
   @Benchmark
   @Platforms(Array(Platform.JVM))
-  def dfp(): Array[Decimal64] = {
-    val xs = this.decimal64s
-    val ticks = this.decimal64s2
-    val zs = this.decimal64Results
+  def dfp(): Array[Long] = {
+    val xs = this.dfps
+    val ticks = this.dfps2
+    val zs = this.longResults
     var i = 0
     while (i < zs.length) {
       zs(i) = {
-        val x = Decimal64.toUnderlying(xs(i))
-        val tick = Decimal64.toUnderlying(ticks(i))
+        val x = xs(i)
+        val tick = ticks(i)
         // A single call is more efficient, but isn't exact: it rounds the quotient to 16 digits and then to an integer, so gives
         // 93765914604457 instead of 93765914604457.5 for 93765914604457.27 and 0.5. The difference is exact, so rounding it to
         // the same tick gives the correction: 0 or one tick
         val z = Decimal64Utils.roundToNearestTiesToEven(x, tick)
         val correction = Decimal64Utils.roundToNearestTiesToEven(Decimal64Utils.subtract(x, z), tick)
-        Decimal64.fromUnderlying(Decimal64Utils.add(z, correction))
+        Decimal64Utils.add(z, correction)
       }
       i += 1
     }

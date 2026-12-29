@@ -57,12 +57,12 @@ class FromFloat extends Decimal64FloatsBenchmark {
 
   @Benchmark
   @Platforms(Array(Platform.JVM))
-  def dfp(): Array[Decimal64] = {
+  def dfp(): Array[Long] = {
     val xs = this.floats
-    val zs = this.decimal64Results
+    val zs = this.longResults
     var i = 0
     while (i < zs.length) {
-      zs(i) = Decimal64.fromUnderlying(Decimal64Utils.fromDouble(xs(i).toDouble))
+      zs(i) = Decimal64Utils.fromDouble(xs(i).toDouble)
       i += 1
     }
     zs

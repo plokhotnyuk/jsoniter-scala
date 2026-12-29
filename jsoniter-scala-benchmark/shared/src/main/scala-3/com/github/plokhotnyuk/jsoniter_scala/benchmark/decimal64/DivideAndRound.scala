@@ -100,17 +100,14 @@ class DivideAndRound extends Decimal64Benchmark {
 
   @Benchmark
   @Platforms(Array(Platform.JVM))
-  def dfp(): Array[Decimal64] = {
-    val xs = this.decimal64s
-    val ys = this.decimal64s2
+  def dfp(): Array[Long] = {
+    val xs = this.dfps
+    val ys = this.dfps2
     val scales = this.resultScales
-    val zs = this.decimal64Results
+    val zs = this.longResults
     var i = 0
     while (i < zs.length) {
-      zs(i) = {
-        val z = Decimal64Utils.divide(Decimal64.toUnderlying(xs(i)), Decimal64.toUnderlying(ys(i)))
-        Decimal64.fromUnderlying(Decimal64Utils.round(z, scales(i), RoundingMode.HALF_EVEN))
-      }
+      zs(i) = Decimal64Utils.round(Decimal64Utils.divide(xs(i), ys(i)), scales(i), RoundingMode.HALF_EVEN)
       i += 1
     }
     zs

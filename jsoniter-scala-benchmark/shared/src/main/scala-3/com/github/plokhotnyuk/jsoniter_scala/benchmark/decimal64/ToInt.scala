@@ -91,11 +91,11 @@ class ToInt extends Decimal64Benchmark {
   @Benchmark
   @Platforms(Array(Platform.JVM))
   def dfp(): Array[Int] = {
-    val xs = this.decimal64s
+    val xs = this.dfps
     val zs = this.intResults
     var i = 0
     while (i < zs.length) {
-      zs(i) = Decimal64Utils.toInt(Decimal64.toUnderlying(xs(i)))
+      zs(i) = Decimal64Utils.toInt(xs(i))
       i += 1
     }
     zs

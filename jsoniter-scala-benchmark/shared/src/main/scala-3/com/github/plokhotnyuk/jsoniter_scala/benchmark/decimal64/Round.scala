@@ -88,13 +88,13 @@ class Round extends Decimal64Benchmark {
 
   @Benchmark
   @Platforms(Array(Platform.JVM))
-  def dfp(): Array[Decimal64] = {
-    val xs = this.decimal64s
+  def dfp(): Array[Long] = {
+    val xs = this.dfps
     val scales = this.scales
-    val zs = this.decimal64Results
+    val zs = this.longResults
     var i = 0
     while (i < zs.length) {
-      zs(i) = Decimal64.fromUnderlying(Decimal64Utils.round(Decimal64.toUnderlying(xs(i)), scales(i), RoundingMode.HALF_EVEN))
+      zs(i) = Decimal64Utils.round(xs(i), scales(i), RoundingMode.HALF_EVEN)
       i += 1
     }
     zs

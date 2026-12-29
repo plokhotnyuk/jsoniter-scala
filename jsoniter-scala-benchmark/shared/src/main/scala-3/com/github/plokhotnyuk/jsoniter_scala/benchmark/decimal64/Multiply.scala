@@ -85,13 +85,13 @@ class Multiply extends Decimal64Benchmark {
 
   @Benchmark
   @Platforms(Array(Platform.JVM))
-  def dfp(): Array[Decimal64] = {
-    val xs = this.decimal64s
-    val ys = this.decimal64s2
-    val zs = this.decimal64Results
+  def dfp(): Array[Long] = {
+    val xs = this.dfps
+    val ys = this.dfps2
+    val zs = this.longResults
     var i = 0
     while (i < zs.length) {
-      zs(i) = Decimal64.fromUnderlying(Decimal64Utils.multiply(Decimal64.toUnderlying(xs(i)), Decimal64.toUnderlying(ys(i))))
+      zs(i) = Decimal64Utils.multiply(xs(i), ys(i))
       i += 1
     }
     zs

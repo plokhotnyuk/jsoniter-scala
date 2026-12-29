@@ -56,6 +56,10 @@ abstract class Decimal64Benchmark extends CommonParams {
   var decimal64s2: Array[Decimal64] = _
   var decimal64s3: Array[Decimal64] = _
   var decimal64Results: Array[Decimal64] = _
+  // The same arrays as `decimal64s*`, but typed as packed bits that are accepted by DFP, which returns them in `longResults`
+  var dfps: Array[Long] = _
+  var dfps2: Array[Long] = _
+  var dfps3: Array[Long] = _
   var doubles: Array[Double] = _
   var doubles2: Array[Double] = _
   var doubles3: Array[Double] = _
@@ -115,6 +119,9 @@ abstract class Decimal64Benchmark extends CommonParams {
     intResults = new Array[Int](size)
     longResults = new Array[Long](size)
     setupOperands()
+    dfps = decimal64s.asInstanceOf[Array[Long]]
+    dfps2 = decimal64s2.asInstanceOf[Array[Long]]
+    dfps3 = decimal64s3.asInstanceOf[Array[Long]]
   }
 
   // Is overridden to prepare other operands only for benchmarks that use them, so JIT profiles of others are not affected
