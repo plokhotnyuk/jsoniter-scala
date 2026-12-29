@@ -32,7 +32,7 @@ private[decimal64] object Decimal64FormatterImpl {
     val bits = Decimal64.toUnderlying(x)
     if (isNonFinite(bits)) formatByStandardFormatter(x, specifier)
     else {
-      var s = toFixed(bits, precision, isGrouped = false)
+      var s = toFixed(bits, precision, isGrouped = false, null)
       if (bits < 0L) s = "-" + s
       s
     }
@@ -78,6 +78,7 @@ private[decimal64] object Decimal64FormatterImpl {
     if (isNonFinite(bits)) formatByStandardFormatter(x, specifier)
     else {
       var p = precision
+      var digitsOfFixed: String = null // digits that are already rounded to the precision of the fixed notation
       if (conversion == 'g') { // the precision is a number of significant digits, the notation is selected after rounding
         p = Math.max(p, 1) - 1
         var rounded = "0"
@@ -90,12 +91,12 @@ private[decimal64] object Decimal64FormatterImpl {
           if (rounded.length > maxLength) { // is rounded up to the next power of 10
             rounded = rounded.substring(0, maxLength)
             exp += 1
-          }
-        }
+          } else digitsOfFixed = rounded // otherwise, one more digit is dropped for the fixed notation
+        } else digitsOfFixed = rounded
         if (exp < -4 || exp > p) return formatScientific(rounded, exp, bits < 0L, flags, width, p)
         p -= exp
       }
-      var s = toFixed(bits, p, (flags & Grouped) != 0)
+      var s = toFixed(bits, p, (flags & Grouped) != 0, digitsOfFixed)
       if (p == 0 && (flags & Alternate) != 0) s += "."
       layout(s, bits < 0L, flags, width)
     }
@@ -150,9 +151,11 @@ private[decimal64] object Decimal64FormatterImpl {
     s + absExp
   }
 
-  private def toFixed(bits: Long, precision: Int, isGrouped: Boolean): String = {
+  // Accepts digits that are already rounded to the provided precision, or `null` to round them here
+  private def toFixed(bits: Long, precision: Int, isGrouped: Boolean, rounded: String): String = {
     var scale = Decimal64.finiteScale(bits)
-    var s = dropHalfUp(bits, scale - precision)
+    var s = rounded
+    if (s eq null) s = dropHalfUp(bits, scale - precision)
     if (scale > precision) scale = precision
     if (scale <= 0) {
       if (scale < 0) s += Decimal64.zeros(-scale)

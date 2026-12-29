@@ -55,15 +55,18 @@ private[decimal64] object Decimal64FormatterImpl {
     val infinity = 0x7800000000000000L
     val symbols = FormatSymbols.get
     if ((bits & infinity) == infinity || !symbols.isSupported) formatByStandardFormatter(x, specifier)
-    else formatScientific(bits < 0L, Decimal64.finiteSignificand(bits), Decimal64.finiteScale(bits), flags, width, precision, symbols)
+    else {
+      val m = Decimal64.finiteSignificand(bits)
+      formatScientific(bits < 0L, m, Decimal64.digitCount(m), Decimal64.finiteScale(bits), flags, width, precision, symbols)
+    }
   }
 
-  private def formatScientific(isNeg: Boolean, significand: Long, scale: Int, flags: Int, width: Int, precision: Int,
+  // Requires the number of digits of the significand
+  private def formatScientific(isNeg: Boolean, significand: Long, digits: Int, scale: Int, flags: Int, width: Int, precision: Int,
                                symbols: FormatSymbols): String = {
     var m = significand
     var exp = 0
     if (m != 0L) { // scale up to 16 digits, then round half up by adding, not printed digits are ignored
-      val digits = Decimal64.digitCount(m)
       exp = ~scale + digits
       m *= Decimal64.powerOf10(16 - digits)
       if (precision < 15) {
@@ -97,16 +100,25 @@ private[decimal64] object Decimal64FormatterImpl {
       var m = Decimal64.finiteSignificand(bits)
       var scale = Decimal64.finiteScale(bits)
       var p = precision
+      var rounded = m
+      var dropped = 0 // the number of digits that are dropped from the rounded significand
       if (conversion == 'g') { // the precision is a number of significant digits, the notation is selected after rounding
         if (m == 0L) scale = 0 // can be `0L` bits
         val last = Math.max(p, 1) - 1
-        val exp = roundedExponent(m, scale, last)
-        if (exp < -4 || exp > last) return formatScientific(bits < 0L, m, scale, flags, width, last, symbols)
+        val count = Decimal64.digitCount(m)
+        var exp = ~scale + count // of the first digit after rounding to `last` digits after it
+        dropped = count - 1 - last
+        if (dropped > 0) {
+          rounded = dropHalfUp(m, dropped)
+          if (rounded == Decimal64.powerOf10(last + 1)) exp += 1
+        }
+        if (exp < -4 || exp > last) return formatScientific(bits < 0L, m, count, scale, flags, width, last, symbols)
         p = last - exp
       }
       val digits = scale - p
       if (digits > 0) {
-        m = dropHalfUp(m, digits)
+        if (digits != dropped) rounded = dropHalfUp(m, digits) // otherwise, is already rounded
+        m = rounded
         scale = p
       }
       val isGrouped = (flags & Grouped) != 0
@@ -121,14 +133,6 @@ private[decimal64] object Decimal64FormatterImpl {
       }
       layout(bits < 0L, flags, width, from, to, symbols, buf)
     }
-  }
-
-  // Returns the exponent of the first digit after rounding to the provided number of digits after it
-  private def roundedExponent(m: Long, scale: Int, precision: Int): Int = {
-    val digits = Decimal64.digitCount(m)
-    var exp = ~scale + digits
-    if (digits - 1 > precision && dropHalfUp(m, ~precision + digits) == Decimal64.powerOf10(precision + 1)) exp += 1
-    exp
   }
 
   // Adds the sign and padding

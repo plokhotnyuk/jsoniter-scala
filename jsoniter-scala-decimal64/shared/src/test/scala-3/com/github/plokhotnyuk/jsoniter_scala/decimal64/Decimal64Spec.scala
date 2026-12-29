@@ -1068,6 +1068,19 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
       assertTypeError("""d64"%f$x"""")
       assertTypeError("""d64"${List(x)}"""")
       assertTypeError("""d64"${Option(x)}%s"""")
+      val opt: com.github.plokhotnyuk.jsoniter_scala.opt.Opt[Decimal64] = com.github.plokhotnyuk.jsoniter_scala.opt.Opt.empty
+      val optWithUnit: com.github.plokhotnyuk.jsoniter_scala.opt.Opt[Decimal64Of["m"]] = com.github.plokhotnyuk.jsoniter_scala.opt.Opt.empty
+      assertTypeError("""d64"$opt"""")
+      assertTypeError("""d64"$opt%.2f"""")
+      assertTypeError("""d64"$optWithUnit"""")
+      typeCheckErrors("""d64"$opt"""").head.message should include("bits of Decimal64 can be printed for")
+      intercept[IllegalArgumentException](Decimal64Formatter.formatFixed(x, -400, "%.2f"))
+      intercept[IllegalArgumentException](Decimal64Formatter.formatFixed(x, 292, "%.292f"))
+      intercept[IllegalArgumentException](Decimal64Formatter.formatScientific(x, 0, -1, 2, "%.2e"))
+      intercept[IllegalArgumentException](Decimal64Formatter.formatScientific(x, 0, 0, 292, "%.292e"))
+      intercept[IllegalArgumentException](Decimal64Formatter.format(x, 'f', 0, -500, 2, "%.2f"))
+      intercept[IllegalArgumentException](Decimal64Formatter.format(x, 'g', 0, 292, 2, "%292.2g"))
+      Decimal64Formatter.format(x, 'f', 0, 291, 291, "%291.291f").length should be >= 291
       typeCheckErrors("""d64"$x%.292f"""").map(_.message).mkString should include("width and precision should be less than 292: '%.292f'")
       typeCheckErrors("""d64"$x%292s"""").map(_.message).mkString should include("width and precision should be less than 292: '%292s'")
       typeCheckErrors("""d64"$x%99999999999999999999.2e"""").head.message should include("width and precision should be less than 292")

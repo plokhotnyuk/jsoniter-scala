@@ -34,7 +34,10 @@ import scala.util.control.NoStackTrace
   *
   * Has up to 16 significant digits, finite non-zero values have absolute values from `1E-398` to
   * `9.999999999999999E+384`. All constructors and operations return canonized values:
-  * without trailing zeros, so `1.0` and `1.00` have the same bits, with the only zero and the only NaN.
+  * without trailing zeros, so `1.0` and `1.00` have the same bits, with the only zero and the only NaN. The only exception is
+  * values that aren't less than `1E+370` by the absolute value and have less than 16 digits: their significands are padded by
+  * zeros because of the maximal exponent, so these zeros are returned by `unscaledValue`, `toBigDecimal`, and conversions to
+  * strings, like `1.0E+370`.
   *
   * There are no implicit conversions from or to other numeric types, because they can round silently.
   *
@@ -323,7 +326,7 @@ object Decimal64 extends Decimal64Units {
         p = absX * pow10
       }
       val q = Math.floor(p)
-      val d = productError(absX, pow10, p) + absX * dp((k & 127) + 128) + (p - q) + 0.5
+      val d = pow10ProductError(absX, pow10, dph(k & 127), p) + absX * dp((k & 127) + 128) + (p - q) + 0.5
       val r = Math.floor(d) // from -1 to 2
       if (Math.abs(d - r - 0.5) <= 0.499999999999) { // isn't too close to a tie
         var sign = 0
@@ -411,7 +414,7 @@ object Decimal64 extends Decimal64Units {
         p = absX * pow10
       }
       val q = Math.floor(p)
-      val d = floatProductError(absX, pow10, p) + absX * dp((k & 127) + 128) + (p - q) + 0.5
+      val d = floatProductError(absX, pow10, dph(k & 127), p) + absX * dp((k & 127) + 128) + (p - q) + 0.5
       val r = Math.floor(d)
       // The minimal non-zero distance to a tie is 2^-29.7 for all floats
       val isTie = Math.abs(d - r - 0.5) > 0.499999999999
@@ -471,7 +474,7 @@ object Decimal64 extends Decimal64Units {
         val pow10 = dp(k & 127)
         val p = absX * pow10
         m = Math.floor(p)
-        val r = floatProductError(absX, pow10, p) + absX * dp((k & 127) + 128) + (p - m)
+        val r = floatProductError(absX, pow10, dph(k & 127), p) + absX * dp((k & 127) + 128) + (p - m)
         if (r > 0.5 || r == 0.5 && (m.toInt & 1) != 0) m += 1.0
         val f = positiveToFloat(m, long(m), 398 - k)
         k += 1
@@ -968,10 +971,16 @@ object Decimal64 extends Decimal64Units {
     def clamp(min: Of[U], max: Of[U]): Of[U] =
       if (isLarge(x, min) || isLarge(max, max)) clampAny(x, min, max)
       else {
-        if (isLessFinite(max, min)) illegalRangeError()
+        val m = signedSignificand(x)
+        val m1 = signedSignificand(min)
+        val m2 = signedSignificand(max)
+        val e = biasedExponent(x)
+        val e1 = biasedExponent(min)
+        val e2 = biasedExponent(max)
+        if (isLessDecoded(m2, e2, m1, e1)) illegalRangeError()
         var z = x
-        if (isLessFinite(x, min)) z = min
-        else if (isLessFinite(max, x)) z = max
+        if (isLessDecoded(m, e, m1, e1)) z = min
+        else if (isLessDecoded(m2, e2, m, e)) z = max
         canonizeZero(z)
       }
 
@@ -1112,7 +1121,7 @@ object Decimal64 extends Decimal64Units {
 
     /**
       * Converts to `java.math.BigDecimal` exactly, without trailing zeros, so scales of whole numbers can be
-      * negative.
+      * negative. Values that aren't less than `1E+370` by the absolute value can have trailing zeros, their scale is -369.
       *
       * @return a numerically equal number
       * @throws java.lang.IllegalArgumentException if the value is infinite or NaN
@@ -1414,8 +1423,8 @@ object Decimal64 extends Decimal64Units {
     while ({
       val j = (k + 304) / 19 - 16
       val pow10 = pow10s(k - j * 19)
-      val hi = unsignedMultiplyHigh(m, pow10)
-      val lo = m * pow10
+      var lo = 0L
+      val hi = unsignedMultiplyFull(m, pow10, v => lo = v)
       var n = java.lang.Long.numberOfLeadingZeros(hi)
       var h = hi << n | lo >>> 1 >>> ~n // the highest 64 bits of the exact product
       var l = lo << n
@@ -1428,10 +1437,12 @@ object Decimal64 extends Decimal64Units {
       val i = (j << 1) + 36
       val ph = widePow10s(i)
       val pl = widePow10s(i + 1)
-      val w = n - s - (j * 19 * 108853 >> 15) - 65 // number of fractional bits in the highest 64 bits of the result, from 9
+      val w = n - s - (j * 2068207 >> 15) - 65 // number of fractional bits in the highest 64 bits of the result, from 9
       // The lowest 2 bits are dropped to have only one carry, 4 is greater than the total error to get exact values rounded up
-      val low = (unsignedMultiplyHigh(h, pl) >>> 2) + (unsignedMultiplyHigh(ph, l) >>> 2) + (h * ph >>> 2) + 4L
-      val high = unsignedMultiplyHigh(h, ph) + (low >>> 62)
+      var product = 0L // the lowest 64 bits
+      val productHigh = unsignedMultiplyFull(h, ph, v => product = v)
+      val low = (unsignedMultiplyHigh(h, pl) >>> 2) + (unsignedMultiplyHigh(ph, l) >>> 2) + (product >>> 2) + 4L
+      val high = productHigh + (low >>> 62)
       val rest = high << -w | low << 2 >>> w // 64 fractional bits, is 0 for integers and 2^63 for ties only
       q = high >>> w
       r = 0L // the doubled remainder of division by 4 that has the same order with 0 and the half as the exact one
@@ -1460,6 +1471,20 @@ object Decimal64 extends Decimal64Units {
     val yh = y >>> 32
     val t = xh * yl + (xl * yl >>> 32)
     xh * yh + (t >>> 32) + (xl * yh + (t & 0xFFFFFFFFL) >>> 32)
+  }
+
+  // Returns the highest 64 bits of the unsigned product and passes the lowest ones, that are composed from the same products
+  // of 32-bit parts
+  private inline def unsignedMultiplyFull(x: Long, y: Long, inline low: Long => Unit): Long = {
+    val xl = x & 0xFFFFFFFFL
+    val xh = x >>> 32
+    val yl = y & 0xFFFFFFFFL
+    val yh = y >>> 32
+    val ll = xl * yl
+    val t = xh * yl + (ll >>> 32)
+    val w = xl * yh + (t & 0xFFFFFFFFL)
+    low(w << 32 | ll & 0xFFFFFFFFL)
+    xh * yh + (t >>> 32) + (w >>> 32)
   }
 
   private def fromAnyBigDecimal(x: BigDecimal, rm: Int): Decimal64 = {
@@ -1616,6 +1641,15 @@ object Decimal64 extends Decimal64Units {
     val xl = x - xh
     val cy = y * 134217729.0
     val yh = cy - (cy - y)
+    val yl = y - yh
+    xl * yl - (p - xh * yh - xl * yh - xh * yl)
+  }
+
+  // The same as `productError`, but for a power of 10 with its high part from `dph`
+  private inline def pow10ProductError(x: Double, y: Double, yh: Double, p: Double): Double = {
+    val cx = x * 134217729.0
+    val xh = cx - (cx - x)
+    val xl = x - xh
     val yl = y - yh
     xl * yl - (p - xh * yh - xl * yh - xh * yl)
   }
@@ -1802,6 +1836,13 @@ object Decimal64 extends Decimal64Units {
     else x & 0x1FFFFFFFFFFFFFL
 
   // Requires finite values
+  private def finiteUnscaledValue(x: Long): Long = {
+    var m = finiteSignificand(x)
+    if (x < 0L) m = -m
+    m
+  }
+
+  // Requires finite values
   private[decimal64] def finiteScale(x: Long): Int = {
     var offset = 53
     if ((x & 0x6000000000000000L) == 0x6000000000000000L) offset = 51
@@ -1873,9 +1914,13 @@ object Decimal64 extends Decimal64Units {
   }
 
   // Requires finite values with significands that are less than 2^53
-  private inline def isLessFinite(x: Long, y: Long): Boolean = {
-    val de = biasedExponent(x) - biasedExponent(y)
-    signedSignificand(x) * dp(Math.min(Math.max(de, 0), 16)) < signedSignificand(y) * dp(Math.min(Math.max(-de, 0), 16))
+  private inline def isLessFinite(x: Long, y: Long): Boolean =
+    isLessDecoded(signedSignificand(x), biasedExponent(x), signedSignificand(y), biasedExponent(y))
+
+  // Requires signed significands that are less than 2^53 by the absolute value and their biased exponents
+  private inline def isLessDecoded(m1: Double, e1: Int, m2: Double, e2: Int): Boolean = {
+    val de = e1 - e2
+    m1 * dp(Math.min(Math.max(de, 0), 16)) < m2 * dp(Math.min(Math.max(-de, 0), 16))
   }
 
   @noinline
@@ -1946,15 +1991,14 @@ object Decimal64 extends Decimal64Units {
     val significandMask = 0x1FFFFFFFFFFFFFL
     val largeMask = 0x6000000000000000L
     var m1 = x & significandMask
-    var offset1 = 53
+    var m2 = y & significandMask
+    var offset1, offset2 = 53
     if ((x & largeMask) == largeMask) {
       val infinity = 0x7800000000000000L
       if ((x & infinity) == infinity) return divideNonFinite(x, y)
       m1 = largeSignificand(x)
       offset1 = 51
     }
-    var m2 = y & significandMask
-    var offset2 = 53
     if ((y & largeMask) == largeMask) {
       val infinity = 0x7800000000000000L
       if ((y & infinity) == infinity) return divideNonFinite(x, y)
@@ -2142,8 +2186,7 @@ object Decimal64 extends Decimal64Units {
         val c3 = q0 * 134217729.0
         val a3 = c3 - (c3 - q0)
         val b3 = q0 - a3
-        val c4 = pow10 * 134217729.0 // is calculated in parallel with the division
-        val a4 = c4 - (c4 - pow10)
+        val a4 = dph(d)
         val b4 = pow10 - a4
         val p2 = q0 * pow10
         val rh = p - p2
@@ -2284,8 +2327,7 @@ object Decimal64 extends Decimal64Units {
         val c1 = n1 * 134217729.0
         val a1 = c1 - (c1 - n1)
         val b1 = n1 - a1
-        val c2 = pow10 * 134217729.0
-        val a2 = c2 - (c2 - pow10)
+        val a2 = dph(Math.min(k, 22))
         val b2 = pow10 - a2
         val c3 = q0 * 134217729.0
         val a3 = c3 - (c3 - q0)
@@ -2376,7 +2418,7 @@ object Decimal64 extends Decimal64Units {
       pow10 = 1.0E22
     }
     val p1 = m * pow10
-    val e1 = productError(m, pow10, p1) + rest * pow10
+    val e1 = pow10ProductError(m, pow10, dph(Math.min(k, 22)), p1) + rest * pow10
     val q0 = Math.floor(Math.sqrt(p1)) // with an error up to 3.2
     val c = q0 * 134217729.0
     val a = c - (c - q0)
@@ -2458,7 +2500,7 @@ object Decimal64 extends Decimal64Units {
   private def fastAddDecoded(x: Long, y: Long, xh: Int, xl: Int, yh: Int, yl: Int, e1: Int, xh1: Int, e2: Int, yh1: Int): Long =
     fastAddFinite(x, y, xh, xl, yh, yl, e1, xh1, e2, yh1, true, 6) // RoundingMode.HALF_EVEN
 
-  private inline def fastAddFinite(x: Long, y: Long, xh: Int, xl: Int, yh: Int, yl: Int, e1: Int, xh1: Int, e2: Int, yh1: Int,
+  private inline def fastAddFinite(inline x: Long, y: Long, xh: Int, xl: Int, yh: Int, yl: Int, e1: Int, xh1: Int, e2: Int, yh1: Int,
                                    inline isHalfEven: Boolean, rm: Int): Long = {
     var h1 = xh1
     var h2 = yh1
@@ -2480,10 +2522,10 @@ object Decimal64 extends Decimal64Units {
     val high2 = h2 * dp(DP32)
     val m2 = high2 + unsigned(l2)
     var k = 15 - ((bits(h1, l1) - 1) * 315653 >> 20) // the power of 10 to scale to 16 digits or greater by 1
-    var pow10k = dp(k)
-    if (k != 0 && m1 * pow10k >= 1.0E16) {
+    var scaled = m1 * dp(k)
+    if (k != 0 && scaled >= 1.0E16) {
       k -= 1
-      pow10k = dp(k)
+      scaled = m1 * dp(k)
     }
     if (e > 750 || e < k || m1 == 0.0) (inline if (isHalfEven) add(x, y) else 0L)
     else if (de <= k) {
@@ -2502,11 +2544,10 @@ object Decimal64 extends Decimal64Units {
         }
       }
       else packDouble((if (m < 0.0) 1 else 0) << 31 ^ sign, a, e - de)
-    } else if (de - k > 16 && m1 * pow10k > 1.0E15 && (inline if (isHalfEven) true else (rm & 6) == 4)) { // the second argument is less than 0.1 of the last digit
+    } else if (de - k > 16 && scaled > 1.0E15 && (inline if (isHalfEven) true else (rm & 6) == 4)) { // the second argument is less than 0.1 of the last digit
       if (h1 < 0x200000) packDouble(sign, m1, e) // products that are passed by `fma` can have trailing zeros
       else long(h1 & 0x7FFFF | e << 19 | sign | 0x60000000, l1)
     } else {
-      val scaled = m1 * pow10k
       val d = Math.min(de - k, 18)
       val pow10 = dp(d)
       var t = Math.floor(m2 / pow10 + 0.5)
@@ -2626,8 +2667,7 @@ object Decimal64 extends Decimal64Units {
       val c1 = r * 134217729.0
       val a1 = c1 - (c1 - r)
       val b1 = r - a1
-      val c3 = pow10 * 134217729.0
-      val a3 = c3 - (c3 - pow10)
+      val a3 = dph(k)
       val b3 = pow10 - a3
       val c4 = q * 134217729.0
       val a4 = c4 - (c4 - q)
@@ -2645,15 +2685,14 @@ object Decimal64 extends Decimal64Units {
     val significandMask = 0x1FFFFFFFFFFFFFL
     val largeMask = 0x6000000000000000L
     var m1 = x & significandMask
-    var offset1 = 53
+    var m2 = y & significandMask
+    var offset1, offset2 = 53
     if ((x & largeMask) == largeMask) {
       val infinity = 0x7800000000000000L
       if ((x & infinity) == infinity) return remainderNonFinite(x, y)
       m1 = largeSignificand(x)
       offset1 = 51
     }
-    var m2 = y & significandMask
-    var offset2 = 53
     if ((y & largeMask) == largeMask) {
       val infinity = 0x7800000000000000L
       if ((y & infinity) == infinity) return remainderNonFinite(x, y)
@@ -2679,9 +2718,10 @@ object Decimal64 extends Decimal64Units {
     val inv = 1.0 / d.toDouble // the only division
     val k = Math.min(de, 18)
     val pow10 = dp(k)
-    if (de > 18 || pow10 * m1.toDouble * inv > 9.0E18) remainderFar(sign, m1, d, de, e, inv)
+    val q = pow10 * m1.toDouble * inv // the estimated quotient
+    if (de > 18 || q > 9.0E18) remainderFar(sign, m1, d, de, e, inv)
     else {
-      val r = multiplyModulo(m1, pow10s(k), pow10, d, inv)
+      val r = reduceModulo(m1 * pow10s(k), q, d, inv)
       pack(sign, (r >> 63 & d) + r, e)
     }
   }
@@ -2718,10 +2758,14 @@ object Decimal64 extends Decimal64Units {
   // Returns the remainder of `x * y / d` that is rounded to nearest, so can be negative, but its absolute value is less than `d`.
   // Requires absolute values that are not greater than 1.1 * 10^16 for `d`, 10^34 for the product, and 9 * 10^18 for the quotient
   @inline
-  private def multiplyModulo(x: Long, y: Long, doubleY: Double, d: Long, inv: Double): Long = {
+  private def multiplyModulo(x: Long, y: Long, doubleY: Double, d: Long, inv: Double): Long =
+    reduceModulo(x * y, doubleY * x.toDouble * inv, d, inv)
+
+  // Requires the product modulo 2^64 and its estimated quotient
+  private inline def reduceModulo(product: Long, quotient: Double, d: Long, inv: Double): Long = {
     // The relative error of the estimated quotient is less than 2^-50.6, so the remainder is less than 2^63 and is exact in
     // spite of overflows, while its quotient is less than 2^13
-    val r = x * y - (doubleY * x.toDouble * inv).toLong * d
+    val r = product - quotient.toLong * d
     r - ((r.toDouble * inv + 8192.5).toLong - 8192L) * d
   }
 
@@ -2737,10 +2781,9 @@ object Decimal64 extends Decimal64Units {
       val lo = low32(p)
       val sign = (xh ^ yh) & 0x80000000
       val zh = (z >>> 32).toInt
-      val product = long(hi | e << 21 | sign, lo)
-      if ((zh << 1 & zh & 0x40000000) != 0) fastAddLarge(product, z)
-      else {
-        fastAddFinite(product, z, sign, lo, zh, z.toInt, e, hi,
+      if ((zh << 1 & zh & 0x40000000) != 0) fastAddLarge(long(hi | e << 21 | sign, lo), z)
+      else { // the packed product is created only for rare cases
+        fastAddFinite(long(hi | e << 21 | sign, lo), z, sign, lo, zh, z.toInt, e, hi,
           zh >>> 21 & 0x3FF, zh & 0x1FFFFF, true, 6) // RoundingMode.HALF_EVEN
       }
     }
@@ -2819,7 +2862,7 @@ object Decimal64 extends Decimal64Units {
         t = m3 * pow10
         if (t * 1.0E-18 > p && rm > 3 && rm != 7) return z // the product is too small to change the rounded sum
         val pow10e = dp(j + 128)
-        te = productError(m3, pow10, t) + (m3 * pow10e + c3 * pow10)
+        te = pow10ProductError(m3, pow10, dph(j), t) + (m3 * pow10e + c3 * pow10)
         if (j < 32) tl = zl * (low32(pow10) + low32(pow10e)) // the sum is exact modulo 2^32
         if (neg) {
           t = -t
@@ -2853,7 +2896,7 @@ object Decimal64 extends Decimal64Units {
         }
         val q0 = Math.floor(sh / pow10)
         val p2 = q0 * pow10
-        val rl = sl - (productError(q0, pow10, p2) + q0 * dp(d + 128))
+        val rl = sl - (pow10ProductError(q0, pow10, dph(d), p2) + q0 * dp(d + 128))
         val rh = sh - p2
         var dq = Math.floor((rh + rl) / pow10 + 0.5)
         var r = (rh - dq * pow10) + rl
@@ -2916,15 +2959,15 @@ object Decimal64 extends Decimal64Units {
     val significandMask = 0x1FFFFFFFFFFFFFL
     val largeMask = 0x6000000000000000L
     var m1 = x & significandMask
-    var offset1 = 53
+    var m2 = y & significandMask
+    var m3 = z & significandMask
+    var offset1, offset2, offset3 = 53
     if ((x & largeMask) == largeMask) {
       val infinity = 0x7800000000000000L
       if ((x & infinity) == infinity) return fmaNonFinite(x, y, z)
       m1 = largeSignificand(x)
       offset1 = 51
     }
-    var m2 = y & significandMask
-    var offset2 = 53
     if ((y & largeMask) == largeMask) {
       val infinity = 0x7800000000000000L
       if ((y & infinity) == infinity) return fmaNonFinite(x, y, z)
@@ -2933,8 +2976,6 @@ object Decimal64 extends Decimal64Units {
     }
     val e = ((x >>> offset1).toInt & 0x3FF) + ((y >>> offset2).toInt & 0x3FF) - 398
     val sign = (x ^ y) & 0x8000000000000000L
-    var m3 = z & significandMask
-    var offset3 = 53
     if ((z & largeMask) == largeMask) {
       val infinity = 0x7800000000000000L
       if ((z & infinity) == infinity) return fmaNonFinite(x, y, z)
@@ -3026,14 +3067,16 @@ object Decimal64 extends Decimal64Units {
   private def roundWide(signOfSum: Long, estimatedSum: Double, low: Long, sticky: Boolean, e: Int, rm: Int): Long = {
     var lo = low
     var sign = (signOfSum >>> 32).toInt
-    var hi = Math.floor((estimatedSum - unsignedLong(lo)) * 5.421010862427522E-20 + 0.5) // is divided by 2^64
+    var l = unsignedLong(lo)
+    var hi = Math.floor((estimatedSum - l) * 5.421010862427522E-20 + 0.5) // is divided by 2^64
     if (hi < 0.0) {
       sign ^= 0x80000000
       lo = -lo
       hi = -hi
       if (lo != 0L) hi -= 1.0
+      l = unsignedLong(lo)
     }
-    val s = hi * 1.8446744073709552E19 + unsignedLong(lo)
+    val s = hi * 1.8446744073709552E19 + l
     if (hi == 0.0 && lo >= 0L && lo <= 10000000000000000L && !sticky) {
       if (rm != 6) fromSignificand(sign, lo, 398 - e, rm) // RoundingMode.HALF_EVEN
       else if (Integer.compareUnsigned(e, 750) <= 0) packLong(sign, lo, e)
@@ -3212,15 +3255,14 @@ object Decimal64 extends Decimal64Units {
     val significandMask = 0x1FFFFFFFFFFFFFL
     val largeMask = 0x6000000000000000L
     var m1 = x & significandMask
-    var offset1 = 53
+    var m2 = y & significandMask
+    var offset1, offset2 = 53
     if ((x & largeMask) == largeMask) {
       val infinity = 0x7800000000000000L
       if ((x & infinity) == infinity) return multiplyNonFinite(x, y)
       m1 = largeSignificand(x)
       offset1 = 51
     }
-    var m2 = y & significandMask
-    var offset2 = 53
     if ((y & largeMask) == largeMask) {
       val infinity = 0x7800000000000000L
       if ((y & infinity) == infinity) return multiplyNonFinite(x, y)
@@ -3277,9 +3319,13 @@ object Decimal64 extends Decimal64Units {
     // The power of 10 to scale the ratio is calculated from its binary exponent, then is decreased by 1 if the scaled ratio
     // exceeds 10^16 by more than 6 units in the last place
     var k = 1326894 - (java.lang.Double.doubleToRawLongBits(ratio) - 6L >>> 52).toInt * 1233 >> 12 // from 0 to 33
-    if (dp(k) * ratio > 1.0000000000000012E16) k -= 1
+    var scaled = dp(k) * ratio
+    if (scaled > 1.0000000000000012E16) {
+      k -= 1
+      scaled = dp(k) * ratio
+    }
     // The error of the estimated quotient is less than 8, so after subtraction of 8 it isn't greater than the exact one
-    val q0 = (dp(k) * ratio).toLong - 8L
+    val q0 = scaled.toLong - 8L
     val r0 = pow10s(k) * m1 - q0 * m2 // not greater than 17 * m2, exact in spite of overflows
     // Gives either the right correction or the next one, then the exact remainder selects from them
     val dq = (r0.toDouble * inv + 0.5000001).toInt
@@ -3300,15 +3346,14 @@ object Decimal64 extends Decimal64Units {
     val significandMask = 0x1FFFFFFFFFFFFFL
     val largeMask = 0x6000000000000000L
     var m1 = x & significandMask
-    var offset1 = 53
+    var m2 = y & significandMask
+    var offset1, offset2 = 53
     if ((x & largeMask) == largeMask) {
       val infinity = 0x7800000000000000L
       if ((x & infinity) == infinity) return addNonFinite(x, y)
       m1 = largeSignificand(x)
       offset1 = 51
     }
-    var m2 = y & significandMask
-    var offset2 = 53
     if ((y & largeMask) == largeMask) {
       val infinity = 0x7800000000000000L
       if ((y & infinity) == infinity) return addNonFinite(x, y)
@@ -3582,7 +3627,7 @@ object Decimal64 extends Decimal64Units {
       val pow10 = dp(e - 398 & 127)
       val p = d * pow10
       // The exact product is a sum of `p` and `r` with the relative error that is less than 2^-100
-      val r = productError(d, pow10, p) + (d * dp((e - 398 & 127) + 128) + (m - d.toLong).toInt * pow10)
+      val r = pow10ProductError(d, pow10, dph(e - 398 & 127), p) + (d * dp((e - 398 & 127) + 128) + (m - d.toLong).toInt * pow10)
       var z = r * 1.0000000000009095 + p
       if (r * 0.9999999999990905 + p == z) { // isn't too close to a tie
         if (x < 0L) z = -z
@@ -3623,8 +3668,8 @@ object Decimal64 extends Decimal64Units {
     else {
       val j = (e + 342) / 19 - 18
       val pow10 = pow10s(e - j * 19)
-      val hi = unsignedMultiplyHigh(m, pow10)
-      val lo = m * pow10
+      var lo = 0L
+      val hi = unsignedMultiplyFull(m, pow10, v => lo = v)
       var n = java.lang.Long.numberOfLeadingZeros(hi)
       var h = hi << n | lo >>> 1 >>> ~n // the highest 64 bits of the exact product
       var l = lo << n
@@ -3636,11 +3681,13 @@ object Decimal64 extends Decimal64Units {
       }
       val i = (j << 1) + 36
       val ph = widePow10s(i)
-      val low = (unsignedMultiplyHigh(h, widePow10s(i + 1)) >>> 2) + (unsignedMultiplyHigh(ph, l) >>> 2) + (h * ph >>> 2) + 4L
-      val high = unsignedMultiplyHigh(h, ph) + (low >>> 62)
+      var product = 0L // the lowest 64 bits
+      val productHigh = unsignedMultiplyFull(h, ph, v => product = v)
+      val low = (unsignedMultiplyHigh(h, widePow10s(i + 1)) >>> 2) + (unsignedMultiplyHigh(ph, l) >>> 2) + (product >>> 2) + 4L
+      val high = productHigh + (low >>> 62)
       var z = high >>> 1 // from 2^61 to 2^63
       if ((high & 1L) != 0L || (low & 0x3FFFFFFFFFFFFFFFL) > 4L) z |= 1L // the last bit is set for inexact values
-      val s = (j * 19 * 108853 >> 15) - n + 66 // the result is z * 2^s
+      val s = (j * 2068207 >> 15) - n + 66 // the result is z * 2^s
       if (s - java.lang.Long.numberOfLeadingZeros(z) >= -1085) {
         val s1 = s >> 1 // 2 multiplications are exact and don't overflow before the last one
         z.toDouble * java.lang.Double.longBitsToDouble(s1 + 1023L << 52) * java.lang.Double.longBitsToDouble(s - s1 + 1023L << 52)
@@ -3881,15 +3928,14 @@ object Decimal64 extends Decimal64Units {
     val significandMask = 0x1FFFFFFFFFFFFFL
     val largeMask = 0x6000000000000000L
     var m1 = x & significandMask
-    var offset1 = 53
+    var m2 = tick & significandMask
+    var offset1, offset2 = 53
     if ((x & largeMask) == largeMask) {
       val infinity = 0x7800000000000000L
       if ((x & infinity) == infinity) return roundToNonFinite(x, tick)
       m1 = largeSignificand(x)
       offset1 = 51
     }
-    var m2 = tick & significandMask
-    var offset2 = 53
     if ((tick & largeMask) == largeMask) {
       val infinity = 0x7800000000000000L
       if ((tick & infinity) == infinity) return roundToNonFinite(x, tick)
@@ -3905,7 +3951,8 @@ object Decimal64 extends Decimal64Units {
     val de = e1 - e2
     val k1 = Math.max(de, 0)
     val k2 = k1 - de
-    if (Math.max(k1, k2) > 18 || Math.max(dp(k1) * m1.toDouble, dp(k2) * m2.toDouble) > 4.0E18) {
+    // Only the significand with the greater exponent is scaled, another one is less than 10^16
+    if (Math.abs(de) > 18 || dp(k1 + k2) * ((m1 ^ m2) & (de >> 31) ^ m1).toDouble > 4.0E18) {
       roundToMultipleFar(x, m1, m2, e1, e2, rm)
     } else {
       val sign = x & 0x8000000000000000L
@@ -4048,13 +4095,13 @@ object Decimal64 extends Decimal64Units {
       var k = 15 - n
       var pow10 = dp(k & 127)
       var p = absX * pow10
-      if (p > 1.0E16 || p == 1.0E16 && productError(absX, pow10, p) + absX * dp((k & 127) + 128) >= 0.0) {
+      if (p > 1.0E16 || p == 1.0E16 && pow10ProductError(absX, pow10, dph(k & 127), p) + absX * dp((k & 127) + 128) >= 0.0) {
         k -= 1
         pow10 = dp(k & 127)
         p = absX * pow10
       }
       val q = Math.floor(p)
-      val d = productError(absX, pow10, p) + absX * dp((k & 127) + 128) + (p - q)
+      val d = pow10ProductError(absX, pow10, dph(k & 127), p) + absX * dp((k & 127) + 128) + (p - q)
       val dq = Math.floor(d + 0.5)
       val r = d - dq
       val c = Math.abs(r) - 0.5
@@ -4081,7 +4128,7 @@ object Decimal64 extends Decimal64Units {
         b = x
       }
       // The 1st check is required by `productError`, that is exact only for the rounded product
-      if (a * pow10 == b && productError(a, pow10, b) == 0.0) z = packLong(sign, long(m), 398 - k)
+      if (a * pow10 == b && pow10ProductError(a, pow10, dph(n), b) == 0.0) z = packLong(sign, long(m), 398 - k)
     }
     z
   }
@@ -4107,14 +4154,14 @@ object Decimal64 extends Decimal64Units {
   @noinline
   private def addSlowly(x: Long, y: Long, rm: Int): Long =
     if (isZeroOrNonFinite(x) || isZeroOrNonFinite(y)) add(x, y)
-    else addNonZero(Decimal64.unscaledValue(x), Decimal64.scale(x), Decimal64.unscaledValue(y), Decimal64.scale(y), rm)
+    else addNonZero(finiteUnscaledValue(x), finiteScale(x), finiteUnscaledValue(y), finiteScale(y), rm)
 
   @noinline
   private def multiplySlowly(x: Long, y: Long, minExponent: Int, rm: Int): Long = {
     if (isZeroOrNonFinite(x) || isZeroOrNonFinite(y)) return multiplyLarge(x, y)
-    val m1 = Decimal64.unscaledValue(x)
-    val m2 = Decimal64.unscaledValue(y)
-    val scale = Decimal64.scale(x) + Decimal64.scale(y)
+    val m1 = finiteUnscaledValue(x)
+    val m2 = finiteUnscaledValue(y)
+    val scale = finiteScale(x) + finiteScale(y)
     val m = m1 * m2 // is exact when the product is less than 2^63
     val p = m1.toDouble * m2.toDouble
     val absP = Math.abs(p)
@@ -4130,8 +4177,8 @@ object Decimal64 extends Decimal64Units {
   @noinline
   private def divideSlowly(x: Long, y: Long, minExponent: Int, rm: Int): Long = {
     if (isZeroOrNonFinite(x) || isZeroOrNonFinite(y)) return divideAny(x, y)
-    val m1 = Decimal64.unscaledValue(x)
-    val m2 = Decimal64.unscaledValue(y)
+    val m1 = finiteUnscaledValue(x)
+    val m2 = finiteUnscaledValue(y)
     val ratio = m1.toDouble / m2.toDouble
     val k = (18.1 - Math.log10(Math.abs(ratio))).toInt // from 2 to 34, the quotient is from 1.2 * 10^17 to 1.3 * 10^18
     val k1 = Math.min(k, 17)
@@ -4140,7 +4187,7 @@ object Decimal64 extends Decimal64Units {
     // The error of the estimated quotient is less than 701, so the remainder is less than 2^63 and is exact in spite of
     // overflows
     val q = (ratio * pow1.toDouble * pow2.toDouble).toLong
-    fromUnscaledToExponent(correctToOdd(q, m1 * pow1 * pow2 - q * m2, m2), Decimal64.scale(x) - Decimal64.scale(y) + k, minExponent, rm)
+    fromUnscaledToExponent(correctToOdd(q, m1 * pow1 * pow2 - q * m2, m2), finiteScale(x) - finiteScale(y) + k, minExponent, rm)
   }
 
   // Requires non-zero significands that are not greater than 10^16 by the absolute value
@@ -4229,12 +4276,9 @@ object Decimal64 extends Decimal64Units {
     packDouble(sign, q, e)
   }
 
-  // Returns the exact difference between the product and the rounded one, requires `x` that has up to 24 significant bits
-  private inline def floatProductError(x: Double, y: Double, p: Double): Double = {
-    val cy = y * 134217729.0
-    val yh = cy - (cy - y)
-    x * yh - p + (y - yh) * x
-  }
+  // Returns the exact difference between the product and the rounded one, requires `x` that has up to 24 significant bits and
+  // a power of 10 with its high part from `dph`
+  private inline def floatProductError(x: Double, y: Double, yh: Double, p: Double): Double = x * yh - p + (y - yh) * x
 
   // Returns `0L`, that isn't a canonized value, for inexact results if rounding is forbidden or for quotients that have not 16 digits
   private def fromNonZeroFloat(x: Float, rm: Int): Long = {
@@ -4243,13 +4287,13 @@ object Decimal64 extends Decimal64Units {
     var k = 15 - n
     var pow10 = dp(k & 127)
     var p = absX * pow10
-    if (p > 1.0E16 || p == 1.0E16 && floatProductError(absX, pow10, p) + absX * dp((k & 127) + 128) >= 0.0) {
+    if (p > 1.0E16 || p == 1.0E16 && floatProductError(absX, pow10, dph(k & 127), p) + absX * dp((k & 127) + 128) >= 0.0) {
       k -= 1
       pow10 = dp(k & 127)
       p = absX * pow10
     }
     val q = Math.floor(p)
-    val d = floatProductError(absX, pow10, p) + absX * dp((k & 127) + 128) + (p - q)
+    val d = floatProductError(absX, pow10, dph(k & 127), p) + absX * dp((k & 127) + 128) + (p - q)
     val dq = Math.floor(d + 0.5)
     // The minimal non-zero distance to an integer or to a tie is 2^-29.7 for all floats
     var r = d - dq
@@ -4280,7 +4324,7 @@ object Decimal64 extends Decimal64Units {
     val p = d * pow10
     // The exact product is a sum of `p` and `r` with the relative error that is less than 2^-100, while the minimal non-zero
     // relative distance to a half between floats is 2^-82.7 for all values
-    val r = productError(d, pow10, p) + (d * dp((e - 398 & 127) + 128) + (m - d.toLong).toInt * pow10)
+    val r = pow10ProductError(d, pow10, dph(e - 398 & 127), p) + (d * dp((e - 398 & 127) + 128) + (m - d.toLong).toInt * pow10)
     val z = p + r
     val rest = p - z + r // is exact
     var bits = java.lang.Double.doubleToRawLongBits(z)
@@ -4713,5 +4757,44 @@ object Decimal64 extends Decimal64Units {
     -3.643219731549774E-27, -6.228159145777985E-26, -2.092256083012847E-25, 4.525188817411374E-24,
     4.525188817411374E-23, -8.180305391403131E-22, -4.79217360238593E-21, -2.0816681711721686E-20,
     -2.0816681711721684E-19, -5.551115123125783E-18, 4.294967296E9
+  )
+
+  /**
+    * High parts of powers of 10 from 10^-64 to 10^63 with the same indexes as in `dp` for multiplication by the algorithm of
+    * Dekker, their differences with powers of 10 and products with other high and low parts are exact. Is precalculated by:
+    * {{{
+    * val dph: Array[Double] = Array.tabulate(128) { i =>
+    *   val x = s"1e${(i & 127) - ((i & 64) << 1)}".toDouble
+    *   val c = x * 134217729.0
+    *   c - (c - x)
+    * }
+    * }}}
+    */
+  private val dph: Array[Double] = Array(
+    1.0, 10.0, 100.0, 1000.0, 10000.0, 100000.0, 1000000.0, 1.0E7, 1.0E8, 1.0E9, 1.0E10, 1.0E11, 9.99999995904E11,
+    1.0000000090112E13, 1.00000000376832E14, 1.00000000376832E15, 1.0000000004128768E16, 1.000000005781586E17,
+    1.0000000014866186E18, 9.999999980506448E18, 9.999999980506448E19, 1.0000000024486913E21, 1.0000000059671285E22,
+    1.000000000337629E23, 9.999999958340293E23, 1.0000000138484279E25, 1.0000000023192128E26, 1.0000000069308988E27,
+    1.00000000324155E28, 9.999999914356338E28, 9.999999961580003E29, 9.999999999358935E30, 1.0000000090028371E32,
+    9.999999944957273E32, 9.999999944957273E33, 9.999999914008772E34, 1.0000000013043975E36, 9.999999933815813E36,
+    9.999999933815813E37, 1.0000000085933885E39, 9.999999964239427E39, 1.0000000029143138E41, 1.0000000081066106E42,
+    1.0000000039527731E43, 9.999999939835632E43, 9.999999993004752E44, 1.0000000078075343E46, 9.999999873905923E46,
+    9.99999998279628E47, 9.99999998279628E48, 1.0000000087331024E50, 1.000000003157916E51, 1.0000000076180651E52,
+    1.0000000111861843E53, 9.999999997682028E53, 9.999999952010102E54, 9.99999991547256E55, 9.99999991547256E56,
+    9.999999962240613E57, 1.0000000037069497E59, 1.0000000096932604E60, 1.0000000049042118E61, 1.0000000049042118E62,
+    1.0000000018392208E63, 1.0000000086151292E-64, 1.0000000040872896E-63, 1.0000000077095613E-62,
+    1.0000000077095613E-61, 9.999999938000382E-61, 9.99999990090832E-60, 1.0000000078950216E-58, 1.0000000031472377E-57,
+    9.999999955507835E-57, 1.0000000016279468E-55, 9.999999919044855E-55, 1.0000000035726391E-53, 9.999999973496238E-53,
+    1.000000002328036E-51, 9.999999943625765E-51, 1.000000003921128E-49, 9.999999937253397E-49, 1.0000000059602856E-47,
+    1.00000001248559E-46, 1.0000000072653465E-45, 9.999999989129568E-45, 1.0000000022539127E-43, 9.999999915628538E-43,
+    9.999999915628538E-42, 1.0000000018262703E-40, 9.999999963524482E-40, 1.0000000051105636E-38, 9.99999991097579E-38,
+    9.99999991097579E-37, 1.0000000000658891E-35, 9.99999989303917E-35, 1.000000000783354E-33, 1.0000000053751288E-32,
+    1.0000000090485486E-31, 1.0000000031710769E-30, 1.0000000031710769E-29, 1.0000000031710769E-28,
+    1.0000000031710769E-27, 1.0000000079859017E-26, 1.0000000041340418E-25, 9.99999994889578E-25, 9.999999998199587E-24,
+    9.999999998199587E-23, 9.999999935090715E-22, 1.0000000086552009E-20, 1.0000000005772652E-19, 9.999999941149167E-19,
+    1.0000000044546743E-17, 1.0000000003187713E-16, 1.0000000036274937E-15, 1.0000000036274937E-14,
+    9.99999999392329E-14, 9.999999960041972E-13, 9.999999960041972E-12, 9.999999960041972E-11, 9.999999994736442E-10,
+    9.99999993922529E-9, 9.99999993922529E-8, 9.999999974752427E-7, 9.999999974752427E-6, 9.999999929277692E-5,
+    9.999999892897904E-4, 0.010000000009313226, 0.09999999962747097
   )
 }

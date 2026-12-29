@@ -33,8 +33,13 @@ extension (inline sc: StringContext)
     * flags, width, and precision (up to 291) as for `java.math.BigDecimal`: digits are rounded half up, the default
     * locale is used. Non-finite values are printed as for `Double`.
     *
+    * Exponents of `%e` and `%g` have 2 digits at least, while `String.format` can print one digit for `java.math.BigDecimal`
+    * values, like `1.234567891e+9` for `%.9e`. Locales with other digits than ASCII ones are formatted by `String.format`, so its
+    * form of exponents is kept for them.
+    *
     * Unsupported format specifiers and indexes of arguments aren't compiled. Also, arguments aren't compiled if bits can be
-    * printed for them: types with [[Decimal64]] in type parameters, like `List[Decimal64]`, and collections that extend them.
+    * printed for them: types with [[Decimal64]] in type parameters, like `List[Decimal64]` or `Opt[Decimal64]`, and collections
+    * that extend them.
     * That isn't checked for `Any`, unbounded type parameters, and fields of case classes.
     */
   inline def d64(inline args: Any*): String = ${ Decimal64Interpolator.format('sc, 'args) }
@@ -42,7 +47,7 @@ extension (inline sc: StringContext)
 object Decimal64Interpolator {
   // The exclusive limit of widths and precisions. Numbers with up to 16 digits before the decimal point that are printed by `%f`
   // have less than 308 digits, so can be parsed to `BigDecimal` with the default limit of `JsonReader`
-  private val sizeLimit = 292
+  private val sizeLimit = Decimal64Formatter.SizeLimit
 
   def format(sc: Expr[StringContext], args: Expr[Seq[Any]])(using Quotes): Expr[String] = {
     import quotes.reflect._
@@ -64,11 +69,14 @@ object Decimal64Interpolator {
       case _ => None
     }
 
-    // Supports numbers with units, subtypes and opaque types of `Decimal64`, and types that are bounded by them
-    def isDecimal64(tpe: TypeRepr): Boolean = !(tpe <:< nothingTpe) && (tpe <:< decimal64Tpe || (tpe.dealias match {
-      case AndType(l, r) => isDecimal64(l) || isDecimal64(r)
+    // Supports numbers with units, subtypes and opaque types of `Decimal64`, and types that are bounded by them. Other types with
+    // `Decimal64` in type parameters, like `Opt[Decimal64]`, aren't numbers even if they are hidden by opaque types, `depth` limits
+    // checking of type parameters of recursive types
+    def isDecimal64(tpe: TypeRepr, depth: Int = 10): Boolean = !(tpe <:< nothingTpe) && (tpe <:< decimal64Tpe || (tpe.dealias match {
+      case AndType(l, r) => isDecimal64(l, depth) || isDecimal64(r, depth)
       case AppliedType(t, _) if t.typeSymbol == decimal64Symbol => true
-      case _ => underlyingType(tpe).exists(isDecimal64)
+      case AppliedType(_, tpes) if depth > 0 && tpes.exists(isDecimal64(_, depth - 1)) => false
+      case _ => underlyingType(tpe).exists(isDecimal64(_, depth))
     }))
 
     // Checks if bits would be printed for values of the type, `depth` limits checking of recursive types

@@ -249,6 +249,9 @@ lazy val `jsoniter-scala-decimal64` = crossProject(JVMPlatform, JSPlatform, Nati
   )
 
 lazy val `jsoniter-scala-decimal64JVM` = `jsoniter-scala-decimal64`.jvm
+  .settings(
+    Test / fork := true // tests of formatting change the default locale, that should not affect tests of other modules
+  )
 
 lazy val `jsoniter-scala-decimal64JS` = `jsoniter-scala-decimal64`.js
   .settings(jsSettings)
