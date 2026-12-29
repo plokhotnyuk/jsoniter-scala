@@ -31,6 +31,7 @@ class DFPSpec extends Decimal64SpecBase {
   "DFP" should {
     "return the same numbers as Decimal64" in {
       checkAll(new Add)(b => canonizedBits(b.dfp()) shouldBe bits(b.decimal64()))
+      checkAll(new Subtract)(b => canonizedBits(b.dfp()) shouldBe bits(b.decimal64()))
       checkAll(new Multiply)(b => canonizedBits(b.dfp()) shouldBe bits(b.decimal64()))
       checkAll(new Divide)(b => canonizedBits(b.dfp()) shouldBe bits(b.decimal64()))
       checkAll(new Fma)(b => canonizedBits(b.dfp()) shouldBe bits(b.decimal64()))
@@ -40,6 +41,7 @@ class DFPSpec extends Decimal64SpecBase {
       checkAll(new Max)(b => canonizedBits(b.dfp()) shouldBe bits(b.decimal64()))
       checkAll(new FromBigDecimal)(b => canonizedBits(b.dfp()) shouldBe bits(b.decimal64()))
       checkAll(new FromDouble)(b => canonizedBits(b.dfp()) shouldBe bits(b.decimal64()))
+      checkAll(new FromDoubleLiteral)(b => canonizedBits(b.dfp()) shouldBe bits(b.decimal64()))
       checkAll(new FromFloat)(b => canonizedBits(b.dfp()) shouldBe bits(b.decimal64()))
       checkAll(new FromInt)(b => canonizedBits(b.dfp()) shouldBe bits(b.decimal64()))
       checkAll(new FromLong)(b => canonizedBits(b.dfp()) shouldBe bits(b.decimal64()))
