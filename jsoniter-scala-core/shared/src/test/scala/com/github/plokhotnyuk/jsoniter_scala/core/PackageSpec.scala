@@ -358,6 +358,14 @@ class PackageSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCheck
       check(scanJsonValuesFromStream(_)(_)(reentrantCodec))
       check(scanJsonValuesFromStreamReentrant(_)(_)(reentrantCodec))
     }
+    "allow nested parsing and serialization in the consumer when using the reentrant routine" in {
+      var users: Seq[User] = Seq.empty
+      scanJsonValuesFromStreamReentrant(new ByteArrayInputStream(valueStreamJson)) { (u: User) =>
+        users = users :+ readFromString(writeToString(u)(codec))(codec)
+        true
+      }(codec)
+      users shouldBe Seq(user, user1, user2)
+    }
     "scanning of JSON values can be interrupted by returning `false` from the consumer" in {
       def check(f: (InputStream, User => Boolean) => Unit): Unit = {
         var users: Seq[User] = Seq.empty
@@ -402,6 +410,14 @@ class PackageSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCheck
       check(scanJsonArrayFromStreamReentrant(_)(_)(codec))
       check(scanJsonArrayFromStream(_)(_)(reentrantCodec))
       check(scanJsonArrayFromStreamReentrant(_)(_)(reentrantCodec))
+    }
+    "allow nested parsing and serialization in the consumer when using the reentrant routine" in {
+      var users: Seq[User] = Seq.empty
+      scanJsonArrayFromStreamReentrant(new ByteArrayInputStream(arrayJson)) { (u: User) =>
+        users = users :+ readFromString(writeToString(u)(codec))(codec)
+        true
+      }(codec)
+      users shouldBe Seq(user, user1, user2)
     }
     "scanning of JSON array values can be interrupted by returning `false` from the consumer" in {
       def check(f: (InputStream, User => Boolean) => Unit): Unit = {

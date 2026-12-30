@@ -489,11 +489,12 @@ JsonCodecMaker.make[Device](CodecMakerConfig.withFieldNameMapper { case s => Nam
 ```
 
 4. Nested parsing or serialization routines fail with
-   [unexpected errors](https://github.com/plokhotnyuk/jsoniter-scala/issues/923), because they reuse the same
-   `JsonReader` or `JsonWriter` instance:
+   [unexpected errors](https://github.com/plokhotnyuk/jsoniter-scala/issues/923) or silently give wrong results, because
+   they reuse the same `JsonReader` or `JsonWriter` instance of the current thread:
 ```scala
 scanJsonValuesFromStream[String](in) { s =>
-  readFromString[String](s)
+  println(readFromString[Device](s))
+  true
 }
 ```
 
@@ -501,7 +502,8 @@ Workaround: use `...Reentrant` routines for all but the innermost call. They cre
 instance on each call:
 ```scala
 scanJsonValuesFromStreamReentrant[String](in) { s =>
-  readFromString[String](s)
+  println(readFromString[Device](s))
+  true
 }
 ```
 
