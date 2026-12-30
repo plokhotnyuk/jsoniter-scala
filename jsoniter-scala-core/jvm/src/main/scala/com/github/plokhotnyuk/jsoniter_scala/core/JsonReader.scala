@@ -3886,23 +3886,22 @@ final class JsonReader private[jsoniter_scala](
     else if (e10 >= 310) Double.PositiveInfinity
     else {
       var shift = java.lang.Long.numberOfLeadingZeros(m10)
+      var maxError = 2L // truncation of the power of 10 and truncation of the product give less than 1 unit each
+      if (m10 >= 922337203685477580L) maxError += 1L << shift // dropped digits give less than 1 unit before the shift
       var m2 = ByteArrayAccess.unsignedMultiplyHigh3(pow10Mantissas(e10 + 343), m10 << shift) // FIXME: Use Math.unsignedMultiplyHigh after dropping of JDK 17 support
       var e2 = (e10 * 108853 >> 15) - shift + 1 // (e10 * Math.log(10) / Math.log(2)).toInt - shift + 1
       shift = java.lang.Long.numberOfLeadingZeros(m2)
       m2 <<= shift
       e2 -= shift
-      val roundingError =
-        (if (m10 < 922337203685477580L) 1
-        else 19) << shift
       val truncatedBitNum = Math.max(-1074 - e2, 11)
       val savedBitNum = 64 - truncatedBitNum
-      val halfwayDiff =
+      val halfwayDiff = // the distance up to the halfway point minus 1, `m2` is never greater than the exact value
         if (savedBitNum >= 0) {
           val mask = -1L >>> savedBitNum
-          (m2 & mask) - (mask >>> 1)
-        } else m2 + 1 // the halfway point is 2^64 or above here, so it is an upper bound that is always <= 0
-      if (Math.abs(halfwayDiff) > roundingError) java.lang.Double.longBitsToDouble {
-        var md = halfwayDiff >> 63 // -1 when rounding down and 0 when rounding up, halfwayDiff cannot be 0 here
+          (mask >>> 1) - (m2 & mask)
+        } else ~m2 // the halfway point is 2^64 or above here, so it is a lower bound that is always >= 0
+      if (java.lang.Long.compareUnsigned(halfwayDiff + 1, maxError << shift) >= 0) java.lang.Double.longBitsToDouble {
+        var md = ~(halfwayDiff >> 63) // -1 when rounding down and 0 when rounding up, halfwayDiff cannot be -1 here
         if (savedBitNum > 0) md += m2 >>> truncatedBitNum
         // The implicit bit of normal mantissas increments the exponent, so subnormals, carries after rounding and
         // overflows to infinity are handled without branches. The -1 of rounding down (added back after `min`) prevents
@@ -3911,8 +3910,8 @@ final class JsonReader private[jsoniter_scala](
       } else toDoubleExact(m10, e10, m2, e2, from, pos)
     }
 
-  // Selects from two adjacent values by exact comparison of the number with the halfway point between them. Parsing by
-  // `java.lang.Double.parseDouble` is not used because it calls `strtod` that can abort the process on macOS
+  // Selects from two adjacent values by exact comparison of the number with the halfway point between them without
+  // creation of strings
   @noinline
   private[this] def toDoubleExact(m10: Long, e10: Int, m2: Long, e2: Int, from: Int, pos: Int): Double = {
     val truncatedBitNum = Math.max(-1074 - e2, 11)
@@ -4246,23 +4245,22 @@ final class JsonReader private[jsoniter_scala](
     else if (e10 >= 39) Float.PositiveInfinity
     else {
       var shift = java.lang.Long.numberOfLeadingZeros(m10)
+      var maxError = 2L // truncation of the power of 10 and truncation of the product give less than 1 unit each
+      if (m10 >= 922337203685477580L) maxError += 1L << shift // dropped digits give less than 1 unit before the shift
       var m2 = ByteArrayAccess.unsignedMultiplyHigh3(pow10Mantissas(e10 + 343), m10 << shift) // FIXME: Use Math.unsignedMultiplyHigh after dropping of JDK 17 support
       var e2 = (e10 * 108853 >> 15) - shift + 1 // (e10 * Math.log(10) / Math.log(2)).toInt - shift + 1
       shift = java.lang.Long.numberOfLeadingZeros(m2)
       m2 <<= shift
       e2 -= shift
-      val roundingError =
-        (if (m10 < 922337203685477580L) 1
-        else 19) << shift
       val truncatedBitNum = Math.max(-149 - e2, 40)
       val savedBitNum = 64 - truncatedBitNum
-      val halfwayDiff =
+      val halfwayDiff = // the distance up to the halfway point minus 1, `m2` is never greater than the exact value
         if (savedBitNum >= 0) {
           val mask = -1L >>> savedBitNum
-          (m2 & mask) - (mask >>> 1)
-        } else m2 + 1 // the halfway point is 2^64 or above here, so it is an upper bound that is always <= 0
-      if (Math.abs(halfwayDiff) > roundingError) java.lang.Float.intBitsToFloat {
-        var mf = (halfwayDiff >> 63).toInt // -1 when rounding down and 0 when rounding up, halfwayDiff cannot be 0 here
+          (mask >>> 1) - (m2 & mask)
+        } else ~m2 // the halfway point is 2^64 or above here, so it is a lower bound that is always >= 0
+      if (java.lang.Long.compareUnsigned(halfwayDiff + 1, maxError << shift) >= 0) java.lang.Float.intBitsToFloat {
+        var mf = ~(halfwayDiff >> 63).toInt // -1 when rounding down and 0 when rounding up, halfwayDiff cannot be -1 here
         if (savedBitNum > 0) mf += (m2 >>> truncatedBitNum).toInt
         // The implicit bit of normal mantissas increments the exponent, so subnormals, carries after rounding and
         // overflows to infinity are handled without branches. The -1 of rounding down (added back after `min`) prevents
