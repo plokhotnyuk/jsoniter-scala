@@ -945,7 +945,8 @@ object JsonCodecMaker {
       val trees = new mutable.ArrayBuffer[Tree]
       // Indices of unused parameters that are not generated for decoding and encoding methods, so arguments for them are
       // removed from calls of these methods after generation of all trees
-      val unusedArgIndices = new mutable.HashMap[TermName, Int]
+      val paramIndices = new mutable.HashMap[TermName, Int] // of `default` and `x` in decoding and encoding methods
+      val unusedParamIndices = new mutable.HashMap[TermName, Int]
       var fieldNamesNum = 0
 
       def findImplicitKeyCodec(tpe: Type): Tree = inferredKeyCodecs.getOrElseUpdate(tpe, {
@@ -2167,18 +2168,9 @@ object JsonCodecMaker {
             }
             out.writeArrayEnd()"""
 
-      def isUsed(name: TermName, body: Tree): Boolean = body.exists {
-        case Ident(n) => n == name
-        case _ => false
-      }
-
-      // A lambda parameter that is not used in the body is named `_` to avoid 'parameter ... is never used' warnings
-      def genLambdaParam(name: TermName, body: Tree): ValDef =
-        ValDef(Modifiers(Flag.PARAM), if (isUsed(name, body)) name else c.universe.termNames.WILDCARD, TypeTree(), EmptyTree)
-
       def genWriteMapScala213(x: Tree, writeKey: Tree, writeVal: Tree): Tree =
         q"""out.writeObjectStart()
-            $x.foreachEntry { (${genLambdaParam(TermName("k"), writeKey)}, v) =>
+            $x.foreachEntry { (k, v) =>
               ..$writeKey
               ..$writeVal
             }
@@ -2186,7 +2178,7 @@ object JsonCodecMaker {
 
       def genWriteMapAsArrayScala213(x: Tree, writeKey: Tree, writeVal: Tree): Tree =
         q"""out.writeArrayStart()
-            $x.foreachEntry { (${genLambdaParam(TermName("k"), writeKey)}, v) =>
+            $x.foreachEntry { (k, v) =>
               out.writeArrayStart()
               ..$writeKey
               ..$writeVal
@@ -2318,16 +2310,9 @@ object JsonCodecMaker {
         val decodeMethodName = termNames.getOrElse(termNameKey, {
           val name = TermName(s"d${termNames.size}")
           termNames.update(termNameKey, name)
+          paramIndices.update(name, 1)
           val mTpe = termNameKey.tpe
-          val body = f
-          trees += {
-            if (isUsed(TermName("default"), body)) {
-              q"private[this] def $name(in: _root_.com.github.plokhotnyuk.jsoniter_scala.core.JsonReader, default: $mTpe): $mTpe = $body"
-            } else {
-              unusedArgIndices.update(name, 1)
-              q"private[this] def $name(in: _root_.com.github.plokhotnyuk.jsoniter_scala.core.JsonReader): $mTpe = $body"
-            }
-          }
+          trees += q"private[this] def $name(in: _root_.com.github.plokhotnyuk.jsoniter_scala.core.JsonReader, default: $mTpe): $mTpe = $f"
           name
         })
         q"$decodeMethodName(in, $arg)"
@@ -2337,16 +2322,9 @@ object JsonCodecMaker {
         val encodeMethodName = termNames.getOrElse(termNameKey, {
           val name = TermName(s"e${termNames.size}")
           termNames.update(termNameKey, name)
+          paramIndices.update(name, 0)
           val mTpe = termNameKey.tpe
-          val body = f
-          trees += {
-            if (isUsed(TermName("x"), body)) {
-              q"private[this] def $name(x: $mTpe, out: _root_.com.github.plokhotnyuk.jsoniter_scala.core.JsonWriter): _root_.scala.Unit = $body"
-            } else {
-              unusedArgIndices.update(name, 0)
-              q"private[this] def $name(out: _root_.com.github.plokhotnyuk.jsoniter_scala.core.JsonWriter): _root_.scala.Unit = $body"
-            }
-          }
+          trees += q"private[this] def $name(x: $mTpe, out: _root_.com.github.plokhotnyuk.jsoniter_scala.core.JsonWriter): _root_.scala.Unit = $f"
           name
         })
         q"$encodeMethodName($arg, out)"
@@ -3600,21 +3578,45 @@ object JsonCodecMaker {
         }
       }
 
-      // Calls can be generated before bodies of called methods (for recursive types), so arguments for unused parameters
-      // are removed after generation of all trees
-      def removeUnusedArgs(tree: Tree): Tree =
-        if (unusedArgIndices.isEmpty) tree
-        else new Transformer {
-          override def transform(tree: Tree): Tree = tree match {
-            case Apply(fun @ Ident(name: TermName), args) if unusedArgIndices.contains(name) =>
-              val i = unusedArgIndices(name)
-              treeCopy.Apply(tree, fun, transformTrees(args.take(i) ++ args.drop(i + 1)))
-            case _ => super.transform(tree)
+      def isUsed(name: Name, body: Tree): Boolean = body.exists {
+        case Ident(n) => n == name
+        case _ => false
+      }
+
+      // Removes unused parameters of decoding and encoding methods with arguments of their calls, and names of other unused
+      // parameters and variables to avoid 'parameter ... is never used' warnings. It is repeated while new unused parameters
+      // are found, because their removal can turn parameters of callers to unused ones
+      @tailrec
+      def removeUnusedParams(tree: Tree): Tree = {
+        val size = unusedParamIndices.size
+        val transformed = new Transformer {
+          private[this] def without[A](xs: List[A], i: Int): List[A] = xs.take(i) ++ xs.drop(i + 1)
+
+          override def transform(tree: Tree): Tree = super.transform(tree) match {
+            case Apply(fun @ Ident(name: TermName), args) if args.size == 2 && unusedParamIndices.contains(name) =>
+              treeCopy.Apply(tree, fun, without(args, unusedParamIndices(name)))
+            case DefDef(mods, name, tparams, List(params), tpt, rhs) if params.size == 2 && paramIndices.contains(name) &&
+              !isUsed(params(paramIndices(name)).name, rhs) =>
+              unusedParamIndices.update(name, paramIndices(name))
+              treeCopy.DefDef(tree, mods, name, tparams, without(params, paramIndices(name)) :: Nil, tpt, rhs)
+            case Function(params, body) if params.exists(p => p.tpt.isEmpty && !isUsed(p.name, body)) =>
+              treeCopy.Function(tree, params.map { p =>
+                if (!p.tpt.isEmpty || isUsed(p.name, body)) p
+                else ValDef(Modifiers(Flag.PARAM | Flag.SYNTHETIC), TermName(c.freshName("x$")), p.tpt, p.rhs)
+              }, body)
+            case CaseDef(Bind(name: TermName, pat: Typed), guard, body) if !isUsed(name, guard) && !isUsed(name, body) =>
+              treeCopy.CaseDef(tree, pat, guard, body)
+            case Block(ValDef(_, name, _, rhs @ Apply(Select(_, TermName("next")), Nil)) :: stats, expr)
+              if !(expr :: stats).exists(isUsed(name, _)) => treeCopy.Block(tree, rhs :: stats, expr) // see `genWriteArray2`
+            case transformed => transformed
           }
         }.transform(tree)
+        if (unusedParamIndices.size == size) transformed
+        else removeUnusedParams(transformed)
+      }
 
       val types = rootTpe :: Nil
-      val codec = removeUnusedArgs(
+      val codec = removeUnusedParams(
         q"""{
               @_root_.java.lang.SuppressWarnings(_root_.scala.Array("org.wartremover.warts.All"))
               val x = new _root_.com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec[$rootTpe] {

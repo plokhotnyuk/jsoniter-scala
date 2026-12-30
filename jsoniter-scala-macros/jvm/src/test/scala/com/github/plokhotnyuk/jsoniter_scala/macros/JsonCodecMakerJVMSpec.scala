@@ -176,6 +176,29 @@ class JsonCodecMakerJVMSpec extends VerifyingSpec {
         assert(size <= 8000, s"size of '$methodName' exceeds the HotSpot's limit for JIT compilation") // see `-XX:-DontCompileHugeMethods`
       }
     }
+    "not warn about unused definitions in the generated code" in {
+      CompilerUtils.compile(
+        """import com.github.plokhotnyuk.jsoniter_scala.macros._
+          |import scala.collection.immutable.IntMap
+          |case object Single
+          |case class NoFields()
+          |sealed trait Base
+          |case object Leaf1 extends Base
+          |case class Leaf2(a: NoFields, b: Option[NoFields] = None, c: Seq[NoFields] = Nil) extends Base
+          |object Main {
+          |  val codecs: List[Any] = List(
+          |    JsonCodecMaker.make[Map[String, Single.type]],
+          |    JsonCodecMaker.make[IntMap[NoFields]],
+          |    JsonCodecMaker.make[Map[NoFields, NoFields]](CodecMakerConfig.withMapAsArray(true)),
+          |    JsonCodecMaker.make[Set[Single.type]],
+          |    JsonCodecMaker.make[Vector[NoFields]],
+          |    JsonCodecMaker.make[Iterator[NoFields]],
+          |    JsonCodecMaker.make[Either[NoFields, Single.type]],
+          |    JsonCodecMaker.make[(NoFields, Single.type)],
+          |    JsonCodecMaker.make[Base],
+          |    JsonCodecMaker.make[Base](CodecMakerConfig.withDiscriminatorFieldName(None)))
+          |}""".stripMargin) shouldBe _root_.scala.Nil
+    }
     "warn about duplicated and conflicting annotations" in {
       CompilerUtils.compile(
         """package test
