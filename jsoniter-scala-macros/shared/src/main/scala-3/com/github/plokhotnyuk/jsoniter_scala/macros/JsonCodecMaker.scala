@@ -1032,8 +1032,13 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
   private val valueCodecSearchFailures = new mutable.HashMap[TypeRepr, String]
   private val inferredOrderings = new mutable.HashMap[TypeRepr, Term]
   private val typeInfos = new mutable.HashMap[TypeRepr, TypeInfo]
-  private val refs = new mutable.HashMap[RefKey, Ref]
+  private val refs = new mutable.HashMap[RefKey, Term]
   private val defs = new mutable.ListBuffer[Definition]
+  // Symbols of values that are defined outside the codec
+  private val fieldSyms = new mutable.HashSet[Symbol]
+  // Initial values for elements of the array with the rest of values that are defined outside the codec
+  private val extraFields = new mutable.ListBuffer[Term]
+  private lazy val extraFieldsSym = symbol("fs", TypeRepr.of[IArray[AnyRef]])
   // Decoders and encoders are local methods of `decodeValue` and `encodeValue` to be lifted into private methods of
   // the codec class, so they access private fields of the codec without captured parameters
   private var localDefs: mutable.ListBuffer[Definition] = scala.compiletime.uninitialized
@@ -1528,15 +1533,11 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
 
   private def summonClassTag(tpe: TypeRepr): Term =
     val refKey = new ClassTagValueKey(tpe)
-    refs.getOrElse(refKey, {
+    refs.getOrElseUpdate(refKey, {
       val classTagTpeApplied = TypeRepr.of[ClassTag].appliedTo(tpe)
-      val sym = symbol(s"ct${refs.size}", classTagTpeApplied)
-      val ref = Ref(sym)
-      refs.update(refKey, ref)
       Implicits.search(classTagTpeApplied) match
-        case s: ImplicitSearchSuccess => defs.addOne(ValDef(sym, new Some(s.tree)))
+        case s: ImplicitSearchSuccess => addField(s"ct${refs.size}", classTagTpeApplied, s.tree)
         case _ => fail(s"Can't summon '${classTagTpeApplied.show}'")
-      ref
     })
 
   // Implicit codecs aren't used for the root type, including its aliases and unions with redundant types, because the codec that is
@@ -2314,15 +2315,27 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     else if (precision == MathContext.DECIMAL32.getPrecision) '{ (MathContext.DECIMAL32: java.math.MathContext) }
     else if (precision == MathContext.UNLIMITED.getPrecision) '{ (MathContext.UNLIMITED: java.math.MathContext) }
     else {
-      val refKey = new MathContextValueKey(precision)
-      refs.getOrElse(refKey, {
-        val sym = symbol(s"mc${refs.size}", TypeRepr.of[MathContext])
-        val ref = Ref(sym)
-        refs.update(refKey, ref)
-        defs.addOne(ValDef(sym, new Some('{ new MathContext(${Expr(precision)}, java.math.RoundingMode.HALF_EVEN) }.asTerm)))
-        ref
-      }).asExpr.asInstanceOf[Expr[MathContext]]
+      refs.getOrElseUpdate(new MathContextValueKey(precision), addField(s"mc${refs.size}", TypeRepr.of[MathContext],
+        '{ new MathContext(${Expr(precision)}, java.math.RoundingMode.HALF_EVEN) }.asTerm)).asExpr.asInstanceOf[Expr[MathContext]]
     }
+
+  // Defines a value outside the codec, and returns a reference to it. The compiler passes such values as parameters of the
+  // codec constructor, but JVMs limit the number of parameters by 254, so only the first of them are separate values, and
+  // the rest are elements of the array, that leaves room for other values from the scope of the macro call
+  private def addField(name: String, tpe: TypeRepr, value: Term): Term =
+    if (fieldSyms.size < 200) {
+      val sym = symbol(name, tpe)
+      fieldSyms.addOne(sym)
+      defs.addOne(ValDef(sym, new Some(value)))
+      Ref(sym)
+    } else {
+      fieldSyms.addOne(extraFieldsSym)
+      extraFields.addOne(value)
+      tpe.asType match { case '[t] => '{ $extraFieldsRef(${Expr(extraFields.size - 1)}).asInstanceOf[t] }.asTerm }
+    }
+
+  private def extraFieldsRef: Expr[Array[AnyRef]] =
+    '{ ${Ref(extraFieldsSym).asExpr.asInstanceOf[Expr[IArray[AnyRef]]]}.asInstanceOf[Array[AnyRef]] }
 
   private def genDuplicatedKeyError(in: Expr[JsonReader], name: String)(using Quotes): Expr[Nothing] =
     '{ $in.duplicatedKeyError(${Expr(name)}) }
@@ -2334,13 +2347,12 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
   private def withFieldNamesFor(names: List[String])(using Quotes): Term = {
     val n = fieldNamesNum
     fieldNamesNum += 1
-    val sym = symbol(s"ns$n", TypeRepr.of[IArray[String]])
     val initSym = Symbol.newMethod(Symbol.spliceOwner, s"nsi$n", MethodType(Nil)(_ => Nil, _ => TypeRepr.of[IArray[String]]))
     defs.addOne(DefDef(initSym, _ => new Some('{
       Array[String](${Varargs(names.map(Expr(_)))}*).asInstanceOf[IArray[String]]
     }.asTerm.changeOwner(initSym))))
-    defs.addOne(ValDef(sym, new Some(Apply(Ref(initSym), Nil))))
-    '{ ${Ref(sym).asExpr.asInstanceOf[Expr[IArray[String]]]}.asInstanceOf[Array[String]] }.asTerm
+    val ns = addField(s"ns$n", TypeRepr.of[IArray[String]], Apply(Ref(initSym), Nil)).asExpr.asInstanceOf[Expr[IArray[String]]]
+    '{ $ns.asInstanceOf[Array[String]] }.asTerm
   }
 
   private def genFieldName(ns: Expr[Array[String]], offset: Int, i: Expr[Int])(using Quotes): Expr[String] =
@@ -2369,11 +2381,6 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
 
   // Values that are defined outside the codec are stored in its fields when they are used by its methods
   private def usesCodecFields(body: Term): Boolean =
-    val fieldSyms = defs.foldLeft(new mutable.HashSet[Symbol]) { (acc, x) =>
-      x match
-        case valDef: ValDef => acc.addOne(valDef.symbol)
-        case _ => acc
-    }
     new TreeAccumulator[Boolean] {
       def foldTree(x: Boolean, tree: Tree)(owner: Symbol): Boolean = x || (tree match
         case ident: Ident if fieldSyms(ident.symbol) => true
@@ -2445,12 +2452,11 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
         val sym = Symbol.newMethod(localDefsOwner, s"en$n", MethodType("x" :: Nil)(_ => tpe :: Nil, _ => intTpe))
         val ref = Ref(sym)
         refs.update(new ScalaEnumNameKey(tpe), ref)
-        val indexesSym = symbol(s"ens$n", TypeRepr.of[IArray[IArray[Int]]])
-        val indexes = Ref(indexesSym).asExpr.asInstanceOf[Expr[IArray[IArray[Int]]]]
+        val indexes = addField(s"ens$n", TypeRepr.of[IArray[IArray[Int]]],
+          '{ new Array[IArray[Int]](1).asInstanceOf[IArray[IArray[Int]]] }.asTerm).asExpr.asInstanceOf[Expr[IArray[IArray[Int]]]]
         val indexesInitSym = Symbol.newMethod(localDefsOwner, s"eni$n", MethodType(Nil)(_ => Nil, _ => TypeRepr.of[Array[Int]]))
         val stableValueRefs = Varargs(stableValues.map(_._1.asExpr.asInstanceOf[Expr[AnyRef]]))
         val stableNames = Varargs(stableValues.map(v => Expr(v._2)))
-        defs.addOne(ValDef(indexesSym, new Some('{ new Array[IArray[Int]](1).asInstanceOf[IArray[IArray[Int]]] }.asTerm)))
         addLocalMethod(indexesInitSym)(_ => withMutableArray[Int, Array[Int]] { (is, setIs) =>
           '{
             val vs = Array[AnyRef]($stableValueRefs*)
@@ -2523,11 +2529,10 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
         val sym = Symbol.newMethod(localDefsOwner, s"jn$n", MethodType("x" :: Nil)(_ => tpe :: Nil, _ => intTpe))
         val ref = Ref(sym)
         refs.update(new JavaEnumNameKey(tpe), ref)
-        val indexesSym = symbol(s"jns$n", TypeRepr.of[IArray[IArray[Int]]])
-        val indexes = Ref(indexesSym).asExpr.asInstanceOf[Expr[IArray[IArray[Int]]]]
+        val indexes = addField(s"jns$n", TypeRepr.of[IArray[IArray[Int]]],
+          '{ new Array[IArray[Int]](1).asInstanceOf[IArray[IArray[Int]]] }.asTerm).asExpr.asInstanceOf[Expr[IArray[IArray[Int]]]]
         val indexesInitSym = Symbol.newMethod(localDefsOwner, s"jni$n", MethodType(Nil)(_ => Nil, _ => TypeRepr.of[Array[Int]]))
         val valueRefs = Varargs(valueInfos.map(v => Ref(v.value).asExpr.asInstanceOf[Expr[java.lang.Enum[?]]]))
-        defs.addOne(ValDef(indexesSym, new Some('{ new Array[IArray[Int]](1).asInstanceOf[IArray[IArray[Int]]] }.asTerm)))
         addLocalMethod(indexesInitSym)(_ => withMutableArray[Int, Array[Int]] { (is, setIs) =>
           '{
             val vs = Array[java.lang.Enum[?]]($valueRefs*)
@@ -2599,9 +2604,8 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       val ref = Ref(sym)
       refs.update(refKey, ref)
       if (cfg.useScalaEnumValueId) {
-        val cacheSym = symbol(s"ec$n", TypeRepr.of[ConcurrentHashMap[Int, E]])
-        val cache = Ref(cacheSym).asExpr.asInstanceOf[Expr[ConcurrentHashMap[Int, E]]]
-        defs.addOne(ValDef(cacheSym, new Some('{ new ConcurrentHashMap[Int, E] }.asTerm)))
+        val cache = addField(s"ec$n", TypeRepr.of[ConcurrentHashMap[Int, E]],
+          '{ new ConcurrentHashMap[Int, E] }.asTerm).asExpr.asInstanceOf[Expr[ConcurrentHashMap[Int, E]]]
         addLocalMethod(slowSym) { params =>
           val i = params.head.asExpr.asInstanceOf[Expr[Int]]
           '{
@@ -2620,10 +2624,10 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
         if (stableValues.isEmpty) {
           addLocalMethod(sym)(params => Apply(Ref(slowSym), params))
         } else {
-          val stableSym = symbol(s"ev$n", TypeRepr.of[AtomicReference[IArray[AnyRef]]])
-          val stable = Ref(stableSym).asExpr.asInstanceOf[Expr[AtomicReference[IArray[AnyRef]]]]
+          val stable = addField(s"ev$n", TypeRepr.of[AtomicReference[IArray[AnyRef]]],
+            '{ new AtomicReference[IArray[AnyRef]](null.asInstanceOf[IArray[AnyRef]]) }.asTerm)
+            .asExpr.asInstanceOf[Expr[AtomicReference[IArray[AnyRef]]]]
           val stableInitSym = Symbol.newMethod(localDefsOwner, s"ei$n", MethodType(Nil)(_ => Nil, _ => TypeRepr.of[Array[AnyRef]]))
-          defs.addOne(ValDef(stableSym, new Some('{ new AtomicReference[IArray[AnyRef]](null.asInstanceOf[IArray[AnyRef]]) }.asTerm)))
           addLocalMethod(stableInitSym)(_ => withMutableArray[AnyRef, Array[AnyRef]] { (es, setEs) =>
             '{
               val vs = Array[AnyRef]($stableValueRefs*)
@@ -2668,9 +2672,8 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
           }
         }
       } else {
-        val cacheSym = symbol(s"ec$n", TypeRepr.of[ConcurrentHashMap[Int, IArray[AnyRef]]])
-        val cache = Ref(cacheSym).asExpr.asInstanceOf[Expr[ConcurrentHashMap[Int, IArray[AnyRef]]]]
-        defs.addOne(ValDef(cacheSym, new Some('{ new ConcurrentHashMap[Int, IArray[AnyRef]] }.asTerm)))
+        val cache = addField(s"ec$n", TypeRepr.of[ConcurrentHashMap[Int, IArray[AnyRef]]],
+          '{ new ConcurrentHashMap[Int, IArray[AnyRef]] }.asTerm).asExpr.asInstanceOf[Expr[ConcurrentHashMap[Int, IArray[AnyRef]]]]
         addLocalMethod(slowSym) { params =>
           val List(inParam, lParam) = params
           val in = inParam.asExpr.asInstanceOf[Expr[JsonReader]]
@@ -2721,11 +2724,11 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
         if (stableValues.isEmpty) {
           addLocalMethod(sym)(params => Apply(Ref(slowSym), params))
         } else {
-          val stableSym = symbol(s"ev$n", TypeRepr.of[IArray[IArray[Boolean]]])
-          val stable = Ref(stableSym).asExpr.asInstanceOf[Expr[IArray[IArray[Boolean]]]]
+          val stable = addField(s"ev$n", TypeRepr.of[IArray[IArray[Boolean]]],
+            '{ new Array[IArray[Boolean]](1).asInstanceOf[IArray[IArray[Boolean]]] }.asTerm)
+            .asExpr.asInstanceOf[Expr[IArray[IArray[Boolean]]]]
           val stableInitSym = Symbol.newMethod(localDefsOwner, s"ei$n", MethodType(Nil)(_ => Nil, _ => TypeRepr.of[Array[Boolean]]))
           val stableNames = Varargs(stableValues.map(v => Expr(v._2)))
-          defs.addOne(ValDef(stableSym, new Some('{ new Array[IArray[Boolean]](1).asInstanceOf[IArray[IArray[Boolean]]] }.asTerm)))
           addLocalMethod(stableInitSym)(_ => withMutableArray[Boolean, Array[Boolean]] { (fs, setFs) =>
             '{
               val vs = Array[AnyRef]($stableValueRefs*)
@@ -4064,10 +4067,9 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
   private def withNullValueFor[T: Type](tpe: TypeRepr)(f: => Expr[T]): Expr[T] =
     val refKey = new NullValueKey(tpe)
     refs.getOrElse(refKey, {
-      val sym = symbol(s"c${refs.size}", tpe)
-      val ref = Ref(sym)
+      val value = f.asTerm // can add other values
+      val ref = addField(s"c${refs.size}", tpe, value)
       refs.update(refKey, ref)
-      defs.addOne(ValDef(sym, new Some(f.asTerm)))
       ref
     }).asExpr.asInstanceOf[Expr[T]]
 
@@ -6216,7 +6218,14 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
         }
       }
     }.asTerm
-    val codec = Block(defs.toList, codecDef).asExpr.asInstanceOf[Expr[JsonValueCodec[A]]]
+    // Elements are assigned one by one, because their initial values can refer to previous elements
+    val extraFieldsInit =
+      if (extraFields.isEmpty) Nil
+      else {
+        ValDef(extraFieldsSym, new Some('{ new Array[AnyRef](${Expr(extraFields.size)}).asInstanceOf[IArray[AnyRef]] }.asTerm)) ::
+          extraFields.toList.zipWithIndex.map((x, i) => '{ $extraFieldsRef(${Expr(i)}) = ${x.asExpr}.asInstanceOf[AnyRef] }.asTerm)
+      }
+    val codec = Block(defs.toList ::: extraFieldsInit, codecDef).asExpr.asInstanceOf[Expr[JsonValueCodec[A]]]
     if (// FIXME: uncomment after graduating from experimental API: CompilationInfo.XmacroSettings.contains("print-codecs") ||
     {
       Implicits.search(TypeRepr.of[CodecMakerConfig.PrintCodec]) match

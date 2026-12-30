@@ -874,6 +874,37 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
       verifySerDeser(make[collection.mutable.ArraySeq[String]],
         collection.mutable.ArraySeq.untagged[String]("VVV", "WWW"), """["VVV","WWW"]""")
     }
+    "serialize and deserialize values of more than 254 different classes" in {
+      case class Cell[R, C](n: Int)
+
+      type Row[R] = (Cell[R, 0], Cell[R, 1], Cell[R, 2], Cell[R, 3], Cell[R, 4], Cell[R, 5], Cell[R, 6], Cell[R, 7],
+        Cell[R, 8], Cell[R, 9], Cell[R, 10], Cell[R, 11], Cell[R, 12], Cell[R, 13], Cell[R, 14], Cell[R, 15])
+      type Rows = (Row[0], Row[1], Row[2], Row[3], Row[4], Row[5], Row[6], Row[7], Row[8], Row[9], Row[10], Row[11], Row[12],
+        Row[13], Row[14], Row[15])
+
+      case class Table(rows: Rows, a: collection.immutable.ArraySeq[Cell[16, 0]], v: Vector[Cell[16, 1]], m: Map[String, Cell[16, 2]],
+                       i: IArray[String], e: UnionEnum1.Value, l: Level, d: BigDecimal)
+
+      val codecOfTable = make[Table](CodecMakerConfig.withBigDecimalPrecision(3))
+      val rows = Tuple.fromArray(Array.tabulate(16)(r => Tuple.fromArray(Array.tabulate(16)(c => Cell(r * 16 + c)))))
+      val jsonOfRows = (0 to 15).map(r => (0 to 15).map(c => s"""{"n":${r * 16 + c}}""").mkString("[", ",", "]")).mkString("[", ",", "]")
+      verifySer(codecOfTable, Table(rows.asInstanceOf[Rows], collection.immutable.ArraySeq(Cell(1)), Vector(Cell(2)), Map("k" -> Cell(3)),
+        IArray("VVV"), UnionEnum1.A, Level.LOW, BigDecimal("1.23")),
+        s"""{"rows":$jsonOfRows,"a":[{"n":1}],"v":[{"n":2}],"m":{"k":{"n":3}},"i":["VVV"],"e":"A","l":"LOW","d":1.23}""")
+      verifyDeserByCheck(codecOfTable, s"""{"rows":$jsonOfRows,"a":[{"n":1}],"i":["VVV"],"e":"A","l":"LOW","d":1.234}""",
+        (x: Table) => {
+          x.rows shouldBe rows
+          x.a shouldBe collection.immutable.ArraySeq(Cell(1))
+          x.v shouldBe Vector.empty
+          x.m shouldBe Map.empty
+          x.i.toList shouldBe List("VVV")
+          x.e shouldBe UnionEnum1.A
+          x.l shouldBe Level.LOW
+          x.d shouldBe BigDecimal("1.23")
+        })
+      verifyDeserError(codecOfTable, s"""{"rows":$jsonOfRows,"a":[{}]}""", "missing required field \"n\", offset: 0x")
+      verifyDeserError(codecOfTable, s"""{"rows":$jsonOfRows,"e":"B"}""", "illegal enum value \"B\", offset: 0x")
+    }
     "don't generate codecs for union types, except unions of literals of the same type, with proper compilation error" in {
       assert(intercept[TestFailedException](assertCompiles {
         """type AB1 = "A" | "B" | 1
