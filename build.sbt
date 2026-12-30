@@ -466,8 +466,12 @@ lazy val `jsoniter-scala-benchmark` = crossProject(JVMPlatform, JSPlatform, Nati
       case _ => Seq(
         "org.scala-lang" %% "scala3-staging" % scalaVersion.value, // required by `OpenRTBReading.json4sNative` and `OpenRTBReading.json4sNative` benchmarks for Scala 3
         "io.bullet" %%% "borer-derivation" % "1.19.0",
-        "com.epam.deltix" % "dfp" % "1.0.10"
-      )
+        "com.epam.deltix" % "dfp" % "1.0.10",
+        "io.getkyo" %%% "kyo-data" % "1.0.0-RC7"
+      ) ++ (crossProjectPlatform.value match { // FIXME: No Scala Native artifact for zio-blocks-maybe
+        case NativePlatform => Seq("dev.zio" %% "zio-blocks-maybe" % "0.0.56")
+        case _ => Seq("dev.zio" %%% "zio-blocks-maybe" % "0.0.56")
+      })
     })
   )
 

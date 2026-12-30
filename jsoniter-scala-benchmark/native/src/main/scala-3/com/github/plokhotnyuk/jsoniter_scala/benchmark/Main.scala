@@ -23,6 +23,7 @@ package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
 import com.github.plokhotnyuk.jsoniter_scala.benchmark.decimal64._
 import com.github.plokhotnyuk.jsoniter_scala.benchmark.json._
+import com.github.plokhotnyuk.jsoniter_scala.benchmark.opt._
 import microbench.{run, suite}
 
 object Main {
@@ -179,6 +180,18 @@ object Main {
     suite[ToLong],
     suite[ToLongExact],
     suite[ToPlainString],
-    suite[ToScientificString]
+    suite[ToScientificString],
+    suite[CollectInt],
+    suite[CollectString],
+    suite[CreateInt],
+    suite[CreateString],
+    suite[EqualInt],
+    suite[EqualString],
+    suite[FilterMapInt],
+    suite[FilterMapString],
+    suite[FoldInt],
+    suite[FoldString],
+    suite[GetOrElseInt],
+    suite[GetOrElseString]
   )
 }

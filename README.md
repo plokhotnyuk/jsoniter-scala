@@ -964,6 +964,14 @@ Scores are numbers of handled arrays per second, print them in millions of opera
 jq -r '.[] | .params as $p | [(.benchmark | split(".")[-2:] | join(".")), $p.digits, (.primaryMetric.score * ($p.size | tonumber) / 1e6 | round)] | @tsv' decimal64.json
 ```
 
+Benchmarks that compare `Opt` with `scala.Option` and `Maybe` types of [Kyo](https://github.com/getkyo/kyo) and
+[ZIO Blocks](https://github.com/zio/zio-blocks) are in the `benchmark.opt` package (for Scala 3 only), with one class per operation
+and type of values. Run them with more than 10000 different values and the GC profiler to see allocations. By default, 25% of
+values are empty, use the `emptyPercent` parameter to change that, like `-p emptyPercent=0,25,50,100`:
+```sh
+java -jar jsoniter-scala-benchmark/jvm/target/scala-3.9.0/benchmarks.jar -f 3 -p size=65536 -prof gc -rf json -rff opt.json 'benchmark.opt.*'
+```
+
 To see throughput with the allocation rate of generated codecs, run benchmarks with the GC profiler:
 ```sh
 sbt jsoniter-scala-benchmarkJVM/clean 'jsoniter-scala-benchmarkJVM/Jmh/run -prof gc .*Reading.*'
@@ -1133,7 +1141,7 @@ use libraries that aren't available for Scala Native, so they are skipped. A new
 list of suites in `jsoniter-scala-benchmark/native/src/main/scala-3/com/github/plokhotnyuk/jsoniter_scala/benchmark/Main.scala`
 because Scala Native cannot discover classes at runtime, and its spec should be added to
 `jsoniter-scala-benchmark/native/src/test/scala-3` without calls of benchmark methods that are unavailable for Scala
-Native. Specs of `Decimal64` benchmarks are shared by all platforms in `jsoniter-scala-benchmark/shared/src/test/scala-3`. JMH profilers (`-prof`) and JVM options (`-jvm`, `-jvmArgs`) are not supported.
+Native. Specs of `Decimal64` and `Opt` benchmarks are shared by all platforms in `jsoniter-scala-benchmark/shared/src/test/scala-3`. JMH profilers (`-prof`) and JVM options (`-jvm`, `-jvmArgs`) are not supported.
 
 ### Run compilation time benchmarks
 

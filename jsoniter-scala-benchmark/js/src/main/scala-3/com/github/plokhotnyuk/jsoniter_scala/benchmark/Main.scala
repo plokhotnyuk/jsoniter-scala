@@ -23,6 +23,7 @@ package com.github.plokhotnyuk.jsoniter_scala.benchmark
 
 import com.github.plokhotnyuk.jsoniter_scala.benchmark.decimal64._
 import com.github.plokhotnyuk.jsoniter_scala.benchmark.json._
+import com.github.plokhotnyuk.jsoniter_scala.benchmark.opt._
 import org.scalajs.dom._
 import japgolly.scalajs.benchmark.{Benchmark => B, Suite => S}
 import japgolly.scalajs.benchmark.engine.{EngineOptions => EO}
@@ -1920,6 +1921,102 @@ object Main {
     val benchmark = new ToScientificString { size = 512; setup() }
     GS(S(s"$packageName.decimal64.ToScientificString")(
       B("decimal64")(benchmark.decimal64())
+    ))
+  }, {
+    val benchmark = new CollectInt { size = 512; setup() }
+    GS(S(s"$packageName.opt.CollectInt")(
+      B("kyoMaybe")(benchmark.kyoMaybe()),
+      B("opt")(benchmark.opt()),
+      B("scalaOption")(benchmark.scalaOption()),
+      B("zioBlocksMaybe")(benchmark.zioBlocksMaybe())
+    ))
+  }, {
+    val benchmark = new CollectString { size = 512; setup() }
+    GS(S(s"$packageName.opt.CollectString")(
+      B("kyoMaybe")(benchmark.kyoMaybe()),
+      B("opt")(benchmark.opt()),
+      B("scalaOption")(benchmark.scalaOption()),
+      B("zioBlocksMaybe")(benchmark.zioBlocksMaybe())
+    ))
+  }, {
+    val benchmark = new CreateInt { size = 512; setup() }
+    GS(S(s"$packageName.opt.CreateInt")(
+      B("kyoMaybe")(benchmark.kyoMaybe()),
+      B("opt")(benchmark.opt()),
+      B("scalaOption")(benchmark.scalaOption()),
+      B("zioBlocksMaybe")(benchmark.zioBlocksMaybe())
+    ))
+  }, {
+    val benchmark = new CreateString { size = 512; setup() }
+    GS(S(s"$packageName.opt.CreateString")(
+      B("kyoMaybe")(benchmark.kyoMaybe()),
+      B("opt")(benchmark.opt()),
+      B("scalaOption")(benchmark.scalaOption()),
+      B("zioBlocksMaybe")(benchmark.zioBlocksMaybe())
+    ))
+  }, {
+    val benchmark = new EqualInt { size = 512; setup() }
+    GS(S(s"$packageName.opt.EqualInt")(
+      B("kyoMaybe")(benchmark.kyoMaybe()),
+      B("opt")(benchmark.opt()),
+      B("scalaOption")(benchmark.scalaOption()),
+      B("zioBlocksMaybe")(benchmark.zioBlocksMaybe())
+    ))
+  }, {
+    val benchmark = new EqualString { size = 512; setup() }
+    GS(S(s"$packageName.opt.EqualString")(
+      B("kyoMaybe")(benchmark.kyoMaybe()),
+      B("opt")(benchmark.opt()),
+      B("scalaOption")(benchmark.scalaOption()),
+      B("zioBlocksMaybe")(benchmark.zioBlocksMaybe())
+    ))
+  }, {
+    val benchmark = new FilterMapInt { size = 512; setup() }
+    GS(S(s"$packageName.opt.FilterMapInt")(
+      B("kyoMaybe")(benchmark.kyoMaybe()),
+      B("opt")(benchmark.opt()),
+      B("scalaOption")(benchmark.scalaOption()),
+      B("zioBlocksMaybe")(benchmark.zioBlocksMaybe())
+    ))
+  }, {
+    val benchmark = new FilterMapString { size = 512; setup() }
+    GS(S(s"$packageName.opt.FilterMapString")(
+      B("kyoMaybe")(benchmark.kyoMaybe()),
+      B("opt")(benchmark.opt()),
+      B("scalaOption")(benchmark.scalaOption()),
+      B("zioBlocksMaybe")(benchmark.zioBlocksMaybe())
+    ))
+  }, {
+    val benchmark = new FoldInt { size = 512; setup() }
+    GS(S(s"$packageName.opt.FoldInt")(
+      B("kyoMaybe")(benchmark.kyoMaybe()),
+      B("opt")(benchmark.opt()),
+      B("scalaOption")(benchmark.scalaOption()),
+      B("zioBlocksMaybe")(benchmark.zioBlocksMaybe())
+    ))
+  }, {
+    val benchmark = new FoldString { size = 512; setup() }
+    GS(S(s"$packageName.opt.FoldString")(
+      B("kyoMaybe")(benchmark.kyoMaybe()),
+      B("opt")(benchmark.opt()),
+      B("scalaOption")(benchmark.scalaOption()),
+      B("zioBlocksMaybe")(benchmark.zioBlocksMaybe())
+    ))
+  }, {
+    val benchmark = new GetOrElseInt { size = 512; setup() }
+    GS(S(s"$packageName.opt.GetOrElseInt")(
+      B("kyoMaybe")(benchmark.kyoMaybe()),
+      B("opt")(benchmark.opt()),
+      B("scalaOption")(benchmark.scalaOption()),
+      B("zioBlocksMaybe")(benchmark.zioBlocksMaybe())
+    ))
+  }, {
+    val benchmark = new GetOrElseString { size = 512; setup() }
+    GS(S(s"$packageName.opt.GetOrElseString")(
+      B("kyoMaybe")(benchmark.kyoMaybe()),
+      B("opt")(benchmark.opt()),
+      B("scalaOption")(benchmark.scalaOption()),
+      B("zioBlocksMaybe")(benchmark.zioBlocksMaybe())
     ))
   })
 }
