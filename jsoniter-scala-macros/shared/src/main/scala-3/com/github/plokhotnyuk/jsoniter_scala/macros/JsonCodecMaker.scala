@@ -3990,6 +3990,11 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
         s"Please consider sealing the '${tpe.show}' or provide a custom implicitly accessible codec for it."
     } else s"No implicit '${TypeRepr.of[JsonValueCodec[?]].show}' defined for '${tpe.show}'.")
 
+  private def unsupportedOptValueError(tpe: TypeRepr): Nothing =
+    fail(s"No implicit '${TypeRepr.of[JsonValueCodec[?]].show}' defined for '${tpe.show}'. 'Opt' supports only reference types, " +
+      "'IArray', named tuples, 'Decimal64', primitive types except 'Unit', and opaque types that have any of them as an upper " +
+      "bound, like 'opaque type Id <: Int = Int'.")
+
   // Returns `true` if a codec for the class can be derived: for the root type, recursive references to it, options,
   // and leaf classes of derived ADTs, or when `deriveNestedClasses` is turned on, otherwise fails
   private def checkNestedClassDerivation(types: List[TypeRepr], isAdtLeaf: Boolean): Boolean =
@@ -4273,7 +4278,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     else if (nonNullType(tpe).isDefined) '{ null.asInstanceOf[T] }
     else if (isOpt(tpe)) {
       val tpe1 = typeArg1(tpe)
-      if (!isSupportedByOpt(tpe1)) cannotFindValueCodecError(tpe)
+      if (!isSupportedByOpt(tpe1)) unsupportedOptValueError(tpe)
       tpe1.asType match { case '[t1] => '{ Opt.empty[t1].asInstanceOf[T] } }
     } else if (isOpaque(tpe)) {
       val sTpe = opaqueDealias(tpe)
@@ -5056,7 +5061,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     } else if (isOpt(tpe)) {
       checkRecursionInTypes(types)
       val tpe1 = typeArg1(tpe)
-      if (!isSupportedByOpt(tpe1)) cannotFindValueCodecError(tpe)
+      if (!isSupportedByOpt(tpe1)) unsupportedOptValueError(tpe)
       checkEmptyValues(tpe, tpe1, types.tail)
       val types1 = tpe1 :: types
       tpe1.asType match
@@ -5845,7 +5850,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     } else if (isOpt(tpe)) {
       checkRecursionInTypes(types)
       val tpe1 = typeArg1(tpe)
-      if (!isSupportedByOpt(tpe1)) cannotFindValueCodecError(tpe)
+      if (!isSupportedByOpt(tpe1)) unsupportedOptValueError(tpe)
       checkEmptyValues(tpe, tpe1, types.tail)
       tpe1.asType match
         case '[t1] => withOptionalEncoderFor(types, isStringified, m, out) { (out, m) => '{

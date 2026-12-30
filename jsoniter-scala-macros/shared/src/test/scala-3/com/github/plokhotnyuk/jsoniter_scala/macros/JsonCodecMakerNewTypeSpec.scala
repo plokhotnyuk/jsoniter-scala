@@ -2196,6 +2196,15 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
         """{"o":1,"a":[1],"c":1}""")
     }
     "don't generate codecs for Opt with unsupported or recursive types" in {
+      List(
+        typeCheckErrors("object Types { opaque type Price = Decimal64 }; JsonCodecMaker.make[Opt[Types.Price]]"),
+        typeCheckErrors("object Types { opaque type Price = Decimal64 }; case class Item(p: Opt[Types.Price]); JsonCodecMaker.make[Item]"),
+        typeCheckErrors("object Types { opaque type Price = Decimal64 }; JsonCodecMaker.make[Opt[Types.Price]](CodecMakerConfig.withEncodingOnly(true))")
+      ).foreach { errors =>
+        errors.map(_.message).mkString should include("Opt[Types.Price]'. 'Opt' supports only reference types, 'IArray', named tuples, " +
+          "'Decimal64', primitive types except 'Unit', and opaque types that have any of them as an upper bound, like " +
+          "'opaque type Id <: Int = Int'.")
+      }
       assert(intercept[TestFailedException](assertCompiles {
         """JsonCodecMaker.make[Opt[Opt[Int]]]"""
       }).getMessage.contains("No implicit 'com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec[_ >: scala.Nothing <: scala.Any]' defined for"))
