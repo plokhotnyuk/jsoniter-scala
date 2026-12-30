@@ -3938,7 +3938,10 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
   private def genWriteArray2[T: Type](x: Expr[Iterator[T]], writeVal: Quotes ?=> (Expr[JsonWriter], Expr[T]) => Expr[Unit],
                                       out: Expr[JsonWriter])(using Quotes): Expr[Unit] = '{
     $out.writeArrayStart()
-    while ($x.hasNext) ${writeVal(out, '{$x.next()})}
+    while ($x.hasNext) {
+      val v = $x.next()
+      ${writeVal(out, 'v)}
+    }
     $out.writeArrayEnd()
   }
 

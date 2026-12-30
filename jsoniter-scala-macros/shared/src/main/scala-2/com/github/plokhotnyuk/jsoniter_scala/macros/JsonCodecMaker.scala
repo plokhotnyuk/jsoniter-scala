@@ -2143,7 +2143,8 @@ object JsonCodecMaker {
 
       def genWriteArray2(x: Tree, writeVal: Tree): Tree =
         q"""out.writeArrayStart()
-            while($x.hasNext) {
+            while ($x.hasNext) {
+              val v = $x.next()
               ..$writeVal
             }
             out.writeArrayEnd()"""
@@ -3532,7 +3533,7 @@ object JsonCodecMaker {
             } else if (tpe <:< typeOf[Iterable[?]]) withEncoderFor(methodKey, m) {
               genWriteArray(q"x", genWriteVal(q"x", typeArg1(tpe) :: types, isStringified, EmptyTree))
             } else if (tpe <:< typeOf[Iterator[?]]) withEncoderFor(methodKey, m) {
-              genWriteArray2(q"x", genWriteVal(q"x.next()", typeArg1(tpe) :: types, isStringified, EmptyTree))
+              genWriteArray2(q"x", genWriteVal(q"v", typeArg1(tpe) :: types, isStringified, EmptyTree))
             } else cannotFindValueCodecError(tpe)
           } else if (tpe <:< typeOf[Enumeration#Value] &&
               checkNestedClassDerivation(types, isAdtLeaf)) withEncoderFor(methodKey, m) {

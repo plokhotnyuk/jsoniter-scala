@@ -2309,6 +2309,11 @@ class JsonCodecMakerSpec extends VerifyingSpec {
       val codecOfIteratorOfIteratorOfInt = make[Iterator[Iterator[Int]]]
       val obj = readFromString("""[[1,2,3],[4,5,6]]""")(codecOfIteratorOfIteratorOfInt)
       writeToString(obj)(codecOfIteratorOfIteratorOfInt) shouldBe """[[1,2,3],[4,5,6]]"""
+
+      case class NoFields()
+
+      writeToString[Iterator[Option[Int]]](Iterator(_root_.scala.Some(1), _root_.scala.None, _root_.scala.Some(3)))(make) shouldBe "[1,null,3]"
+      writeToString[Iterator[NoFields]](Iterator(NoFields(), NoFields()))(make) shouldBe "[{},{}]"
     }
     "don't serialize fields of case classes with empty Iterators" in {
       val obj = readFromString("""{"s":[[]],"i":[]}""")(codecOfIterators)
