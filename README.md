@@ -445,15 +445,30 @@ whitespace-separated JSON values with `scanJsonArrayFromStream` or `scanJsonValu
 `readFromStream`. If the length of an input stream is unknown, wrap it to throw an exception when the limit is exceeded.
 Don't just end the stream, because it can silently truncate numbers.
 
-2. Compilation of a `make` call fails when its configuration depends on code that uses the result of the macro call,
-because the configuration is evaluated at compile time:
+2. Compilation of a `make` call fails when its configuration depends on code from the same compilation module, because
+the configuration is evaluated at compile time:
 ```
 [error] Cannot evaluate a parameter of the 'make' macro call for type 'full.name.of.YourType'. It should not depend on
         code from the same compilation module where the 'make' macro is called. Use a separated submodule of the project
         to compile all such dependencies before their usage for generation of codecs.
 ```
-Workaround: compile such dependencies in a separate submodule. The Scala 2 compiler can fail with the same error even
-when the configuration has no clear dependencies on other code. Simpler workarounds for those cases:
+Scala 3 fails with `Can't evaluate compile-time expression` for name mappers and `Expected a known value` for other
+options.
+
+Workaround: compile such dependencies in a separate submodule. In Scala 3, use `inline val` for values of other options
+(a separate submodule doesn't help for them) and `inline def` for configurations, that works in the same module too:
+```scala
+object Configs {
+  inline val transientDefault = false
+
+  inline def snakeCase: CodecMakerConfig =
+    CodecMakerConfig.withFieldNameMapper(JsonCodecMaker.enforce_snake_case).withTransientDefault(transientDefault)
+}
+
+given JsonValueCodec[Device] = JsonCodecMaker.make(Configs.snakeCase)
+```
+The Scala 2 compiler can fail with the same error even when the configuration has no clear dependencies on other code.
+Simpler workarounds for those cases:
 - use `make` or `make...` macro calls without parameters 
 - isolate the `make` macro call in a separate object, like in [this PR](https://github.com/plokhotnyuk/play/pull/5/files)
 - make jsoniter-scala imports local, like [here](https://github.com/plokhotnyuk/play/blob/master/src/main/scala/microservice/HelloWorld.scala#L6-L7)

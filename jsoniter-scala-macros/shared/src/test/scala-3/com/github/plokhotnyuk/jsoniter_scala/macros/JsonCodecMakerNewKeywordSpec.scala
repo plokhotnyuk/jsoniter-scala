@@ -247,6 +247,17 @@ class JsonCodecMakerNewKeywordSpec extends VerifyingSpec {
           |generation of codecs.""".stripMargin.replace('\n', ' ')
       })
     }
+    "don't generate codecs when a parameter of the 'make' call depends on not inlined values" in {
+      assert(intercept[TestFailedException](assertCompiles {
+        """object A {
+          |  val transientDefault: Boolean = false
+          |}
+          |
+          |case class B(i: Int)
+          |
+          |JsonCodecMaker.make[B](CodecMakerConfig.withTransientDefault(A.transientDefault))""".stripMargin
+      }).getMessage.contains("Expected a known value"))
+    }
     "don't generate codecs when a parameter of the 'make' call has unsupported expressions" in {
       assert(intercept[TestFailedException](assertCompiles {
         """case class B(i: Int)
