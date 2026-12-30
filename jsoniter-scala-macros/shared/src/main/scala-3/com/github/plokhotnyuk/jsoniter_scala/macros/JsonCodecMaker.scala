@@ -4171,7 +4171,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       '{ java.util.Arrays.equals(${x1t.asInstanceOf[Expr[Array[Int]]]}, ${x2t.asInstanceOf[Expr[Array[Int]]]}) }
     } else if (tpe1 =:= longTpe) {
       '{ java.util.Arrays.equals(${x1t.asInstanceOf[Expr[Array[Long]]]}, ${x2t.asInstanceOf[Expr[Array[Long]]]}) }
-    } else if (isDecimal64(tpe1)) {
+    } else if (isDecimal64(tpe1) || optValueType(tpe1).exists(isDecimal64OrSubtype)) {
       '{
         java.util.Arrays.equals(${x1t.asInstanceOf[Expr[Array[?]]]}.asInstanceOf[Array[Long]],
           ${x2t.asInstanceOf[Expr[Array[?]]]}.asInstanceOf[Array[Long]])
@@ -4260,8 +4260,10 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     if (isFieldOfWideType(types)) withEncoderFor(new EncoderMethodKey(types.head, isStringified, None, true), m, out)(f)
     else f(out, m)
 
+  // Bits of `Decimal64` values are compared, as for fields of the `Decimal64` type, so `NaN` values are equal
   private def genOptNotEquals[A: Type](types: List[TypeRepr], x: Expr[Opt[A]], d: Expr[Opt[A]])(using Quotes): Expr[Boolean] =
-    if (isFieldOfWideType(types)) '{ !${withEqualsFor(new EqualsMethodKey(TypeRepr.of[Opt[A]]), x, d)((x1, x2) => '{ $x1 === $x2 })} }
+    if (isDecimal64OrSubtype(TypeRepr.of[A])) '{ $x.asInstanceOf[Long] != $d.asInstanceOf[Long] }
+    else if (isFieldOfWideType(types)) '{ !${withEqualsFor(new EqualsMethodKey(TypeRepr.of[Opt[A]]), x, d)((x1, x2) => '{ $x1 === $x2 })} }
     else '{ $x =!= $d }
 
   private def genNullValue[T: Type](types: List[TypeRepr], isAdtLeaf: Boolean = false)(using Quotes): Expr[T] = {

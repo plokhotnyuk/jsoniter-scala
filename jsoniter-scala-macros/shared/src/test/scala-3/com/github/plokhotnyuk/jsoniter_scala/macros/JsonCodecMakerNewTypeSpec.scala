@@ -797,6 +797,9 @@ case class OptOpaque(s: OptTypes.Score)
 
 case class OptOpaqueDefaults(s: OptTypes.Score = OptTypes.score(Opt(1)))
 
+case class OptNaNDefaults(o: Opt[Decimal64] = Opt(Decimal64.NaN), a: Array[Opt[Decimal64]] = Array(Opt(Decimal64.NaN)),
+                          c: Opt[OptTypes.Cost] = Opt(OptTypes.cost(Decimal64.NaN)))
+
 case class OptArrayDefaults(i: Array[Opt[Int]] = Array(Opt(1)), z: Array[Opt[Boolean]] = Array(Opt(true), Opt.empty),
                             s: Array[Opt[String]] = Array(Opt("VVV")), m: Array[Opt[Decimal64]] = Array(Opt(Decimal64.One)))
 
@@ -2187,6 +2190,10 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
       verifySer(codecOfIArrays, iArrays, jsonOfIArrays)
       verifyDeserError(codecOfIArrays, """{"i":[1,x]}""", "illegal number, offset: 0x00000008")
       verifySer(make[List[Opt[IArray[Int]]]], List(Opt(IArray(1)), Opt.empty), "[[1],null]")
+      verifySer(make[OptNaNDefaults], OptNaNDefaults(), "{}")
+      verifySer(make[OptNaNDefaults](CodecMakerConfig.withTransientNone(false)), OptNaNDefaults(), "{}")
+      verifySer(make[OptNaNDefaults], OptNaNDefaults(Opt(Decimal64.One), Array(Opt(Decimal64.One)), Opt(OptTypes.cost(Decimal64.One))),
+        """{"o":1,"a":[1],"c":1}""")
     }
     "don't generate codecs for Opt with unsupported or recursive types" in {
       assert(intercept[TestFailedException](assertCompiles {
