@@ -1,9 +1,11 @@
 import com.jsuereth.sbtpgp.PgpKeys
 import com.typesafe.tools.mima.core.*
+import org.scalajs.jsenv.{Input, JSComRun, JSEnv, JSRun, RunConfig}
 import org.scalajs.linker.interface.{CheckedBehavior, ESVersion}
 import sbt.*
 import scala.scalanative.build.*
 import scala.sys.process.*
+import scalajsbundler.JSDOMNodeJSEnv
 
 lazy val oldVersion = "git describe --abbrev=0".!!.trim.replaceAll("^v", "")
 
@@ -558,6 +560,24 @@ lazy val `jsoniter-scala-benchmarkJS` = `jsoniter-scala-benchmark`.js
     } else {
       Seq(
         Test / requireJsDomEnv := true,
+        // FIXME: JSDOMNodeJSEnv of scalajs-bundler 0.21.1 rewrites the same file on each start, so Node.js can load it when
+        //  it is empty, and then tests hang. Use own subdirectory for each start, `jsdom` is found in the parent directory
+        Test / jsEnv := {
+          val jsdomDir = installJsdom.value
+          val starts = new java.util.concurrent.atomic.AtomicInteger
+
+          def newEnv(): JSEnv =
+            new JSDOMNodeJSEnv(JSDOMNodeJSEnv.Config(jsdomDir / s"start-${starts.incrementAndGet()}"))
+
+          new JSEnv {
+            val name: String = "Node.js with JSDOM"
+
+            def start(input: Seq[Input], runConfig: RunConfig): JSRun = newEnv().start(input, runConfig)
+
+            def startWithCom(input: Seq[Input], runConfig: RunConfig, onMessage: String => Unit): JSComRun =
+              newEnv().startWithCom(input, runConfig, onMessage)
+          }
+        },
         installJsdom / version := "26.1.0",
         webpack / version := "5.113.0",
         webpackCliVersion := "4.10.0"
