@@ -517,16 +517,7 @@ scanJsonValuesFromStreamReentrant[String](in) { s =>
 [error]   called from core module analyzer
 ```
 
-Workaround for Scala 2: split sources for JVM and other platforms, and emulate Java enums for Scala.js and Scala Native.
-
-Code for JVM:
-```java
-public enum Level {
-    HIGH, LOW;
-}
-```
-
-Code for Scala.js and Scala Native:
+Workaround for Scala 2: emulate Java enums, the same for all platforms:
 ```scala
 object Level {
   val HIGH: Level = new Level("HIGH", 0)
@@ -542,6 +533,8 @@ object Level {
 
 final class Level private (name: String, ordinal: Int) extends Enum[Level](name, ordinal)
 ```
+If the enum is used by Java code or `java.util.EnumMap`, keep its Java source for JVM only, and the emulation for Scala.js
+and Scala Native.
 
 Workaround for Scala 3, the same for all platforms:
 ```scala
