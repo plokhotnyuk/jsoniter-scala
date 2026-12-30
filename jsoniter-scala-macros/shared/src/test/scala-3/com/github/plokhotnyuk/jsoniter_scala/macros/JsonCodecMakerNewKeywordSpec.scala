@@ -117,6 +117,24 @@ class JsonCodecMakerNewKeywordSpec extends VerifyingSpec {
 
       verifySerDeser(make[Node], Node(tag[NodeIdTag](1), tag[NodeNameTag]("VVV")), """{"id":1,"name":"VVV"}""")
       verifySerDeser(make[Edge], Edge(tag[NodeIdTag](1), tag[NodeIdTag](2)), """{"n1":1,"n2":2}""")
+      locally {
+        var instances = 0
+
+        def tagJsonValueCodec[V, T](codec: JsonValueCodec[V]): JsonValueCodec[V @@ T] = new JsonValueCodec[V @@ T]:
+          instances += 1
+
+          override def decodeValue(in: JsonReader, default: V @@ T): V @@ T = tag[T](codec.decodeValue(in, default: V))
+
+          override def encodeValue(x: V @@ T, out: JsonWriter): Unit = codec.encodeValue(x, out)
+
+          override def nullValue: V @@ T = tag[T](codec.nullValue)
+
+        given JsonValueCodec[NodeId] = tagJsonValueCodec(make)
+
+        verifySerDeser(make[Node], Node(tag[NodeIdTag](1), tag[NodeNameTag]("VVV")), """{"id":1,"name":"VVV"}""")
+        verifySerDeser(make[Edge], Edge(tag[NodeIdTag](1), tag[NodeIdTag](2)), """{"n1":1,"n2":2}""")
+        instances shouldBe 1
+      }
     }
     "serialize and deserialize generic classes using a given function" in {
       case class GenDoc[A, B, C](a: A, opt: Option[B], list: List[C])

@@ -691,9 +691,9 @@ implicit val customCodecOfOffsetDateTime: JsonValueCodec[OffsetDateTime] = new J
 }
 ```
 
-10. `implicit def` and `inline given` methods that generate custom codecs duplicate codec instances. Scala 3.5.0+ warns
-with `New anonymous class definition will be duplicated at each inline site` for some `inline given` cases, and
-silently duplicates codec instances in other cases.
+10. `implicit def` and `inline given` methods that generate custom codecs duplicate codec instances. The Scala 3
+compiler warns with `New anonymous class definition will be duplicated at each inline site` for some `inline given` cases,
+and silently duplicates codec instances in other cases.
 
 Workaround: convert methods of codec generation to `def` and derive custom codecs explicitly, like here:
 ```scala
@@ -702,7 +702,7 @@ object Tags {
 
   type @@[+V, +T] = V & Tagged[V, T]
 
-  def tag[T]: [V] => V => V @@ Tag = [V] => (v: V) => v
+  def tag[T]: [V] => V => V @@ T = [V] => (v: V) => v
 }
 
 object Graph {
