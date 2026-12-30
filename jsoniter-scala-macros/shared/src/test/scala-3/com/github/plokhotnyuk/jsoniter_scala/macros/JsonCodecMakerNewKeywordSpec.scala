@@ -68,6 +68,35 @@ class JsonCodecMakerNewKeywordSpec extends VerifyingSpec {
         DeResult[Option[String]](false, Option("VVV"), "WWW"),
         """{"isSucceed":false,"data":"VVV","message":"WWW"}""")
     }
+    "serialize and deserialize generic classes using anonymous given constants for type aliases" in {
+      case class DeResult[A](isSucceed: Boolean, data: A, message: String)
+
+      case class RootPathFiles(files: List[String])
+
+      trait DeResultCodecs:
+        private type DeResult1 = DeResult[Option[String]]
+        private type DeResult2 = DeResult[RootPathFiles]
+
+        given JsonValueCodec[DeResult1] = make
+        given JsonValueCodec[DeResult2] = make
+
+      object DeResultCodecs extends DeResultCodecs
+
+      import DeResultCodecs.given
+
+      verifySerDeser(summon[JsonValueCodec[DeResult[RootPathFiles]]],
+        DeResult[RootPathFiles](true, RootPathFiles(List("VVV")), "WWW"),
+        """{"isSucceed":true,"data":{"files":["VVV"]},"message":"WWW"}""")
+      verifySerDeser(summon[JsonValueCodec[DeResult[Option[String]]]],
+        DeResult[Option[String]](false, Option("VVV"), "WWW"),
+        """{"isSucceed":false,"data":"VVV","message":"WWW"}""")
+      assertDoesNotCompile {
+        """object A {
+          |  given JsonValueCodec[DeResult[Option[String]]] = make
+          |  given JsonValueCodec[DeResult[RootPathFiles]] = make
+          |}""".stripMargin
+      }
+    }
     "serialize and deserialize tagged types using a method to generate custom codecs" in {
       import Tags.{@@, tag}
 

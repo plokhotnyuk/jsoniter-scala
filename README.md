@@ -544,7 +544,8 @@ enum Level extends Enum[Level] {
 }
 ```
 
-6. The Scala 3 compiler fails to derive anonymous codecs for generic types with concrete type parameters:
+6. The Scala 3 compiler generates the same name for anonymous `given` codecs of a generic type with different type
+parameters:
 ```scala
 case class DeResult[T](isSucceed: Boolean, data: T, message: String)
 
@@ -553,11 +554,13 @@ case class RootPathFiles(files: List[String])
 given JsonValueCodec[DeResult[Option[String]]] = JsonCodecMaker.make
 given JsonValueCodec[DeResult[RootPathFiles]] = JsonCodecMaker.make
 ```
-Scala 3.2.x versions fail with a duplicate definition error like this:
+So compilation fails with an error like this:
 ```
-[error] 19 |      given JsonValueCodec[DeResult[RootPathFiles]] = JsonCodecMaker.make
-[error]    |      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-[error]    |given_JsonValueCodec_DeResult is already defined as given instance given_JsonValueCodec_DeResult
+[error] 7 |  given JsonValueCodec[DeResult[RootPathFiles]] = JsonCodecMaker.make
+[error]   |        ^
+[error]   |        Conflicting definitions:
+[error]   |        final lazy given val given_JsonValueCodec_DeResult: JsonValueCodec[DeResult[Option[String]]] and
+[error]   |        final lazy given val given_JsonValueCodec_DeResult: JsonValueCodec[DeResult[RootPathFiles]]
 ```
 Workaround: name the codec instances:
 ```scala
