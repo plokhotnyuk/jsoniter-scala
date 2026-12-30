@@ -936,9 +936,10 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
 
   private sealed trait RefKey
 
-  private case class DecoderMethodKey(tpe: TypeRepr, isStringified: Boolean, useDiscriminator: Boolean) extends RefKey
+  private case class DecoderMethodKey(tpe: TypeRepr, isStringified: Boolean, useDiscriminator: Boolean, isOptional: Boolean = false) extends RefKey
 
-  private case class EncoderMethodKey(tpe: TypeRepr, isStringified: Boolean, optWriteDiscriminator: Option[WriteDiscriminator]) extends RefKey
+  private case class EncoderMethodKey(tpe: TypeRepr, isStringified: Boolean, optWriteDiscriminator: Option[WriteDiscriminator],
+                                      isOptional: Boolean = false) extends RefKey
 
   private case class EqualsMethodKey(tpe: TypeRepr) extends RefKey
 
@@ -4237,6 +4238,29 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       ref
     }), List(arg.asTerm, out.asTerm)).asExpr.asInstanceOf[Expr[Unit]]
 
+  // Returns `true` for types of fields of classes, tuples, and named tuples with more than 64 fields
+  private def isFieldOfWideType(types: List[TypeRepr]): Boolean = types.tail match
+    case tpe :: _ => typeInfos.get(tpe) match
+      case Some(typeInfo: ParametrizedTypeInfo) => typeInfo.fields.size > 64
+      case _ => isTuple(tpe) && (if (isGenericTuple(tpe)) genericTupleTypeArgs(tpe) else typeArgs(tpe)).size > 64
+    case _ => false
+
+  // Code for options, `Opt`, and unions with `null` is inlined, except for fields of wide types, where own methods keep decoding and
+  // encoding of all fields small. Keys differ from ones for nested options that are parsed and serialized as ADTs
+  private def withOptionalDecoderFor[T: Type](types: List[TypeRepr], isStringified: Boolean, default: Expr[T], in: Expr[JsonReader])
+                                             (f: (Expr[JsonReader], Expr[T]) => Expr[T]): Expr[T] =
+    if (isFieldOfWideType(types)) withDecoderFor(new DecoderMethodKey(types.head, isStringified, false, true), default, in)(f)
+    else f(in, default)
+
+  private def withOptionalEncoderFor[T: Type](types: List[TypeRepr], isStringified: Boolean, m: Expr[T], out: Expr[JsonWriter])
+                                             (f: (Expr[JsonWriter], Expr[T]) => Expr[Unit]): Expr[Unit] =
+    if (isFieldOfWideType(types)) withEncoderFor(new EncoderMethodKey(types.head, isStringified, None, true), m, out)(f)
+    else f(out, m)
+
+  private def genOptNotEquals[A: Type](types: List[TypeRepr], x: Expr[Opt[A]], d: Expr[Opt[A]])(using Quotes): Expr[Boolean] =
+    if (isFieldOfWideType(types)) '{ !${withEqualsFor(new EqualsMethodKey(TypeRepr.of[Opt[A]]), x, d)((x1, x2) => '{ $x1 === $x2 })} }
+    else '{ $x =!= $d }
+
   private def genNullValue[T: Type](types: List[TypeRepr], isAdtLeaf: Boolean = false)(using Quotes): Expr[T] = {
     val tpe = types.head
     val implValueCodec = findImplicitValueCodec(tpe, isAdtLeaf)
@@ -5013,7 +5037,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       checkEmptyValues(tpe, tpe1, types.tail)
       tpe1.asType match
         case '[t1] =>
-          withDecoderFor(new DecoderMethodKey(tpe, isStringified, false), default, in) { (in, _) =>
+          withOptionalDecoderFor(types, isStringified, default, in) { (in, _) =>
             '{
               if ($in.isNextToken('n')) {
                 $in.readNullOrError((), "expected value or null")
@@ -5031,7 +5055,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       checkEmptyValues(tpe, tpe1, types.tail)
       val types1 = tpe1 :: types
       tpe1.asType match
-        case '[t1] =>
+        case '[t1] => withOptionalDecoderFor(types, isStringified, default, in) { (in, default) =>
           val readVal1 = genReadVal[t1](types1, genNullValue[t1](types1), isStringified, false, in)
           '{
             if ($in.isNextToken('n')) {
@@ -5050,6 +5074,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
               }
             }
           }
+        }
     } else if (isOpaque(tpe)) {
       val sTpe = opaqueDealias(tpe)
       sTpe.asType match
@@ -5127,12 +5152,12 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       isOption(tpe, types.tail)
     }) {
       val tpe1 = typeArg1(tpe)
-      val nullValue =
-        if (cfg.skipNestedOptionValues && cfg.distinguishNullAndMissingNestedOptions &&
-          tpe <:< TypeRepr.of[Option[Option[?]]]) '{ new Some(None) }.asInstanceOf[Expr[T]]
-        else default
       tpe1.asType match
-        case '[t1] =>
+        case '[t1] => withOptionalDecoderFor(types, isStringified, default, in) { (in, default) =>
+          val nullValue =
+            if (cfg.skipNestedOptionValues && cfg.distinguishNullAndMissingNestedOptions &&
+              tpe <:< TypeRepr.of[Option[Option[?]]]) '{ new Some(None) }.asInstanceOf[Expr[T]]
+            else default
           val types1 = tpe1 :: types
           val readVal1 = genReadVal(types1, genNullValue[t1](types1), isStringified, false, in)
           '{
@@ -5141,7 +5166,8 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
               $in.rollbackToken()
               new Some($readVal1)
             }
-          }
+          }.asInstanceOf[Expr[T]]
+        }
     } else if (isValueClass(tpe) && checkNestedClassDerivation(types, isAdtLeaf)) {
       val tpe1 = valueClassValueType(tpe)
       tpe1.asType match
@@ -5594,13 +5620,13 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
                 case '[t1] =>
                   if (cfg.transientNone) '{
                     val v = ${getter.asInstanceOf[Expr[ft]]}.asInstanceOf[Opt[t1]]
-                    if (v.isDefined && (v =!= ${d.asExpr.asInstanceOf[Expr[ft]]}.asInstanceOf[Opt[t1]])) {
+                    if (v.isDefined && ${genOptNotEquals(allTypes, 'v, '{ ${d.asExpr.asInstanceOf[Expr[ft]]}.asInstanceOf[Opt[t1]] })}) {
                       ${genWriteConstantKey(fieldInfo.mappedName, out)}
                       ${genWriteDefinedOpt('v, tpe1, allTypes, fieldInfo.isStringified, out)}
                     }
                   } else '{
                     val v = ${getter.asInstanceOf[Expr[ft]]}.asInstanceOf[Opt[t1]]
-                    if (v =!= ${d.asExpr.asInstanceOf[Expr[ft]]}.asInstanceOf[Opt[t1]]) {
+                    if (${genOptNotEquals(allTypes, 'v, '{ ${d.asExpr.asInstanceOf[Expr[ft]]}.asInstanceOf[Opt[t1]] })}) {
                       ${genWriteConstantKey(fieldInfo.mappedName, out)}
                       ${genWriteVal('{ v.asInstanceOf[ft] }, allTypes, fieldInfo.isStringified, None, out)}
                     }
@@ -5804,10 +5830,11 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       checkEmptyValues(tpe, tpe1, types.tail)
       tpe1.asType match
         case '[t1] =>
-          withEncoderFor(new EncoderMethodKey(tpe, isStringified, None), m, out) { (out, x) =>
+          withOptionalEncoderFor(types, isStringified, m, out) { (out, m) =>
             '{
-              if ($x == null) $out.writeNull()
-              else ${genWriteVal[t1]('{ $x.asInstanceOf[t1] }, types1, isStringified, None, out)}
+              val x = $m
+              if (x == null) $out.writeNull()
+              else ${genWriteVal[t1]('{ x.asInstanceOf[t1] }, types1, isStringified, None, out)}
             }
           }
     } else if (isOpt(tpe)) {
@@ -5816,11 +5843,11 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       if (!isSupportedByOpt(tpe1)) cannotFindValueCodecError(tpe)
       checkEmptyValues(tpe, tpe1, types.tail)
       tpe1.asType match
-        case '[t1] => '{
+        case '[t1] => withOptionalEncoderFor(types, isStringified, m, out) { (out, m) => '{
           val x = $m.asInstanceOf[Opt[t1]]
           if (x.isDefined) ${genWriteVal('{ x.unsafeGet }, tpe1 :: types, isStringified, None, out)}
           else $out.writeNull()
-        }
+        }}
     } else if (isOpaque(tpe)) {
       val sTpe = opaqueDealias(tpe)
       sTpe.asType match
@@ -5907,12 +5934,13 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
     }) {
       val tpe1 = typeArg1(tpe)
       tpe1.asType match
-        case '[t1] =>
+        case '[t1] => withOptionalEncoderFor(types, isStringified, m, out) { (out, m) =>
           val x = m.asInstanceOf[Expr[Option[t1]]]
           '{
             if ($x ne None) ${genWriteVal('{ $x.get }, tpe1 :: types, isStringified, None, out)}
             else $out.writeNull()
           }
+        }
     } else if (isValueClass(tpe) && checkNestedClassDerivation(types, isAdtLeaf)) {
       val vTpe = valueClassValueType(tpe)
       val vSym = valueClassValueSymbol(tpe)

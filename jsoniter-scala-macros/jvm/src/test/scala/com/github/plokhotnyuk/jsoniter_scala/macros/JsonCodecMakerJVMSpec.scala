@@ -64,6 +64,33 @@ case class WideClass(
   field136: Int = 0, field137: String = "", field138: Option[Long] = _root_.scala.None, field139: Boolean = false,
   field140: Int = 0, field141: String = "", field142: Option[Long] = _root_.scala.None, field143: Boolean = false)
 
+case class WideOptionClass(
+  f0: Option[Int], f1: Option[Long], f2: Option[Double], f3: Option[Boolean], f4: Option[String], f5: Option[Int],
+  f6: Option[Long], f7: Option[Double], f8: Option[Boolean], f9: Option[String], f10: Option[Int], f11: Option[Long],
+  f12: Option[Double], f13: Option[Boolean], f14: Option[String], f15: Option[Int], f16: Option[Long], f17: Option[Double],
+  f18: Option[Boolean], f19: Option[String], f20: Option[Int], f21: Option[Long], f22: Option[Double], f23: Option[Boolean],
+  f24: Option[String], f25: Option[Int], f26: Option[Long], f27: Option[Double], f28: Option[Boolean], f29: Option[String],
+  f30: Option[Int], f31: Option[Long], f32: Option[Double], f33: Option[Boolean], f34: Option[String], f35: Option[Int],
+  f36: Option[Long], f37: Option[Double], f38: Option[Boolean], f39: Option[String], f40: Option[Int], f41: Option[Long],
+  f42: Option[Double], f43: Option[Boolean], f44: Option[String], f45: Option[Int], f46: Option[Long], f47: Option[Double],
+  f48: Option[Boolean], f49: Option[String], f50: Option[Int], f51: Option[Long], f52: Option[Double], f53: Option[Boolean],
+  f54: Option[String], f55: Option[Int], f56: Option[Long], f57: Option[Double], f58: Option[Boolean], f59: Option[String],
+  f60: Option[Int], f61: Option[Long], f62: Option[Double], f63: Option[Boolean], f64: Option[String], f65: Option[Int],
+  f66: Option[Long], f67: Option[Double], f68: Option[Boolean], f69: Option[String], f70: Option[Int], f71: Option[Long],
+  f72: Option[Double], f73: Option[Boolean], f74: Option[String], f75: Option[Int], f76: Option[Long], f77: Option[Double],
+  f78: Option[Boolean], f79: Option[String], f80: Option[Int], f81: Option[Long], f82: Option[Double], f83: Option[Boolean],
+  f84: Option[String], f85: Option[Int], f86: Option[Long], f87: Option[Double], f88: Option[Boolean], f89: Option[String],
+  f90: Option[Int], f91: Option[Long], f92: Option[Double], f93: Option[Boolean], f94: Option[String], f95: Option[Int],
+  f96: Option[Long], f97: Option[Double], f98: Option[Boolean], f99: Option[String], f100: Option[Int], f101: Option[Long],
+  f102: Option[Double], f103: Option[Boolean], f104: Option[String], f105: Option[Int], f106: Option[Long], f107: Option[Double],
+  f108: Option[Boolean], f109: Option[String], f110: Option[Int], f111: Option[Long], f112: Option[Double], f113: Option[Boolean],
+  f114: Option[String], f115: Option[Int], f116: Option[Long], f117: Option[Double], f118: Option[Boolean], f119: Option[String],
+  f120: Option[Int], f121: Option[Long], f122: Option[Double], f123: Option[Boolean], f124: Option[String], f125: Option[Int],
+  f126: Option[Long], f127: Option[Double], f128: Option[Boolean], f129: Option[String], f130: Option[Int], f131: Option[Long],
+  f132: Option[Double], f133: Option[Boolean], f134: Option[String], f135: Option[Int], f136: Option[Long], f137: Option[Double],
+  f138: Option[Boolean], f139: Option[String], f140: Option[Int], f141: Option[Long], f142: Option[Double], f143: Option[Boolean]
+)
+
 case class ArrayDefaults(xs: Array[Array[Int]] = _root_.scala.Array(_root_.scala.Array(1)))
 
 object CodecsUsedOnInit {
@@ -131,6 +158,23 @@ class JsonCodecMakerJVMSpec extends VerifyingSpec {
       WideClassCodec.parsedOnInit shouldBe _root_.scala.Some(WideClass(field0 = 1, field143 = true))
       val (methodName, size) = TestUtils.maxMethodSize(codec.getClass)
       assert(size <= 8000, s"size of '$methodName' exceeds the HotSpot's limit for JIT compilation") // see `-XX:-DontCompileHugeMethods`
+    }
+    "serialize and deserialize case classes with more than 64 optional fields by methods which are small enough for JIT compilers" in {
+      val codec1 = make[WideOptionClass]
+      val codec2 = make[WideOptionClass](CodecMakerConfig.withTransientNone(false))
+      val json = """{"f1":1,"f3":true,"f143":false}"""
+      val obj = readFromString[WideOptionClass](json)(codec1)
+      obj.f0 shouldBe _root_.scala.None
+      obj.f1 shouldBe _root_.scala.Some(1L)
+      obj.f143 shouldBe _root_.scala.Some(false)
+      verifySerDeser(codec1, obj, json)
+      verifyDeser(codec1, obj, """{"f0":null,"f1":1,"f3":true,"f143":false}""")
+      readFromString[WideOptionClass](writeToString(obj)(codec2))(codec2) shouldBe obj
+      verifyDeserError(codec1, """{"f0":nil}""", "expected value or null, offset: 0x00000007")
+      List(codec1, codec2).foreach { codec =>
+        val (methodName, size) = TestUtils.maxMethodSize(codec.getClass)
+        assert(size <= 8000, s"size of '$methodName' exceeds the HotSpot's limit for JIT compilation") // see `-XX:-DontCompileHugeMethods`
+      }
     }
     "serialize and deserialize recursive structures with an implicit codec using a minimal thread stack" in {
       case class Nested(n: Option[Nested] = _root_.scala.None)

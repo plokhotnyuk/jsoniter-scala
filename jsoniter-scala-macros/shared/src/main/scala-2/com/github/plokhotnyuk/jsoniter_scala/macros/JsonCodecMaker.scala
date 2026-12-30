@@ -921,9 +921,9 @@ object JsonCodecMaker {
 
       sealed trait TermNameKey
 
-      case class DecoderMethodKey(tpe: Type, isStringified: Boolean, discriminator: Tree) extends TermNameKey
+      case class DecoderMethodKey(tpe: Type, isStringified: Boolean, discriminator: Tree, isOptional: Boolean = false) extends TermNameKey
 
-      case class EncoderMethodKey(tpe: Type, isStringified: Boolean, discriminator: Tree) extends TermNameKey
+      case class EncoderMethodKey(tpe: Type, isStringified: Boolean, discriminator: Tree, isOptional: Boolean = false) extends TermNameKey
 
       case class EqualsMethodKey(tpe: Type) extends TermNameKey
 
@@ -2351,6 +2351,25 @@ object JsonCodecMaker {
         q"$encodeMethodName($arg, out)"
       }
 
+      // Returns `true` for types of fields of classes with more than 64 fields
+      def isFieldOfWideType(types: List[Type]): Boolean =
+        types.tail.headOption.exists(typeInfos.get(_).exists {
+          case classInfo: ClassInfo => classInfo.fields.size > 64
+          case _ => false
+        })
+
+      // Code for options is inlined, except for fields of wide types, where own methods keep decoding and encoding of all
+      // fields small. Keys differ from ones for nested options that are parsed and serialized as ADTs
+      def withOptionalDecoderFor(types: List[Type], isStringified: Boolean, default: Tree)(f: Tree => Tree): Tree =
+        if (isFieldOfWideType(types)) {
+          withDecoderFor(new DecoderMethodKey(types.head, isStringified, EmptyTree, true), default)(f(q"default"))
+        } else f(default)
+
+      def withOptionalEncoderFor(types: List[Type], isStringified: Boolean, m: Tree)(f: Tree => Tree): Tree =
+        if (isFieldOfWideType(types)) {
+          withEncoderFor(new EncoderMethodKey(types.head, isStringified, EmptyTree, true), m)(f(q"x"))
+        } else f(m)
+
       def genNullValue(types: List[Type], isAdtLeaf: Boolean = false): Tree = {
         val tpe = types.head
         val implValueCodec = findImplicitValueCodec(tpe, isAdtLeaf)
@@ -2881,7 +2900,7 @@ object JsonCodecMaker {
         else if ({
           checkRecursionInTypes(types)
           isOption(tpe, types.tail)
-        }) {
+        }) withOptionalDecoderFor(types, isStringified, default) { default =>
           val tpe1 = typeArg1(tpe)
           val types1 = tpe1 :: types
           val nullValue =
@@ -3391,7 +3410,7 @@ object JsonCodecMaker {
         else if ({
           checkRecursionInTypes(types)
           isOption(tpe, types.tail)
-        }) {
+        }) withOptionalEncoderFor(types, isStringified, m) { m =>
           q"""if ($m ne _root_.scala.None) ${genWriteVal(q"$m.get", typeArg1(tpe) :: types, isStringified, EmptyTree)}
               else out.writeNull()"""
         } else if (isValueClass(tpe) && checkNestedClassDerivation(types, isAdtLeaf)) {

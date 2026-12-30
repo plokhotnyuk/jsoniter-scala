@@ -70,6 +70,11 @@ class JsonCodecMakerGenericTuplesSpec extends VerifyingSpec {
         (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, Opt(24)),
         """[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24]""")
     }
+    "serialize and deserialize tuples with more than 64 optional values" in {
+      verifySerDeser(make[(Option[Int], Opt[Int], String | Null, Option[Int], Opt[Int], String | Null, Option[Int], Opt[Int], String | Null, Option[Int], Opt[Int], String | Null, Option[Int], Opt[Int], String | Null, Option[Int], Opt[Int], String | Null, Option[Int], Opt[Int], String | Null, Option[Int], Opt[Int], String | Null, Option[Int], Opt[Int], String | Null, Option[Int], Opt[Int], String | Null, Option[Int], Opt[Int], String | Null, Option[Int], Opt[Int], String | Null, Option[Int], Opt[Int], String | Null, Option[Int], Opt[Int], String | Null, Option[Int], Opt[Int], String | Null, Option[Int], Opt[Int], String | Null, Option[Int], Opt[Int], String | Null, Option[Int], Opt[Int], String | Null, Option[Int], Opt[Int], String | Null, Option[Int], Opt[Int], String | Null, Option[Int], Opt[Int], String | Null, Option[Int], Opt[Int], String | Null)],
+        (Some(0), Opt(1), null, Some(3), Opt(4), null, Some(6), Opt(7), null, Some(9), Opt(10), null, Some(12), Opt(13), null, Some(15), Opt(16), null, Some(18), Opt(19), null, Some(21), Opt(22), null, Some(24), Opt(25), null, Some(27), Opt(28), null, Some(30), Opt(31), null, Some(33), Opt(34), null, Some(36), Opt(37), null, Some(39), Opt(40), null, Some(42), Opt(43), null, Some(45), Opt(46), null, Some(48), Opt(49), null, Some(51), Opt(52), null, Some(54), Opt(55), null, Some(57), Opt(58), null, Some(60), Opt(61), null, Some(63), Opt(64), null),
+        """[0,1,null,3,4,null,6,7,null,9,10,null,12,13,null,15,16,null,18,19,null,21,22,null,24,25,null,27,28,null,30,31,null,33,34,null,36,37,null,39,40,null,42,43,null,45,46,null,48,49,null,51,52,null,54,55,null,57,58,null,60,61,null,63,64,null]""")
+    }
     "serialize and deserialize generic tuples with implicit codecs of nested classes when derivation of nested classes is turned off" in {
       case class Inner(i: Int)
 
