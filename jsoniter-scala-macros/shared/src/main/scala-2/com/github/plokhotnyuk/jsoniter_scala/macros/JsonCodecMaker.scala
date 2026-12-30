@@ -1395,7 +1395,7 @@ object JsonCodecMaker {
 
         def supportedTransientTypeNames: String =
           if (cfg.scalaTransientSupport) s"'${typeOf[transient]}' (or '${typeOf[scala.transient]}')"
-          else s"'${typeOf[transient]}')"
+          else s"'${typeOf[transient]}'"
 
         // Looks up the companion only when constructor params have default values
         lazy val module = genModuleRef(tpe, companion(tpe).asModule)

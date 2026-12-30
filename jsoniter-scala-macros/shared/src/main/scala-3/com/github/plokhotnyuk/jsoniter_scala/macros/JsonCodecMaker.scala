@@ -2921,7 +2921,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
   private def getClassInfo(tpe: TypeRepr): ClassInfo = typeInfos.getOrElseUpdate(tpe, {
     def supportedTransientTypeNames: String =
       if (cfg.scalaTransientSupport) s"'${transientTpe.show}' (or '${TypeRepr.of[scala.transient].show}')"
-      else s"'${transientTpe.show}')"
+      else s"'${transientTpe.show}'"
 
     val tpeTypeArgs = typeArgs(tpe)
     val tpeClassSym = tpe.classSymbol.get

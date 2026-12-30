@@ -176,6 +176,19 @@ class JsonCodecMakerJVMSpec extends VerifyingSpec {
         assert(size <= 8000, s"size of '$methodName' exceeds the HotSpot's limit for JIT compilation") // see `-XX:-DontCompileHugeMethods`
       }
     }
+    "warn about duplicated and conflicting annotations" in {
+      CompilerUtils.compile(
+        """package test
+          |import com.github.plokhotnyuk.jsoniter_scala.macros._
+          |case class Transients(@transient @transient a: Int = 1, @transient @named("x") b: Int = 2)
+          |object Main {
+          |  val codec: Any = JsonCodecMaker.make[Transients]
+          |}""".stripMargin).sorted shouldBe List(
+        "Both 'com.github.plokhotnyuk.jsoniter_scala.macros.transient' and 'com.github.plokhotnyuk.jsoniter_scala.macros.named' or " +
+          "'com.github.plokhotnyuk.jsoniter_scala.macros.transient' and 'com.github.plokhotnyuk.jsoniter_scala.macros.stringified' " +
+          "defined for 'b' of 'test.Transients'.",
+        "Duplicated 'com.github.plokhotnyuk.jsoniter_scala.macros.transient' defined for 'a' of 'test.Transients'.")
+    }
     "serialize and deserialize recursive structures with an implicit codec using a minimal thread stack" in {
       case class Nested(n: Option[Nested] = _root_.scala.None)
 
