@@ -33,21 +33,18 @@ class OptBenchmarksSpec extends BenchmarkSpecBase {
     "return the same results for CollectInt" in {
       val b = setup(new CollectInt)
       val expected = b.options.toSeq.map(_.map(_ >> 1).filter(_ % 2 == 0))
-      b.kyoMaybe().toSeq.map(_.toOption) shouldBe expected
       b.opt().toSeq.map(_.toOption) shouldBe expected
       b.scalaOption().toSeq shouldBe expected
     }
     "return the same results for CollectString" in {
       val b = setup(new CollectString)
       val expected = b.options.toSeq.map(_.filter(_.length > 8))
-      b.kyoMaybe().toSeq.map(_.toOption) shouldBe expected
       b.opt().toSeq.map(_.toOption) shouldBe expected
       b.scalaOption().toSeq shouldBe expected
     }
     "return the same results for CreateInt" in {
       val b = setup(new CreateInt)
       val expected = b.options.toSeq
-      b.kyoMaybe().toSeq.map(_.toOption) shouldBe expected
       b.opt().toSeq.map(_.toOption) shouldBe expected
       b.scalaOption().toSeq shouldBe expected
       b.emptyPercent = 0
@@ -58,63 +55,54 @@ class OptBenchmarksSpec extends BenchmarkSpecBase {
     "return the same results for CreateString" in {
       val b = setup(new CreateString)
       val expected = b.options.toSeq
-      b.kyoMaybe().toSeq.map(_.toOption) shouldBe expected
       b.opt().toSeq.map(_.toOption) shouldBe expected
       b.scalaOption().toSeq shouldBe expected
     }
     "return the same results for EqualInt" in {
       val b = setup(new EqualInt)
       val expected = b.options.toSeq.zip(b.options2).map { case (x, y) => x == y }
-      b.kyoMaybe().toSeq shouldBe expected
       b.opt().toSeq shouldBe expected
       b.scalaOption().toSeq shouldBe expected
     }
     "return the same results for EqualString" in {
       val b = setup(new EqualString)
       val expected = b.options.toSeq.zip(b.options2).map { case (x, y) => x == y }
-      b.kyoMaybe().toSeq shouldBe expected
       b.opt().toSeq shouldBe expected
       b.scalaOption().toSeq shouldBe expected
     }
     "return the same results for FilterMapInt" in {
       val b = setup(new FilterMapInt)
       val expected = b.options.toSeq.map(_.map(_ >> 1).filter(_ % 2 == 0))
-      b.kyoMaybe().toSeq.map(_.toOption) shouldBe expected
       b.opt().toSeq.map(_.toOption) shouldBe expected
       b.scalaOption().toSeq shouldBe expected
     }
     "return the same results for FilterMapString" in {
       val b = setup(new FilterMapString)
       val expected = b.options.toSeq.map(_.filter(_.length > 8))
-      b.kyoMaybe().toSeq.map(_.toOption) shouldBe expected
       b.opt().toSeq.map(_.toOption) shouldBe expected
       b.scalaOption().toSeq shouldBe expected
     }
     "return the same results for FoldInt" in {
       val b = setup(new FoldInt)
       val expected = b.options.toSeq.map(_.fold(0)(_ >> 1))
-      b.kyoMaybe().toSeq shouldBe expected
       b.opt().toSeq shouldBe expected
       b.scalaOption().toSeq shouldBe expected
     }
     "return the same results for FoldString" in {
       val b = setup(new FoldString)
       val expected = b.options.toSeq.map(_.fold(0)(_.length))
-      b.kyoMaybe().toSeq shouldBe expected
       b.opt().toSeq shouldBe expected
       b.scalaOption().toSeq shouldBe expected
     }
     "return the same results for GetOrElseInt" in {
       val b = setup(new GetOrElseInt)
       val expected = b.options.toSeq.map(_.getOrElse(0))
-      b.kyoMaybe().toSeq shouldBe expected
       b.opt().toSeq shouldBe expected
       b.scalaOption().toSeq shouldBe expected
     }
     "return the same results for GetOrElseString" in {
       val b = setup(new GetOrElseString)
       val expected = b.options.toSeq.map(_.getOrElse(""))
-      b.kyoMaybe().toSeq shouldBe expected
       b.opt().toSeq shouldBe expected
       b.scalaOption().toSeq shouldBe expected
     }

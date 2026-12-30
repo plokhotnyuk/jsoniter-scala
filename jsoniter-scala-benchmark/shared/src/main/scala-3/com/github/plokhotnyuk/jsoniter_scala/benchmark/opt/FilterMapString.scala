@@ -22,7 +22,6 @@
 package com.github.plokhotnyuk.jsoniter_scala.benchmark.opt
 
 import com.github.plokhotnyuk.jsoniter_scala.opt.Opt
-import kyo.{Maybe => KyoMaybe}
 import microbench.{Platform, Platforms}
 import org.openjdk.jmh.annotations.Benchmark
 import zio.blocks.maybe.{Maybe => ZioBlocksMaybe}
@@ -31,18 +30,6 @@ import zio.blocks.maybe.{Maybe => ZioBlocksMaybe}
  * Does the same checks and calculations as `CollectString`, but by 2 chained operations.
  */
 class FilterMapString extends OptStringBenchmark {
-  @Benchmark
-  def kyoMaybe(): Array[KyoMaybe[String]] = {
-    val xs = this.kyoMaybes
-    val zs = this.kyoMaybeResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = xs(i).filter(_.trim.length > 8).map(_.trim)
-      i += 1
-    }
-    zs
-  }
-
   @Benchmark
   def opt(): Array[Opt[String]] = {
     val xs = this.opts

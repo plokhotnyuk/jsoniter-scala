@@ -23,7 +23,6 @@ package com.github.plokhotnyuk.jsoniter_scala.benchmark.opt
 
 import com.github.plokhotnyuk.jsoniter_scala.opt.Opt
 import java.util.SplittableRandom
-import kyo.{Maybe => KyoMaybe}
 import zio.blocks.maybe.{Maybe => ZioBlocksMaybe}
 
 /**
@@ -32,9 +31,6 @@ import zio.blocks.maybe.{Maybe => ZioBlocksMaybe}
 abstract class OptStringBenchmark extends OptBenchmark {
   var strings: Array[String] = _
   var strings2: Array[String] = _
-  var kyoMaybes: Array[KyoMaybe[String]] = _
-  var kyoMaybes2: Array[KyoMaybe[String]] = _
-  var kyoMaybeResults: Array[KyoMaybe[String]] = _
   var opts: Array[Opt[String]] = _
   var opts2: Array[Opt[String]] = _
   var optResults: Array[Opt[String]] = _
@@ -60,9 +56,6 @@ abstract class OptStringBenchmark extends OptBenchmark {
   }
 
   override protected def setupOperands(): Unit = {
-    kyoMaybes = toKyoMaybes(isDefined, strings)
-    kyoMaybes2 = toKyoMaybes(isDefined2, strings2)
-    kyoMaybeResults = new Array[KyoMaybe[String]](size)
     opts = toOpts(isDefined, strings)
     opts2 = toOpts(isDefined2, strings2)
     optResults = new Array[Opt[String]](size)
@@ -74,9 +67,6 @@ abstract class OptStringBenchmark extends OptBenchmark {
 
   private def randomString(rnd: SplittableRandom): String =
     new String(Array.fill(rnd.nextInt(1, 17))(('a' + rnd.nextInt(26)).toChar))
-
-  private def toKyoMaybes(isDefined: Array[Boolean], xs: Array[String]): Array[KyoMaybe[String]] =
-    Array.tabulate(size)(i => KyoMaybe.when(isDefined(i))(xs(i)))
 
   private def toOpts(isDefined: Array[Boolean], xs: Array[String]): Array[Opt[String]] =
     Array.tabulate(size)(i => Opt.when(isDefined(i))(xs(i)))

@@ -26,7 +26,7 @@ import org.openjdk.jmh.annotations.{Param, Setup}
 import java.util.SplittableRandom
 
 /**
- * Operands and results for benchmarks that compare `Opt` with `scala.Option` and `Maybe` types of Kyo and ZIO Blocks.
+ * Operands and results for benchmarks that compare `Opt` with `scala.Option` and `Maybe` of ZIO Blocks.
  *
  * All types hold the same values, about `emptyPercent` percent of them are empty in the random order. Operands and results are
  * stored in arrays, so JIT compilers cannot remove allocations of returned values.

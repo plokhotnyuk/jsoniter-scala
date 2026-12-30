@@ -29,19 +29,6 @@ import org.openjdk.jmh.annotations.Benchmark
  */
 class EqualInt extends OptIntBenchmark {
   @Benchmark
-  def kyoMaybe(): Array[Boolean] = {
-    val xs = this.kyoMaybes
-    val ys = this.kyoMaybes2
-    val zs = this.booleanResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = xs(i) == ys(i)
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
   def opt(): Array[Boolean] = {
     val xs = this.opts
     val ys = this.opts2

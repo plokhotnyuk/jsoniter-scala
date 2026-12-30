@@ -26,18 +26,6 @@ import org.openjdk.jmh.annotations.Benchmark
 
 class FoldInt extends OptIntBenchmark {
   @Benchmark
-  def kyoMaybe(): Array[Int] = {
-    val xs = this.kyoMaybes
-    val zs = this.intResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = xs(i).fold(0)(_ >> 1)
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
   def opt(): Array[Int] = {
     val xs = this.opts
     val zs = this.intResults

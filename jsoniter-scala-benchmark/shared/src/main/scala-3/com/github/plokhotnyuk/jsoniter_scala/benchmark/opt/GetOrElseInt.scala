@@ -26,18 +26,6 @@ import org.openjdk.jmh.annotations.Benchmark
 
 class GetOrElseInt extends OptIntBenchmark {
   @Benchmark
-  def kyoMaybe(): Array[Int] = {
-    val xs = this.kyoMaybes
-    val zs = this.intResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = xs(i).getOrElse(0)
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
   def opt(): Array[Int] = {
     val xs = this.opts
     val zs = this.intResults

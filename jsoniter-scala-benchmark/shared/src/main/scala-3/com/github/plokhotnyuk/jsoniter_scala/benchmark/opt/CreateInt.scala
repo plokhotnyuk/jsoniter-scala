@@ -22,7 +22,6 @@
 package com.github.plokhotnyuk.jsoniter_scala.benchmark.opt
 
 import com.github.plokhotnyuk.jsoniter_scala.opt.Opt
-import kyo.{Maybe => KyoMaybe}
 import microbench.{Platform, Platforms}
 import org.openjdk.jmh.annotations.Benchmark
 import zio.blocks.maybe.{Maybe => ZioBlocksMaybe}
@@ -31,21 +30,6 @@ import zio.blocks.maybe.{Maybe => ZioBlocksMaybe}
  * Creates values from raw ones, checking them for `null` or reserved values.
  */
 class CreateInt extends OptIntBenchmark {
-  @Benchmark
-  def kyoMaybe(): Array[KyoMaybe[Int]] = {
-    val isDefined = this.isDefined
-    val xs = this.ints
-    val zs = this.kyoMaybeResults
-    var i = 0
-    while (i < zs.length) {
-      var z = KyoMaybe.empty[Int]
-      if (isDefined(i)) z = KyoMaybe(xs(i))
-      zs(i) = z
-      i += 1
-    }
-    zs
-  }
-
   @Benchmark
   def opt(): Array[Opt[Int]] = {
     val isDefined = this.isDefined

@@ -964,7 +964,7 @@ Scores are numbers of handled arrays per second, print them in millions of opera
 jq -r '.[] | .params as $p | [(.benchmark | split(".")[-2:] | join(".")), $p.digits, (.primaryMetric.score * ($p.size | tonumber) / 1e6 | round)] | @tsv' decimal64.json
 ```
 
-Benchmarks that compare `Opt` with `scala.Option` and `Maybe` types of [Kyo](https://github.com/getkyo/kyo) and
+Benchmarks that compare `Opt` with `scala.Option` and `Maybe` of
 [ZIO Blocks](https://github.com/zio/zio-blocks) are in the `benchmark.opt` package (for Scala 3 only), with one class per operation
 and type of values. Run them with more than 10000 different values and the GC profiler to see allocations. By default, 25% of
 values are empty, use the `emptyPercent` parameter to change that, like `-p emptyPercent=0,25,50,100`:

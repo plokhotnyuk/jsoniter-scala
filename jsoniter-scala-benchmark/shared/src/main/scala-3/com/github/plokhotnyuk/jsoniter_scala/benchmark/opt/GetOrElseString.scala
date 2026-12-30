@@ -26,18 +26,6 @@ import org.openjdk.jmh.annotations.Benchmark
 
 class GetOrElseString extends OptStringBenchmark {
   @Benchmark
-  def kyoMaybe(): Array[String] = {
-    val xs = this.kyoMaybes
-    val zs = this.stringResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = xs(i).getOrElse("")
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
   def opt(): Array[String] = {
     val xs = this.opts
     val zs = this.stringResults
