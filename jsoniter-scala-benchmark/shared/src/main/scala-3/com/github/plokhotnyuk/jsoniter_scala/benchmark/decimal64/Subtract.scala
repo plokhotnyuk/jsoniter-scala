@@ -25,7 +25,7 @@ import com.epam.deltix.dfp.Decimal64Utils
 import com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64
 import microbench.{Platform, Platforms}
 import org.openjdk.jmh.annotations.Benchmark
-import java.math.{BigDecimal => JavaBigDecimal, BigInteger, MathContext}
+import java.math.{BigDecimal => JavaBigDecimal, MathContext}
 
 class Subtract extends Decimal64Benchmark {
   @Benchmark
@@ -36,32 +36,6 @@ class Subtract extends Decimal64Benchmark {
     var i = 0
     while (i < zs.length) {
       zs(i) = xs(i) - ys(i)
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
-  def bigInt(): Array[BigInt] = {
-    val xs = this.bigInts
-    val ys = this.bigInts2
-    val zs = this.bigIntResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = BigInts.round(xs(i) - ys(i))
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
-  def bigInteger(): Array[BigInteger] = {
-    val xs = this.bigIntegers
-    val ys = this.bigIntegers2
-    val zs = this.bigIntegerResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = BigIntegers.round(xs(i).subtract(ys(i)))
       i += 1
     }
     zs

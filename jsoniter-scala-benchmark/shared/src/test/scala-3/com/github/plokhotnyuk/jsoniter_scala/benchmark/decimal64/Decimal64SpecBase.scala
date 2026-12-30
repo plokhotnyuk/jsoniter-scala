@@ -24,7 +24,7 @@ package com.github.plokhotnyuk.jsoniter_scala.benchmark.decimal64
 import com.github.plokhotnyuk.jsoniter_scala.benchmark.BenchmarkSpecBase
 import com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64
 import org.scalatest.Assertion
-import java.math.{BigDecimal => JavaBigDecimal, BigInteger}
+import java.math.{BigDecimal => JavaBigDecimal}
 
 abstract class Decimal64SpecBase extends BenchmarkSpecBase {
   /** Runs checks for different numbers of digits in operands. */
@@ -43,10 +43,6 @@ abstract class Decimal64SpecBase extends BenchmarkSpecBase {
   def bits(xs: Array[BigDecimal]): Seq[Long] = bits(xs.map(_.bigDecimal))
 
   def bits(xs: Array[JavaBigDecimal]): Seq[Long] = bits(xs.map(x => Decimal64.fromBigDecimalExact(x)))
-
-  def bits(xs: Array[BigInt], scale: Int): Seq[Long] = bits(xs.map(_.bigInteger), scale)
-
-  def bits(xs: Array[BigInteger], scale: Int): Seq[Long] = bits(xs.map(x => new JavaBigDecimal(x, scale)))
 
   /** Checks that results are near to expected values with the provided absolute errors for each of them. */
   def checkDoubles(actual: Array[Double], expected: Array[JavaBigDecimal])(maxError: Int => Double): Assertion = {

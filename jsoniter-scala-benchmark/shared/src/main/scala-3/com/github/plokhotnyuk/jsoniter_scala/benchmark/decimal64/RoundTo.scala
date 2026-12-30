@@ -25,7 +25,7 @@ import com.epam.deltix.dfp.Decimal64Utils
 import com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64
 import microbench.{Platform, Platforms}
 import org.openjdk.jmh.annotations.Benchmark
-import java.math.{BigDecimal => JavaBigDecimal, BigInteger, MathContext, RoundingMode}
+import java.math.{BigDecimal => JavaBigDecimal, MathContext, RoundingMode}
 import java.util.SplittableRandom
 
 /**
@@ -40,8 +40,6 @@ class RoundTo extends Decimal64Benchmark {
     val units = Array(1L, 2L, 5L, 25L)
     javaBigDecimals2 = scales.map(scale => JavaBigDecimal.valueOf(units(rnd.nextInt(units.length)), scale))
     bigDecimals2 = toBigDecimals(javaBigDecimals2)
-    bigIntegers2 = toBigIntegers(javaBigDecimals2)
-    bigInts2 = bigIntegers2.map(x => BigInt(x))
     decimal64s2 = toDecimal64s(javaBigDecimals2)
     doubles2 = javaBigDecimals2.map(_.doubleValue)
   }
@@ -57,32 +55,6 @@ class RoundTo extends Decimal64Benchmark {
         val tick = ticks(i).bigDecimal
         new BigDecimal(xs(i).bigDecimal.divide(tick, 0, RoundingMode.HALF_EVEN).multiply(tick), MathContext.DECIMAL64)
       }
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
-  def bigInt(): Array[BigInt] = {
-    val xs = this.bigInts
-    val ticks = this.bigInts2
-    val zs = this.bigIntResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = BigInts.roundTo(xs(i), ticks(i))
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
-  def bigInteger(): Array[BigInteger] = {
-    val xs = this.bigIntegers
-    val ticks = this.bigIntegers2
-    val zs = this.bigIntegerResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = BigIntegers.roundTo(xs(i), ticks(i))
       i += 1
     }
     zs

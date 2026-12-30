@@ -29,30 +29,6 @@ import java.math.{BigDecimal => JavaBigDecimal, MathContext}
 
 class ToBigDecimal extends Decimal64Benchmark {
   @Benchmark
-  def bigInt(): Array[JavaBigDecimal] = {
-    val xs = this.bigInts
-    val zs = this.javaBigDecimalResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = new JavaBigDecimal(xs(i).bigInteger, BigIntegers.scale)
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
-  def bigInteger(): Array[JavaBigDecimal] = {
-    val xs = this.bigIntegers
-    val zs = this.javaBigDecimalResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = new JavaBigDecimal(xs(i), BigIntegers.scale)
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
   def decimal64(): Array[JavaBigDecimal] = {
     val xs = this.decimal64s
     val zs = this.javaBigDecimalResults

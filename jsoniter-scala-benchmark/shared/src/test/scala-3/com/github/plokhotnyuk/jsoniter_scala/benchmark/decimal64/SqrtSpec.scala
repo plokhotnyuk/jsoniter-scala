@@ -23,8 +23,13 @@ package com.github.plokhotnyuk.jsoniter_scala.benchmark.decimal64
 
 class SqrtSpec extends Decimal64SpecBase {
   "Sqrt" should {
-    "return near results for all types" in {
-      checkAll(new Sqrt)(b => checkDoubles(b.primitiveDouble(), b.decimal64()))
+    "return the same results for all types" in {
+      checkAll(new Sqrt) { b =>
+        val expected = bits(b.decimal64())
+        bits(b.bigDecimal()) shouldBe expected
+        bits(b.javaBigDecimal()) shouldBe expected
+        checkDoubles(b.primitiveDouble(), b.decimal64())
+      }
     }
   }
 }

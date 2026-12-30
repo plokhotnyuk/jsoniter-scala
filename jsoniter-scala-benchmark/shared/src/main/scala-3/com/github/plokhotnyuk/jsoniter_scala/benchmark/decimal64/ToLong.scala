@@ -25,7 +25,7 @@ import com.epam.deltix.dfp.Decimal64Utils
 import com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64
 import microbench.{Platform, Platforms}
 import org.openjdk.jmh.annotations.Benchmark
-import java.math.{BigDecimal => JavaBigDecimal, BigInteger}
+import java.math.{BigDecimal => JavaBigDecimal}
 
 /**
  * Discards the fractional part and limits by the range of `Long`, except DFP that does not handle overflows.
@@ -33,10 +33,6 @@ import java.math.{BigDecimal => JavaBigDecimal, BigInteger}
 class ToLong extends Decimal64Benchmark {
   private val bigDecimalMinLong = BigDecimal(Long.MinValue)
   private val bigDecimalMaxLong = BigDecimal(Long.MaxValue)
-  private val bigIntMinLong = BigInt(Long.MinValue)
-  private val bigIntMaxLong = BigInt(Long.MaxValue)
-  private val bigIntegerMinLong = BigInteger.valueOf(Long.MinValue)
-  private val bigIntegerMaxLong = BigInteger.valueOf(Long.MaxValue)
   private val javaBigDecimalMinLong = JavaBigDecimal.valueOf(Long.MinValue)
   private val javaBigDecimalMaxLong = JavaBigDecimal.valueOf(Long.MaxValue)
 
@@ -47,30 +43,6 @@ class ToLong extends Decimal64Benchmark {
     var i = 0
     while (i < zs.length) {
       zs(i) = xs(i).max(bigDecimalMinLong).min(bigDecimalMaxLong).toLong
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
-  def bigInt(): Array[Long] = {
-    val xs = this.bigInts
-    val zs = this.longResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = (xs(i) / BigInts.one).max(bigIntMinLong).min(bigIntMaxLong).toLong
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
-  def bigInteger(): Array[Long] = {
-    val xs = this.bigIntegers
-    val zs = this.longResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = xs(i).divide(BigIntegers.one).max(bigIntegerMinLong).min(bigIntegerMaxLong).longValue
       i += 1
     }
     zs

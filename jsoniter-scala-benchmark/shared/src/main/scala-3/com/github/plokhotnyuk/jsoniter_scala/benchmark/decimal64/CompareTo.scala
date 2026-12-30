@@ -41,32 +41,6 @@ class CompareTo extends Decimal64Benchmark {
   }
 
   @Benchmark
-  def bigInt(): Array[Int] = {
-    val xs = this.bigInts
-    val ys = this.bigInts2
-    val zs = this.intResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = xs(i).compare(ys(i))
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
-  def bigInteger(): Array[Int] = {
-    val xs = this.bigIntegers
-    val ys = this.bigIntegers2
-    val zs = this.intResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = xs(i).compareTo(ys(i))
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
   def decimal64(): Array[Int] = {
     val xs = this.decimal64s
     val ys = this.decimal64s2

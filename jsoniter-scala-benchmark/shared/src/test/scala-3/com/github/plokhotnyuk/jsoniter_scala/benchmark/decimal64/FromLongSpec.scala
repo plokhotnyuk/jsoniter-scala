@@ -30,8 +30,6 @@ class FromLongSpec extends Decimal64SpecBase {
         val expected = bits(b.longs.map(x => java.math.BigDecimal.valueOf(x)))
         bits(b.decimal64()) shouldBe expected
         bits(b.bigDecimal()) shouldBe expected
-        bits(b.bigInt(), 0) shouldBe expected
-        bits(b.bigInteger(), 0) shouldBe expected
         bits(b.javaBigDecimal()) shouldBe expected
         checkDoubles(b.primitiveDouble(), b.longs.map(x => Decimal64.fromLong(x)))
       }

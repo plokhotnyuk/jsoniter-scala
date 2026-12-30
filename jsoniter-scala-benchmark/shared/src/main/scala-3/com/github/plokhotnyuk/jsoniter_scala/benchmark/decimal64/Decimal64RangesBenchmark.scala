@@ -22,15 +22,11 @@
 package com.github.plokhotnyuk.jsoniter_scala.benchmark.decimal64
 
 import com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64
-import java.math.{BigDecimal => JavaBigDecimal, BigInteger}
+import java.math.{BigDecimal => JavaBigDecimal}
 
 abstract class Decimal64RangesBenchmark extends Decimal64Benchmark { // with ordered pairs of the second and third operands
   var minBigDecimals: Array[BigDecimal] = _
   var maxBigDecimals: Array[BigDecimal] = _
-  var minBigInts: Array[BigInt] = _
-  var maxBigInts: Array[BigInt] = _
-  var minBigIntegers: Array[BigInteger] = _
-  var maxBigIntegers: Array[BigInteger] = _
   var minDecimal64s: Array[Decimal64] = _
   var maxDecimal64s: Array[Decimal64] = _
   var minDoubles: Array[Double] = _
@@ -43,10 +39,6 @@ abstract class Decimal64RangesBenchmark extends Decimal64Benchmark { // with ord
     maxJavaBigDecimals = Array.tabulate(size)(i => javaBigDecimals2(i).max(javaBigDecimals3(i)))
     minBigDecimals = toBigDecimals(minJavaBigDecimals)
     maxBigDecimals = toBigDecimals(maxJavaBigDecimals)
-    minBigIntegers = toBigIntegers(minJavaBigDecimals)
-    maxBigIntegers = toBigIntegers(maxJavaBigDecimals)
-    minBigInts = minBigIntegers.map(x => BigInt(x))
-    maxBigInts = maxBigIntegers.map(x => BigInt(x))
     minDecimal64s = toDecimal64s(minJavaBigDecimals)
     maxDecimal64s = toDecimal64s(maxJavaBigDecimals)
     minDoubles = minJavaBigDecimals.map(_.doubleValue)

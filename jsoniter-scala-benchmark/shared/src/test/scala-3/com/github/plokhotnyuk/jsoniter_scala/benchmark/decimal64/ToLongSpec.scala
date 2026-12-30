@@ -27,8 +27,6 @@ class ToLongSpec extends Decimal64SpecBase {
       checkAll(new ToLong) { b =>
         val expected = b.javaBigDecimals.toSeq.map(x => BigInt(x.toBigInteger).max(Long.MinValue).min(Long.MaxValue).toLong)
         b.bigDecimal().toSeq shouldBe expected
-        b.bigInt().toSeq shouldBe expected
-        b.bigInteger().toSeq shouldBe expected
         b.decimal64().toSeq shouldBe expected
         b.javaBigDecimal().toSeq shouldBe expected
         b.primitiveDouble().toSeq shouldBe b.doubles.toSeq.map(_.toLong)

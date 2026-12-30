@@ -28,8 +28,6 @@ class ToFloatSpec extends Decimal64SpecBase {
         val expected = b.javaBigDecimals.toSeq.map(_.toString.toFloat)
         b.decimal64().toSeq shouldBe expected
         b.bigDecimal().toSeq shouldBe expected
-        b.bigInt().toSeq shouldBe expected
-        b.bigInteger().toSeq shouldBe expected
         b.javaBigDecimal().toSeq shouldBe expected
       }
     }

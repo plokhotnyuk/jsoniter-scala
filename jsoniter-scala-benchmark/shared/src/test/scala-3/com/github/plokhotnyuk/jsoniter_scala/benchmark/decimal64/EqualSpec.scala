@@ -27,20 +27,14 @@ class EqualSpec extends Decimal64SpecBase {
       checkAll(new Equal) { b =>
         val expected = b.javaBigDecimals.toSeq.zip(b.javaBigDecimals2).map { case (x, y) => x.compareTo(y) == 0 }
         b.bigDecimal().toSeq shouldBe expected
-        b.bigInt().toSeq shouldBe expected
-        b.bigInteger().toSeq shouldBe expected
         b.decimal64().toSeq shouldBe expected
         b.javaBigDecimal().toSeq shouldBe expected
         b.primitiveDouble().toSeq shouldBe expected
         b.decimal64s2 = b.decimal64s
         b.bigDecimals2 = b.bigDecimals
-        b.bigInts2 = b.bigInts
-        b.bigIntegers2 = b.bigIntegers
         b.doubles2 = b.doubles
         b.javaBigDecimals2 = b.javaBigDecimals
         b.bigDecimal().toSeq.distinct shouldBe Seq(true)
-        b.bigInt().toSeq.distinct shouldBe Seq(true)
-        b.bigInteger().toSeq.distinct shouldBe Seq(true)
         b.decimal64().toSeq.distinct shouldBe Seq(true)
         b.primitiveDouble().toSeq.distinct shouldBe Seq(true)
         b.javaBigDecimal().toSeq.distinct shouldBe Seq(true)

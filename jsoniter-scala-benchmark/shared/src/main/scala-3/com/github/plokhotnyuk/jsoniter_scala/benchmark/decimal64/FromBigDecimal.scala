@@ -25,7 +25,7 @@ import com.epam.deltix.dfp.Decimal64Utils
 import com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64
 import microbench.{Platform, Platforms}
 import org.openjdk.jmh.annotations.Benchmark
-import java.math.{BigInteger, MathContext}
+import java.math.MathContext
 
 class FromBigDecimal extends Decimal64Benchmark {
   @Benchmark
@@ -35,30 +35,6 @@ class FromBigDecimal extends Decimal64Benchmark {
     var i = 0
     while (i < zs.length) {
       zs(i) = new BigDecimal(xs(i).round(MathContext.DECIMAL64), MathContext.DECIMAL64)
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
-  def bigInt(): Array[BigInt] = {
-    val xs = this.javaBigDecimals
-    val zs = this.bigIntResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = BigInt(xs(i).setScale(BigIntegers.scale).unscaledValue)
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
-  def bigInteger(): Array[BigInteger] = {
-    val xs = this.javaBigDecimals
-    val zs = this.bigIntegerResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = xs(i).setScale(BigIntegers.scale).unscaledValue
       i += 1
     }
     zs

@@ -25,7 +25,7 @@ import com.epam.deltix.dfp.Decimal64Utils
 import com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64
 import microbench.{Platform, Platforms}
 import org.openjdk.jmh.annotations.Benchmark
-import java.math.{BigDecimal => JavaBigDecimal, BigInteger, RoundingMode}
+import java.math.{BigDecimal => JavaBigDecimal, RoundingMode}
 
 /**
  * Drops from 1 to `digits - 1` digits of each value. Results of `primitiveDouble` can be rounded to another side when values are close
@@ -42,32 +42,6 @@ class Round extends Decimal64Benchmark {
     var i = 0
     while (i < zs.length) {
       zs(i) = xs(i).setScale(scales(i), BigDecimal.RoundingMode.HALF_EVEN)
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
-  def bigInt(): Array[BigInt] = {
-    val xs = this.bigInts
-    val scales = this.scales
-    val zs = this.bigIntResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = BigInts.dropDigits(xs(i), BigIntegers.scale - scales(i))
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
-  def bigInteger(): Array[BigInteger] = {
-    val xs = this.bigIntegers
-    val scales = this.scales
-    val zs = this.bigIntegerResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = BigIntegers.dropDigits(xs(i), BigIntegers.scale - scales(i))
       i += 1
     }
     zs

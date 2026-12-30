@@ -27,8 +27,6 @@ class ToDoubleSpec extends Decimal64SpecBase {
       checkAll(new ToDouble) { b =>
         b.decimal64().toSeq shouldBe b.javaBigDecimals.toSeq.map(_.toString.toDouble)
         checkDoubles(b.bigDecimal(), b.decimal64s)
-        checkDoubles(b.bigInt(), b.decimal64s)
-        checkDoubles(b.bigInteger(), b.decimal64s)
         checkDoubles(b.javaBigDecimal(), b.decimal64s)
       }
     }

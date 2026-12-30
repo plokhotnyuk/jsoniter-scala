@@ -26,8 +26,6 @@ class ToIntExactSpec extends Decimal64SpecBase {
     "return the same results for all types" in {
       checkAll(new ToIntExact) { b =>
         b.bigDecimal().toSeq shouldBe b.ints.toSeq
-        b.bigInt().toSeq shouldBe b.ints.toSeq
-        b.bigInteger().toSeq shouldBe b.ints.toSeq
         b.decimal64().toSeq shouldBe b.ints.toSeq
         b.primitiveDouble().toSeq shouldBe b.ints.toSeq
         b.javaBigDecimal().toSeq shouldBe b.ints.toSeq

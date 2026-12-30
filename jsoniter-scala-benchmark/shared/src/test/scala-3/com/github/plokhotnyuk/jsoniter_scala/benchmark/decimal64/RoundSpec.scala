@@ -27,8 +27,6 @@ class RoundSpec extends Decimal64SpecBase {
       checkAll(new Round) { b =>
         val expected = bits(b.decimal64())
         bits(b.bigDecimal()) shouldBe expected
-        bits(b.bigInt(), BigIntegers.scale) shouldBe expected
-        bits(b.bigInteger(), BigIntegers.scale) shouldBe expected
         bits(b.javaBigDecimal()) shouldBe expected
         checkDoubles(b.primitiveDouble(), b.javaBigDecimals) { i => // values close to middles can be rounded to another side
           s"5e${~b.scales(i)}".toDouble + Math.abs(b.doubles(i)) * 1e-15

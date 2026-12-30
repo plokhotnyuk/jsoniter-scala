@@ -41,32 +41,6 @@ class Equal extends Decimal64Benchmark {
   }
 
   @Benchmark
-  def bigInt(): Array[Boolean] = {
-    val xs = this.bigInts
-    val ys = this.bigInts2
-    val zs = this.booleanResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = xs(i) == ys(i)
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
-  def bigInteger(): Array[Boolean] = {
-    val xs = this.bigIntegers
-    val ys = this.bigIntegers2
-    val zs = this.booleanResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = xs(i).equals(ys(i))
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
   def decimal64(): Array[Boolean] = {
     val xs = this.decimal64s
     val ys = this.decimal64s2

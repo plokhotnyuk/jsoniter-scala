@@ -25,11 +25,10 @@ import com.epam.deltix.dfp.Decimal64Utils
 import com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64
 import microbench.{Platform, Platforms}
 import org.openjdk.jmh.annotations.Benchmark
-import java.math.{BigDecimal => JavaBigDecimal, BigInteger, MathContext}
+import java.math.{BigDecimal => JavaBigDecimal, MathContext}
 
 /**
- * Results of `bigInt` and `bigInteger` have the doubled number of fractional digits. Results of `primitiveDouble` are rounded
- * twice because Scala.js does not support `Math.fma`.
+ * Results of `primitiveDouble` are rounded twice because Scala.js does not support `Math.fma`.
  */
 class Fma extends Decimal64Benchmark {
   @Benchmark
@@ -41,34 +40,6 @@ class Fma extends Decimal64Benchmark {
     var i = 0
     while (i < zs.length) {
       zs(i) = new BigDecimal(xs(i).bigDecimal.multiply(ys(i).bigDecimal).add(ws(i).bigDecimal, MathContext.DECIMAL64), MathContext.DECIMAL64)
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
-  def bigInt(): Array[BigInt] = {
-    val xs = this.bigInts
-    val ys = this.bigInts2
-    val ws = this.bigInts3
-    val zs = this.bigIntResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = BigInts.round(xs(i) * ys(i) + ws(i) * BigInts.one)
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
-  def bigInteger(): Array[BigInteger] = {
-    val xs = this.bigIntegers
-    val ys = this.bigIntegers2
-    val ws = this.bigIntegers3
-    val zs = this.bigIntegerResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = BigIntegers.round(xs(i).multiply(ys(i)).add(ws(i).multiply(BigIntegers.one)))
       i += 1
     }
     zs

@@ -25,7 +25,7 @@ import com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64
 import org.openjdk.jmh.annotations.Benchmark
 
 /**
- * Calculates square roots of absolute values. See `PlatformSpecificSqrt` for methods that are available on JVM only.
+ * Calculates square roots of absolute values. See `PlatformSpecificSqrt` for `BigDecimal` and `java.math.BigDecimal`.
  */
 class Sqrt extends PlatformSpecificSqrt {
   // Replaces the second operands by absolute values of the first ones
@@ -34,8 +34,6 @@ class Sqrt extends PlatformSpecificSqrt {
     doubles2 = doubles.map(x => Math.abs(x))
     javaBigDecimals2 = javaBigDecimals.map(_.abs)
     bigDecimals2 = toBigDecimals(javaBigDecimals2)
-    bigIntegers2 = toBigIntegers(javaBigDecimals2)
-    bigInts2 = bigIntegers2.map(x => BigInt(x))
   }
 
   @Benchmark

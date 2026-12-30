@@ -35,8 +35,6 @@ abstract class Decimal64FloatsBenchmark extends Decimal64Benchmark {
     val rnd = new SplittableRandom(42)
     javaBigDecimals = javaBigDecimals.map(x => new JavaBigDecimal(x.unscaledValue, rnd.nextInt(digits - 38, 33)))
     bigDecimals = toBigDecimals(javaBigDecimals)
-    bigIntegers = toBigIntegers(javaBigDecimals)
-    bigInts = bigIntegers.map(x => BigInt(x))
     decimal64s = toDecimal64s(javaBigDecimals)
     floats = javaBigDecimals.map(_.floatValue)
     floatResults = new Array[Float](size)

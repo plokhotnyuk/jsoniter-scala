@@ -27,8 +27,6 @@ class ClampSpec extends Decimal64SpecBase {
       checkAll(new Clamp) { b =>
         val expected = bits(b.decimal64())
         bits(b.bigDecimal()) shouldBe expected
-        bits(b.bigInt(), BigIntegers.scale) shouldBe expected
-        bits(b.bigInteger(), BigIntegers.scale) shouldBe expected
         bits(b.javaBigDecimal()) shouldBe expected
         checkDoubles(b.primitiveDouble(), b.decimal64())
       }

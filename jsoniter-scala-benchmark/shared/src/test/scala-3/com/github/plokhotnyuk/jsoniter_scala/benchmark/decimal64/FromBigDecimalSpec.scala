@@ -29,8 +29,6 @@ class FromBigDecimalSpec extends Decimal64SpecBase {
       checkAll(new FromBigDecimal) { b =>
         b.decimal64().toSeq.map(x => Decimal64.toUnderlying(x)) shouldBe b.decimal64s.toSeq.map(x => Decimal64.toUnderlying(x))
         b.bigDecimal().toSeq shouldBe b.bigDecimals.toSeq
-        b.bigInt().toSeq shouldBe b.bigInts.toSeq
-        b.bigInteger().toSeq shouldBe b.bigIntegers.toSeq
         b.primitiveDouble().toSeq shouldBe b.doubles.toSeq
       }
     }

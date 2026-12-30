@@ -27,8 +27,6 @@ class MultiplySpec extends Decimal64SpecBase {
       checkAll(new Multiply) { b =>
         val expected = bits(b.decimal64())
         bits(b.bigDecimal()) shouldBe expected
-        bits(b.bigInt(), BigIntegers.scale * 2) shouldBe expected
-        bits(b.bigInteger(), BigIntegers.scale * 2) shouldBe expected
         bits(b.javaBigDecimal()) shouldBe expected
         checkDoubles(b.primitiveDouble(), b.decimal64())
       }

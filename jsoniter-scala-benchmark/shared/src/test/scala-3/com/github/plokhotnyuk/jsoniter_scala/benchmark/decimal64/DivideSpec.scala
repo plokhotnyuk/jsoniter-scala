@@ -27,8 +27,6 @@ class DivideSpec extends Decimal64SpecBase {
       checkAll(new Divide) { b =>
         val expected = bits(b.decimal64())
         bits(b.bigDecimal()) shouldBe expected
-        bits(b.bigInt(), BigIntegers.quotientScale) shouldBe expected
-        bits(b.bigInteger(), BigIntegers.quotientScale) shouldBe expected
         bits(b.javaBigDecimal()) shouldBe expected
         checkDoubles(b.primitiveDouble(), b.decimal64())
       }

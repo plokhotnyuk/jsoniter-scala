@@ -27,8 +27,6 @@ class LessSpec extends Decimal64SpecBase {
       checkAll(new Less) { b =>
         val expected = b.javaBigDecimals.toSeq.zip(b.javaBigDecimals2).map { case (x, y) => x.compareTo(y) < 0 }
         b.bigDecimal().toSeq shouldBe expected
-        b.bigInt().toSeq shouldBe expected
-        b.bigInteger().toSeq shouldBe expected
         b.decimal64().toSeq shouldBe expected
         b.javaBigDecimal().toSeq shouldBe expected
         b.primitiveDouble().toSeq shouldBe expected

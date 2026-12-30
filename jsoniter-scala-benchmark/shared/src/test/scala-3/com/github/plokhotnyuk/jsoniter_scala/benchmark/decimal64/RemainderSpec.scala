@@ -27,8 +27,6 @@ class RemainderSpec extends Decimal64SpecBase {
       checkAll(new Remainder) { b =>
         val expected = bits(b.decimal64())
         bits(b.bigDecimal()) shouldBe expected
-        bits(b.bigInt(), BigIntegers.scale) shouldBe expected
-        bits(b.bigInteger(), BigIntegers.scale) shouldBe expected
         bits(b.javaBigDecimal()) shouldBe expected
         b.primitiveDouble().toSeq shouldBe b.doubles.toSeq.zip(b.doubles2).map { case (x, y) => x % y } // is inexact because of errors in operands
       }

@@ -27,8 +27,6 @@ class CompareToSpec extends Decimal64SpecBase {
       checkAll(new CompareTo) { b =>
         val expected = b.javaBigDecimal().toSeq.map(x => Integer.signum(x))
         b.bigDecimal().toSeq.map(x => Integer.signum(x)) shouldBe expected
-        b.bigInt().toSeq.map(x => Integer.signum(x)) shouldBe expected
-        b.bigInteger().toSeq.map(x => Integer.signum(x)) shouldBe expected
         b.decimal64().toSeq.map(x => Integer.signum(x)) shouldBe expected
         b.primitiveDouble().toSeq.map(x => Integer.signum(x)) shouldBe expected
       }

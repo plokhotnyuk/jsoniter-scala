@@ -26,8 +26,6 @@ class ToLongExactSpec extends Decimal64SpecBase {
     "return the same results for all types" in {
       checkAll(new ToLongExact) { b =>
         b.bigDecimal().toSeq shouldBe b.longs.toSeq
-        b.bigInt().toSeq shouldBe b.longs.toSeq
-        b.bigInteger().toSeq shouldBe b.longs.toSeq
         b.decimal64().toSeq shouldBe b.longs.toSeq
         b.javaBigDecimal().toSeq shouldBe b.longs.toSeq
       }

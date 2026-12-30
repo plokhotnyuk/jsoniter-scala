@@ -26,8 +26,6 @@ class ToBigDecimalSpec extends Decimal64SpecBase {
     "return the same results for all types" in {
       checkAll(new ToBigDecimal) { b =>
         b.decimal64().toSeq shouldBe b.javaBigDecimals.toSeq
-        bits(b.bigInt()) shouldBe bits(b.javaBigDecimals)
-        bits(b.bigInteger()) shouldBe bits(b.javaBigDecimals)
         checkDoubles(b.primitiveDouble().map(_.doubleValue), b.decimal64s)
       }
     }

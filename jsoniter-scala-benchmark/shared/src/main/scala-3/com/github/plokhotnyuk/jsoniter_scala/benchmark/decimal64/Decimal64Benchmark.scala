@@ -30,9 +30,8 @@ import java.util.SplittableRandom
 /**
  * Operands and results for benchmarks that compare `Decimal64` with other numeric types and the DFP library.
  *
- * All types hold the same values (the nearest ones for `Double`). `BigInt` and `BigInteger` emulate decimal numbers as
- * fixed-point ones with `BigIntegers.scale` fractional digits. Results are rounded to 16 digits using the half-even mode, except
- * for `Double` that uses its own precision.
+ * All types hold the same values (the nearest ones for `Double`). Results are rounded to 16 digits using the half-even mode,
+ * except for `Double` that uses its own precision.
  *
  * All `Decimal64` values are canonized, so have no trailing zeros, while DFP, `BigDecimal`, and `java.math.BigDecimal` can
  * keep trailing zeros in results.
@@ -44,14 +43,6 @@ abstract class Decimal64Benchmark extends CommonParams {
   var bigDecimals2: Array[BigDecimal] = _
   var bigDecimals3: Array[BigDecimal] = _
   var bigDecimalResults: Array[BigDecimal] = _
-  var bigInts: Array[BigInt] = _
-  var bigInts2: Array[BigInt] = _
-  var bigInts3: Array[BigInt] = _
-  var bigIntResults: Array[BigInt] = _
-  var bigIntegers: Array[BigInteger] = _
-  var bigIntegers2: Array[BigInteger] = _
-  var bigIntegers3: Array[BigInteger] = _
-  var bigIntegerResults: Array[BigInteger] = _
   var decimal64s: Array[Decimal64] = _
   var decimal64s2: Array[Decimal64] = _
   var decimal64s3: Array[Decimal64] = _
@@ -97,12 +88,6 @@ abstract class Decimal64Benchmark extends CommonParams {
     bigDecimals = toBigDecimals(javaBigDecimals)
     bigDecimals2 = toBigDecimals(javaBigDecimals2)
     bigDecimals3 = toBigDecimals(javaBigDecimals3)
-    bigIntegers = toBigIntegers(javaBigDecimals)
-    bigIntegers2 = toBigIntegers(javaBigDecimals2)
-    bigIntegers3 = toBigIntegers(javaBigDecimals3)
-    bigInts = bigIntegers.map(x => BigInt(x))
-    bigInts2 = bigIntegers2.map(x => BigInt(x))
-    bigInts3 = bigIntegers3.map(x => BigInt(x))
     decimal64s = toDecimal64s(javaBigDecimals)
     decimal64s2 = toDecimal64s(javaBigDecimals2)
     decimal64s3 = toDecimal64s(javaBigDecimals3)
@@ -110,8 +95,6 @@ abstract class Decimal64Benchmark extends CommonParams {
     doubles2 = javaBigDecimals2.map(_.doubleValue)
     doubles3 = javaBigDecimals3.map(_.doubleValue)
     bigDecimalResults = new Array[BigDecimal](size)
-    bigIntResults = new Array[BigInt](size)
-    bigIntegerResults = new Array[BigInteger](size)
     decimal64Results = new Array[Decimal64](size)
     doubleResults = new Array[Double](size)
     javaBigDecimalResults = new Array[JavaBigDecimal](size)
@@ -129,9 +112,6 @@ abstract class Decimal64Benchmark extends CommonParams {
 
   protected def toBigDecimals(xs: Array[JavaBigDecimal]): Array[BigDecimal] =
     xs.map(x => new BigDecimal(x, MathContext.DECIMAL64))
-
-  protected def toBigIntegers(xs: Array[JavaBigDecimal]): Array[BigInteger] =
-    xs.map(_.setScale(BigIntegers.scale).unscaledValue)
 
   protected def toDecimal64s(xs: Array[JavaBigDecimal]): Array[Decimal64] = xs.map(x => Decimal64.fromBigDecimalExact(x))
 }

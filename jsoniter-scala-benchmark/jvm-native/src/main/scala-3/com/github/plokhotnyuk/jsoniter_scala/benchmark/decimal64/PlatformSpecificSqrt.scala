@@ -21,16 +21,31 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.benchmark.decimal64
 
-class PlatformSpecificSqrtSpec extends Decimal64SpecBase {
-  "Sqrt" should {
-    "return the same results for all types that are supported on JVM only" in {
-      checkAll(new Sqrt) { b =>
-        val expected = bits(b.decimal64())
-        bits(b.bigDecimal()) shouldBe expected
-        bits(b.bigInt(), PlatformSpecificSqrt.rootScale) shouldBe expected
-        bits(b.bigInteger(), PlatformSpecificSqrt.rootScale) shouldBe expected
-        bits(b.javaBigDecimal()) shouldBe expected
-      }
+import org.openjdk.jmh.annotations.Benchmark
+import java.math.{BigDecimal => JavaBigDecimal, MathContext}
+
+abstract class PlatformSpecificSqrt extends Decimal64Benchmark {
+  @Benchmark
+  def bigDecimal(): Array[BigDecimal] = {
+    val xs = this.bigDecimals2
+    val zs = this.bigDecimalResults
+    var i = 0
+    while (i < zs.length) {
+      zs(i) = new BigDecimal(xs(i).bigDecimal.sqrt(MathContext.DECIMAL64), MathContext.DECIMAL64)
+      i += 1
     }
+    zs
+  }
+
+  @Benchmark
+  def javaBigDecimal(): Array[JavaBigDecimal] = {
+    val xs = this.javaBigDecimals2
+    val zs = this.javaBigDecimalResults
+    var i = 0
+    while (i < zs.length) {
+      zs(i) = xs(i).sqrt(MathContext.DECIMAL64)
+      i += 1
+    }
+    zs
   }
 }

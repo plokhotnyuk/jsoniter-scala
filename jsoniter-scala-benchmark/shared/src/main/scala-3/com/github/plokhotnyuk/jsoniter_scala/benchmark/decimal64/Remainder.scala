@@ -23,7 +23,7 @@ package com.github.plokhotnyuk.jsoniter_scala.benchmark.decimal64
 
 import com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64
 import org.openjdk.jmh.annotations.Benchmark
-import java.math.{BigDecimal => JavaBigDecimal, BigInteger, MathContext}
+import java.math.{BigDecimal => JavaBigDecimal, MathContext}
 
 /**
  * Results are always exact, except for `primitiveDouble`. `BigDecimal.%` cannot be used because it fails when the integer part of the
@@ -38,32 +38,6 @@ class Remainder extends Decimal64Benchmark {
     var i = 0
     while (i < zs.length) {
       zs(i) = new BigDecimal(xs(i).bigDecimal.remainder(ys(i).bigDecimal), MathContext.DECIMAL64)
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
-  def bigInt(): Array[BigInt] = {
-    val xs = this.bigInts
-    val ys = this.bigInts2
-    val zs = this.bigIntResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = xs(i) % ys(i)
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
-  def bigInteger(): Array[BigInteger] = {
-    val xs = this.bigIntegers
-    val ys = this.bigIntegers2
-    val zs = this.bigIntegerResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = xs(i).remainder(ys(i))
       i += 1
     }
     zs

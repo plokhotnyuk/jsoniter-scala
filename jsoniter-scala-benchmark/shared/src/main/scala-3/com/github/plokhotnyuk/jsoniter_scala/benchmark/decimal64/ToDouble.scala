@@ -26,9 +26,6 @@ import com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64
 import microbench.{Platform, Platforms}
 import org.openjdk.jmh.annotations.Benchmark
 
-/**
- * Results of `bigInt` and `bigInteger` are rounded twice.
- */
 class ToDouble extends Decimal64Benchmark {
   @Benchmark
   def bigDecimal(): Array[Double] = {
@@ -37,30 +34,6 @@ class ToDouble extends Decimal64Benchmark {
     var i = 0
     while (i < zs.length) {
       zs(i) = xs(i).toDouble
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
-  def bigInt(): Array[Double] = {
-    val xs = this.bigInts
-    val zs = this.doubleResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = xs(i).toDouble / 1e32
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
-  def bigInteger(): Array[Double] = {
-    val xs = this.bigIntegers
-    val zs = this.doubleResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = xs(i).doubleValue / 1e32
       i += 1
     }
     zs

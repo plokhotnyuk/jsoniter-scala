@@ -27,8 +27,6 @@ class FmaSpec extends Decimal64SpecBase {
       checkAll(new Fma) { b =>
         val expected = bits(b.decimal64())
         bits(b.bigDecimal()) shouldBe expected
-        bits(b.bigInt(), BigIntegers.scale * 2) shouldBe expected
-        bits(b.bigInteger(), BigIntegers.scale * 2) shouldBe expected
         bits(b.javaBigDecimal()) shouldBe expected
         val expected64 = b.decimal64().map(_.toBigDecimal)
         checkDoubles(b.primitiveDouble(), expected64)(i => (Math.abs(b.doubles(i)) * Math.abs(b.doubles2(i)) + Math.abs(b.doubles3(i))) * 1e-15)

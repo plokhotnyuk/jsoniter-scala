@@ -41,30 +41,6 @@ class ToLongExact extends Decimal64NumbersBenchmark {
   }
 
   @Benchmark
-  def bigInt(): Array[Long] = {
-    val xs = this.exactBigIntLongs
-    val zs = this.longResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = BigInts.toLongExact(xs(i))
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
-  def bigInteger(): Array[Long] = {
-    val xs = this.exactBigIntegerLongs
-    val zs = this.longResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = BigIntegers.toLongExact(xs(i))
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
   def decimal64(): Array[Long] = {
     val xs = this.exactDecimal64Longs
     val zs = this.longResults

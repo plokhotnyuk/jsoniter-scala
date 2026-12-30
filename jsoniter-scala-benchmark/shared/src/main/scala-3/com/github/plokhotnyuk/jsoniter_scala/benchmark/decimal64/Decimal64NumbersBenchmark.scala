@@ -22,7 +22,7 @@
 package com.github.plokhotnyuk.jsoniter_scala.benchmark.decimal64
 
 import com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64
-import java.math.{BigDecimal => JavaBigDecimal, BigInteger}
+import java.math.{BigDecimal => JavaBigDecimal}
 import java.util.SplittableRandom
 
 abstract class Decimal64NumbersBenchmark extends Decimal64Benchmark {
@@ -31,10 +31,6 @@ abstract class Decimal64NumbersBenchmark extends Decimal64Benchmark {
   // The same values as in `ints` and `longs` with up to 4 fractional zeros
   var exactBigDecimalInts: Array[BigDecimal] = _
   var exactBigDecimalLongs: Array[BigDecimal] = _
-  var exactBigIntInts: Array[BigInt] = _
-  var exactBigIntLongs: Array[BigInt] = _
-  var exactBigIntegerInts: Array[BigInteger] = _
-  var exactBigIntegerLongs: Array[BigInteger] = _
   var exactDecimal64Ints: Array[Decimal64] = _
   var exactDecimal64Longs: Array[Decimal64] = _
   var exactDoubleInts: Array[Double] = _
@@ -55,10 +51,6 @@ abstract class Decimal64NumbersBenchmark extends Decimal64Benchmark {
     exactJavaBigDecimalLongs = longs.map(withZeros)
     exactBigDecimalInts = toBigDecimals(exactJavaBigDecimalInts)
     exactBigDecimalLongs = toBigDecimals(exactJavaBigDecimalLongs)
-    exactBigIntegerInts = toBigIntegers(exactJavaBigDecimalInts)
-    exactBigIntegerLongs = toBigIntegers(exactJavaBigDecimalLongs)
-    exactBigIntInts = exactBigIntegerInts.map(x => BigInt(x))
-    exactBigIntLongs = exactBigIntegerLongs.map(x => BigInt(x))
     exactDecimal64Ints = toDecimal64s(exactJavaBigDecimalInts)
     exactDecimal64Longs = toDecimal64s(exactJavaBigDecimalLongs)
     exactDoubleInts = ints.map(_.toDouble)

@@ -31,31 +31,7 @@ abstract class PlatformSpecificSqrt extends Decimal64Benchmark {
     val zs = this.bigDecimalResults
     var i = 0
     while (i < zs.length) {
-      zs(i) = new BigDecimal(xs(i).bigDecimal.sqrt(MathContext.DECIMAL64), MathContext.DECIMAL64)
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
-  def bigInt(): Array[BigInt] = {
-    val xs = this.bigInts2
-    val zs = this.bigIntResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = BigInt(PlatformSpecificSqrt.sqrt(xs(i).bigInteger))
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
-  def bigInteger(): Array[BigInteger] = {
-    val xs = this.bigIntegers2
-    val zs = this.bigIntegerResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = PlatformSpecificSqrt.sqrt(xs(i))
+      zs(i) = new BigDecimal(PlatformSpecificSqrt.sqrt(xs(i).bigDecimal), MathContext.DECIMAL64)
       i += 1
     }
     zs
@@ -67,7 +43,7 @@ abstract class PlatformSpecificSqrt extends Decimal64Benchmark {
     val zs = this.javaBigDecimalResults
     var i = 0
     while (i < zs.length) {
-      zs(i) = xs(i).sqrt(MathContext.DECIMAL64)
+      zs(i) = PlatformSpecificSqrt.sqrt(xs(i))
       i += 1
     }
     zs
@@ -75,15 +51,26 @@ abstract class PlatformSpecificSqrt extends Decimal64Benchmark {
 }
 
 object PlatformSpecificSqrt {
-  final val rootScale = 34 // is enough to have at least 18 digits in square roots of operands
-  private val pow10 = BigIntegers.pow10(rootScale * 2 - BigIntegers.scale)
-
-  /** Returns the square root that is rounded to 16 digits and has `rootScale` fractional digits. */
-  def sqrt(x: BigInteger): BigInteger = {
-    val rootAndRemainder = x.multiply(pow10).sqrtAndRemainder
-    var root = rootAndRemainder(0)
-    // The lowest bit is set to distinguish inexact roots from middles
-    if (rootAndRemainder(1).signum != 0) root = root.setBit(0)
-    BigIntegers.round(root)
+  /**
+   * Emulates `java.math.BigDecimal.sqrt(MathContext.DECIMAL64)` that is missing in Scala.js, but can keep trailing zeros in results.
+   * Accepts only positive values with up to 16 digits.
+   */
+  def sqrt(x: JavaBigDecimal): JavaBigDecimal = {
+    var shift = 35 - x.precision
+    if (((x.scale + shift) & 1) != 0) shift -= 1
+    val scale = x.scale + shift // is even
+    val n = x.unscaledValue.multiply(BigInteger.TEN.pow(shift)) // has 34 or 35 digits, so its root has 17 or 18 digits
+    // A single Newton's iteration after the approximation by `Double` gives the rounded down root or greater by 1
+    val approx = BigInteger.valueOf(Math.sqrt(n.doubleValue).toLong)
+    var root = approx.add(n.divide(approx)).shiftRight(1)
+    var remainder = n.subtract(root.multiply(root))
+    if (remainder.signum < 0) {
+      root = root.subtract(BigInteger.ONE)
+      remainder = n.subtract(root.multiply(root))
+    }
+    // An additional non-zero digit distinguishes inexact roots from middles
+    root = root.multiply(BigInteger.TEN)
+    if (remainder.signum != 0) root = root.add(BigInteger.ONE)
+    new JavaBigDecimal(root, (scale >> 1) + 1, MathContext.DECIMAL64)
   }
 }

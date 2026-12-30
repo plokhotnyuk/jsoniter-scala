@@ -23,7 +23,7 @@ package com.github.plokhotnyuk.jsoniter_scala.benchmark.decimal64
 
 import com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64
 import org.openjdk.jmh.annotations.Benchmark
-import java.math.{BigDecimal => JavaBigDecimal, BigInteger}
+import java.math.{BigDecimal => JavaBigDecimal}
 
 /**
  * DFP does not have this operation.
@@ -35,34 +35,6 @@ class Clamp extends Decimal64RangesBenchmark {
     val ys = this.minBigDecimals
     val ws = this.maxBigDecimals
     val zs = this.bigDecimalResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = xs(i).max(ys(i)).min(ws(i))
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
-  def bigInt(): Array[BigInt] = {
-    val xs = this.bigInts
-    val ys = this.minBigInts
-    val ws = this.maxBigInts
-    val zs = this.bigIntResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = xs(i).max(ys(i)).min(ws(i))
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
-  def bigInteger(): Array[BigInteger] = {
-    val xs = this.bigIntegers
-    val ys = this.minBigIntegers
-    val ws = this.maxBigIntegers
-    val zs = this.bigIntegerResults
     var i = 0
     while (i < zs.length) {
       zs(i) = xs(i).max(ys(i)).min(ws(i))

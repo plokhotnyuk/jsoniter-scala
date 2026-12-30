@@ -25,7 +25,7 @@ import com.epam.deltix.dfp.Decimal64Utils
 import com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64
 import microbench.{Platform, Platforms}
 import org.openjdk.jmh.annotations.Benchmark
-import java.math.{BigDecimal => JavaBigDecimal, BigInteger, MathContext, RoundingMode}
+import java.math.{BigDecimal => JavaBigDecimal, MathContext, RoundingMode}
 import java.util.SplittableRandom
 
 /**
@@ -51,34 +51,6 @@ class MultiplyAndRound extends Decimal64Benchmark {
     var i = 0
     while (i < zs.length) {
       zs(i) = new BigDecimal(xs(i).bigDecimal.multiply(ys(i).bigDecimal).setScale(scales(i), RoundingMode.HALF_EVEN), MathContext.DECIMAL64)
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
-  def bigInt(): Array[BigInt] = {
-    val xs = this.bigInts
-    val ys = this.bigInts2
-    val scales = this.resultScales
-    val zs = this.bigIntResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = BigInts.dropDigits(xs(i) * ys(i), BigIntegers.scale * 2 - scales(i))
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
-  def bigInteger(): Array[BigInteger] = {
-    val xs = this.bigIntegers
-    val ys = this.bigIntegers2
-    val scales = this.resultScales
-    val zs = this.bigIntegerResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = BigIntegers.dropDigits(xs(i).multiply(ys(i)), BigIntegers.scale * 2 - scales(i))
       i += 1
     }
     zs

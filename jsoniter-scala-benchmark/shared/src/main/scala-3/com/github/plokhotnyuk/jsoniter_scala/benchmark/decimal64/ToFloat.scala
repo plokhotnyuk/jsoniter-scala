@@ -25,7 +25,6 @@ import com.epam.deltix.dfp.Decimal64Utils
 import com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64
 import microbench.{Platform, Platforms}
 import org.openjdk.jmh.annotations.Benchmark
-import java.math.{BigDecimal => JavaBigDecimal}
 
 /**
  * Results of `dfp` are rounded twice.
@@ -38,30 +37,6 @@ class ToFloat extends Decimal64FloatsBenchmark {
     var i = 0
     while (i < zs.length) {
       zs(i) = xs(i).toFloat
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
-  def bigInt(): Array[Float] = {
-    val xs = this.bigInts
-    val zs = this.floatResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = new JavaBigDecimal(xs(i).bigInteger, BigIntegers.scale).floatValue
-      i += 1
-    }
-    zs
-  }
-
-  @Benchmark
-  def bigInteger(): Array[Float] = {
-    val xs = this.bigIntegers
-    val zs = this.floatResults
-    var i = 0
-    while (i < zs.length) {
-      zs(i) = new JavaBigDecimal(xs(i), BigIntegers.scale).floatValue
       i += 1
     }
     zs
