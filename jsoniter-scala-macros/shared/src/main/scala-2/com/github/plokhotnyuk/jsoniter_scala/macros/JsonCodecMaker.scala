@@ -938,7 +938,7 @@ object JsonCodecMaker {
       case class MathContextValueKey(precision: Int) extends TermNameKey
 
       val rootTpe = weakTypeOf[A].dealias
-      val inferredKeyCodecs = mutable.Map[Type, Tree]((rootTpe, EmptyTree))
+      val inferredKeyCodecs = mutable.Map.empty[Type, Tree]
       val inferredValueCodecs = mutable.Map[Type, Tree]((rootTpe, EmptyTree))
       val typeInfos = new mutable.HashMap[Type, TypeInfo]
       val termNames = new mutable.HashMap[TermNameKey, TermName]

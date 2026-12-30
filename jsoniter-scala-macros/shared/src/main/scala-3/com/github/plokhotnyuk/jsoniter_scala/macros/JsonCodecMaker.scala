@@ -1540,14 +1540,13 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
         case _ => fail(s"Can't summon '${classTagTpeApplied.show}'")
     })
 
-  // Implicit codecs aren't used for the root type, including its aliases and unions with redundant types, because the codec that is
+  // Implicit value codecs aren't used for the root type, including its aliases and unions with redundant types, because the codec that is
   // being defined can be found for them. Without explicit nulls `T` and `T | Null` are the same types for the compiler
   private def isRootType(tpe: TypeRepr): Boolean =
     rootTpeOpt.exists(x => x =:= tpe && (hasExplicitNulls || haveSameNullability(x, tpe)))
 
   private def findImplicitKeyCodec(tpe: TypeRepr): Option[Expr[JsonKeyCodec[?]]] = inferredKeyCodecs.getOrElseUpdate(tpe, {
-    if (isRootType(tpe)) None
-    else Implicits.search(jsonKeyCodecTpe.appliedTo(tpe)) match
+    Implicits.search(jsonKeyCodecTpe.appliedTo(tpe)) match
       case s: ImplicitSearchSuccess => new Some(s.tree.asExpr.asInstanceOf[Expr[JsonKeyCodec[?]]])
       case _: NoMatchingImplicits => None
       case f: AmbiguousImplicits => cannotUseImplicitError(TypeRepr.of[JsonKeyCodec[?]], tpe, f.explanation)

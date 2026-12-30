@@ -2971,6 +2971,23 @@ class JsonCodecMakerSpec extends VerifyingSpec {
         KingDom.Human.King(name = "John", reignOver = Seq(KingDom.Human.Subject("Joanna"))),
         """{"type":"King","name":"John","reignOver":[{"type":"Subject","name":"Joanna"}]}""")
     }
+    "serialize and deserialize recursive types with map keys of the root type using a custom key codec" in {
+      case class Node(id: Int, weights: Map[Node, Int] = Map.empty[Node, Int])
+
+      type NodeAlias = Node
+
+      implicit val nodeKeyCodec: JsonKeyCodec[Node] = new JsonKeyCodec[Node] {
+        override def decodeKey(in: JsonReader): Node = Node(in.readKeyAsInt())
+
+        override def encodeKey(x: Node, out: JsonWriter): _root_.scala.Unit = out.writeKey(x.id)
+      }
+
+      val obj = Node(1, Map(Node(2) -> 3))
+      val json = """{"id":1,"weights":{"2":3}}"""
+      verifySerDeser(make[Node](CodecMakerConfig.withAllowRecursiveTypes(true)), obj, json)
+      verifySerDeser(make[NodeAlias](CodecMakerConfig.withAllowRecursiveTypes(true)), obj, json)
+      verifySerDeser(make[Node](CodecMakerConfig.withAllowRecursiveTypes(true).withDeriveNestedClasses(false)), obj, json)
+    }
     "don't generate codecs for recursive types by default" in {
       assert(intercept[TestFailedException](assertCompiles {
         """case class Recursive(r: Recursive)
