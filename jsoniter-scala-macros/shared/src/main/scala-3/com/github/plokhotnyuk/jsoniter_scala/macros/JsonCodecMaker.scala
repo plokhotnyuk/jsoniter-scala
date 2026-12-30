@@ -729,7 +729,7 @@ object JsonCodecMaker {
 
   /**
    * Derives a JSON value codec for type `A` that matches OpenAPI specifications, like `make` with the
-   * `CodecMakerConfig.withTransientEmpty(false).withTransientDefault(false).withRequireCollectionFields(true).withAllowRecursiveTypes(true).withDiscriminatorFieldName(scala.None))`
+   * `CodecMakerConfig.withTransientEmpty(false).withTransientDefault(false).withRequireCollectionFields(true).withAllowRecursiveTypes(true).withDiscriminatorFieldName(scala.None)`
    * configuration.
    *
    * @tparam A the type to encode and decode
