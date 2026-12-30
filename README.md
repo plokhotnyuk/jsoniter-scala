@@ -188,7 +188,8 @@ Features:
 
 Limitations:
 - Requires UTF-8 for byte input and output; `String` input and output works for other encodings but is much slower
-- Doesn't parse escaped characters of strings mapped to byte arrays, numbers, and `java.time.*` types
+- Doesn't parse escaped characters of strings mapped to numbers, booleans, `java.util.UUID`, `java.time.*` types, and
+  byte arrays (Base16 and Base64)
 - Doesn't support cyclic graphs of class instances in generated codecs
 - Rejects duplicated keys of class instances (except maps) with a parse exception
 - Rejects `null` values with `NullPointerException` when serializing
@@ -660,12 +661,13 @@ object Version {
 }
 ```
 
-9. Parsing of JSON strings to numbers or `java.time.*` values fails for escaped ASCII characters.
+9. Parsing of JSON strings (including keys of maps) to numbers, booleans, `java.util.UUID`, `java.time.*` values, or byte
+arrays (Base16 and Base64) fails for escaped ASCII characters.
 
 Workaround: use custom codecs that parse those values as strings and then convert them, like here:
 ```scala
 implicit val customCodecOfOffsetDateTime: JsonValueCodec[OffsetDateTime] = new JsonValueCodec[OffsetDateTime] {
-  private[this] val defaultCodec: JsonValueCodec[OffsetDateTime] = JsonCodecMaker.make[OffsetDateTime]
+  private val defaultCodec: JsonValueCodec[OffsetDateTime] = JsonCodecMaker.make[OffsetDateTime]
 
   def nullValue: OffsetDateTime = null
 

@@ -1257,6 +1257,14 @@ class JsonCodecMakerSpec extends VerifyingSpec {
         _root_.scala.Array(ZonedDateTime.parse("2020-04-10T10:07:00Z"), ZonedDateTime.parse("2020-04-10T10:07:10Z")),
         """["2020-04-10T10:07:00Z","2020-04-10T10:07:10Z"]""")
     }
+    "throw parse exception for numbers, booleans, UUIDs, and java.time.* values in JSON strings with escaped characters" in {
+      verifyDeserError(make[Int](CodecMakerConfig.withIsStringified(true)), "\"\\u0031\"", "illegal number, offset: 0x00000001")
+      verifyDeserError(make[_root_.scala.Boolean](CodecMakerConfig.withIsStringified(true)),
+        "\"tru\\u0065\"", "illegal boolean, offset: 0x00000004")
+      verifyDeserError(make[Map[Int, Int]], "{\"\\u0031\":1}", "illegal number, offset: 0x00000002")
+      verifyDeserError(make[UUID], "\"0000000\\u0031-0000-0000-0000-000000000000\"", "expected hex digit, offset: 0x00000008")
+      verifyDeserError(make[Year], "\"202\\u0031\"", "expected digit, offset: 0x00000004")
+    }
     "parse offset date time values with escaped characters using a custom codec" in {
       implicit val customCodecOfOffsetDateTime: JsonValueCodec[OffsetDateTime] = new JsonValueCodec[OffsetDateTime] {
         private[this] val defaultCodec: JsonValueCodec[OffsetDateTime] = make[OffsetDateTime]
