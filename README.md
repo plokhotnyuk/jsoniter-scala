@@ -442,7 +442,8 @@ To keep up with the latest releases, use the [sbt-updates plugin](https://github
 
 Workaround: check the length of untrusted input before `readFromStream` or other `read...` calls. Parse JSON arrays or
 whitespace-separated JSON values with `scanJsonArrayFromStream` or `scanJsonValuesFromStream` instead of
-`readFromStream`.
+`readFromStream`. If the length of an input stream is unknown, wrap it to throw an exception when the limit is exceeded.
+Don't just end the stream, because it can silently truncate numbers.
 
 2. Compilation of a `make` call fails when its configuration depends on code that uses the result of the macro call,
 because the configuration is evaluated at compile time:

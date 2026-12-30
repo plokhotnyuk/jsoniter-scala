@@ -21,7 +21,7 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.core
 
-import java.io.{ByteArrayInputStream, ByteArrayOutputStream, InputStream, OutputStream}
+import java.io.{ByteArrayInputStream, ByteArrayOutputStream, IOException, InputStream, OutputStream}
 import java.nio.{BufferOverflowException, ByteBuffer, ReadOnlyBufferException}
 import java.nio.charset.StandardCharsets.UTF_8
 import com.github.plokhotnyuk.jsoniter_scala.core.UserAPI._
@@ -73,6 +73,29 @@ class PackageSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCheck
 
       check(readFromStream(_, _)(codec))
       check(readFromStreamReentrant(_, _)(codec))
+    }
+    "rethrow exceptions of the provided input stream when it limits the length of input" in {
+      def check(f: InputStream => User): Unit = {
+        def limitedStream(limit: Int): InputStream = new InputStream {
+          private[this] val in = new ByteArrayInputStream(compactJson)
+          private[this] var remaining = limit
+
+          override def read(): Int = ???
+
+          override def read(bs: Array[Byte], off: Int, len: Int): Int = {
+            val n = in.read(bs, off, len)
+            if (n > 0) remaining -= n
+            if (remaining < 0) throw new IOException("too long input")
+            n
+          }
+        }
+
+        f(limitedStream(compactJson.length)) shouldBe user
+        intercept[IOException](f(limitedStream(compactJson.length - 1))).getMessage shouldBe "too long input"
+      }
+
+      check(readFromStream(_)(codec))
+      check(readFromStreamReentrant(_)(codec))
     }
     "throw NullPointerException in case of the provided params are null" in {
       intercept[NullPointerException](readFromStream(new ByteArrayInputStream(compactJson))(null))
