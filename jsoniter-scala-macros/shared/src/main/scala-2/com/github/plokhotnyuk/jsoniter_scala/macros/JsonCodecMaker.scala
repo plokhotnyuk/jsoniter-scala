@@ -3593,7 +3593,8 @@ object JsonCodecMaker {
           private[this] def without[A](xs: List[A], i: Int): List[A] = xs.take(i) ++ xs.drop(i + 1)
 
           override def transform(tree: Tree): Tree = super.transform(tree) match {
-            case Apply(fun @ Ident(name: TermName), args) if args.size == 2 && unusedParamIndices.contains(name) =>
+            case Apply(fun @ Ident(name: TermName), args) if args.size == 2 && unusedParamIndices.contains(name) &&
+              fun.symbol == NoSymbol => // calls of methods with the same name in found implicit codecs are already typed
               treeCopy.Apply(tree, fun, without(args, unusedParamIndices(name)))
             case DefDef(mods, name, tparams, List(params), tpt, rhs) if params.size == 2 && paramIndices.contains(name) &&
               !isUsed(params(paramIndices(name)).name, rhs) =>

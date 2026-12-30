@@ -1884,21 +1884,21 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
       assert(intercept[TestFailedException](assertCompiles {
         """given JsonValueCodec[NullableItem | Null] = JsonCodecMaker.make[NullableItem | Null]
           |JsonCodecMaker.make[NullableAndNonNullableItems]""".stripMargin
-      }).getMessage.contains("Cannot use an implicit"))
+      }).getMessage.contains("Please provide an implicitly accessible codec for it."))
       assert(intercept[TestFailedException](assertCompiles {
         """given JsonValueCodec[String] = JsonCodecMaker.make
           |given listCodec[A](using codec: JsonValueCodec[A]): JsonValueCodec[List[A]] = NullableCodecs.listCodec(codec)
           |JsonCodecMaker.make[NullableItems]""".stripMargin
-      }).getMessage.contains("Cannot use an implicit"))
+      }).getMessage.contains("Please provide an implicitly accessible codec for it."))
       assert(intercept[TestFailedException](assertCompiles {
         """given JsonValueCodec[List[String]] = JsonCodecMaker.make
           |given listCodec[A](using codec: JsonValueCodec[A]): JsonValueCodec[List[A]] = NullableCodecs.listCodec(codec)
           |JsonCodecMaker.make[NullableNestedItems]""".stripMargin
-      }).getMessage.contains("Cannot use an implicit"))
+      }).getMessage.contains("Please provide an implicitly accessible codec for it."))
       assert(intercept[TestFailedException](assertCompiles {
         """given itemCodec(using ord: Ordering[Int]): JsonValueCodec[NullableItem | Null] = JsonCodecMaker.make[NullableItem | Null]
           |JsonCodecMaker.make[NonNullableItem]""".stripMargin
-      }).getMessage.contains("Cannot use an implicit"))
+      }).getMessage.contains("Please provide an implicitly accessible codec for it."))
       assert(intercept[TestFailedException](assertCompiles {
         """given JsonValueCodec[Int | List[String]] = ???
           |JsonCodecMaker.make[NullableUnionWithItems]""".stripMargin
@@ -1907,49 +1907,50 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
         """given JsonValueCodec[CustomItem | Null] = NullableCodecs.nullableCodec(CustomItem.codec)
           |given listCodec[A](using codec: JsonValueCodec[A]): JsonValueCodec[List[A]] = NullableCodecs.listCodec(codec)
           |JsonCodecMaker.make[CustomItems]""".stripMargin
-      }).getMessage.contains("Cannot use an implicit"))
+      }).getMessage.contains("Please provide an implicitly accessible codec for it."))
       assert(intercept[TestFailedException](assertCompiles {
         """given listCodec[A](using codec: JsonValueCodec[A]): JsonValueCodec[List[A | Null]] =
           |  NullableCodecs.listCodec(NullableCodecs.nullableCodec(codec))
           |JsonCodecMaker.make[CustomItems]""".stripMargin
-      }).getMessage.contains("Cannot use an implicit"))
+      }).getMessage.contains("Please provide an implicitly accessible codec for it."))
       assert(intercept[TestFailedException](assertCompiles {
         """given Names[NullableItem] = ItemNames
           |given listCodec[A](using names: Names[A]): JsonValueCodec[List[A]] =
           |  NullableCodecs.listCodec(NullableCodecs.namesCodec(names))
           |JsonCodecMaker.make[List[List[NullableItem | Null]]]""".stripMargin
-      }).getMessage.contains("Cannot use an implicit"))
+      }).getMessage.contains("Please provide an implicitly accessible codec for it."))
       assert(intercept[TestFailedException](assertCompiles {
         """given listCodec[F[X] <: Iterable[X], A](using codec: JsonValueCodec[A]): JsonValueCodec[F[A]] =
           |  NullableCodecs.listCodec(codec).asInstanceOf[JsonValueCodec[F[A]]]
           |JsonCodecMaker.make[NullableCustomItems]""".stripMargin
-      }).getMessage.contains("Cannot use an implicit"))
+      }).getMessage.contains("Please provide an implicitly accessible codec for it."))
       assert(intercept[TestFailedException](assertCompiles {
         """given itemCodec: JsonValueCodec[NullableItem | Null] = JsonCodecMaker.make[NullableItem | Null]
           |JsonCodecMaker.make[NonNullableItem]""".stripMargin
-      }).getMessage.contains("'itemCodec'"))
+      }).getMessage.contains("No implicit 'com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec[_ >: scala.Nothing <: scala.Any]' " +
+        "defined for 'com.github.plokhotnyuk.jsoniter_scala.macros.NullableItem'. Please provide an implicitly accessible codec for it."))
       assert(intercept[TestFailedException](assertCompiles {
         """given meta: NullableStringMeta.type = NullableStringMeta
           |given stringCodec: JsonValueCodec[String] = JsonCodecMaker.make
           |given listCodec(using m: NullableMeta, codec: JsonValueCodec[m.T]): JsonValueCodec[List[m.T]] = NullableCodecs.listCodec(codec)
           |JsonCodecMaker.make[NullableItems]""".stripMargin
-      }).getMessage.contains("Cannot use an implicit"))
+      }).getMessage.contains("Please provide an implicitly accessible codec for it."))
       assert(intercept[TestFailedException](assertCompiles {
         """given repr: (Repr[NullableItem] { type T = String | Null }) = nullableItemRepr
           |given stringCodec: JsonValueCodec[String] = JsonCodecMaker.make
           |given reprCodec[A, B](using r: Repr[A] { type T = B }, codec: JsonValueCodec[B]): JsonValueCodec[A] =
           |  NullableCodecs.mappedCodec(codec, r.pure, r.get)
           |JsonCodecMaker.make[List[NullableItem]]""".stripMargin
-      }).getMessage.contains("Cannot use an implicit"))
+      }).getMessage.contains("Please provide an implicitly accessible codec for it."))
       assert(intercept[TestFailedException](assertCompiles {
         """given iterableCodec[A, F <: Iterable[A]](using codec: JsonValueCodec[A]): JsonValueCodec[F] =
           |  NullableCodecs.listCodec(codec).asInstanceOf[JsonValueCodec[F]]
           |JsonCodecMaker.make[NullableCustomItems]""".stripMargin
-      }).getMessage.contains("Cannot use an implicit"))
+      }).getMessage.contains("Please provide an implicitly accessible codec for it."))
       assert(intercept[TestFailedException](assertCompiles {
         """given pairCodec[H, T <: Tuple](using codec: JsonValueCodec[H]): JsonValueCodec[H *: T] = ???
           |JsonCodecMaker.make[List[(CustomItem | Null, Int)]]""".stripMargin
-      }).getMessage.contains("Cannot use an implicit"))
+      }).getMessage.contains("Please provide an implicitly accessible codec for it."))
       assert(intercept[TestFailedException](assertCompiles {
         """given itemCodec[A](using codec: JsonValueCodec[List[A]]): JsonValueCodec[A] = ???
           |JsonCodecMaker.make[List[NullableItem]](CodecMakerConfig.withDeriveNestedClasses(false))""".stripMargin
@@ -1959,33 +1960,33 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
           |inline given listCodec[A]: JsonValueCodec[List[A]] =
           |  NullableCodecs.listCodec(scala.compiletime.summonInline[JsonValueCodec[A]])
           |JsonCodecMaker.make[List[List[NullableItem | Null]]]""".stripMargin
-      }).getMessage.contains("Cannot use an implicit"))
+      }).getMessage.contains("Please provide an implicitly accessible codec for it."))
       assert(intercept[TestFailedException](assertCompiles {
         """given JsonValueCodec[NullableItem] = JsonCodecMaker.make
           |inline given pairCodec[A, B]: JsonValueCodec[(A, B)] =
           |  NullableCodecs.pairCodec(scala.compiletime.summonInline[JsonValueCodec[A]], scala.compiletime.summonInline[JsonValueCodec[B]])
           |JsonCodecMaker.make[List[(NullableItem, NullableItem | Null)]]""".stripMargin
-      }).getMessage.contains("Cannot use an implicit"))
+      }).getMessage.contains("Please provide an implicitly accessible codec for it."))
       assert(intercept[TestFailedException](assertCompiles {
         """given JsonValueCodec[NullableItem] = JsonCodecMaker.make
           |given listCodec[A](using codec: JsonValueCodec[A]): JsonValueCodec[List[A]] = NullableCodecs.listCodec(codec)
           |inline given listsCodec[A]: JsonValueCodec[List[List[A]]] =
           |  NullableCodecs.listCodec(scala.compiletime.summonInline[JsonValueCodec[List[A]]])
           |JsonCodecMaker.make[List[List[List[NullableItem | Null]]]]""".stripMargin
-      }).getMessage.contains("Cannot use an implicit"))
+      }).getMessage.contains("Please provide an implicitly accessible codec for it."))
       assert(intercept[TestFailedException](assertCompiles {
         """inline given autoCodec[A]: JsonValueCodec[A] = JsonCodecMaker.make[A]
           |inline given listCodec[A]: JsonValueCodec[List[A]] =
           |  NullableCodecs.listCodec(scala.compiletime.summonInline[JsonValueCodec[A]])
           |JsonCodecMaker.make[List[List[NullableItem | Null]]]""".stripMargin
-      }).getMessage.contains("Cannot use an implicit"))
+      }).getMessage.contains("Please provide an implicitly accessible codec for it."))
       assert(intercept[TestFailedException](assertCompiles {
         """given JsonValueCodec[NullableItem] = JsonCodecMaker.make
           |implicit class CodecOps[A](codec: JsonValueCodec[A]):
           |  def toListCodec: JsonValueCodec[List[A]] = NullableCodecs.listCodec(codec)
           |inline given listCodec[A]: JsonValueCodec[List[A]] = scala.compiletime.summonInline[JsonValueCodec[A]].toListCodec
           |JsonCodecMaker.make[List[List[NullableItem | Null]]]""".stripMargin
-      }).getMessage.contains("Cannot use an implicit"))
+      }).getMessage.contains("Please provide an implicitly accessible codec for it."))
       assert(intercept[TestFailedException](assertCompiles {
         """inline given listCodec[A]: JsonValueCodec[List[A]] =
           |  NullableCodecs.listCodec(NullableCodecs.productCodec(scala.compiletime.summonInline[Mirror.ProductOf[A]]))
@@ -1999,19 +2000,20 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
         """given itemsCodec: JsonValueCodec[List[CustomItem | Null]] =
           |  NullableCodecs.listCodec(NullableCodecs.nullableCodec(CustomItem.codec))
           |JsonCodecMaker.make[CustomItems]""".stripMargin
-      }).getMessage.contains("'itemsCodec'"))
+      }).getMessage.contains("No implicit 'com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec[_ >: scala.Nothing <: scala.Any]' " +
+        "defined for 'scala.collection.immutable.List[com.github.plokhotnyuk.jsoniter_scala.macros.CustomItem]'. Please provide an implicitly accessible codec for it."))
       assert(intercept[TestFailedException](assertCompiles {
         """given JsonCodec[CustomItem] = NullableCodecs.keyAndValueCodec(CustomItem.codec)
           |given listCodec[A](using codec: JsonCodec[A]): JsonValueCodec[List[A]] =
           |  NullableCodecs.listCodec(codec)
           |JsonCodecMaker.make[NullableCustomItems]""".stripMargin
-      }).getMessage.contains("Cannot use an implicit"))
+      }).getMessage.contains("Please provide an implicitly accessible codec for it."))
       assert(intercept[TestFailedException](assertCompiles {
         """given JsonCodec[CustomItem] = NullableCodecs.keyAndValueCodec(CustomItem.codec)
           |given listCodec[A](using codec: JsonValueCodec[A] & JsonKeyCodec[A]): JsonValueCodec[List[A]] =
           |  NullableCodecs.listCodec(codec)
           |JsonCodecMaker.make[NullableCustomItems]""".stripMargin
-      }).getMessage.contains("Cannot use an implicit"))
+      }).getMessage.contains("Please provide an implicitly accessible codec for it."))
       // Before Scala 3.7 a hidden codec can be detected but cannot be used
       val canUseHiddenCodecs = typeChecks("(q: scala.quoted.Quotes) => (tpe: q.reflect.TypeRepr) => q.reflect.Implicits.searchIgnoring(tpe)()")
       typeCheckErrors {

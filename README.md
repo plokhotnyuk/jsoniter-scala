@@ -180,7 +180,7 @@ Features:
 - Supports named tuples from Scala 3.7 while staying on Scala 3.3 (LTS)
 - Supports shading to another package to lock a particular release
 - Integrates with circe for faster parsing and serialization of circe AST, and for faster circe codecs
-- Supports Scala 2.12, 2.13, and 3.3, JVMs of Java 11+, GraalVM native images, and Scala.js 1.0+ and Scala Native 0.5+
+- Supports Scala 2.12, 2.13, and 3.3, JVMs of Java 11+, GraalVM native images, and Scala.js 1.0+ and Scala Native 0.5.14+
   for all supported Scala versions
 - Has no runtime dependencies except `scala-library` (all platforms) and `scala-java-time` (a replacement of
   `java.time._` for Scala.js and Scala Native)
@@ -597,8 +597,9 @@ Types with different empty values, like `Option[T] | Null`, `Option[T | Null]`, 
 `T | Null`, or `Opt[T]` instead, or define a custom codec for the whole type, like `Opt[Option[T]]`, because a codec for
 `Option[T]` isn't enough. Only encoding-only codecs support them without that.
 
-JSON `null` is parsed to `null` of `T | Null` without calling a custom codec of `T`. If that codec handles JSON `null`
-itself, like codecs for JSON ASTs do, then define it for the union too:
+JSON `null` is parsed to `null` of `T | Null`, and `null` is serialized to JSON `null` without calling a custom codec of `T`.
+Missing fields are set to `null`, not to `nullValue` of that codec. If the codec handles JSON `null` or `null` values itself,
+like codecs for JSON ASTs do, then define it for the union too:
 ```scala
 given JsonValueCodec[Json | Null] = jsonCodec.asInstanceOf[JsonValueCodec[Json | Null]]
 ```
@@ -833,6 +834,32 @@ val sum: Amount = amounts.total // the same as amounts.foldLeft(Decimal64.Zero.a
 ```
 Store numbers in `Array[Amount]` from the beginning to avoid boxing of them too. Don't call `amounts.toArray.total`, because
 the conversion allocates more than `amounts.total` does. For numbers without units `total` is also more efficient than `sum`.
+
+15. In Scala 3, codecs for opaque types with constraints in type parameters, like `Int :| Positive` of
+[iron](https://github.com/Iltotore/iron), are derived without validation when an implicit codec for them isn't found. No
+warning is reported.
+
+Workaround: for values, add the `iron-jsoniter` dependency and import its codecs. It has no codecs for keys of maps, so define
+them, like here:
+```scala
+import com.github.plokhotnyuk.jsoniter_scala.core._
+import com.github.plokhotnyuk.jsoniter_scala.macros._
+import io.github.iltotore.iron.*
+import io.github.iltotore.iron.constraint.all.*
+import io.github.iltotore.iron.jsoniter.given // codecs with validation for values
+
+given JsonKeyCodec[Int :| Positive] = new JsonKeyCodec[Int :| Positive] {
+  def decodeKey(in: JsonReader): Int :| Positive = in.readKeyAsInt().refineEither[Positive].fold(in.decodeError, identity)
+  def encodeKey(x: Int :| Positive, out: JsonWriter): Unit = out.writeKey(x)
+}
+
+given JsonValueCodec[Map[Int :| Positive, Int :| Positive]] = JsonCodecMaker.make
+```
+
+16. Wasm modules without a JS host (`ModuleKind.WasmModule` of Scala.js) aren't linked with Scala 3, and fail with
+`Uses JS interop with a Wasm-without-JS module kind`.
+
+Workaround: use Scala 2.13, or Wasm with a JS host (`ModuleKind.ESModule`).
 
 ## How to develop
 
