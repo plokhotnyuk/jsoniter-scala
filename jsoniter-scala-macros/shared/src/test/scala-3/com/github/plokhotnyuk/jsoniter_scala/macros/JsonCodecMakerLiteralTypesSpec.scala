@@ -43,6 +43,9 @@ case class LiteralUnions(c: Hue, d: Digit, day: Day, l: Grade, o: Option[Hue], @
 
 case class LiteralAnyVal(v: 7) extends AnyVal
 
+case class LiteralUnionArrayDefaults(i: Array[Digit] = Array[Digit](1, 2), s: Array[Hue] = Array[Hue]("red"), b: Array[true | false] = Array[true | false](true),
+                                     d: Array[5.5 | 6.5] = Array[5.5 | 6.5](5.5), a: Array[Array[1L | 2L]] = Array(Array[1L | 2L](1L)))
+
 class JsonCodecMakerLiteralTypesSpec extends VerifyingSpec {
   "JsonCodecMaker.make generate codecs which" should {
     "serialize and deserialize case class with literal types" in {
@@ -77,6 +80,9 @@ class JsonCodecMakerLiteralTypesSpec extends VerifyingSpec {
         """{"c":"red","d":1,"day":"Friday","l":"high","o":"blue","s":"2","w":"green"}""")
       verifySerDeser(make[LiteralUnions], LiteralUnions("red", 1, "Friday", Grade("low"), None, 2),
         """{"c":"red","d":1,"day":"Friday","l":"low","s":"2"}""")
+      verifySer(make[LiteralUnionArrayDefaults], LiteralUnionArrayDefaults(), "{}")
+      verifySer(make[LiteralUnionArrayDefaults], LiteralUnionArrayDefaults(Array[Digit](1, 3), Array[Hue]("blue"), Array[true | false](false),
+        Array[5.5 | 6.5](6.5), Array(Array[1L | 2L](2L))), """{"i":[1,3],"s":["blue"],"b":[false],"d":[6.5],"a":[[2]]}""")
       verifyDeser(make[LiteralUnions], LiteralUnions("red", 1, "Friday", Grade("low"), None, 2),
         """{"c":"\u0072ed","d":1,"day":"Friday","l":"low","o":null,"s":"2","w":null}""")
     }

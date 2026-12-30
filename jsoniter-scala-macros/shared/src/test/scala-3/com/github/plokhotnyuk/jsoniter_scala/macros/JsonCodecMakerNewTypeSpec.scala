@@ -739,6 +739,26 @@ object OptTypes:
 
   def charValue(x: Char): CharValue = x
 
+  opaque type Name = String
+
+  def name(x: String): Name = x
+
+  opaque type Number = Int
+
+  def number(x: Int): Number = x
+
+  opaque type Numbers = Array[Int]
+
+  def numbers(xs: Int*): Numbers = xs.toArray
+
+case class OpaqueArrayDefaults(i: Array[OptTypes.Count] = Array(OptTypes.count(1)), l: Array[OptTypes.LongValue] = Array(OptTypes.longValue(1L)),
+                               d: Array[OptTypes.DoubleValue] = Array(OptTypes.doubleValue(1.5)), f: Array[OptTypes.FloatValue] = Array(OptTypes.floatValue(1.5f)),
+                               b: Array[OptTypes.ByteValue] = Array(OptTypes.byteValue(1: Byte)), s: Array[OptTypes.ShortValue] = Array(OptTypes.shortValue(1: Short)),
+                               c: Array[OptTypes.CharValue] = Array(OptTypes.charValue('V')), z: Array[OptTypes.Flag] = Array(OptTypes.flag(true)),
+                               m: Array[OptTypes.Cost] = Array(OptTypes.cost(Decimal64.One)), n: Array[OptTypes.Name] = Array(OptTypes.name("VVV")),
+                               u: Array[OptTypes.Number] = Array(OptTypes.number(1)), a: Array[Array[OptTypes.Number]] = Array(Array(OptTypes.number(1))),
+                               x: Array[OptTypes.Numbers] = Array(OptTypes.numbers(1, 2)))
+
 case class OptOpaqueValues(c: Opt[OptTypes.Count] = Opt.empty, f: Opt[OptTypes.Flag] = Opt.empty, m: Opt[OptTypes.Cost] = Opt.empty,
                            l: Opt[1 | 2] = Opt.empty)
 
@@ -826,6 +846,13 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
       val codecOfUnions = make[IArrayUnions]
       verifySer(codecOfUnions, IArrayUnions(IArray[Int]()), "{}")
       readFromString("{}")(codecOfUnions).x.length shouldBe 0
+      val codecOfOpaqueArrays = make[OpaqueArrayDefaults]
+      verifySer(codecOfOpaqueArrays, OpaqueArrayDefaults(), "{}")
+      verifySer(codecOfOpaqueArrays, OpaqueArrayDefaults(Array(OptTypes.count(2)), Array(OptTypes.longValue(2L)), Array(OptTypes.doubleValue(2.5)),
+        Array(OptTypes.floatValue(2.5f)), Array(OptTypes.byteValue(2: Byte)), Array(OptTypes.shortValue(2: Short)), Array(OptTypes.charValue('W')),
+        Array(OptTypes.flag(false)), Array(OptTypes.cost(Decimal64.Zero)), Array(OptTypes.name("WWW")), Array(OptTypes.number(2)),
+        Array(Array(OptTypes.number(2))), Array(OptTypes.numbers(1, 3))),
+        """{"i":[2],"l":[2],"d":[2.5],"f":[2.5],"b":[2],"s":[2],"c":["W"],"z":[false],"m":[0],"n":["WWW"],"u":[2],"a":[[2]],"x":[[1,3]]}""")
     }
     "don't serialize default values of case classes that defined for fields with null arrays" in {
       case class IArrayNullDefaults(aa: IArray[IArray[Int]] = IArray(null.asInstanceOf[IArray[Int]]),

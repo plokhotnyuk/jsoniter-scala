@@ -278,6 +278,8 @@ object SharedEmptyMutables {
 
 case class ReferenceArrayDefaults(s: Array[String] = Array("VVV"), bi: Array[BigInt] = Array(BigInt(1)))
 
+case class ValueClassArrayDefaults(u: Array[UserId] = Array(UserId("VVV")), o: Array[Array[OrderId]] = Array(Array(OrderId(1), OrderId(2))))
+
 case class SharedEmptyMutableDefaults(
   ab: collection.mutable.ArrayBuffer[Int] = SharedEmptyMutables.ab,
   lb: collection.mutable.ListBuffer[Int] = SharedEmptyMutables.lb,
@@ -3074,6 +3076,10 @@ class JsonCodecMakerSpec extends VerifyingSpec {
       val codecOfReferenceArrayDefaults = make[ReferenceArrayDefaults]
       verifySer(codecOfReferenceArrayDefaults, ReferenceArrayDefaults(), "{}")
       verifySer(codecOfReferenceArrayDefaults, ReferenceArrayDefaults(_root_.scala.Array("WWW"), _root_.scala.Array(BigInt(1))), """{"s":["WWW"]}""")
+      val codecOfValueClassArrayDefaults = make[ValueClassArrayDefaults]
+      verifySer(codecOfValueClassArrayDefaults, ValueClassArrayDefaults(), "{}")
+      verifySer(codecOfValueClassArrayDefaults, ValueClassArrayDefaults(_root_.scala.Array(UserId("WWW")),
+        _root_.scala.Array(_root_.scala.Array(OrderId(1)))), """{"u":["WWW"],"o":[[1]]}""")
       verifySer(codecOfDefaults, Defaults(oc = _root_.scala.None, l = _root_.scala.collection.immutable.Nil), """{}""")
     }
     "throw parse exception for missing field with default value when the requireDefaultFields flag is on" in {

@@ -4194,9 +4194,17 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
       '{ java.util.Arrays.equals(${x1t.asInstanceOf[Expr[Array[Double]]]}, ${x2t.asInstanceOf[Expr[Array[Double]]]}) }
     } else if (tpe1 =:= charTpe) {
       '{ java.util.Arrays.equals(${x1t.asInstanceOf[Expr[Array[Char]]]}, ${x2t.asInstanceOf[Expr[Array[Char]]]}) }
-    } else if (tpe1 <:< anyRefTpe || isNullable(tpe1)) {
+    } else if (tpe1 <:< anyRefTpe || isNullable(tpe1) || isValueClass(tpe1)) { // arrays store value classes as objects
       '{ java.util.Arrays.equals($x1t.asInstanceOf[Array[AnyRef | Null]], $x2t.asInstanceOf[Array[AnyRef | Null]]) }
-    } else fail(s"Can't compare arrays of type ${tpe1.show}")
+    } else {
+      val tpe2 = // arrays of these types have the same representation as arrays of their underlying or widened types
+        if (isOpaque(tpe1)) opaqueDealias(tpe1)
+        else if (isConstType(tpe1) || isLiteralUnion(tpe1)) unionTypes(tpe1).head.widen.dealias
+        else fail(s"Can't compare arrays of type ${tpe1.show}")
+      val arrayTpe = defn.ArrayClass.typeRef.appliedTo(tpe2)
+      arrayTpe.asType match
+        case '[t2] => genArrayEquals[t2](arrayTpe, '{ $x1t.asInstanceOf[t2] }, '{ $x2t.asInstanceOf[t2] })
+    }
 
   private def withDecoderFor[T: Type](refKey: DecoderMethodKey, arg: Expr[T], in: Expr[JsonReader])
                                      (f: (Expr[JsonReader], Expr[T]) => Expr[T]): Expr[T] =
