@@ -464,9 +464,13 @@ and [here](https://github.com/plokhotnyuk/play/blob/master/src/main/scala/micros
   this error. Find them with `dependencyTree`/[`dependencyGraph`](https://www.scala-sbt.org/sbt-dependency-graph) and
   remove them with [exclusionRules](https://www.scala-sbt.org/1.x/docs/Library-Management.html#Exclude+Transitive+Dependencies)
 
-3. Compilation of `make` calls in Scala 3 fails for some expressions of name mappers in the configuration.
+3. In Scala 3, compilation of `make` calls fails for name mappers with extractors in patterns (like `case s"x$y"`),
+mutable variables, loops, or local methods, because the macro interprets their expressions.
 
-Workaround: use the supported expressions from examples of `CodecMakerConfig` usage in [unit tests](https://github.com/plokhotnyuk/jsoniter-scala/blob/master/jsoniter-scala-macros/shared/src/test/scala/com/github/plokhotnyuk/jsoniter_scala/macros/JsonCodecMakerSpec.scala).   
+Workaround: move them to a method of an object in a separate submodule, and call it:
+```scala
+JsonCodecMaker.make[Device](CodecMakerConfig.withFieldNameMapper { case s => NameMappers.toUpperSnakeCase(s) })
+```
 
 4. Nested parsing or serialization routines fail with
    [unexpected errors](https://github.com/plokhotnyuk/jsoniter-scala/issues/923), because they reuse the same

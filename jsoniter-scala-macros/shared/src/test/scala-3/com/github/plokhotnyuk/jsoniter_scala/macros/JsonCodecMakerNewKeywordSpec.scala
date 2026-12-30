@@ -34,6 +34,12 @@ object Tags:
 
   inline given[F[_], V, T](using c: F[V]): F[V @@ T] = c.asInstanceOf[F[V @@ T]]
 
+object InlinedConfig:
+  inline val transientDefault = false
+
+  inline def config: CodecMakerConfig =
+    CodecMakerConfig.withFieldNameMapper(JsonCodecMaker.enforce_snake_case).withTransientDefault(transientDefault)
+
 class JsonCodecMakerNewKeywordSpec extends VerifyingSpec {
   "JsonCodecMaker.make generate codecs which" should {
     "don't generate codecs for generic classes using anonymous given constants" in {
@@ -218,6 +224,37 @@ class JsonCodecMakerNewKeywordSpec extends VerifyingSpec {
         verifySerDeser(summon[JsonValueCodec[TestEnum]], TestEnum.Value2(Inner(1), List(Inner(2))),
           """{"type":"Value2","inner":{"i":1},"inners":[{"i":2}]}""")
       }
+    }
+    "serialize and deserialize using inlined configuration that is defined in the same compilation module" in {
+      case class DefaultField(intField: Int = 1)
+
+      verifySerDeser(make[DefaultField](InlinedConfig.config), DefaultField(), """{"int_field":1}""")
+      verifySerDeser(make[DefaultField](CodecMakerConfig.withTransientDefault(InlinedConfig.transientDefault)), DefaultField(),
+        """{"intField":1}""")
+    }
+    "don't generate codecs when a parameter of the 'make' call depends on not yet compiled code" in {
+      assert(intercept[TestFailedException](assertCompiles {
+        """object A {
+          |  def f(s: String): String = s.toUpperCase
+          |}
+          |
+          |case class B(i: Int)
+          |
+          |JsonCodecMaker.make[B](CodecMakerConfig.withFieldNameMapper { case s => A.f(s) })""".stripMargin
+      }).getMessage.contains {
+        """It should not depend on code from the same compilation module where the 'make' macro is called.
+          |Use a separated submodule of the project to compile all such dependencies before their usage for
+          |generation of codecs.""".stripMargin.replace('\n', ' ')
+      })
+    }
+    "don't generate codecs when a parameter of the 'make' call has unsupported expressions" in {
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class B(i: Int)
+          |
+          |JsonCodecMaker.make[B](CodecMakerConfig.withFieldNameMapper { case s"x$s" => s })""".stripMargin
+      }).getMessage.contains {
+        "Please consider moving it to a method of an object that is compiled in a separated submodule of the project."
+      })
     }
     "serialize and deserialize an generic ADT defined with bounded leaf classes using a custom codec" in {
       sealed trait TypeBase[T]

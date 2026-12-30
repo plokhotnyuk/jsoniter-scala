@@ -2746,6 +2746,48 @@ class JsonCodecMakerSpec extends VerifyingSpec {
         case s if s.startsWith("snake") => s + s.length
       }), CamelPascalSnakeKebabCases(1, 2, 3, 4, 5, 6, 7, 8),
         """{"camelCase":1,"PascalCase":2,"snake_case10":3,"kebab-case":4,"camel1":5,"Pascal1":6,"snake_17":7,"kebab-1":8}""")
+      verifySerDeser(make[CamelPascalSnakeKebabCases](CodecMakerConfig.withFieldNameMapper {
+        case s if s == "camelCase" || s != "PascalCase" && s.length > 8 && !s.contains("-") => s.substring(0, s.length - 4)
+        case s if s.indexOf("-") >= 0 => s.replace('-', '.')
+      }), CamelPascalSnakeKebabCases(1, 2, 3, 4, 5, 6, 7, 8),
+        """{"camel":1,"PascalCase":2,"snake_":3,"kebab.case":4,"camel1":5,"Pascal1":6,"snake_1":7,"kebab.1":8}""")
+    }
+    "serialize and deserialize with keys renamed using methods of Scala strings, interpolators, lambdas, and maps" in {
+      val obj = CamelPascalSnakeKebabCases(1, 2, 3, 4, 5, 6, 7, 8)
+      verifySerDeser(make[CamelPascalSnakeKebabCases](CodecMakerConfig.withFieldNameMapper {
+        case s => s.stripPrefix("camel").stripSuffix("Case").capitalize
+      }), obj, """{"":1,"Pascal":2,"Snake_case":3,"Kebab-case":4,"1":5,"Pascal1":6,"Snake_1":7,"Kebab-1":8}""")
+      verifySerDeser(make[CamelPascalSnakeKebabCases](CodecMakerConfig.withFieldNameMapper {
+        case s =>
+          val i = s.length
+          s"x${s.take(1)}_${i + 1}${s.drop(i - 1)}"
+      }), obj, """{"xc_10e":1,"xP_11e":2,"xs_11e":3,"xk_11e":4,"xc_71":5,"xP_81":6,"xs_81":7,"xk_81":8}""")
+      verifySerDeser(make[CamelPascalSnakeKebabCases](CodecMakerConfig.withFieldNameMapper {
+        case s => s.map(c => if (c.isUpper || c == '-') '_' else c).split('_').mkString(".")
+      }), obj, """{"camel.ase":1,".ascal.ase":2,"snake.case":3,"kebab.case":4,"camel1":5,".ascal1":6,"snake.1":7,"kebab.1":8}""")
+      verifySerDeser(make[CamelPascalSnakeKebabCases](CodecMakerConfig.withFieldNameMapper(
+        Map("camelCase" -> "a", ("PascalCase", "b")))),
+        obj, """{"a":1,"b":2,"snake_case":3,"kebab-case":4,"camel1":5,"Pascal1":6,"snake_1":7,"kebab-1":8}""")
+      verifySerDeser(make[CamelPascalSnakeKebabCases](CodecMakerConfig.withFieldNameMapper(
+        JsonCodecMaker.enforceCamelCase.andThen(s => s + "_"))),
+        obj, """{"camelCase_":1,"pascalCase_":2,"snakeCase_":3,"kebabCase_":4,"camel1_":5,"pascal1_":6,"snake1_":7,"kebab1_":8}""")
+      verifySerDeser(make[CamelPascalSnakeKebabCases](CodecMakerConfig.withFieldNameMapper(
+        ({ case "camelCase" => "a" }: PartialFunction[String, String]).orElse(EnforcePascalCase))),
+        obj, """{"a":1,"PascalCase":2,"SnakeCase":3,"KebabCase":4,"Camel1":5,"Pascal1":6,"Snake1":7,"Kebab1":8}""")
+    }
+    "serialize and deserialize with keys renamed using methods of objects that are already compiled" in {
+      import _root_.scala.reflect.NameTransformer
+      import _root_.scala.reflect.NameTransformer.encode
+
+      val obj = CamelPascalSnakeKebabCases(1, 2, 3, 4, 5, 6, 7, 8)
+      val json =
+        """{"camelCase":1,"PascalCase":2,"snake_case":3,"kebab$minuscase":4,"camel1":5,"Pascal1":6,"snake_1":7,"kebab$minus1":8}"""
+      verifySerDeser(make[CamelPascalSnakeKebabCases](CodecMakerConfig.withFieldNameMapper {
+        case s => NameTransformer.encode(s)
+      }), obj, json)
+      verifySerDeser(make[CamelPascalSnakeKebabCases](CodecMakerConfig.withFieldNameMapper {
+        case s => encode(s)
+      }), obj, json)
     }
     "serialize and deserialize with keys enforced to camelCase and throw parse exception when they are missing" in {
       val codecOfEnforcedCamelCase =
@@ -3657,6 +3699,11 @@ class JsonCodecMakerSpec extends VerifyingSpec {
       verifySerDeser(make[List[NestedAdts.Base]](CodecMakerConfig.withAdtLeafClassNameMapper(x => x)),
         List(NestedAdts.Leafs.Leaf(1), NestedAdts.Leafs.LeafObj),
         """[{"type":"com.github.plokhotnyuk.jsoniter_scala.macros.NestedAdts.Leafs.Leaf","a":1},{"type":"com.github.plokhotnyuk.jsoniter_scala.macros.NestedAdts.Leafs.LeafObj"}]""")
+      verifySerDeser(make[List[NestedAdts.Base]](CodecMakerConfig.withAdtLeafClassNameMapper { x =>
+        x.substring(x.lastIndexOf('.') + 1).toLowerCase
+      }), List(NestedAdts.Leafs.Leaf(1), NestedAdts.Leafs.LeafObj), """[{"type":"leaf","a":1},{"type":"leafobj"}]""")
+      verifySerDeser(make[List[NestedAdts.Base]](CodecMakerConfig.withAdtLeafClassNameMapper(_.split('.').last)),
+        List(NestedAdts.Leafs.Leaf(1), NestedAdts.Leafs.LeafObj), """[{"type":"Leaf","a":1},{"type":"LeafObj"}]""")
     }
     "serialize and deserialize ADTs using custom values of the discriminator field set by the named annotation" in {
       sealed abstract class Base extends Product with Serializable
