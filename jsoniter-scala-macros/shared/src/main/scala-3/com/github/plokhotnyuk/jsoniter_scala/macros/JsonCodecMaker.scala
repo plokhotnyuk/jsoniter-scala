@@ -703,7 +703,7 @@ object JsonCodecMaker {
 
   /**
    * Derives a JSON value codec for type `A` that matches OpenAPI specifications, like `make` with the
-   * `CodecMakerConfig.withTransientEmpty(false).withTransientDefault(false).withRequireCollectionFields(true).withAllowRecursiveTypes(true)`
+   * `CodecMakerConfig.withTransientEmpty(false).withTransientDefault(false).withRequireCollectionFields(true).withAllowRecursiveTypes(true).withRequireDiscriminatorFirst(false)`
    * configuration and the given discriminator field name.
    *
    * @tparam A the type to encode and decode
@@ -715,7 +715,7 @@ object JsonCodecMaker {
 
   /**
    * Derives a JSON value codec for type `A` that matches OpenAPI specifications, like `make` with the
-   * `CodecMakerConfig.withTransientEmpty(false).withTransientDefault(false).withRequireCollectionFields(true).withAllowRecursiveTypes(true)`
+   * `CodecMakerConfig.withTransientEmpty(false).withTransientDefault(false).withRequireCollectionFields(true).withAllowRecursiveTypes(true).withRequireDiscriminatorFirst(false)`
    * configuration, the given discriminator field name, and the given ADT leaf class name mapper, which receives simple
    * class names.
    *
