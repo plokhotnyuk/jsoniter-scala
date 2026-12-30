@@ -22,6 +22,7 @@
 package com.github.plokhotnyuk.jsoniter_scala.macros
 
 import com.github.plokhotnyuk.jsoniter_scala.core._
+import com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64
 import com.github.plokhotnyuk.jsoniter_scala.macros.JsonCodecMaker._
 import com.github.plokhotnyuk.jsoniter_scala.opt.Opt
 import org.scalatest.exceptions.TestFailedException
@@ -221,6 +222,55 @@ class JsonCodecMakerNamedTupleSpec extends VerifyingSpec {
           |
           |JsonCodecMaker.make[Outer](CodecMakerConfig.withDeriveNestedClasses(false))""".stripMargin
       }).getMessage.contains(message("Inner")))
+    }
+    "serialize and deserialize named tuples with Opt values" in {
+      val codec = make[(i: Int, o: Opt[Int])]
+      verifySerDeser(codec, (i = 1, o = Opt(2)), """{"i":1,"o":2}""")
+      verifySerDeser(codec, (i = 1, o = Opt.empty[Int]), """{"i":1}""")
+      verifyDeser(codec, (i = 1, o = Opt.empty[Int]), """{"i":1,"o":null}""")
+      verifySerDeser(make[(i: Int, o: Opt[Int])](CodecMakerConfig.withTransientNone(false)), (i = 1, o = Opt.empty[Int]), """{"i":1,"o":null}""")
+      verifyDeserError(codec, """{"i":1,"o":x}""", "illegal number, offset: 0x0000000b")
+      verifyDeserError(make[(i: Int, o: Opt[Long])], """{"i":1,"o":-9223372036854775808}""", "illegal value, offset: 0x0000001e")
+      verifySerDeser(make[(o1: Opt[Int], o2: Opt[Int])], (o1 = Opt(1), o2 = Opt(2)), """{"o1":1,"o2":2}""")
+      verifySerDeser(make[(b: Opt[Byte], sh: Opt[Short], l: Opt[Long], f: Opt[Float], d: Opt[Double], c: Opt[Char], z: Opt[Boolean], s: Opt[String], m: Opt[Decimal64])],
+        (b = Opt(1: Byte), sh = Opt(2: Short), l = Opt(3L), f = Opt(4.5f), d = Opt(5.5), c = Opt('V'), z = Opt(true), s = Opt("WWW"), m = Opt(Decimal64.One)),
+        """{"b":1,"sh":2,"l":3,"f":4.5,"d":5.5,"c":"V","z":true,"s":"WWW","m":1}""")
+      verifySerDeser(make[(i: Int, o: Opt[Double])](CodecMakerConfig.withIsStringified(true)), (i = 1, o = Opt(2.5)), """{"i":1,"o":2.5}""")
+      verifySerDeser(make[(i: Int, t: (o: Opt[Int], l: List[Opt[Int]]))], (i = 1, t = (o = Opt(2), l = List(Opt(3), Opt.empty[Int]))),
+        """{"i":1,"t":{"o":2,"l":[3,null]}}""")
+      verifySerDeser(make[NamedTuple.NamedTuple["i" *: "o" *: EmptyTuple, Int *: Opt[Int] *: EmptyTuple]], (i = 1, o = Opt(2)), """{"i":1,"o":2}""")
+      verifySerDeser(make[(i1: Int, i2: Int, i3: Int, i4: Int, i5: Int, i6: Int, i7: Int, i8: Int, i9: Int, i10: Int, i11: Int, i12: Int, i13: Int, i14: Int, i15: Int, i16: Int, i17: Int, i18: Int, i19: Int, i20: Int, i21: Int, i22: Int, i23: Int, o: Opt[Int])],
+        (i1 = 1, i2 = 2, i3 = 3, i4 = 4, i5 = 5, i6 = 6, i7 = 7, i8 = 8, i9 = 9, i10 = 10, i11 = 11, i12 = 12, i13 = 13, i14 = 14, i15 = 15, i16 = 16, i17 = 17, i18 = 18, i19 = 19, i20 = 20, i21 = 21, i22 = 22, i23 = 23, o = Opt(24)),
+        """{"i1":1,"i2":2,"i3":3,"i4":4,"i5":5,"i6":6,"i7":7,"i8":8,"i9":9,"i10":10,"i11":11,"i12":12,"i13":13,"i14":14,"i15":15,"i16":16,"i17":17,"i18":18,"i19":19,"i20":20,"i21":21,"i22":22,"i23":23,"o":24}""")
+      verifySerDeser(make[NamedTuple.DropNames[(i: Int, o: Opt[Int])]], (1, Opt(2)), "[1,2]")
+    }
+    "serialize and deserialize top-level numeric named tuples without stringification of fields like for case classes" in {
+      verifySerDeser(make[(l: Long, f: Float, bd: BigDecimal)](CodecMakerConfig.withIsStringified(true)),
+        (l = 1L, f = 2.2f, bd = BigDecimal(3.3)), """{"l":1,"f":2.2,"bd":3.3}""")
+    }
+    "serialize and deserialize named tuples with type aliases" in {
+      type I = Int
+      type S = String
+
+      case class NamedTuples(t1: (s: S, i: I), t2: (i: I, s: S))
+
+      verifySerDeser(make[NamedTuples], NamedTuples((s = "VVV", i = 1), (i = 2, s = "WWW")),
+        """{"t1":{"s":"VVV","i":1},"t2":{"i":2,"s":"WWW"}}""")
+      verifySerDeser(make[(s: S, i: I)], (s = "VVV", i = 1), """{"s":"VVV","i":1}""")
+    }
+    "serialize and deserialize opaque types with upper bounds of named tuples" in {
+      verifySerDeser(make[NamedTupleTypes.Position], NamedTupleTypes.position(1, 2), """{"x":1,"y":2}""")
+    }
+    "serialize and deserialize named tuples with implicit codecs of nested classes when derivation of nested classes is turned off" in {
+      case class Inner(i: Int)
+
+      given JsonValueCodec[Inner] = make[Inner](CodecMakerConfig.withDeriveNestedClasses(false))
+
+      verifySerDeser(make[(i: Int, inner: Inner)](CodecMakerConfig.withDeriveNestedClasses(false)), (i = 1, inner = Inner(2)),
+        """{"i":1,"inner":{"i":2}}""")
+      verifySerDeser(make[(i1: Int, i2: Int, i3: Int, i4: Int, i5: Int, i6: Int, i7: Int, i8: Int, i9: Int, i10: Int, i11: Int, i12: Int, i13: Int, i14: Int, i15: Int, i16: Int, i17: Int, i18: Int, i19: Int, i20: Int, i21: Int, i22: Int, i23: Int, inner: Inner)](CodecMakerConfig.withDeriveNestedClasses(false)),
+        (i1 = 1, i2 = 2, i3 = 3, i4 = 4, i5 = 5, i6 = 6, i7 = 7, i8 = 8, i9 = 9, i10 = 10, i11 = 11, i12 = 12, i13 = 13, i14 = 14, i15 = 15, i16 = 16, i17 = 17, i18 = 18, i19 = 19, i20 = 20, i21 = 21, i22 = 22, i23 = 23, inner = Inner(24)),
+        """{"i1":1,"i2":2,"i3":3,"i4":4,"i5":5,"i6":6,"i7":7,"i8":8,"i9":9,"i10":10,"i11":11,"i12":12,"i13":13,"i14":14,"i15":15,"i16":16,"i17":17,"i18":18,"i19":19,"i20":20,"i21":21,"i22":22,"i23":23,"inner":{"i":24}}""")
     }
     "serialize and deserialize Opt with named tuples" in {
       type Point = (x: Int, y: Int)

@@ -5463,7 +5463,8 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
                   if ($in.isNextToken(',')) $readVal
                   else $in.commaError()
                 }
-              ValDef(symbol(s"_$i", fTpe), new Some(rhs.asTerm))
+              val sym = symbol(s"_$i", fTpe)
+              ValDef(sym, new Some(rhs.asTerm.changeOwner(sym)))
         }
         val size = i
         val readCreateBlock = Block(valDefs, '{
