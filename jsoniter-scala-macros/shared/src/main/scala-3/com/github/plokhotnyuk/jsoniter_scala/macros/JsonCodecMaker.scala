@@ -5160,8 +5160,8 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
           // Immutable arrays are copied without `Arrays.copyOf` to pass separation checking of Scala 3
           val newArrayOnChange = isIArray(tpe) || tpe <:< TypeRepr.of[immutable.ArraySeq[?]] || (tpe1 match
             case _: AppliedType => true
-            case _ => isNullable(tpe1) || isValueClass(tpe1) || isOpaque(tpe1) || isDecimal64(tpe1) || isLiteralUnion(tpe1) ||
-              isTypeRef(tpe1))
+            case _ => isNullable(tpe1) || isValueClass(tpe1) || isOpaque(tpe1) || isDecimal64(tpe1) || isConstType(tpe1) ||
+              isLiteralUnion(tpe1) || isTypeRef(tpe1))
           tpe1.asType match
             case '[t1] =>
               (if (tpe <:< TypeRepr.of[immutable.ArraySeq[?]]) {

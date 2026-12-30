@@ -2307,6 +2307,9 @@ object JsonCodecMaker {
         } else if (tpe1 <:< typeOf[AnyRef] || isValueClass(tpe1)) { // arrays store value classes as objects
           q"""_root_.java.util.Arrays.equals(x1.asInstanceOf[_root_.scala.Array[_root_.scala.AnyRef]],
                 x2.asInstanceOf[_root_.scala.Array[_root_.scala.AnyRef]])"""
+        } else if (isConstType(tpe1)) {
+          val arrayTpe = tq"_root_.scala.Array[${tpe1.widen}]"
+          q"_root_.java.util.Arrays.equals(x1.asInstanceOf[$arrayTpe], x2.asInstanceOf[$arrayTpe])"
         } else q"_root_.java.util.Arrays.equals(x1, x2)"
       }
 
@@ -2901,7 +2904,7 @@ object JsonCodecMaker {
             if (tpe <:< typeOf[Array[?]] || isImmutableArraySeq(tpe) || isMutableArraySeq(tpe)) withDecoderFor(methodKey, default) {
               val tpe1 = typeArg1(tpe)
               val types1 = tpe1 :: types
-              val requiresArrayCopy = tpe1.typeArgs.nonEmpty || isValueClass(tpe1)
+              val requiresArrayCopy = tpe1.typeArgs.nonEmpty || isValueClass(tpe1) || isConstType(tpe1)
               val growArray =
                 if (requiresArrayCopy) {
                   q"""l <<= 1

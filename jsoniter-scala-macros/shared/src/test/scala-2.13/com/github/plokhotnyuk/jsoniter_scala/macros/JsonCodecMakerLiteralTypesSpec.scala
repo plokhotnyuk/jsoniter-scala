@@ -27,6 +27,8 @@ case class LiteralTypes(s: "VVV", b: true, c: '1', i: 2, l: 3L, f: 4.0f, d: 5.0)
 
 case class LiteralAnyVal(v: 7) extends AnyVal
 
+case class LiteralArrayDefaults(i: Array[1] = Array[1](1), s: Array["VVV"] = Array["VVV"]("VVV"))
+
 class JsonCodecMakerLiteralTypesSpec extends VerifyingSpec {
   import com.github.plokhotnyuk.jsoniter_scala.macros.NamespacePollutions._
 
@@ -47,6 +49,19 @@ class JsonCodecMakerLiteralTypesSpec extends VerifyingSpec {
       verifySerDeser(make[3L], 3L, "3")
       verifySerDeser(make[4.0f], 4.0f, "4.0")
       verifySerDeser(make[5.0], 5.0, "5.0")
+    }
+    "serialize and deserialize arrays of literal types" in {
+      verifySerDeser(make[Array[1]], _root_.scala.Array.fill[1](18)(1), List.fill(18)("1").mkString("[", ",", "]"))
+      verifySerDeser(make[Array[2L]], _root_.scala.Array.fill[2L](18)(2L), List.fill(18)("2").mkString("[", ",", "]"))
+      verifySerDeser(make[Array[true]], _root_.scala.Array.fill[true](18)(true), List.fill(18)("true").mkString("[", ",", "]"))
+      verifySerDeser(make[Array[4.0f]], _root_.scala.Array.fill[4.0f](18)(4.0f), List.fill(18)("4.0").mkString("[", ",", "]"))
+      verifySerDeser(make[Array[5.0]], _root_.scala.Array.fill[5.0](18)(5.0), List.fill(18)("5.0").mkString("[", ",", "]"))
+      verifySerDeser(make[Array['1']], _root_.scala.Array.fill['1'](18)('1'), List.fill(18)(""""1"""").mkString("[", ",", "]"))
+      verifySerDeser(make[Array["VVV"]], _root_.scala.Array.fill["VVV"](18)("VVV"), List.fill(18)(""""VVV"""").mkString("[", ",", "]"))
+      verifySerDeser(make[_root_.scala.collection.mutable.ArraySeq[1]], _root_.scala.collection.mutable.ArraySeq.fill[1](18)(1), List.fill(18)("1").mkString("[", ",", "]"))
+      verifySerDeser(make[_root_.scala.collection.immutable.ArraySeq[1]], _root_.scala.collection.immutable.ArraySeq.fill[1](18)(1), List.fill(18)("1").mkString("[", ",", "]"))
+      verifySer(make[LiteralArrayDefaults], LiteralArrayDefaults(), "{}")
+      verifySer(make[LiteralArrayDefaults], LiteralArrayDefaults(_root_.scala.Array[1](1, 1), _root_.scala.Array["VVV"]()), """{"i":[1,1]}""")
     }
     "serialize and deserialize stringifeid top-level literal types" in {
       verifySerDeser(make["VVV"](CodecMakerConfig.withIsStringified(true)), "VVV", "\"VVV\"")
