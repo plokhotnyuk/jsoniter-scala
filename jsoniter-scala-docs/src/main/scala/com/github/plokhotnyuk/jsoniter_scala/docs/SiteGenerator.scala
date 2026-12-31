@@ -58,11 +58,15 @@ object SiteGenerator {
     val out = Path.of(args(1))
     val sources = Path.of(args(2))
     relativePaths(sources).filter(_.endsWith(".md")).foreach(path => checkSnippets(sources.resolve(path)))
-    val (markdown, other) = relativePaths(in).partition(_.endsWith(".md"))
+    val (markdown, other) = relativePaths(in)
+      .filter(path => Files.exists(sources.resolve(path))) // mdoc doesn't delete outputs of removed files
+      .partition(_.endsWith(".md"))
     val pages = markdown.map(path => path -> parse(path, Files.readString(in.resolve(path)))).toMap
     Menu.sections.foreach(_.paths.foreach { path =>
       if (!pages.contains(path)) throw new IllegalArgumentException(s"Missing page of the menu: $path")
     })
+    val hidden = pages.keySet -- Menu.sections.flatMap(_.paths) - "index.md"
+    if (hidden.nonEmpty) throw new IllegalArgumentException(s"Pages are missing in the menu: ${hidden.mkString(", ")}")
     Menu.sections.foreach(section => section.list.foreach(path => checkList(pages(path), section.pages.map(pages))))
     checkReadme(Files.readString(Path.of(args(3))), markdown.map(path => Files.readString(in.resolve(path))), pages)
     Files.createDirectories(out)
