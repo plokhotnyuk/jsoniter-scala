@@ -56,7 +56,7 @@ instead of `given`.
 - **[How-tos](https://plokhotnyuk.github.io/jsoniter-scala/docs/how-tos/index.html)** solve real problems: rename fields, read huge files, speed up circe
 - **[Reference](https://plokhotnyuk.github.io/jsoniter-scala/docs/reference/features.html)** describes all features, options, and limits
 - **[Benchmarks](https://plokhotnyuk.github.io/jsoniter-scala/benchmarks/index.html)** compare libraries, and show
-  [how to measure your own messages](https://plokhotnyuk.github.io/jsoniter-scala/benchmarks/how-to-run.html)
+  [how to measure your own messages](https://plokhotnyuk.github.io/jsoniter-scala/docs/how-tos/run-benchmarks.html)
 
 ## Known issues
 

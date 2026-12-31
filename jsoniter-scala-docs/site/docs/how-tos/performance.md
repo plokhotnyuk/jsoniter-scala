@@ -61,6 +61,6 @@ Remove fields that you don't use from classes: skipping is faster than parsing.
 
 ## Measure
 
-- Compare variants by [JMH](https://github.com/sbt/sbt-jmh), with real messages. A simple loop with a timer gives wrong results
+- Compare variants by [JMH](https://github.com/sbt/sbt-jmh), with real messages. See [how to run benchmarks](run-benchmarks.md). A simple loop with a timer gives wrong results
 - Find what is slow in your service by [async-profiler](https://github.com/async-profiler/async-profiler). Often it isn't
   JSON

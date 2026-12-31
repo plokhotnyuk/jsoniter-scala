@@ -99,7 +99,26 @@ sbt ";dependencyUpdates; reload plugins; dependencyUpdates; reload return"
 
 ## Measure performance
 
-See [how to run benchmarks](../../benchmarks/how-to-run.md).
+Start from [how to run benchmarks](../how-tos/run-benchmarks.md). Compare speed before and after your change.
+
+## Add a benchmark
+
+- Put its class to `jsoniter-scala-benchmark/shared/src/main`, near similar ones
+- Add a spec that checks results of each method. Specs of `Decimal64` and `Opt` are shared by all platforms in
+  `jsoniter-scala-benchmark/shared/src/test/scala-3`, and others are in the directory of each platform
+- For Scala Native, add the class to the list in `Main.scala` of its directory, because classes can't be found in runtime
+- Mark methods that use libraries of JVM only by `@Platforms(Array(Platform.JVM))`
+
+## Run all benchmarks
+
+Scripts run benchmarks on all JVMs, and store results in the `results` directory. They have paths to JVMs of our Linux
+machine, so edit them first:
+
+```sh
+cd jsoniter-scala-benchmark && ./json.sh
+```
+
+`decimal64.sh` and `opt.sh` do the same for other groups.
 
 ## Release
 

@@ -128,17 +128,6 @@ read [samples of JMH](https://github.com/openjdk/jmh/tree/master/jmh-samples/src
 blogs of [Aleksey Shipilёv](https://shipilev.net/) and
 [Nitsan Wakart](https://psy-lob-saw.blogspot.com/p/jmh-related-posts.html).
 
-## Run all of them
-
-Scripts run benchmarks on all JVMs, and store results in the `results` directory. They have paths to JVMs of our Linux
-machine, so edit them first:
-
-```sh
-cd jsoniter-scala-benchmark && ./json.sh
-```
-
-`decimal64.sh` and `opt.sh` do the same for other groups.
-
 ## Run in browsers
 
 Open ready benchmarks for [JS](https://plokhotnyuk.github.io/jsoniter-scala/scala-3-fullopt.html), or for
@@ -189,14 +178,6 @@ server, and build again:
 sbt -Dscalanative.internal.compactObjectHeaders=false ++3.9.0! jsoniter-scala-benchmarkNative/nativeLink
 ```
 
-## Add a benchmark
-
-- Put its class to `jsoniter-scala-benchmark/shared/src/main`, near similar ones
-- Add a spec that checks results of each method. Specs of `Decimal64` and `Opt` are shared by all platforms in
-  `jsoniter-scala-benchmark/shared/src/test/scala-3`, and others are in the directory of each platform
-- For Scala Native, add the class to the list in `Main.scala` of its directory, because classes can't be found in runtime
-- Mark methods that use libraries of JVM only by `@Platforms(Array(Platform.JVM))`
-
 ## Measure compilation time
 
 - [circe-argonaut-compile-times](https://github.com/stephennancekivell/circe-argonaut-compile-times) compares deeply
@@ -205,7 +186,13 @@ sbt -Dscalanative.internal.compactObjectHeaders=false ++3.9.0! jsoniter-scala-be
 - [A talk of Mateusz Kubuszok](https://www.youtube.com/watch?v=scWvlO_fb78), co-author of
   [Chimney](https://github.com/scalalandio/chimney), explains how a trick from jsoniter-scala makes derivation faster
 
-To make your code compile faster, see [the how-to](../docs/how-tos/compilation-time.md).
+To make your code compile faster, see [the how-to](compilation-time.md).
+
+## Go further
+
+- Apply [ways to squeeze more performance](performance.md), and measure again
+- Compare with [our results](../../benchmarks/index.md)
+- [Add your own benchmark](../project/contributing.md#add-a-benchmark) to the repository
 
 ## See other comparisons
 

@@ -55,7 +55,7 @@ New to jsoniter-scala? Start with [tutorials](../tutorials/index.md).
 
 </div>
 
-## Make it safe and fast
+## Keep it safe and maintainable
 
 <div class="list">
 
@@ -63,14 +63,23 @@ New to jsoniter-scala? Start with [tutorials](../tutorials/index.md).
   Go through a checklist for JSON from the Internet.
 - [Report errors to API clients](errors-for-clients.md)\
   Return a clear reason without private data.
-- [Squeeze more performance](performance.md)\
-  Select faster input, buffers, types, and options.
 - [Process huge files and streams](huge-files.md)\
   Read compressed files, skip broken lines, and use several threads.
 - [Reduce compilation time and size of codecs](compilation-time.md)\
   Generate less code.
 - [Keep JSON stable](stable-json.md)\
   Change classes without breaking clients.
+
+</div>
+
+## Measure and improve
+
+<div class="list">
+
+- [Run benchmarks](run-benchmarks.md)\
+  Get numbers on your hardware, and find reasons by profilers.
+- [Squeeze more performance](performance.md)\
+  Select faster input, buffers, types, and options.
 
 </div>
 

@@ -43,7 +43,7 @@ println(Speed.details)
 - [JMH](https://github.com/openjdk/jmh) with its `gc` profiler
 - Data is parsed from bytes to case classes, and serialized from case classes to bytes
 
-Speed depends on your messages, JVM, and hardware. So please [run benchmarks](how-to-run.md) on your own.
+Speed depends on your messages, JVM, and hardware. So please [run benchmarks](../docs/how-tos/run-benchmarks.md) on your own.
 To make your code faster, see [how to squeeze more performance](../docs/how-tos/performance.md).
 
 ## All results

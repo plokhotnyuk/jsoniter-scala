@@ -60,10 +60,11 @@ object Menu {
       "docs/how-tos/units.md",
       "docs/how-tos/untrusted-input.md",
       "docs/how-tos/errors-for-clients.md",
-      "docs/how-tos/performance.md",
       "docs/how-tos/huge-files.md",
       "docs/how-tos/compilation-time.md",
       "docs/how-tos/stable-json.md",
+      "docs/how-tos/run-benchmarks.md",
+      "docs/how-tos/performance.md",
       "docs/how-tos/web-frameworks.md",
       "docs/how-tos/circe.md",
       "docs/how-tos/platforms.md"
@@ -89,7 +90,6 @@ object Menu {
     Section("Project", None, Seq(
       "docs/project/about.md",
       "benchmarks/index.md",
-      "benchmarks/how-to-run.md",
       "docs/project/contributing.md"
     ))
   )
