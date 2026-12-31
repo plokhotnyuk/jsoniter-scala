@@ -19,6 +19,35 @@ Routines reuse the reader or writer of the current thread, so nested calls
 [fail with unexpected errors](https://github.com/plokhotnyuk/jsoniter-scala/issues/923) or silently give wrong results.
 Use [`...Reentrant` versions](routines.md#nested-calls) for all but the innermost call.
 
+### Codecs that refer to each other can overflow the stack
+
+The compiler rejects recursive types until you [allow them](codec-options.md#limits-for-untrusted-input). But it doesn't see
+recursion between types that have own implicit codecs:
+
+```scala mdoc:silent
+case class Folder(files: List[File])
+
+case class File(name: String, folder: Option[Folder])
+
+object UnsafeCodecs {
+  given folderCodec: JsonValueCodec[Folder] = JsonCodecMaker.make
+
+  given fileCodec: JsonValueCodec[File] = JsonCodecMaker.make
+}
+```
+
+Here `folderCodec` calls `fileCodec`, and `fileCodec` calls `folderCodec`. A message of 100 KB with 3000 nested folders ends with
+`StackOverflowError` on JVM with default settings.
+
+Keep one codec for such types, and the compiler will find the recursion:
+
+```scala mdoc:fail
+val codec = JsonCodecMaker.make[Folder]
+```
+
+For untrusted input, change types to have a fixed depth, or write a custom codec that counts levels. If you allow recursion,
+then [limit the length of input](security.md#limit-the-length-of-input) to a few kilobytes.
+
 ### Escaped characters aren't parsed for some types
 
 Escaped ASCII characters aren't supported in strings that are parsed to numbers, booleans, `java.util.UUID`, `java.time`
