@@ -60,11 +60,12 @@ object Speed {
     "zioJson" -> "zio-json",
     "zioSchemaJson" -> "zio-schema-json"
   )
-  private val scores: Map[(String, String), Double] = {
+  private val results: Map[(String, String), Result] = {
     val in = getClass.getResourceAsStream("/results/json-graalvm-jdk-25.json")
-    try readFromStream[List[Result]](in)(JsonCodecMaker.make).map(r => (r.benchmark, r.library) -> r.score).toMap
+    try readFromStream[List[Result]](in)(JsonCodecMaker.make).map(r => (r.benchmark, r.library) -> r).toMap
     finally in.close()
   }
+  private val scores: Map[(String, String), Double] = results.map { case (key, result) => (key, result.score) }
 
   /** Gigabytes of JSON per second for jsoniter-scala. */
   def throughput: String = samples.map { sample =>
@@ -78,6 +79,30 @@ object Speed {
     "<table class=\"numbers\">\n<caption>GB of JSON per second, one thread</caption>\n<tr><th scope=\"col\">Message</th>" +
       "<th scope=\"col\">Parse</th><th scope=\"col\">Serialize</th><th scope=\"col\">Serialize to own buffer</th></tr>\n",
     "\n", "\n</table>")
+
+  /** Speed and allocations of all libraries for each message. */
+  def details: String = samples.map { sample =>
+    def cells(benchmark: String, library: String): String = {
+      val result = results.get((sample.name + benchmark, library))
+      cell(result.map(_.score)) + cell(result.flatMap(_.allocated))
+    }
+
+    def cell(x: Option[Double]): String =
+      "<td>" + x.fold("–")(v => "%,.1f".formatLocal(Locale.ROOT, v / 1000)) + "</td>"
+
+    titles.toSeq.filter { case (library, _) =>
+      results.contains((sample.name + "Reading", library)) || results.contains((sample.name + "Writing", library))
+    }.sortBy { case (library, _) =>
+      -scores.getOrElse((sample.name + "Reading", library), 0.0)
+    }.map { case (library, title) =>
+      val cssClass = if (library == "jsoniterScala") " class=\"own\"" else ""
+      s"<tr$cssClass><th scope=\"row\">$title</th>${cells("Reading", library)}${cells("Writing", library)}</tr>"
+    }.mkString(
+      s"<table class=\"numbers\">\n<caption>${sample.title}</caption>\n<tr><th scope=\"col\">Library</th>" +
+        "<th scope=\"col\">Parse</th><th scope=\"col\">Memory</th><th scope=\"col\">Serialize</th>" +
+        "<th scope=\"col\">Memory</th></tr>\n",
+      "\n", "\n</table>")
+  }.mkString("\n\n")
 
   /** Geometric means of speed relative to jsoniter-scala, only benchmarks that are available for the library are compared. */
   def comparison: String = {

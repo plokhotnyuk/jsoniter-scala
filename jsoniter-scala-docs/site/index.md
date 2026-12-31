@@ -60,6 +60,8 @@ println(Speed.throughput)
 Oracle GraalVM 25, Intel Core Ultra 9 285K. The chart shows geometric means of 10 benchmarks, or of those that a library
 supports.
 
+[See results of all libraries](benchmarks/index.md) · [Squeeze more performance](docs/how-tos/performance.md)
+
 </div>
 <div>
 
@@ -86,6 +88,8 @@ Codecs are checked by the compiler: it reports data types that can't be handled,
 code.
 
 The last 2 examples use `config` that turns off hex dumps, for shorter errors.
+
+[Security limits and defaults](docs/reference/security.md) · [Parse untrusted input safely](docs/how-tos/untrusted-input.md)
 
 </div>
 <div>

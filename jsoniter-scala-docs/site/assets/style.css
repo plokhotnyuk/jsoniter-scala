@@ -66,7 +66,8 @@ caption { text-align: left; font-weight: 600; padding-bottom: .5rem; }
 .bars td { white-space: nowrap; }
 .bars small { white-space: nowrap; color: var(--dim); font-size: .75rem; }
 .bar { display: inline-block; height: .85rem; min-width: 2px; margin-right: .5rem; vertical-align: -.1rem; background: var(--bar); border-radius: 0 4px 4px 0; }
-.own th, .own td { font-weight: 600; }
+.numbers .own th, .bars .own th, .own td { font-weight: 600; }
+table.numbers + table.numbers, .single main table.numbers + h2 { margin-top: 2.5rem; }
 .own .bar { background: var(--accent); }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 td code { overflow-wrap: normal; }
