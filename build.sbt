@@ -260,6 +260,11 @@ lazy val `jsoniter-scala-decimal64JS` = `jsoniter-scala-decimal64`.js
 
 lazy val `jsoniter-scala-decimal64Native` = `jsoniter-scala-decimal64`.native
   .settings(nativeSettings)
+  .settings(
+    Test / nativeConfig ~= {
+      _.withMode(Mode.releaseFast) // generative tests are up to 7x faster than with `Mode.debug`, that covers slower compilation
+    }
+  )
 
 // Has sources for Scala 3 only, it's an empty and unpublished module for Scala 2 to be a dependency of `jsoniter-scala-macros`
 lazy val `jsoniter-scala-opt` = crossProject(JVMPlatform, JSPlatform, NativePlatform)

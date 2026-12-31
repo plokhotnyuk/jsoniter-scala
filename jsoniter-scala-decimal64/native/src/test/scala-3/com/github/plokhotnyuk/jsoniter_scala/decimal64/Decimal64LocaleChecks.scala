@@ -22,5 +22,5 @@
 package com.github.plokhotnyuk.jsoniter_scala.decimal64
 
 trait Decimal64LocaleChecks {
-  def checkLocales(): Unit = () // the root locale is always used on these platforms
+  def checkLocales(): Unit = () // the root locale is always used on this platform
 }
