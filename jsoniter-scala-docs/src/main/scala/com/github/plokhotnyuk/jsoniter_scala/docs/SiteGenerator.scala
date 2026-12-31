@@ -107,8 +107,13 @@ private final class CodeRendererFactory extends NodeRendererFactory {
   def apply(options: DataHolder): NodeRenderer = () => java.util.Set.of(
     new NodeRenderingHandler[FencedCodeBlock](classOf[FencedCodeBlock], (node, _, html) => {
       val language = node.getInfo.toString.takeWhile(_ != ' ')
-      val code = Highlighter.highlight(node.getContentChars.toString.stripTrailing, language)
+      val code = Highlighter.highlight(cleaned(node.getContentChars.toString), language)
       html.line().rawPre(s"""<pre class="code"><code class="language-$language">$code</code></pre>""").line()
     })
   )
+
+  /** Removes names of objects that mdoc wraps snippets by, and the package name of exceptions to fit pages. */
+  private def cleaned(code: String): String =
+    code.stripTrailing.replaceAll("repl\\.MdocSession\\.MdocApp\\d*\\.", "")
+      .replace("// com.github.plokhotnyuk.jsoniter_scala.core.JsonReaderException", "// JsonReaderException")
 }
