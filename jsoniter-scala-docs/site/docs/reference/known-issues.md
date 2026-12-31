@@ -162,8 +162,8 @@ given numberResultCodec: JsonValueCodec[Result[Int]] = JsonCodecMaker.make
 ### Union types
 
 Only these unions are derived: literals of one type (`"A" | "B"`), a type with `Null` (`String | Null`), and unions
-where other types are redundant (`List[Int] | Seq[Int]`). Define custom codecs for others, like
-[in these tests](https://github.com/plokhotnyuk/jsoniter-scala/blob/7da4af1c45e11f3877708ab6d394dad9f92a3766/jsoniter-scala-macros/shared/src/test/scala-3/com/github/plokhotnyuk/jsoniter_scala/macros/JsonCodeMakerNewTypeSpec.scala#L16-L45).
+where other types are redundant (`List[Int] | Seq[Int]`). Define
+[custom codecs](../how-tos/unions-and-refined-types.md) for others.
 
 ### Unions with Null
 

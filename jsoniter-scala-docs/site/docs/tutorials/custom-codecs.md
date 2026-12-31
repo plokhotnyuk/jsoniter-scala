@@ -163,4 +163,5 @@ See [the reference](../reference/reader-and-writer.md) for all methods, codecs o
 ## Challenge
 
 Write a codec for `Long` that writes values above 2^53 as strings, and others as numbers, to keep them exact in JavaScript.
-It should read both forms.
+It should read both forms. Then compare it with
+[this one](../how-tos/numbers-as-strings.md#keep-large-numbers-exact-in-javascript).

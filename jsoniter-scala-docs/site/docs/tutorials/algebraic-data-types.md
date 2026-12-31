@@ -113,7 +113,7 @@ val exprCodec: JsonValueCodec[Expr] = JsonCodecMaker.make(CodecMakerConfig.withA
 println(writeToString(Expr.Add(Expr.Num(1), Expr.Num(2)))(using exprCodec))
 ```
 
-See [codec options](../reference/codec-options.md#adts) for other representations.
+See [how to choose a representation](../how-tos/adt-representations.md) for unknown cases, and JSON without discriminators.
 
 ## Challenge
 

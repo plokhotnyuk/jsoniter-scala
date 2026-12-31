@@ -133,7 +133,7 @@ println(writeToString(List(Shape.Circle(1.5), Shape.Point))(using JsonCodecMaker
 
 ## Not supported
 
-These types need a custom codec:
+These types need [a custom codec](../how-tos/unions-and-refined-types.md):
 
 - Unions of different types, like `Int | String`
 - `Option[T] | Null`, `Option[Opt[T]]`, and similar types with different empty values, which are the same `null` in JSON

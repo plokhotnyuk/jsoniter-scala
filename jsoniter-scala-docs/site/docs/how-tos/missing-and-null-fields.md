@@ -1,0 +1,81 @@
+# Distinguish missing and null fields
+
+In requests for a partial update, a missing field means "keep", and `null` means "clear".
+
+```scala mdoc:reset-object:silent
+import com.github.plokhotnyuk.jsoniter_scala.core._
+import com.github.plokhotnyuk.jsoniter_scala.macros._
+```
+
+## Use nested options
+
+It needs no custom codecs:
+
+```scala mdoc:silent
+case class UserPatch(name: Option[String] = None, phone: Option[Option[String]] = None)
+
+given JsonValueCodec[UserPatch] = JsonCodecMaker.makeWithSkipNestedOptionValues
+```
+
+```scala mdoc
+println(readFromString[UserPatch]("""{"name":"Ann"}""").phone)
+println(readFromString[UserPatch]("""{"phone":null}""").phone)
+println(readFromString[UserPatch]("""{"phone":"123"}""").phone)
+println(writeToString(UserPatch(phone = Some(None))))
+```
+
+Then apply the patch:
+
+```scala mdoc:silent
+case class User(name: String, phone: Option[String])
+
+def update(user: User, patch: UserPatch): User =
+  User(patch.name.getOrElse(user.name), patch.phone.getOrElse(user.phone))
+```
+
+```scala mdoc
+println(update(User("Ann", Some("123")), readFromString[UserPatch]("""{"phone":null}""")))
+```
+
+## Use your own type
+
+Clear names are easier to read than `Some(None)`:
+
+```scala mdoc:silent
+enum Change[+A]:
+  case Keep
+  case Clear
+  case Update(value: A)
+
+def changeCodec[A](codec: JsonValueCodec[A]): JsonValueCodec[Change[A]] = new JsonValueCodec[Change[A]] {
+  def decodeValue(in: JsonReader, default: Change[A]): Change[A] =
+    if (in.isNextToken('n')) in.readNullOrError(Change.Clear, "expected value or null")
+    else {
+      in.rollbackToken()
+      Change.Update(codec.decodeValue(in, codec.nullValue))
+    }
+
+  def encodeValue(x: Change[A], out: JsonWriter): Unit = x match {
+    case Change.Update(value) => codec.encodeValue(value, out)
+    case Change.Clear => out.writeNull()
+    case Change.Keep => out.encodeError("Keep can be only a default value of a field")
+  }
+
+  def nullValue: Change[A] = Change.Keep
+}
+
+case class ProductPatch(price: Change[BigDecimal] = Change.Keep, note: Change[String] = Change.Keep)
+
+given productPatchCodec: JsonValueCodec[ProductPatch] = {
+  given priceCodec: JsonValueCodec[Change[BigDecimal]] = changeCodec(JsonCodecMaker.make[BigDecimal])
+  given noteCodec: JsonValueCodec[Change[String]] = changeCodec(JsonCodecMaker.make[String])
+  JsonCodecMaker.make
+}
+```
+
+```scala mdoc
+println(readFromString[ProductPatch]("""{"note":null}"""))
+println(writeToString(ProductPatch(price = Change.Update(9.95))))
+```
+
+`Change.Keep` isn't written, because it is the default value of fields. So keep `transientDefault` turned on.

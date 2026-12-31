@@ -82,7 +82,7 @@ is written only when both `transientDefault` and `transientEmpty` are `false`.
 
 | Option | Default | Effect |
 |---|---|---|
-| `isStringified` | `false` | Reads and writes numbers and booleans in collections, options, and value classes as strings |
+| `isStringified` | `false` | Reads and writes numbers and booleans as strings, when the root type is a collection, option, or value class of them. For fields use [`@stringified`](annotations.md) |
 | `allowStringifiedNumbers` | `false` | Reads numbers from strings too, and writes them as before |
 | `allowDecimalNotationForIntegers` | `false` | Reads integers from whole numbers like `1.0` or `1e0` |
 
