@@ -49,7 +49,11 @@ document.getElementById('report').textContent = 'REP' + 'ORT\n' + ([...new Set(r
 HTML
 result=$("$chrome" "${options[@]}" --user-data-dir="$PWD/layout/profile" --dump-dom "file://$PWD/layout/check.html" 2>/dev/null |
   sed -n '/REPORT/,/END/p' | sed '1d;$d;s/&lt;/</g;s/&gt;/>/g')
-echo "${result:-No report from the browser}"
+result="${result:-No report from the browser}"
+echo "$result"
+if [ -n "$GITHUB_ACTIONS" ] && [ "$result" != "OK" ]; then
+  echo "::error title=Layout::$(echo "$result" | head -30 | cut -c1-300 | awk '{printf "%s%%0A", $0}')" # shown without opening of logs
+fi
 for page in "$@"; do
   name=$(echo "${page%.html}" | tr '/' '-')
   cat > "layout/$name.html" <<HTML

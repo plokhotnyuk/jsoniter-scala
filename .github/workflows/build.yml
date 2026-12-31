@@ -4,12 +4,18 @@ on:
   push:
     paths-ignore:
       - 'jsoniter-scala-examples/**'
+      - 'jsoniter-scala-docs/**'
+      - '.github/workflows/site.yml'
+      - '.github/workflows/publish-site.yml'
       - '**.md'
     branches-ignore:
       - "gh-pages"
   pull_request:
     paths-ignore:
       - 'jsoniter-scala-examples/**'
+      - 'jsoniter-scala-docs/**'
+      - '.github/workflows/site.yml'
+      - '.github/workflows/publish-site.yml'
       - '**.md'
     branches-ignore:
       - "gh-pages"
