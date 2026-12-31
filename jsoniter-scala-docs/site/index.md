@@ -82,6 +82,9 @@ a number of a million digits.
 
 Broken UTF-8 is rejected instead of being replaced silently.
 
+Codecs are checked by the compiler: it reports data types that can't be handled, so you see the problem before running the
+code.
+
 The last 2 examples use `config` that turns off hex dumps, for shorter errors.
 
 </div>
@@ -109,42 +112,67 @@ readFromArray[String](Array[Byte]('"', 0xC0.toByte, 0x80.toByte, '"'), config)
 </div>
 
 <div class="feature pair">
-<div>
+<div class="wide">
 
-## Checked by the compiler
+## More than JSON
 
-A codec isn't generated for data that it can't handle, so you see the problem before running the code.
-
-```scala mdoc:fail
-case class Upload(id: Long, file: java.io.File)
-
-given JsonValueCodec[Upload] =
-  JsonCodecMaker.make
-```
+Two types for Scala 3 that store values without boxing. Codecs for them are derived too, and they work on all platforms.
 
 </div>
 <div>
 
-## More than JSON
+### Decimal64: exact decimals
 
-For Scala 3: `Decimal64` for decimal numbers of up to 16 digits, and `Opt` for optional values. Fields of these types
-are stored without boxing, and codecs for them are derived too.
+A number of up to 16 digits, stored as `Long`. Calculations don't have errors of `Double`, and don't allocate as
+`BigDecimal`. Units of measurement are checked in compile time.
 
 ```scala mdoc:silent
 import com.github.plokhotnyuk.jsoniter_scala.decimal64._
-import com.github.plokhotnyuk.jsoniter_scala.opt._
 
-case class Quote(price: Decimal64, size: Opt[Int] = Opt.empty)
+type Usd = Decimal64Of["USD"]
 
-given JsonValueCodec[Quote] = JsonCodecMaker.make
+case class Order(price: Usd, fee: Usd)
 
-val price = Decimal64.fromString("0.1") + Decimal64.fromString("0.2")
+given JsonValueCodec[Order] = JsonCodecMaker.make
+
+val order = readFromString[Order](
+  """{"price":0.1,"fee":0.2}""")
 ```
 
 ```scala mdoc
 println(0.1 + 0.2)
-println(writeToString(Quote(price)))
+println((order.price + order.fee).show)
 ```
+
+[Calculate with Decimal64](docs/tutorials/decimal64.md)
+
+</div>
+<div>
+
+### Opt: options without wrappers
+
+It has methods of `Option`, but no `Some` objects: a field of `Opt[Int]` is stored as `int`, and
+`Opt[Decimal64]` as `long`. JSON is the same as for `Option`.
+
+```scala mdoc:silent
+import com.github.plokhotnyuk.jsoniter_scala.opt._
+
+case class Banner(
+  width: Opt[Int] = Opt.empty,
+  title: Opt[String] = Opt.empty)
+
+given JsonValueCodec[Banner] = JsonCodecMaker.make
+
+val banner = readFromString[Banner](
+  """{"width":300}""")
+```
+
+```scala mdoc
+println(banner.width.map(_ * 2).getOrElse(0))
+println(writeToString(banner.copy(title = Opt("Sale"))))
+```
+
+[Store optional values with Opt](docs/tutorials/opt.md)
 
 </div>
 </div>

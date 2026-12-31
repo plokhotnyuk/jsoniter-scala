@@ -34,6 +34,8 @@ header nav a:hover, header nav a[aria-current] { color: var(--accent); }
 .single main h2 { font-size: 1.6rem; margin-top: 0; }
 .single pre.code code { font-size: .75rem; }
 .pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.pair > .wide { grid-column: 1 / -1; }
+.pair h3 { margin-top: 0; }
 .pair pre.code code { white-space: pre-wrap; overflow-wrap: anywhere; }
 .feature > div > .code-box:first-child, .hero > div > .code-box:first-child { margin-top: 0; }
 .actions { display: flex; align-items: center; gap: 1.5rem; margin: 1.5rem 0; }
