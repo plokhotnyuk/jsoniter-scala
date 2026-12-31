@@ -15,6 +15,21 @@ import com.github.plokhotnyuk.jsoniter_scala.docs.Speed
 
 Libraries are sorted by the speed of parsing. Tables show the top 5, and the button below each one shows all of them.
 
+## Compared libraries
+
+[borer](https://github.com/sirthias/borer), [circe](https://github.com/circe/circe),
+[fory-json-scala](https://fory.apache.org/docs/next/json/scala),
+[jackson-module-scala](https://github.com/FasterXML/jackson-module-scala), [json4s](https://github.com/json4s/json4s) with
+its Jackson and native parsers, [play-json](https://github.com/playframework/play-json),
+[smithy4s-json](https://github.com/disneystreaming/smithy4s), [spray-json](https://github.com/spray/spray-json),
+[uPickle](https://github.com/com-lihaoyi/upickle), [weePickle](https://github.com/rallyhealth/weePickle),
+[zio-blocks](https://github.com/zio/zio-blocks), [zio-json](https://github.com/zio/zio-json), and
+[zio-schema-json](https://github.com/zio/zio-schema).
+
+circe and play-json are also measured with jsoniter-scala: they keep their own data types and codecs, but parse and print
+JSON by [our module for circe](../docs/how-tos/circe.md), or by
+[play-json-jsoniter](https://github.com/evolution-gaming/play-json-tools).
+
 ## Results
 
 ```scala mdoc:passthrough
@@ -30,21 +45,6 @@ println(Speed.details)
 
 Speed depends on your messages, JVM, and hardware. So please [run benchmarks](how-to-run.md) on your own.
 To make your code faster, see [how to squeeze more performance](../docs/how-tos/performance.md).
-
-## Compared libraries
-
-[borer](https://github.com/sirthias/borer), [circe](https://github.com/circe/circe),
-[fory-json-scala](https://fory.apache.org/docs/next/json/scala),
-[jackson-module-scala](https://github.com/FasterXML/jackson-module-scala), [json4s](https://github.com/json4s/json4s) with
-its Jackson and native parsers, [play-json](https://github.com/playframework/play-json),
-[smithy4s-json](https://github.com/disneystreaming/smithy4s), [spray-json](https://github.com/spray/spray-json),
-[uPickle](https://github.com/com-lihaoyi/upickle), [weePickle](https://github.com/rallyhealth/weePickle),
-[zio-blocks](https://github.com/zio/zio-blocks), [zio-json](https://github.com/zio/zio-json), and
-[zio-schema-json](https://github.com/zio/zio-schema).
-
-circe and play-json are also measured with jsoniter-scala: they keep their own data types and codecs, but parse and print
-JSON by [our module for circe](../docs/how-tos/circe.md), or by
-[play-json-jsoniter](https://github.com/evolution-gaming/play-json-tools).
 
 ## All results
 
