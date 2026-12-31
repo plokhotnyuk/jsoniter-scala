@@ -29,7 +29,10 @@ import java.time._
  * Implicit instances of circe's codecs for `Byte`, `Short`, `Int`, `Long`, `Float`, `Double`, `BigInt`, `BigDecimal`, and
  * `java.time.*` types except `ZoneId` and `ZoneOffset`.
  *
- * Uses jsoniter-scala for efficient encoding and decoding.
+ * They are faster replacements of codecs with the same names of types from circe. Import them where codecs are derived:
+ * {{{
+ * import com.github.plokhotnyuk.jsoniter_scala.circe.CirceCodecs._
+ * }}}
  */
 object CirceCodecs {
   private[this] val pool = new ThreadLocal[(JsonReader, Array[Byte], JsonWriter)] {
@@ -78,7 +81,7 @@ object CirceCodecs {
     private[this] def error(c: HCursor): Decoder.Result[A] = new Left(DecodingFailure(name, c.history))
   }
 
-  // codecs for numeric types
+  /** Reads whole numbers from JSON numbers and strings, including `1.0`, `1e0`, and `"1"`. Writes JSON numbers. */
   implicit val byteC3C: Codec[Byte] = io.circe.JsoniterScalaCodec.byteCodec {
     val codec: JsonValueCodec[Byte] = new JsonValueCodec[Byte] {
       @inline
@@ -97,6 +100,8 @@ object CirceCodecs {
     s =>
       pool.get._1.read(codec, s, readerConfig)
   }
+
+  /** Reads whole numbers from JSON numbers and strings, including `1.0`, `1e0`, and `"1"`. Writes JSON numbers. */
   implicit val shortC3C: Codec[Short] = io.circe.JsoniterScalaCodec.shortCodec {
     val codec: JsonValueCodec[Short] = new JsonValueCodec[Short] {
       @inline
@@ -115,6 +120,8 @@ object CirceCodecs {
     s =>
       pool.get._1.read(codec, s, readerConfig)
   }
+
+  /** Reads whole numbers from JSON numbers and strings, including `1.0`, `1e0`, and `"1"`. Writes JSON numbers. */
   implicit val intC3C: Codec[Int] = io.circe.JsoniterScalaCodec.intCodec {
     val codec: JsonValueCodec[Int] = new JsonValueCodec[Int] {
       @inline
@@ -133,6 +140,8 @@ object CirceCodecs {
     s =>
       pool.get._1.read(codec, s, readerConfig)
   }
+
+  /** Reads whole numbers from JSON numbers and strings, including `1.0`, `1e0`, and `"1"`. Writes JSON numbers. */
   implicit val longC3C: Codec[Long] = io.circe.JsoniterScalaCodec.longCodec {
     val codec: JsonValueCodec[Long] = new JsonValueCodec[Long] {
       @inline
@@ -151,6 +160,8 @@ object CirceCodecs {
     s =>
       pool.get._1.read(codec, s, readerConfig)
   }
+
+  /** Reads JSON numbers, strings, and `null` as `NaN`. Writes JSON numbers, and `null` for non-finite values. */
   implicit val floatC3C: Codec[Float] = io.circe.JsoniterScalaCodec.floatCodec {
     val codec: JsonValueCodec[Float] = new JsonValueCodec[Float] {
       @inline
@@ -169,6 +180,8 @@ object CirceCodecs {
     s =>
       pool.get._1.read(codec, s, readerConfig)
   }
+
+  /** Reads JSON numbers, strings, and `null` as `NaN`. Writes JSON numbers, and `null` for non-finite values. */
   implicit val doubleC3C: Codec[Double] = io.circe.JsoniterScalaCodec.doubleCodec {
     val codec: JsonValueCodec[Double] = new JsonValueCodec[Double] {
       @inline
@@ -187,6 +200,8 @@ object CirceCodecs {
     s =>
       pool.get._1.read(codec, s, readerConfig)
   }
+
+  /** Reads whole numbers from JSON numbers and strings, including `1.0`, `1e0`, and `"1"`. Writes JSON numbers. */
   implicit val bigIntC3C: Codec[BigInt] = io.circe.JsoniterScalaCodec.bigIntCodec {
     val codec: JsonValueCodec[BigInt] = new JsonValueCodec[BigInt] {
       @inline
@@ -205,6 +220,8 @@ object CirceCodecs {
     s =>
       pool.get._1.read(codec, s, readerConfig)
   }
+
+  /** Reads JSON numbers and strings, rounding them to 34 digits. Writes JSON numbers. */
   implicit val bigDecimalC3C: Codec[BigDecimal] = io.circe.JsoniterScalaCodec.bigDecimalCodec {
     val codec: JsonValueCodec[BigDecimal] = new JsonValueCodec[BigDecimal] {
       @inline
@@ -224,7 +241,8 @@ object CirceCodecs {
     s =>
       pool.get._1.read(codec, s, readerConfig)
   }
-  // codecs for java.time.* types
+
+  /** Reads and writes JSON strings, like `"PT1H30M"`. */
   implicit val durationC3C: Codec[Duration] = stringCodec(new JsonValueCodec[Duration] {
     @inline
     override def decodeValue(in: JsonReader, default: Duration): Duration = {
@@ -239,6 +257,8 @@ object CirceCodecs {
     @inline
     override def nullValue: Duration = null
   }, "Duration")
+
+  /** Reads and writes JSON strings, like `"2026-12-31T12:30:45Z"`. */
   implicit val instantC3C: Codec[Instant] = stringCodec(new JsonValueCodec[Instant] {
     @inline
     override def decodeValue(in: JsonReader, default: Instant): Instant = {
@@ -253,6 +273,8 @@ object CirceCodecs {
     @inline
     override def nullValue: Instant = null
   }, "Instant")
+
+  /** Reads and writes JSON strings, like `"2026-12-31"`. */
   implicit val localDateC3C: Codec[LocalDate] = stringCodec(new JsonValueCodec[LocalDate] {
     @inline
     override def decodeValue(in: JsonReader, default: LocalDate): LocalDate = {
@@ -267,6 +289,8 @@ object CirceCodecs {
     @inline
     override def nullValue: LocalDate = null
   }, "LocalDate")
+
+  /** Reads and writes JSON strings, like `"2026-12-31T12:30:45"`. */
   implicit val localDateTimeC3C: Codec[LocalDateTime] = stringCodec(new JsonValueCodec[LocalDateTime] {
     @inline
     override def decodeValue(in: JsonReader, default: LocalDateTime): LocalDateTime = {
@@ -281,6 +305,8 @@ object CirceCodecs {
     @inline
     override def nullValue: LocalDateTime = null
   }, "LocalDateTime")
+
+  /** Reads and writes JSON strings, like `"12:30:45"`. */
   implicit val localTimeC3C: Codec[LocalTime] = stringCodec(new JsonValueCodec[LocalTime] {
     @inline
     override def decodeValue(in: JsonReader, default: LocalTime): LocalTime = {
@@ -295,6 +321,8 @@ object CirceCodecs {
     @inline
     override def nullValue: LocalTime = null
   }, "LocalTime")
+
+  /** Reads and writes JSON strings, like `"--12-31"`. */
   implicit val monthDayC3C: Codec[MonthDay] = stringCodec(new JsonValueCodec[MonthDay] {
     @inline
     override def decodeValue(in: JsonReader, default: MonthDay): MonthDay = {
@@ -309,6 +337,8 @@ object CirceCodecs {
     @inline
     override def nullValue: MonthDay = null
   }, "MonthDay")
+
+  /** Reads and writes JSON strings, like `"2026-12-31T12:30:45+02:00"`. */
   implicit val offsetDateTimeC3C: Codec[OffsetDateTime] = stringCodec(new JsonValueCodec[OffsetDateTime] {
     @inline
     override def decodeValue(in: JsonReader, default: OffsetDateTime): OffsetDateTime = {
@@ -323,6 +353,8 @@ object CirceCodecs {
     @inline
     override def nullValue: OffsetDateTime = null
   }, "OffsetDateTime")
+
+  /** Reads and writes JSON strings, like `"12:30:45+02:00"`. */
   implicit val offsetTimeC3C: Codec[OffsetTime] = stringCodec(new JsonValueCodec[OffsetTime] {
     @inline
     override def decodeValue(in: JsonReader, default: OffsetTime): OffsetTime = {
@@ -337,6 +369,8 @@ object CirceCodecs {
     @inline
     override def nullValue: OffsetTime = null
   }, "OffsetTime")
+
+  /** Reads and writes JSON strings, like `"P1Y2M3D"`. */
   implicit val periodC3C: Codec[Period] = stringCodec(new JsonValueCodec[Period] {
     @inline
     override def decodeValue(in: JsonReader, default: Period): Period = {
@@ -351,6 +385,8 @@ object CirceCodecs {
     @inline
     override def nullValue: Period = null
   }, "Period")
+
+  /** Reads and writes JSON strings, like `"2026-12"`. */
   implicit val yearMonthC3C: Codec[YearMonth] = stringCodec(new JsonValueCodec[YearMonth] {
     @inline
     override def decodeValue(in: JsonReader, default: YearMonth): YearMonth = {
@@ -365,6 +401,8 @@ object CirceCodecs {
     @inline
     override def nullValue: YearMonth = null
   }, "YearMonth")
+
+  /** Reads and writes JSON strings, like `"2026"`. */
   implicit val yearC3C: Codec[Year] = stringCodec(new JsonValueCodec[Year] {
     @inline
     override def decodeValue(in: JsonReader, default: Year): Year = {
@@ -379,6 +417,8 @@ object CirceCodecs {
     @inline
     override def nullValue: Year = null
   }, "Year")
+
+  /** Reads and writes JSON strings, like `"2026-12-31T12:30:45+02:00[Europe/Kyiv]"`. */
   implicit val zonedDateTimeC3C: Codec[ZonedDateTime] = stringCodec(new JsonValueCodec[ZonedDateTime] {
     @inline
     override def decodeValue(in: JsonReader, default: ZonedDateTime): ZonedDateTime = {

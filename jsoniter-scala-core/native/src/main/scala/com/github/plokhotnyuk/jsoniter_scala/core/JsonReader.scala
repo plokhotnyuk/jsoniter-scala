@@ -35,7 +35,23 @@ import scala.scalanative.annotation.alwaysinline
 import scala.scalanative.runtime.{Array => SNA, Intrinsics => SNI, LLVMIntrinsics => LLVMI, RawPtr}
 
 /**
-  * A reader that parses JSON input iteratively.
+  * A reader of JSON input for custom codecs. Generated codecs use it too.
+  *
+  * Routines, like `readFromArray`, create it and pass it to [[JsonValueCodec.decodeValue]] and
+  * [[JsonKeyCodec.decodeKey]]. Methods move the read position forward: `readInt()`, `readString(default)`, and others
+  * read values, `readKeyAs...()` read keys of JSON objects together with `:`, while `isNextToken` and `rollbackToken()`
+  * help to choose what to read next:
+  * {{{
+  * // reads a number from both 1 and "1"
+  * def decodeValue(in: JsonReader, default: Int): Int = {
+  *   val isString = in.isNextToken('"')
+  *   in.rollbackToken()
+  *   if (isString) in.readStringAsInt()
+  *   else in.readInt()
+  * }
+  * }}}
+  * Call `decodeError` to report your own errors, it adds the position in the input. Don't keep references to the
+  * reader, because it is reused for other inputs.
   *
   * @param buf the internal buffer with JSON input
   * @param head the read position in the internal buffer
@@ -257,7 +273,7 @@ final class JsonReader private[jsoniter_scala](
   }
 
   /**
-    * Reads a JSON key into a [[java.time.Duration]] instance.
+    * Reads a JSON key, like `"PT1H30M"`, into a [[java.time.Duration]] instance.
     *
     * @return the parsed [[java.time.Duration]] value
     * @throws JsonReaderException if the JSON key has an illegal format or the input ends unexpectedly
@@ -270,7 +286,7 @@ final class JsonReader private[jsoniter_scala](
   }
 
   /**
-    * Reads a JSON key into a [[java.time.Instant]] instance.
+    * Reads a JSON key, like `"2026-12-31T12:30:45Z"`, into a [[java.time.Instant]] instance.
     *
     * @return the parsed [[java.time.Instant]] value
     * @throws JsonReaderException if the JSON key has an illegal format or the input ends unexpectedly
@@ -283,7 +299,7 @@ final class JsonReader private[jsoniter_scala](
   }
 
   /**
-    * Reads a JSON key into a [[java.time.LocalDate]] instance.
+    * Reads a JSON key, like `"2026-12-31"`, into a [[java.time.LocalDate]] instance.
     *
     * @return the parsed [[java.time.LocalDate]] value
     * @throws JsonReaderException if the JSON key has an illegal format or the input ends unexpectedly
@@ -296,7 +312,7 @@ final class JsonReader private[jsoniter_scala](
   }
 
   /**
-    * Reads a JSON key into a [[java.time.LocalDateTime]] instance.
+    * Reads a JSON key, like `"2026-12-31T12:30:45"`, into a [[java.time.LocalDateTime]] instance.
     *
     * @return the parsed [[java.time.LocalDateTime]] value
     * @throws JsonReaderException if the JSON key has an illegal format or the input ends unexpectedly
@@ -309,7 +325,7 @@ final class JsonReader private[jsoniter_scala](
   }
 
   /**
-    * Reads a JSON key into a [[java.time.LocalTime]] instance.
+    * Reads a JSON key, like `"12:30:45"`, into a [[java.time.LocalTime]] instance.
     *
     * @return the parsed [[java.time.LocalTime]] value
     * @throws JsonReaderException if the JSON key has an illegal format or the input ends unexpectedly
@@ -322,7 +338,7 @@ final class JsonReader private[jsoniter_scala](
   }
 
   /**
-    * Reads a JSON key into a [[java.time.MonthDay]] instance.
+    * Reads a JSON key, like `"--12-31"`, into a [[java.time.MonthDay]] instance.
     *
     * @return the parsed [[java.time.MonthDay]] value
     * @throws JsonReaderException if the JSON key has an illegal format or the input ends unexpectedly
@@ -335,7 +351,7 @@ final class JsonReader private[jsoniter_scala](
   }
 
   /**
-    * Reads a JSON key into a [[java.time.OffsetDateTime]] instance.
+    * Reads a JSON key, like `"2026-12-31T12:30:45+02:00"`, into a [[java.time.OffsetDateTime]] instance.
     *
     * @return the parsed [[java.time.OffsetDateTime]] value
     * @throws JsonReaderException if the JSON key has an illegal format or the input ends unexpectedly
@@ -348,7 +364,7 @@ final class JsonReader private[jsoniter_scala](
   }
 
   /**
-    * Reads a JSON key into a [[java.time.OffsetTime]] instance.
+    * Reads a JSON key, like `"12:30:45+02:00"`, into a [[java.time.OffsetTime]] instance.
     *
     * @return the parsed [[java.time.OffsetTime]] value
     * @throws JsonReaderException if the JSON key has an illegal format or the input ends unexpectedly
@@ -361,7 +377,7 @@ final class JsonReader private[jsoniter_scala](
   }
 
   /**
-    * Reads a JSON key into a [[java.time.Period]] instance.
+    * Reads a JSON key, like `"P1Y2M3D"`, into a [[java.time.Period]] instance.
     *
     * @return the parsed [[java.time.Period]] value
     * @throws JsonReaderException if the JSON key has an illegal format or the input ends unexpectedly
@@ -374,7 +390,7 @@ final class JsonReader private[jsoniter_scala](
   }
 
   /**
-    * Reads a JSON key into a [[java.time.Year]] instance.
+    * Reads a JSON key, like `"2026"`, into a [[java.time.Year]] instance.
     *
     * @return the parsed [[java.time.Year]] value
     * @throws JsonReaderException if the JSON key has an illegal format or the input ends unexpectedly
@@ -387,7 +403,7 @@ final class JsonReader private[jsoniter_scala](
   }
 
   /**
-    * Reads a JSON key into a [[java.time.YearMonth]] instance.
+    * Reads a JSON key, like `"2026-12"`, into a [[java.time.YearMonth]] instance.
     *
     * @return the parsed [[java.time.YearMonth]] value
     * @throws JsonReaderException if the JSON key has an illegal format or the input ends unexpectedly
@@ -400,7 +416,7 @@ final class JsonReader private[jsoniter_scala](
   }
 
   /**
-    * Reads a JSON key into a [[java.time.ZonedDateTime]] instance.
+    * Reads a JSON key, like `"2026-12-31T12:30:45+02:00[Europe/Kyiv]"`, into a [[java.time.ZonedDateTime]] instance.
     *
     * @return the parsed [[java.time.ZonedDateTime]] value
     * @throws JsonReaderException if the JSON key has an illegal format or the input ends unexpectedly
@@ -413,7 +429,7 @@ final class JsonReader private[jsoniter_scala](
   }
 
   /**
-    * Reads a JSON key into a [[java.time.ZoneId]] instance.
+    * Reads a JSON key, like `"Europe/Kyiv"`, into a [[java.time.ZoneId]] instance.
     *
     * @return the parsed [[java.time.ZoneId]] value
     * @throws JsonReaderException if the JSON key has an illegal format or the input ends unexpectedly
@@ -426,7 +442,7 @@ final class JsonReader private[jsoniter_scala](
   }
 
   /**
-    * Reads a JSON key into a [[java.time.ZoneOffset]] instance.
+    * Reads a JSON key, like `"+02:00"`, into a [[java.time.ZoneOffset]] instance.
     *
     * @return the parsed [[java.time.ZoneOffset]] value
     * @throws JsonReaderException if the JSON key has an illegal format or the input ends unexpectedly
@@ -836,7 +852,8 @@ final class JsonReader private[jsoniter_scala](
     else readNullOrTokenError(default, '"')
 
   /**
-    * Reads a JSON string value into a [[java.time.Duration]] instance. Returns `default` for a JSON `null`.
+    * Reads a JSON string value, like `"PT1H30M"`, into a [[java.time.Duration]] instance. Returns `default` for a JSON
+    * `null`.
     *
     * @param default the [[java.time.Duration]] value to return for a JSON `null`
     * @return the parsed [[java.time.Duration]] value, or `default` for a JSON `null`
@@ -848,7 +865,8 @@ final class JsonReader private[jsoniter_scala](
     else readNullOrTokenError(default, '"')
 
   /**
-    * Reads a JSON string value into a [[java.time.Instant]] instance. Returns `default` for a JSON `null`.
+    * Reads a JSON string value, like `"2026-12-31T12:30:45Z"`, into a [[java.time.Instant]] instance. Returns `default`
+    * for a JSON `null`.
     *
     * @param default the [[java.time.Instant]] value to return for a JSON `null`
     * @return the parsed [[java.time.Instant]] value, or `default` for a JSON `null`
@@ -860,7 +878,8 @@ final class JsonReader private[jsoniter_scala](
     else readNullOrTokenError(default, '"')
 
   /**
-    * Reads a JSON string value into a [[java.time.LocalDate]] instance. Returns `default` for a JSON `null`.
+    * Reads a JSON string value, like `"2026-12-31"`, into a [[java.time.LocalDate]] instance. Returns `default` for a
+    * JSON `null`.
     *
     * @param default the [[java.time.LocalDate]] value to return for a JSON `null`
     * @return the parsed [[java.time.LocalDate]] value, or `default` for a JSON `null`
@@ -872,7 +891,8 @@ final class JsonReader private[jsoniter_scala](
     else readNullOrTokenError(default, '"')
 
   /**
-    * Reads a JSON string value into a [[java.time.LocalDateTime]] instance. Returns `default` for a JSON `null`.
+    * Reads a JSON string value, like `"2026-12-31T12:30:45"`, into a [[java.time.LocalDateTime]] instance. Returns
+    * `default` for a JSON `null`.
     *
     * @param default the [[java.time.LocalDateTime]] value to return for a JSON `null`
     * @return the parsed [[java.time.LocalDateTime]] value, or `default` for a JSON `null`
@@ -884,7 +904,8 @@ final class JsonReader private[jsoniter_scala](
     else readNullOrTokenError(default, '"')
 
   /**
-    * Reads a JSON string value into a [[java.time.LocalTime]] instance. Returns `default` for a JSON `null`.
+    * Reads a JSON string value, like `"12:30:45"`, into a [[java.time.LocalTime]] instance. Returns `default` for a
+    * JSON `null`.
     *
     * @param default the [[java.time.LocalTime]] value to return for a JSON `null`
     * @return the parsed [[java.time.LocalTime]] value, or `default` for a JSON `null`
@@ -896,7 +917,8 @@ final class JsonReader private[jsoniter_scala](
     else readNullOrTokenError(default, '"')
 
   /**
-    * Reads a JSON string value into a [[java.time.MonthDay]] instance. Returns `default` for a JSON `null`.
+    * Reads a JSON string value, like `"--12-31"`, into a [[java.time.MonthDay]] instance. Returns `default` for a JSON
+    * `null`.
     *
     * @param default the [[java.time.MonthDay]] value to return for a JSON `null`
     * @return the parsed [[java.time.MonthDay]] value, or `default` for a JSON `null`
@@ -908,7 +930,8 @@ final class JsonReader private[jsoniter_scala](
     else readNullOrTokenError(default, '"')
 
   /**
-    * Reads a JSON string value into a [[java.time.OffsetDateTime]] instance. Returns `default` for a JSON `null`.
+    * Reads a JSON string value, like `"2026-12-31T12:30:45+02:00"`, into a [[java.time.OffsetDateTime]] instance.
+    * Returns `default` for a JSON `null`.
     *
     * @param default the [[java.time.OffsetDateTime]] value to return for a JSON `null`
     * @return the parsed [[java.time.OffsetDateTime]] value, or `default` for a JSON `null`
@@ -920,7 +943,8 @@ final class JsonReader private[jsoniter_scala](
     else readNullOrTokenError(default, '"')
 
   /**
-    * Reads a JSON string value into a [[java.time.OffsetTime]] instance. Returns `default` for a JSON `null`.
+    * Reads a JSON string value, like `"12:30:45+02:00"`, into a [[java.time.OffsetTime]] instance. Returns `default`
+    * for a JSON `null`.
     *
     * @param default the [[java.time.OffsetTime]] value to return for a JSON `null`
     * @return the parsed [[java.time.OffsetTime]] value, or `default` for a JSON `null`
@@ -932,7 +956,8 @@ final class JsonReader private[jsoniter_scala](
     else readNullOrTokenError(default, '"')
 
   /**
-    * Reads a JSON string value into a [[java.time.Period]] instance. Returns `default` for a JSON `null`.
+    * Reads a JSON string value, like `"P1Y2M3D"`, into a [[java.time.Period]] instance. Returns `default` for a JSON
+    * `null`.
     *
     * @param default the [[java.time.Period]] value to return for a JSON `null`
     * @return the parsed [[java.time.Period]] value, or `default` for a JSON `null`
@@ -944,7 +969,7 @@ final class JsonReader private[jsoniter_scala](
     else readNullOrTokenError(default, '"')
 
   /**
-    * Reads a JSON string value into a [[java.time.Year]] instance. Returns `default` for a JSON `null`.
+    * Reads a JSON string value, like `"2026"`, into a [[java.time.Year]] instance. Returns `default` for a JSON `null`.
     *
     * @param default the [[java.time.Year]] value to return for a JSON `null`
     * @return the parsed [[java.time.Year]] value, or `default` for a JSON `null`
@@ -956,7 +981,8 @@ final class JsonReader private[jsoniter_scala](
     else readNullOrTokenError(default, '"')
 
   /**
-    * Reads a JSON string value into a [[java.time.YearMonth]] instance. Returns `default` for a JSON `null`.
+    * Reads a JSON string value, like `"2026-12"`, into a [[java.time.YearMonth]] instance. Returns `default` for a JSON
+    * `null`.
     *
     * @param default the [[java.time.YearMonth]] value to return for a JSON `null`
     * @return the parsed [[java.time.YearMonth]] value, or `default` for a JSON `null`
@@ -968,7 +994,8 @@ final class JsonReader private[jsoniter_scala](
     else readNullOrTokenError(default, '"')
 
   /**
-    * Reads a JSON string value into a [[java.time.ZonedDateTime]] instance. Returns `default` for a JSON `null`.
+    * Reads a JSON string value, like `"2026-12-31T12:30:45+02:00[Europe/Kyiv]"`, into a [[java.time.ZonedDateTime]]
+    * instance. Returns `default` for a JSON `null`.
     *
     * @param default the [[java.time.ZonedDateTime]] value to return for a JSON `null`
     * @return the parsed [[java.time.ZonedDateTime]] value, or `default` for a JSON `null`
@@ -980,7 +1007,8 @@ final class JsonReader private[jsoniter_scala](
     else readNullOrTokenError(default, '"')
 
   /**
-    * Reads a JSON string value into a [[java.time.ZoneId]] instance. Returns `default` for a JSON `null`.
+    * Reads a JSON string value, like `"Europe/Kyiv"`, into a [[java.time.ZoneId]] instance. Returns `default` for a
+    * JSON `null`.
     *
     * @param default the [[java.time.ZoneId]] value to return for a JSON `null`
     * @return the parsed [[java.time.ZoneId]] value, or `default` for a JSON `null`
@@ -992,7 +1020,8 @@ final class JsonReader private[jsoniter_scala](
     else readNullOrTokenError(default, '"')
 
   /**
-    * Reads a JSON string value into a [[java.time.ZoneOffset]] instance. Returns `default` for a JSON `null`.
+    * Reads a JSON string value, like `"+02:00"`, into a [[java.time.ZoneOffset]] instance. Returns `default` for a JSON
+    * `null`.
     *
     * @param default the [[java.time.ZoneOffset]] value to return for a JSON `null`
     * @return the parsed [[java.time.ZoneOffset]] value, or `default` for a JSON `null`
@@ -1297,7 +1326,7 @@ final class JsonReader private[jsoniter_scala](
   }
 
   /**
-   * Reads unquoted bytes into a [[java.time.Duration]] instance.
+   * Reads unquoted bytes, like `PT1H30M`, into a [[java.time.Duration]] instance.
    *
    * @return the parsed [[java.time.Duration]] value
    * @throws JsonReaderException if the bytes have an illegal format or the input ends unexpectedly
@@ -1417,7 +1446,7 @@ final class JsonReader private[jsoniter_scala](
   }
 
   /**
-   * Reads unquoted bytes into a [[java.time.Instant]] instance.
+   * Reads unquoted bytes, like `2026-12-31T12:30:45Z`, into a [[java.time.Instant]] instance.
    *
    * @return the parsed [[java.time.Instant]] value
    * @throws JsonReaderException if the bytes have an illegal format or the input ends unexpectedly
@@ -1509,7 +1538,7 @@ final class JsonReader private[jsoniter_scala](
   }
 
   /**
-   * Reads unquoted bytes into a [[java.time.LocalDateTime]] instance.
+   * Reads unquoted bytes, like `2026-12-31T12:30:45`, into a [[java.time.LocalDateTime]] instance.
    *
    * @return the parsed [[java.time.LocalDateTime]] value
    * @throws JsonReaderException if the bytes have an illegal format or the input ends unexpectedly
@@ -1589,7 +1618,7 @@ final class JsonReader private[jsoniter_scala](
   }
 
   /**
-   * Reads unquoted bytes into a [[java.time.LocalDate]] instance.
+   * Reads unquoted bytes, like `2026-12-31`, into a [[java.time.LocalDate]] instance.
    *
    * @return the parsed [[java.time.LocalDate]] value
    * @throws JsonReaderException if the bytes have an illegal format or the input ends unexpectedly
@@ -1615,7 +1644,7 @@ final class JsonReader private[jsoniter_scala](
   }
 
   /**
-   * Reads unquoted bytes into a [[java.time.LocalTime]] instance.
+   * Reads unquoted bytes, like `12:30:45`, into a [[java.time.LocalTime]] instance.
    *
    * @return the parsed [[java.time.LocalTime]] value
    * @throws JsonReaderException if the bytes have an illegal format or the input ends unexpectedly
@@ -1693,7 +1722,7 @@ final class JsonReader private[jsoniter_scala](
   }
 
   /**
-   * Reads unquoted bytes into a [[java.time.MonthDay]] instance.
+   * Reads unquoted bytes, like `--12-31`, into a [[java.time.MonthDay]] instance.
    *
    * @return the parsed [[java.time.MonthDay]] value
    * @throws JsonReaderException if the bytes have an illegal format or the input ends unexpectedly
@@ -1727,7 +1756,7 @@ final class JsonReader private[jsoniter_scala](
   }
 
   /**
-   * Reads unquoted bytes into a [[java.time.OffsetDateTime]] instance.
+   * Reads unquoted bytes, like `2026-12-31T12:30:45+02:00`, into a [[java.time.OffsetDateTime]] instance.
    *
    * @return the parsed [[java.time.OffsetDateTime]] value
    * @throws JsonReaderException if the bytes have an illegal format or the input ends unexpectedly
@@ -1834,7 +1863,7 @@ final class JsonReader private[jsoniter_scala](
   }
 
   /**
-   * Reads unquoted bytes into a [[java.time.OffsetTime]] instance.
+   * Reads unquoted bytes, like `12:30:45+02:00`, into a [[java.time.OffsetTime]] instance.
    *
    * @return the parsed [[java.time.OffsetTime]] value
    * @throws JsonReaderException if the bytes have an illegal format or the input ends unexpectedly
@@ -1939,7 +1968,7 @@ final class JsonReader private[jsoniter_scala](
   }
 
   /**
-   * Reads unquoted bytes into a [[java.time.Period]] instance.
+   * Reads unquoted bytes, like `P1Y2M3D`, into a [[java.time.Period]] instance.
    *
    * @return the parsed [[java.time.Period]] value
    * @throws JsonReaderException if the bytes have an illegal format or the input ends unexpectedly
@@ -2006,7 +2035,7 @@ final class JsonReader private[jsoniter_scala](
   }
 
   /**
-   * Reads unquoted bytes into a [[java.time.Year]] instance.
+   * Reads unquoted bytes, like `2026`, into a [[java.time.Year]] instance.
    *
    * @return the parsed [[java.time.Year]] value
    * @throws JsonReaderException if the bytes have an illegal format or the input ends unexpectedly
@@ -2014,7 +2043,7 @@ final class JsonReader private[jsoniter_scala](
   def readBytesAsYear(): Year = Year.of(parseYear(head))
 
   /**
-   * Reads unquoted bytes into a [[java.time.YearMonth]] instance.
+   * Reads unquoted bytes, like `2026-12`, into a [[java.time.YearMonth]] instance.
    *
    * @return the parsed [[java.time.YearMonth]] value
    * @throws JsonReaderException if the bytes have an illegal format or the input ends unexpectedly
@@ -2022,7 +2051,7 @@ final class JsonReader private[jsoniter_scala](
   def readBytesAsYearMonth(): YearMonth = YearMonth.of(parseYearWithByte('-', head), parseMonth(head))
 
   /**
-   * Reads unquoted bytes into a [[java.time.ZoneId]] instance.
+   * Reads unquoted bytes, like `Europe/Kyiv`, into a [[java.time.ZoneId]] instance.
    *
    * @return the parsed [[java.time.ZoneId]] value
    * @throws JsonReaderException if the bytes have an illegal format or the input ends unexpectedly
@@ -2075,7 +2104,7 @@ final class JsonReader private[jsoniter_scala](
   }
 
   /**
-   * Reads unquoted bytes into a [[java.time.ZoneOffset]] instance.
+   * Reads unquoted bytes, like `+02:00`, into a [[java.time.ZoneOffset]] instance.
    *
    * @return the parsed [[java.time.ZoneOffset]] value
    * @throws JsonReaderException if the bytes have an illegal format or the input ends unexpectedly
@@ -2102,7 +2131,7 @@ final class JsonReader private[jsoniter_scala](
   }
 
   /**
-   * Reads unquoted bytes into a [[java.time.ZonedDateTime]] instance.
+   * Reads unquoted bytes, like `2026-12-31T12:30:45+02:00[Europe/Kyiv]`, into a [[java.time.ZonedDateTime]] instance.
    *
    * @return the parsed [[java.time.ZonedDateTime]] value
    * @throws JsonReaderException if the bytes have an illegal format or the input ends unexpectedly
@@ -3302,6 +3331,11 @@ final class JsonReader private[jsoniter_scala](
   @noinline
   private[this] def booleanError(pos: Int): Nothing = decodeError("illegal boolean", pos)
 
+  /**
+    * Reads a number like `readByte` without this parameter does. Is used by other modules of jsoniter-scala.
+    *
+    * @param isToken `true` to skip whitespace before the number and to reject leading zeros
+    */
   def readByte(isToken: Boolean): Byte = {
     var b =
       if (isToken) nextToken(head)
@@ -3338,6 +3372,11 @@ final class JsonReader private[jsoniter_scala](
     x.toByte
   }
 
+  /**
+    * Reads a number like `readShort` without this parameter does. Is used by other modules of jsoniter-scala.
+    *
+    * @param isToken `true` to skip whitespace before the number and to reject leading zeros
+    */
   def readShort(isToken: Boolean): Short = {
     var b =
       if (isToken) nextToken(head)
@@ -3374,6 +3413,11 @@ final class JsonReader private[jsoniter_scala](
     x.toShort
   }
 
+  /**
+    * Reads a number like `readInt` without this parameter does. Is used by other modules of jsoniter-scala.
+    *
+    * @param isToken `true` to skip whitespace before the number and to reject leading zeros
+    */
   def readInt(isToken: Boolean): Int = {
     var b =
       if (isToken) nextToken(head)
@@ -3441,6 +3485,11 @@ final class JsonReader private[jsoniter_scala](
     x
   }
 
+  /**
+    * Reads a number like `readLong` without this parameter does. Is used by other modules of jsoniter-scala.
+    *
+    * @param isToken `true` to skip whitespace before the number and to reject leading zeros
+    */
   def readLong(isToken: Boolean): Long = {
     var b =
       if (isToken) nextToken(head)
@@ -3520,6 +3569,11 @@ final class JsonReader private[jsoniter_scala](
     }) leadingZeroError(pos - 1)
   }
 
+  /**
+    * Reads a number like `readDouble` without this parameter does. Is used by other modules of jsoniter-scala.
+    *
+    * @param isToken `true` to skip whitespace before the number and to reject leading zeros
+    */
   def readDouble(isToken: Boolean): Double = {
     var b =
       if (isToken) nextToken(head)
@@ -4124,6 +4178,11 @@ final class JsonReader private[jsoniter_scala](
     x
   }
 
+  /**
+    * Reads a number like `readFloat` without this parameter does. Is used by other modules of jsoniter-scala.
+    *
+    * @param isToken `true` to skip whitespace before the number and to reject leading zeros
+    */
   def readFloat(isToken: Boolean): Float = {
     var b =
       if (isToken) nextToken(head)
@@ -4322,6 +4381,11 @@ final class JsonReader private[jsoniter_scala](
     newFrom
   }
 
+  /**
+    * Reads a number like `readBigInt` without this parameter does. Is used by other modules of jsoniter-scala.
+    *
+    * @param isToken `true` to skip whitespace before the number and to reject leading zeros
+    */
   def readBigInt(isToken: Boolean, default: BigInt, digitsLimit: Int): BigInt = {
     var b =
       if (isToken) nextToken(head)
@@ -4401,6 +4465,11 @@ final class JsonReader private[jsoniter_scala](
     }
   }
 
+  /**
+    * Reads a number like `readBigDecimal` without this parameter does. Is used by other modules of jsoniter-scala.
+    *
+    * @param isToken `true` to skip whitespace before the number and to reject leading zeros
+    */
   def readBigDecimal(isToken: Boolean, default: BigDecimal, mc: MathContext, scaleLimit: Int,
                      digitsLimit: Int): BigDecimal = {
     var b =
@@ -4796,6 +4865,11 @@ final class JsonReader private[jsoniter_scala](
     new java.math.BigInteger(s | 1, magnitude, 0, last + 8)
   }
 
+  /**
+    * Reads a number like `readNumber` without this parameter does. Is used by other modules of jsoniter-scala.
+    *
+    * @param isToken `true` to skip whitespace before the number and to reject leading zeros
+    */
   def readNumber(isToken: Boolean, default: java.lang.Number, mc: MathContext, scaleLimit: Int,
                      digitsLimit: Int): java.lang.Number = {
     var b =
@@ -7106,6 +7180,7 @@ final class JsonReader private[jsoniter_scala](
   private[this] def reallocateCharBuf(length: Int): Unit = charBuf = new Array[Char](length)
 }
 
+/** Default limits of parsed numbers, and a function for hash codes of keys, that are used by generated codecs. */
 object JsonReader {// Layouts of objects and arrays are resolved by Scala Native at linking, because they depend on its version and build
   // settings, like multithreading and compact object headers
   @alwaysinline

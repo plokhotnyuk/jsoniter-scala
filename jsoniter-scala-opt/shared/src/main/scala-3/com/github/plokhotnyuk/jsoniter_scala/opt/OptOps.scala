@@ -449,33 +449,39 @@ object OptImpl {
   private[this] def reservedValue(): Nothing = throw new IllegalArgumentException("value is reserved for Opt.empty")
 
   /**
-    * Returns the passed value or throws `IllegalArgumentException` when it is reserved for the empty value. Is called by
-    * inlined code of `apply`, as other methods with the same name.
+    * Returns the passed value or throws `IllegalArgumentException` for `Int.MinValue`, that is reserved for the empty
+    * value. Is called by inlined code of `apply`, as other methods with the same name.
     */
   def checked(x: Int): Int =
     if (x == -2147483648) reservedValue()
     x
 
+  /** Returns the passed value or throws `IllegalArgumentException` for `Long.MinValue`. */
   def checked(x: Long): Long =
     if (x == -9223372036854775808L) reservedValue()
     x
 
+  /** Returns the passed value or throws `IllegalArgumentException` for `Double.MinValue`. */
   def checked(x: Double): Double =
     if (x == -1.7976931348623157E308) reservedValue()
     x
 
+  /** Returns the passed value or throws `IllegalArgumentException` for `Float.MinValue`. */
   def checked(x: Float): Float =
     if (x == -3.4028235E38f) reservedValue()
     x
 
+  /** Returns the passed value or throws `IllegalArgumentException` for `Byte.MinValue`. */
   def checked(x: Byte): Byte =
     if (x == -128) reservedValue()
     x
 
+  /** Returns the passed value or throws `IllegalArgumentException` for `Short.MinValue`. */
   def checked(x: Short): Short =
     if (x == -32768) reservedValue()
     x
 
+  /** Returns the passed value or throws `IllegalArgumentException` for `Char.MaxValue`. */
   def checked(x: Char): Char =
     if (x == '\uffff') reservedValue()
     x

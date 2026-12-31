@@ -33,6 +33,7 @@ import java.util.Comparator
 import scala.collection.immutable.VectorBuilder
 import scala.util.control.NonFatal
 
+/** Parsers and serializers of JSON numbers for [[JsoniterScalaCodec]], and factories of codecs for `CirceCodecs`. */
 object JsoniterScalaCodec {
   /**
    * Creates a number parser that detects integers vs floating-point values
@@ -143,6 +144,13 @@ object JsoniterScalaCodec {
     case _ => null
   }
 
+  /**
+    * Creates a codec for `Byte` values, that also decodes them from JSON strings and from whole numbers with a fraction
+    * or an exponent, like `1.0` or `1e0`.
+    *
+    * @param fromString a function that parses values from JSON strings without a fraction and an exponent
+    * @return a codec for `Byte` values
+    */
   def byteCodec(fromString: String => Byte): Codec[Byte] = new Codec[Byte] {
     final def apply(c: HCursor): Result[Byte] = c.value match {
       case n: JNumber =>
@@ -189,6 +197,13 @@ object JsoniterScalaCodec {
     private[this] def fail(c: HCursor): Result[Byte] = new Left(DecodingFailure("Byte", c.history))
   }
 
+  /**
+    * Creates a codec for `Short` values, that also decodes them from JSON strings and from whole numbers with a
+    * fraction or an exponent, like `1.0` or `1e0`.
+    *
+    * @param fromString a function that parses values from JSON strings without a fraction and an exponent
+    * @return a codec for `Short` values
+    */
   def shortCodec(fromString: String => Short): Codec[Short] = new Codec[Short] {
     final def apply(c: HCursor): Result[Short] = c.value match {
       case n: JNumber =>
@@ -235,6 +250,13 @@ object JsoniterScalaCodec {
     private[this] def fail(c: HCursor): Result[Short] = new Left(DecodingFailure("Short", c.history))
   }
 
+  /**
+    * Creates a codec for `Int` values, that also decodes them from JSON strings and from whole numbers with a fraction
+    * or an exponent, like `1.0` or `1e0`.
+    *
+    * @param fromString a function that parses values from JSON strings without a fraction and an exponent
+    * @return a codec for `Int` values
+    */
   def intCodec(fromString: String => Int): Codec[Int] = new Codec[Int] {
     final def apply(c: HCursor): Result[Int] = c.value match {
       case n: JNumber =>
@@ -269,6 +291,13 @@ object JsoniterScalaCodec {
     private[this] def fail(c: HCursor): Result[Int] = new Left(DecodingFailure("Int", c.history))
   }
 
+  /**
+    * Creates a codec for `Long` values, that also decodes them from JSON strings and from whole numbers with a fraction
+    * or an exponent, like `1.0` or `1e0`.
+    *
+    * @param fromString a function that parses values from JSON strings without a fraction and an exponent
+    * @return a codec for `Long` values
+    */
   def longCodec(fromString: String => Long): Codec[Long] = new Codec[Long] {
     final def apply(c: HCursor): Result[Long] = c.value match {
       case n: JNumber =>
@@ -300,6 +329,13 @@ object JsoniterScalaCodec {
     private[this] def fail(c: HCursor): Result[Long] = new Left(DecodingFailure("Long", c.history))
   }
 
+  /**
+    * Creates a codec for `Float` values, that also decodes them from JSON strings. Non-finite values are encoded as
+    * JSON `null`, that is decoded as `NaN`.
+    *
+    * @param fromString a function that parses values from JSON strings
+    * @return a codec for `Float` values
+    */
   def floatCodec(fromString: String => Float): Codec[Float] = new Codec[Float] {
     final def apply(c: HCursor): Result[Float] = c.value match {
       case n: JNumber => new Right(n.value.toFloat)
@@ -318,6 +354,13 @@ object JsoniterScalaCodec {
     private[this] def fail(c: HCursor): Result[Float] = new Left(DecodingFailure("Float", c.history))
   }
 
+  /**
+    * Creates a codec for `Double` values, that also decodes them from JSON strings. Non-finite values are encoded as
+    * JSON `null`, that is decoded as `NaN`.
+    *
+    * @param fromString a function that parses values from JSON strings
+    * @return a codec for `Double` values
+    */
   def doubleCodec(fromString: String => Double): Codec[Double] = new Codec[Double] {
     final def apply(c: HCursor): Result[Double] = c.value match {
       case n: JNumber => new Right(n.value.toDouble)
@@ -336,6 +379,12 @@ object JsoniterScalaCodec {
     private[this] def fail(c: HCursor): Result[Double] = new Left(DecodingFailure("Double", c.history))
   }
 
+  /**
+    * Creates a codec for `BigInt` values with the default digits limit (`JsonReader.bigIntDigitsLimit`).
+    *
+    * @param fromString a function that parses values from JSON strings without a fraction and an exponent
+    * @return a codec for `BigInt` values
+    */
   def bigIntCodec(fromString: String => BigInt): Codec[BigInt] = bigIntCodec(fromString, JsonReader.bigIntDigitsLimit)
 
   /**
@@ -385,6 +434,13 @@ object JsoniterScalaCodec {
     private[this] def fail(c: HCursor): Result[BigInt] = new Left(DecodingFailure("BigInt", c.history))
   }
 
+  /**
+    * Creates a codec for `BigDecimal` values, that also decodes them from JSON strings. Decoded JSON numbers are
+    * rounded and limited by defaults of `JsonReader`.
+    *
+    * @param fromString a function that parses values from JSON strings
+    * @return a codec for `BigDecimal` values
+    */
   def bigDecimalCodec(fromString: String => BigDecimal): Codec[BigDecimal] = new Codec[BigDecimal] {
     final def apply(c: HCursor): Result[BigDecimal] = c.value match {
       case n: JNumber => n.value match {

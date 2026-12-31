@@ -72,6 +72,7 @@ sealed trait NoUnit
 // https://github.com/propensive/soundness/blob/aa8df2e8c8bb329f28376cccaf2989af760153c7/lib/quantitative/src/core/quantitative.protointernal.scala#L364-L391
 final class UnitProduct[A, B, C] private ()
 
+/** Creates declarations of products for units of measurement. */
 object UnitProduct {
   private val instance = new UnitProduct[Any, Any, Any]
 
@@ -90,11 +91,14 @@ object UnitProduct {
 @implicitNotFound("cannot multiply numbers with units ${A} and ${B}, define a given UnitProduct for them")
 final class CanMultiply[A, B, C] private[decimal64] ()
 
+/** Ways to find the unit of a product, that are used by the compiler. */
 // Both orders have the same priority to not select one of conflicting products silently. `swapped` is disabled when `direct` gives
 // the same unit, like for squares. Multiplication by numbers without units is supported by `byNumber` only
 object CanMultiply extends CanMultiplyLowPriority {
+  /** Finds the unit by the declared `A * B = C`. */
   given direct[A, B, C](using UnitProduct[A, B, C], NotGiven[A =:= NoUnit]): CanMultiply[A, B, C] = of
 
+  /** Finds the unit by the declared `B * A = C`. */
   given swapped[A, B, C](using UnitProduct[B, A, C], NotGiven[UnitProduct[A, B, C]], NotGiven[A =:= NoUnit]): CanMultiply[A, B, C] = of
 }
 
@@ -103,6 +107,7 @@ private[decimal64] trait CanMultiplyLowPriority {
 
   protected def of[A, B, C]: CanMultiply[A, B, C] = instance.asInstanceOf[CanMultiply[A, B, C]]
 
+  /** Keeps the unit when a number without a unit is multiplied by a number with it. */
   given byNumber[U]: CanMultiply[NoUnit, U, U] = of
 }
 
@@ -112,11 +117,14 @@ private[decimal64] trait CanMultiplyLowPriority {
 @implicitNotFound("cannot divide numbers with units ${C} and ${A}, define a given UnitProduct for them")
 final class CanDivide[C, A, B] private[decimal64] ()
 
+/** Ways to find the unit of a quotient, that are used by the compiler. */
 // Both divisors have the same priority to not select one of conflicting products silently. `bySecond` is disabled when `byFirst`
 // gives the same unit, like for squares. Division of numbers with the same unit is supported by `ratio` only
 object CanDivide extends CanDivideLowPriority {
+  /** Finds the unit of `C / A` by the declared `A * B = C`. */
   given byFirst[A, B, C](using UnitProduct[A, B, C], NotGiven[A =:= C]): CanDivide[C, A, B] = of
 
+  /** Finds the unit of `C / B` by the declared `A * B = C`. */
   given bySecond[A, B, C](using UnitProduct[A, B, C], NotGiven[UnitProduct[B, A, C]], NotGiven[B =:= C]): CanDivide[C, B, A] = of
 }
 
@@ -125,6 +133,7 @@ private[decimal64] trait CanDivideLowPriority {
 
   protected def of[C, A, B]: CanDivide[C, A, B] = instance.asInstanceOf[CanDivide[C, A, B]]
 
+  /** Drops units when both numbers have the same one. */
   given ratio[U]: CanDivide[U, U, NoUnit] = of
 }
 

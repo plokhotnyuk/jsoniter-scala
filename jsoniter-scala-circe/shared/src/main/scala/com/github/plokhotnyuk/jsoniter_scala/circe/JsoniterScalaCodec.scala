@@ -24,6 +24,7 @@ package com.github.plokhotnyuk.jsoniter_scala.circe
 import com.github.plokhotnyuk.jsoniter_scala.core.{JsonReader, JsonValueCodec, JsonWriter}
 import io.circe._
 
+/** Codecs of jsoniter-scala for circe's `Json`, that replace the parser and printer of circe. */
 object JsoniterScalaCodec {
   /**
    * The implicit instance of jsoniter-scala's value codec for circe's Json.
