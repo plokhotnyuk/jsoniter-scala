@@ -27,6 +27,21 @@ val quote = readFromString[Quote]("""{"price":19.99,"quantity":3}""")
 println((quote.price * quote.quantity).show)
 ```
 
+## When to use it
+
+- Prices, amounts, and rates, where results should be the same on servers and in browsers
+- Telemetry, thresholds, and buckets, because most numbers from people and devices are decimal
+- Hashes, cache keys, and snapshots of JSON: `1.50`, `1.5`, and `15e-1` have the same bits and are written equally
+
+Use other types for:
+
+- More than 16 significant digits, like large ledger totals or token amounts with 18 decimals: `BigDecimal`
+- Numbers where trailing zeros matter, like `1.50` of a lab result: `BigDecimal`
+- Trigonometry, logarithms, and heavy number crunching: `Double`
+
+The largest number is `9.999999999999999E+384`, and the smallest positive one is `1E-398`. Greater results are infinity,
+and smaller ones are rounded.
+
 ## Things to know
 
 - Print numbers by `show` or the `d64` interpolator, because `toString` prints bits of `Long`
@@ -149,4 +164,7 @@ unitPrice + quantity
   `Decimal64`
 - `UnitProduct` declares units of a product, and of both divisions: `amount / unitPrice` is `Quantity`. Name the
   instances, and keep all of them in one object
+- Units are labels: the compiler doesn't know that `"m^2"` is a product of `"m"` and `"m"` until you declare it
+- `sqrt` isn't compiled for numbers with units: call `toDecimal64` first
+- `import x._` doesn't import instances, use `import x.given`
 - See [known issues](known-issues.md#units-of-decimal64of) for matching by units, and conflicts between products

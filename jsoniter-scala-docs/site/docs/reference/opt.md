@@ -34,6 +34,9 @@ One value of each type means "empty", so it can't be stored:
 `Opt(x)` throws `IllegalArgumentException` for reserved values of primitive types, and returns the empty value for
 `null`. Parsing of reserved values fails with an error.
 
+`Opt[Decimal64]`, also with units, is stored as one `Long`, and `Array[Opt[Decimal64]]` is an array of `Long` values without
+boxing.
+
 If you need all values, use a union with `Null`, like `Int | Null`. It boxes numbers, but still allocates less than
 `Option`.
 

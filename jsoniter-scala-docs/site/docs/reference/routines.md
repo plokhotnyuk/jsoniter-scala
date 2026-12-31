@@ -36,7 +36,8 @@ println(readFromArray[Device](bytes))
 
 ## Streams
 
-- `readFromStream` and `writeToStream` have own buffers, so don't wrap streams by buffered ones. They don't close streams
+- `readFromStream` and `writeToStream` have own buffers, so don't wrap streams by buffered ones, except for writing of
+  many small values. They don't close streams
 - `writeToStream` writes by parts, so a part of JSON can be already written when it throws an exception
 
 `scan...` routines pass values to a function one by one, without holding all of them in memory. The function returns

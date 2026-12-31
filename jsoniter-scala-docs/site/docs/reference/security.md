@@ -20,7 +20,7 @@ import com.github.plokhotnyuk.jsoniter_scala.macros._
 | Stack overflow by nested values | Recursive types aren't compiled, unknown values are skipped without recursion | [`allowRecursiveTypes`](codec-options.md#limits-for-untrusted-input) |
 | Scans for the discriminator | It should be the first field | [`requireDiscriminatorFirst`](codec-options.md#adts) |
 | Smuggling by duplicated fields | They are errors | [`checkFieldDuplication`](codec-options.md#parsing-of-fields) |
-| Smuggling by illegal encoding | Malformed UTF-8 is an error | Can't be turned off |
+| Smuggling by illegal encoding | Malformed UTF-8 is an error in parsed strings, but not in [skipped values](#skipped-values-arent-validated) | Can't be turned off |
 | Creation of unexpected classes | Codecs can create only classes that were known in compile time | Can't be turned off |
 
 Exceptions have no stack traces by default, so errors are cheap when you are attacked by broken messages.
@@ -69,6 +69,25 @@ catch { case ex: IOException => println(ex.getMessage) }
 Lists, arrays, and other sequences have no limits of their size, so only the length of input limits them. Use
 [`scan...` routines](routines.md#streams) to process long arrays without holding them in memory.
 
+## Skipped values aren't validated
+
+For unknown fields, the parser only finds where the value ends. So illegal JSON and malformed UTF-8 inside of them are
+accepted:
+
+```scala mdoc:silent
+case class User(id: Int)
+
+given JsonValueCodec[User] = JsonCodecMaker.make
+```
+
+```scala mdoc
+println(readFromString[User]("{\"id\":1,\"unknown\":[1.2.3,}]}"))
+```
+
+It isn't a problem when you use only parsed values. If you pass the original JSON to other systems, then reject unknown fields by
+[`withSkipUnexpectedFields(false)`](codec-options.md#parsing-of-fields), or serialize parsed values again. The same is for
+values that custom codecs read by `skip`, `skipToKey`, or `readRawValAsBytes`.
+
 ## Keep data out of errors
 
 Hex dumps in errors show a part of the input, that can be private. Turn them off if errors are logged or returned to
@@ -89,5 +108,4 @@ readFromString[List[Int]]("[1,2,secret]", config)
 - Higher limits of numbers, maps, and sets
 - `makeCirceLike` and `makeOpenapiLike` methods [change some of these defaults](make-methods.md#things-to-know)
 - Custom codecs should have [own limits](reader-and-writer.md#rules-for-safe-codecs)
-- The codec for the JSON AST of circe accepts up to 128 nested levels, use the `maxDepth` parameter of `jsonCodec` to
-  change that
+- The [codec for JSON of circe](circe-parser.md#options) accepts up to 128 nested levels

@@ -87,16 +87,26 @@ object SiteGenerator {
   }
 
   /**
-    * Adds labels to cells with default values, because column headers are hidden on smartphones. Also removes escaping of
+    * Adds labels to cells of wide tables, because column headers are hidden on smartphones. Also removes escaping of
     * `|` that is kept by the parser in code, and allows to break the longest names.
     */
   private def withAdaptedTables(html: String): String = "(?s)<table>.*?</table>".r.replaceAllIn(html, m => {
     var table = m.matched.replace("\\|", "|").replaceAll("(?<=[a-z])(?=And[A-Z]\\w*</code>)", "<wbr>")
-    if (table.contains("<th>Default</th>")) {
-      table = table.replaceAll("(<tr><td>.*?</td>)<td>", "$1<td data-label=\"Default\">")
+    val headers = "(?s)<th>(.*?)</th>".r.findAllMatchIn(table).map(_.group(1).replaceAll("<[^>]+>", "")).toList
+    if (headers.size > 2) {
+      table = "(?s)<tr>(?=<td>).*?</tr>".r.replaceAllIn(table, row => {
+        val columns = headers.iterator
+        Matcher.quoteReplacement("<td>".r.replaceAllIn(row.matched, _ => {
+          val header = columns.next()
+          if ((header eq headers.head) || selfExplanatory(header)) "<td>"
+          else Matcher.quoteReplacement(s"""<td data-label="$header">""")
+        }))
+      })
     }
     Matcher.quoteReplacement(table)
   })
+
+  private val selfExplanatory = Set("Effect", "What it provides")
 
   private def textOf(node: Node): String = new TextCollectingVisitor().collectAndGetText(node).trim
 

@@ -100,7 +100,8 @@ methods:
 
 - Methods for reference types take a default value, that is returned for JSON `null`
 - Methods for `BigInt` and `BigDecimal` have versions with own limits, see [limits](security.md)
-- `writeRawVal` and `writeNonEscapedAsciiVal` don't check their arguments, so pass only valid ones
+- `writeRawVal` and `writeNonEscapedAsciiVal` don't check their arguments, so pass only valid ones. `readRawValAsBytes`
+  [doesn't validate](security.md#skipped-values-arent-validated) JSON too
 
 ## Structure
 
@@ -110,7 +111,7 @@ methods:
 | `nextToken()` | Skips whitespace, then reads and returns the next byte |
 | `rollbackToken()` | Returns the last byte back |
 | `isCurrentToken(t)` | Compares the last read byte with `t` |
-| `skip()` | Skips the next JSON value |
+| `skip()` | Skips the next JSON value [without validation](security.md#skipped-values-arent-validated) |
 | `skipToKey(key)` | Skips fields of the object until the key, returns `false` if it isn't found |
 | `setMark()`, `rollbackToMark()` | Reads the same input twice. Marks can't be nested |
 | `resetMark()` | Forgets the mark. Call it when you don't roll back |

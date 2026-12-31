@@ -29,7 +29,15 @@ object Menu {
 
   val sections: Seq[Section] = Seq(
     Section("Tutorials", Seq(
-      "docs/tutorials/getting-started.md"
+      "docs/tutorials/getting-started.md",
+      "docs/tutorials/compile-time-configuration.md",
+      "docs/tutorials/runtime-configuration.md",
+      "docs/tutorials/algebraic-data-types.md",
+      "docs/tutorials/derives-keyword.md",
+      "docs/tutorials/streams.md",
+      "docs/tutorials/custom-codecs.md",
+      "docs/tutorials/decimal64.md",
+      "docs/tutorials/opt.md"
     )),
     Section("Reference", Seq(
       "docs/reference/modules.md",
@@ -42,6 +50,8 @@ object Menu {
       "docs/reference/reader-and-writer.md",
       "docs/reference/decimal64.md",
       "docs/reference/opt.md",
+      "docs/reference/circe-parser.md",
+      "docs/reference/circe-codecs.md",
       "docs/reference/security.md",
       "docs/reference/known-issues.md",
       "docs/reference/compatibility.md"

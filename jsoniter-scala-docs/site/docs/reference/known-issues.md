@@ -202,6 +202,11 @@ them, so the macro does that by declared types, with these limits:
 - In a class of a custom codec for `T` use `make[T]`, not `make[T | Null]`. A codec for `T | Null` that is made in another
   object calls the custom one, so both can call each other endlessly
 
+### Codecs of opaque types aren't used in their scope
+
+Inside the object that defines `opaque type Cents = Long`, it is the same type as `Long`. A codec derived there uses the
+representation of `Long`, and ignores the implicit codec for `Cents` without a warning. Derive codecs outside of that object.
+
 ### Constraints of opaque types aren't checked
 
 Codecs for types like `Int :| Positive` of [iron](https://github.com/Iltotore/iron) are derived without validation, and

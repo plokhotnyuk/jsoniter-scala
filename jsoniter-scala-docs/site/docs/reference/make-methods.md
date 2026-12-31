@@ -54,6 +54,12 @@ println(writeToString(account)(using JsonCodecMaker.makeOpenapiLike("kind")))
 - `makeOpenapiLike` methods allow recursive types, so untrusted input can cause a stack overflow for them. The ones with
   a discriminator name accept it in any position, that can overuse CPU for deeply nested objects.
 
+## The derives keyword
+
+`ConfiguredJsonValueCodec` derives codecs in definitions of Scala 3 types: `case class A(x: Int) derives
+ConfiguredJsonValueCodec`. Its configuration is an `inline given CodecMakerConfig` from the scope. It needs the macros
+module in runtime, see [the tutorial](../tutorials/derives-keyword.md).
+
 ## Print generated code
 
 Add this line before the `make` call, and the compiler prints the code of the codec:

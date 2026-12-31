@@ -10,7 +10,7 @@ Artifacts are published to Maven Central with the `com.github.plokhotnyuk.jsonit
 |---|---|---|
 | `jsoniter-scala-core` | 2.12, 2.13, 3 | [Parsing and serialization routines](routines.md), and [reader and writer](reader-and-writer.md) for custom codecs |
 | `jsoniter-scala-macros` | 2.12, 2.13, 3 | [Derivation of codecs](make-methods.md) in compile time |
-| `jsoniter-scala-circe` | 2.12, 2.13, 3 | Codecs for the JSON AST of circe, and faster circe codecs for numbers and `java.time` types |
+| `jsoniter-scala-circe` | 2.12, 2.13, 3 | Faster [parser and printer](circe-parser.md), and [codecs](circe-codecs.md) for circe |
 | `jsoniter-scala-decimal64` | 3 | [`Decimal64`](decimal64.md): decimal numbers without boxing. Since 2.46.0 |
 | `jsoniter-scala-opt` | 3 | [`Opt`](opt.md): optional values without wrapping and boxing. Since 2.46.0 |
 
@@ -27,7 +27,7 @@ libraryDependencies ++= Seq(
 ```
 
 - Use `%%%` instead of `%%` for Scala.js and Scala Native
-- Macros aren't needed in runtime. Use the "provided" scope if your build tool doesn't support "compile-internal"
+- Macros aren't needed in runtime, except [the `derives` keyword](make-methods.md#the-derives-keyword). Use the "provided" scope if your build tool doesn't support "compile-internal"
 - Use the same version for all modules. Different versions on the classpath cause
   [compilation errors](known-issues.md#configuration-cannot-be-evaluated)
 
