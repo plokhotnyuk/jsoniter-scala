@@ -1,0 +1,60 @@
+# Modules, platforms, and versions
+
+Artifacts are published to Maven Central with the `com.github.plokhotnyuk.jsoniter-scala` group id. Packages have the
+`com.github.plokhotnyuk.jsoniter_scala` prefix, followed by the last word of the module name, like `...core` or
+`...macros`.
+
+## Modules
+
+| Module | Scala | What it provides |
+|---|---|---|
+| `jsoniter-scala-core` | 2.12, 2.13, 3 | [Parsing and serialization routines](routines.md), and [reader and writer](reader-and-writer.md) for custom codecs |
+| `jsoniter-scala-macros` | 2.12, 2.13, 3 | [Derivation of codecs](make-methods.md) in compile time |
+| `jsoniter-scala-circe` | 2.12, 2.13, 3 | Codecs for the JSON AST of circe, and faster circe codecs for numbers and `java.time` types |
+| `jsoniter-scala-decimal64` | 3 | [`Decimal64`](decimal64.md): decimal numbers without boxing. Since 2.46.0 |
+| `jsoniter-scala-opt` | 3 | [`Opt`](opt.md): optional values without wrapping and boxing. Since 2.46.0 |
+
+## Dependencies
+
+```sbt
+libraryDependencies ++= Seq(
+  "com.github.plokhotnyuk.jsoniter-scala" %% "jsoniter-scala-core" % "@VERSION@",
+  "com.github.plokhotnyuk.jsoniter-scala" %% "jsoniter-scala-macros" % "@VERSION@" % "compile-internal",
+  // Only when you use them:
+  "com.github.plokhotnyuk.jsoniter-scala" %% "jsoniter-scala-decimal64" % "@VERSION@",
+  "com.github.plokhotnyuk.jsoniter-scala" %% "jsoniter-scala-opt" % "@VERSION@"
+)
+```
+
+- Use `%%%` instead of `%%` for Scala.js and Scala Native
+- Macros aren't needed in runtime. Use the "provided" scope if your build tool doesn't support "compile-internal"
+- Use the same version for all modules. Different versions on the classpath cause
+  [compilation errors](known-issues.md#configuration-cannot-be-evaluated)
+
+## Platforms
+
+| Platform | Versions |
+|---|---|
+| JVM | Java 11 or later |
+| GraalVM native image | Supported |
+| Scala.js | 1.x, to JS or Wasm with a JS host |
+| Scala Native | 0.5.14 or later |
+| Scala | 2.12, 2.13, and 3.3 (LTS) or later |
+
+Releases are built with Scala.js 1.23.0 and Scala Native 0.5.14. Use the same or later versions of their plugins, because
+linkers can reject artifacts of newer versions.
+
+The core module has no dependencies on JVM except the Scala library. For Scala.js and Scala Native it brings
+`scala-java-time`, a replacement of `java.time`. To use time zones other than `UTC` there, add their database:
+
+```sbt
+libraryDependencies += "io.github.cquiroz" %%% "scala-java-time-tzdb" % "2.7.0"
+```
+
+## Last releases for older platforms
+
+| Platform | Release |
+|---|---|
+| JDK 8, and earlier GraalVM versions | [2.13.5.2](https://github.com/plokhotnyuk/jsoniter-scala/releases/tag/v2.13.5.2) |
+| Scala 2.11 | [2.13.3.2](https://github.com/plokhotnyuk/jsoniter-scala/releases/tag/v2.13.3.2) |
+| Scala Native 0.4 | [2.30.2](https://github.com/plokhotnyuk/jsoniter-scala/releases/tag/v2.30.2) |

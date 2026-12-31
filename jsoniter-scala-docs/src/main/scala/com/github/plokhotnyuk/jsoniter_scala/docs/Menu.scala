@@ -32,11 +32,19 @@ object Menu {
       "docs/tutorials/getting-started.md"
     )),
     Section("Reference", Seq(
+      "docs/reference/modules.md",
       "docs/reference/supported-types.md",
+      "docs/reference/routines.md",
       "docs/reference/make-methods.md",
       "docs/reference/codec-options.md",
       "docs/reference/annotations.md",
-      "docs/reference/runtime-configuration.md"
+      "docs/reference/runtime-configuration.md",
+      "docs/reference/reader-and-writer.md",
+      "docs/reference/decimal64.md",
+      "docs/reference/opt.md",
+      "docs/reference/security.md",
+      "docs/reference/known-issues.md",
+      "docs/reference/compatibility.md"
     ))
   )
 }

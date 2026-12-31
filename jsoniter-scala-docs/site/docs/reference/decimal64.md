@@ -1,0 +1,152 @@
+# Decimal64
+
+`Decimal64` is a decimal number of up to 16 digits, stored as `Long` without boxing. It suits prices and amounts: `0.1 +
+0.2` is `0.3`, and operations with primitive arguments and results don't allocate. It is a decimal64 number of the IEEE 754-2008
+standard, for Scala 3 only, from the `jsoniter-scala-decimal64` [module](modules.md).
+
+```scala mdoc:reset-object:silent
+import com.github.plokhotnyuk.jsoniter_scala.core._
+import com.github.plokhotnyuk.jsoniter_scala.decimal64._
+import com.github.plokhotnyuk.jsoniter_scala.macros._
+import java.math.RoundingMode
+```
+
+```scala mdoc:invisible
+java.util.Locale.setDefault(java.util.Locale.US)
+```
+
+```scala mdoc:silent
+case class Quote(price: Decimal64, quantity: Decimal64)
+
+given JsonValueCodec[Quote] = JsonCodecMaker.make
+
+val quote = readFromString[Quote]("""{"price":19.99,"quantity":3}""")
+```
+
+```scala mdoc
+println((quote.price * quote.quantity).show)
+```
+
+## Things to know
+
+- Print numbers by `show` or the `d64` interpolator, because `toString` prints bits of `Long`
+- Trailing zeros aren't kept: `1.50` is read as `1.5`, so numbers can be compared by `==`
+- Elements of a new array are zeros in calculations, but aren't equal to `Decimal64.Zero` by `==`. Use
+  `Array.fill(n)(Decimal64.Zero)`
+- Values are boxed in generic collections, like `List[Decimal64]`. Use arrays in hot code
+- There are no implicit conversions from other numbers, because they can round silently
+
+## Creation
+
+| Method | Argument |
+|---|---|
+| `fromString`, `fromStringExact` | Number like `-1.23E+4`, or `NaN`, or `Infinity` |
+| `fromInt` | `Int`, always exact |
+| `fromLong`, `fromLongExact` | `Long` |
+| `fromUnscaled`, `fromUnscaledExact` | `Long` digits and a scale: `(1999L, 2)` for `19.99` |
+| `fromBigDecimal`, `fromBigDecimalExact` | `java.math.BigDecimal` |
+| `fromDoubleLiteral`, `fromFloatLiteral` | `Double` or `Float`, restores decimal numbers: of up to 15 digits for `Double`, and the shortest one for `Float` |
+| `fromDouble`, `fromFloat` | `Double` or `Float`, rounds the exact binary value |
+| `fromUnderlying` | Bits that were returned by `toUnderlying` |
+
+Constants: `MinusOne`, `Zero`, `One`, `Ten`, `Hundred`, `PositiveInfinity`, `NegativeInfinity`, and `NaN`.
+
+Use `fromDoubleLiteral` for literals, because binary values of most of them aren't exact:
+
+```scala mdoc
+println(Decimal64.fromDoubleLiteral(9.95).show)
+println(Decimal64.fromDouble(9.95).show)
+```
+
+## Operations
+
+| Operations | Notes |
+|---|---|
+| `+`, `-`, `*`, `/`, `fma`, `sqrt` | Round to 16 digits, half to even by default |
+| `%` | Always exact, has the sign of the dividend as for `Double` |
+| `abs`, unary `-`, `min`, `max`, `clamp` | Exact |
+| `round(scale, mode)` | Rounds to digits after the decimal point |
+| `roundTo(tick, mode)` | Rounds to a multiple of the tick, like `0.05` |
+| `multiply(y, scale, mode)`, `divide(y, scale, mode)` | Round the exact result once, without double rounding |
+| `<`, `<=`, `>`, `>=`, `===`, `=!=`, `compareTo` | Compare numerically |
+| `isZero`, `isNaN`, `isFinite`, `signum` | Check the value |
+| `xs.total` | Sum of a collection or array without boxing of intermediate sums |
+
+```scala mdoc:silent
+val price = Decimal64.fromString("19.99")
+val rate = Decimal64.fromString("0.0825")
+val tick = Decimal64.fromString("0.05")
+```
+
+```scala mdoc
+println(price.multiply(rate, 2, RoundingMode.HALF_UP).show)
+println(price.roundTo(tick, RoundingMode.DOWN).show)
+println(List(price, rate, tick).total.show)
+```
+
+- Pass a rounding mode as the last argument: `price.+(rate, RoundingMode.UP)`. `RoundingMode.UNNECESSARY` and `...Exact` methods
+  throw `ArithmeticException` when rounding is required
+- Without a rounding mode operations don't throw: division by zero returns infinity, and `0 / 0` returns `NaN`
+- Generic code and methods of collections, like `xs.sorted`, use an implicit `Fractional[Decimal64]`, that boxes values
+
+## Conversions and formatting
+
+| Method | Result |
+|---|---|
+| `show` | Shortest string, the same as in JSON: `1.23E+7` from `10000000`, or below `0.001` |
+| `toPlainString` | String without an exponent |
+| `toInt`, `toLong` | Integer part |
+| `toIntExact`, `toLongExact` | Throw `ArithmeticException` if the number isn't an integer, or overflows |
+| `toDouble`, `toFloat` | Nearest number |
+| `toBigDecimal` | Same number |
+
+The `d64` interpolator works as the standard `f` one, and checks formats in compile time:
+
+```scala mdoc
+println(d64"$price * $rate = ${price * rate}%.4f")
+```
+
+Without a format it prints as `show` does. `%f`, `%e`, and `%g` use the default locale and round half up.
+
+## JSON
+
+Numbers are read with rounding to 16 digits, and written as `show` does. `NaN` and infinity can't be written.
+[`@stringified`](annotations.md) and keys of maps are supported.
+
+## Units of measurement
+
+`Decimal64Of[U]` is the same number with a unit, that exists in compile time only and costs nothing in runtime. Any type
+can be a unit, for example a string literal:
+
+```scala mdoc:silent
+type Price = Decimal64Of["price"]
+type Quantity = Decimal64Of["quantity"]
+type Amount = Decimal64Of["amount"]
+
+object Units {
+  given amount: UnitProduct["price", "quantity", "amount"] = UnitProduct.of
+}
+
+import Units.given
+
+val unitPrice: Price = Decimal64.fromString("19.99").as["price"]
+val quantity: Quantity = Decimal64.fromInt(3).as["quantity"]
+val amount: Amount = unitPrice * quantity
+```
+
+```scala mdoc
+println(amount.show)
+```
+
+Mistakes with units aren't compiled:
+
+```scala mdoc:fail
+unitPrice + quantity
+```
+
+- `as["..."]` adds the unit, `toDecimal64` removes it
+- Numbers without units can be multiplied and divided by: the unit is kept. Division of numbers with the same unit returns
+  `Decimal64`
+- `UnitProduct` declares units of a product, and of both divisions: `amount / unitPrice` is `Quantity`. Name the
+  instances, and keep all of them in one object
+- See [known issues](known-issues.md#units-of-decimal64of) for matching by units, and conflicts between products
