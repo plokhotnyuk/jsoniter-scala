@@ -68,7 +68,5 @@ Ask in [the chat](https://gitter.im/plokhotnyuk/jsoniter-scala), open
 [an issue](https://plokhotnyuk.github.io/jsoniter-scala/docs/project/reporting.html), or
 [send a pull request](https://plokhotnyuk.github.io/jsoniter-scala/docs/project/contributing.html). Fixes of docs are welcome too.
 
-[![GitHub contributors](https://contrib.rocks/image?repo=plokhotnyuk/jsoniter-scala)](https://github.com/plokhotnyuk/jsoniter-scala/graphs/contributors)
-
-Big thanks to all contributors, [sponsors](https://github.com/sponsors/plokhotnyuk), JetBrains for
+Big thanks to all [contributors](https://github.com/plokhotnyuk/jsoniter-scala/graphs/contributors), [sponsors](https://github.com/sponsors/plokhotnyuk), JetBrains for
 [their tools](https://jb.gg/OpenSource), and [projects that inspired us](https://plokhotnyuk.github.io/jsoniter-scala/docs/project/about.html#thanks)!
