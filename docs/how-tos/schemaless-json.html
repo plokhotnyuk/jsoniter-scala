@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parse schemaless JSON - jsoniter-scala</title>
+<meta name="description" content="When fields aren't known in advance, parse JSON to the AST of circe by jsoniter-scala. Add the jsoniter-scala-circe module.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../../docs/tutorials/getting-started.html">Getting started</a></li>
+<li><a href="../../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../../docs/tutorials/runtime-configuration.html">Use runtime configuration</a></li>
+<li><a href="../../docs/tutorials/algebraic-data-types.html">Derive codecs for algebraic data types</a></li>
+<li><a href="../../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../../docs/tutorials/decimal64.html">Calculate with Decimal64</a></li>
+<li><a href="../../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details open>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../../docs/how-tos/rename-names.html">Rename fields, classes, and enum values</a></li>
+<li><a href="../../docs/how-tos/adt-representations.html">Choose a representation of ADTs</a></li>
+<li><a href="../../docs/how-tos/default-and-null-values.html">Control default, empty, and null values</a></li>
+<li><a href="../../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../../docs/how-tos/flat-objects.html">Flatten nested objects</a></li>
+<li><a href="../../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../../docs/how-tos/schemaless-json.html" aria-current="page">Parse schemaless JSON</a></li>
+<li><a href="../../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../../docs/how-tos/binary-data.html">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
+<li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
+<li><a href="../../docs/how-tos/huge-files.html">Process huge files and streams</a></li>
+<li><a href="../../docs/how-tos/compilation-time.html">Reduce compilation time and size of codecs</a></li>
+<li><a href="../../docs/how-tos/stable-json.html">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../../docs/how-tos/run-benchmarks.html">Run benchmarks</a></li>
+<li><a href="../../docs/how-tos/performance.html">Squeeze more performance</a></li>
+</ul>
+</details>
+<details>
+<summary>Reference</summary>
+<ul>
+<li><a href="../../docs/reference/features.html">Features and limitations</a></li>
+<li><a href="../../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../../docs/reference/supported-types.html">Supported types</a></li>
+<li><a href="../../docs/reference/routines.html">Parsing and serialization routines</a></li>
+<li><a href="../../docs/reference/make-methods.html">Methods for codec derivation</a></li>
+<li><a href="../../docs/reference/codec-options.html">Codec options</a></li>
+<li><a href="../../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../../docs/reference/reader-and-writer.html">JsonReader and JsonWriter</a></li>
+<li><a href="../../docs/reference/decimal64.html">Decimal64</a></li>
+<li><a href="../../docs/reference/opt.html">Opt</a></li>
+<li><a href="../../docs/reference/circe.html">Booster for circe</a></li>
+<li><a href="../../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details>
+<summary>Project</summary>
+<ul>
+<li><a href="../../docs/project/about.html">About the project</a></li>
+<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../../docs/project/known-issues.html">Known issues</a></li>
+<li><a href="../../docs/project/reporting.html">Report an issue</a></li>
+<li><a href="../../docs/project/contributing.html">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="parse-schemaless-json">Parse schemaless JSON</h1>
+<p>When fields aren't known in advance, parse JSON to the AST of <a href="https://circe.github.io/circe/">circe</a> by jsoniter-scala. Add
+the <code>jsoniter-scala-circe</code> <a href="../reference/modules.html">module</a>.</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.circe.<span class="t">JsoniterScalaCodec</span>._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._
+<span class="k">import</span> io.circe.<span class="t">Json</span>
+
+<span class="k">val</span> json = readFromString[<span class="t">Json</span>](<span class="s">&quot;&quot;&quot;{&quot;user&quot;:{&quot;name&quot;:&quot;Ann&quot;,&quot;age&quot;:30},&quot;tags&quot;:[&quot;a&quot;,&quot;b&quot;]}&quot;&quot;&quot;</span>)</code></pre>
+<h2 id="read-values">Read values</h2>
+<pre class="code"><code class="language-scala">println(json.hcursor.downField(<span class="s">&quot;user&quot;</span>).get[<span class="t">Int</span>](<span class="s">&quot;age&quot;</span>))
+<span class="c">// Right(30)</span>
+println(json.hcursor.downField(<span class="s">&quot;tags&quot;</span>).downN(<span class="n">0</span>).as[<span class="t">String</span>])
+<span class="c">// Right(a)</span>
+println(json.asObject.map(_.keys.toList))
+<span class="c">// Some(List(user, tags))</span></code></pre>
+<h2 id="change-values">Change values</h2>
+<pre class="code"><code class="language-scala"><span class="k">val</span> changed = json.hcursor.downField(<span class="s">&quot;user&quot;</span>).downField(<span class="s">&quot;name&quot;</span>).withFocus(_ =&gt; <span class="t">Json</span>.fromString(<span class="s">&quot;Bob&quot;</span>)).top</code></pre>
+<pre class="code"><code class="language-scala">println(changed.map(x =&gt; writeToString(x)))
+<span class="c">// Some({&quot;user&quot;:{&quot;name&quot;:&quot;Bob&quot;,&quot;age&quot;:30},&quot;tags&quot;:[&quot;a&quot;,&quot;b&quot;]})</span></code></pre>
+<h2 id="mix-with-your-classes">Mix with your classes</h2>
+<p>Usually only a part of JSON is unknown. Use <code>Json</code> for it, and case classes for the rest, that is faster and checked by the
+compiler:</p>
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Event</span>(id: <span class="t">Long</span>, data: <span class="t">Json</span>, labels: <span class="t">Map</span>[<span class="t">String</span>, <span class="t">Json</span>] = <span class="t">Map</span>.empty)
+
+<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Event</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<pre class="code"><code class="language-scala">println(readFromString[<span class="t">Event</span>](<span class="s">&quot;&quot;&quot;{&quot;id&quot;:1,&quot;data&quot;:[1,null],&quot;labels&quot;:{&quot;x&quot;:true}}&quot;&quot;&quot;</span>).data.noSpaces)
+<span class="c">// [1,null]</span></code></pre>
+<ul>
+<li>Numbers are exact: <code>1.10</code> keeps its zero, and long numbers aren't rounded</li>
+<li>Too long numbers and too deep nesting are errors, see <a href="../reference/circe.html#differences-from-circe">limits</a></li>
+<li>If you don't look into the unknown part, <a href="raw-json.html">keep it raw</a></li>
+</ul>
+
+<footer>
+<div class="siblings"><a href="../../docs/how-tos/raw-json.html"><small>Previous</small>Pass raw JSON through</a><a href="../../docs/how-tos/validate-json.html"><small>Next</small>Validate JSON</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/how-tos/schemaless-json.md">Improve this page</a>
+</footer>
+</main>
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#read-values">Read values</a></li>
+<li><a href="#change-values">Change values</a></li>
+<li><a href="#mix-with-your-classes">Mix with your classes</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>

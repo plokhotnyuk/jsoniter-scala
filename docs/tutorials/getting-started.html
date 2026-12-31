@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getting started - jsoniter-scala</title>
+<meta name="description" content="Serialize orders of a small shop to JSON and parse them back, with one line of code that derives everything needed.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details open>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../../docs/tutorials/getting-started.html" aria-current="page">Getting started</a></li>
+<li><a href="../../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../../docs/tutorials/runtime-configuration.html">Use runtime configuration</a></li>
+<li><a href="../../docs/tutorials/algebraic-data-types.html">Derive codecs for algebraic data types</a></li>
+<li><a href="../../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../../docs/tutorials/decimal64.html">Calculate with Decimal64</a></li>
+<li><a href="../../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../../docs/how-tos/rename-names.html">Rename fields, classes, and enum values</a></li>
+<li><a href="../../docs/how-tos/adt-representations.html">Choose a representation of ADTs</a></li>
+<li><a href="../../docs/how-tos/default-and-null-values.html">Control default, empty, and null values</a></li>
+<li><a href="../../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../../docs/how-tos/flat-objects.html">Flatten nested objects</a></li>
+<li><a href="../../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../../docs/how-tos/schemaless-json.html">Parse schemaless JSON</a></li>
+<li><a href="../../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../../docs/how-tos/binary-data.html">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
+<li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
+<li><a href="../../docs/how-tos/huge-files.html">Process huge files and streams</a></li>
+<li><a href="../../docs/how-tos/compilation-time.html">Reduce compilation time and size of codecs</a></li>
+<li><a href="../../docs/how-tos/stable-json.html">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../../docs/how-tos/run-benchmarks.html">Run benchmarks</a></li>
+<li><a href="../../docs/how-tos/performance.html">Squeeze more performance</a></li>
+</ul>
+</details>
+<details>
+<summary>Reference</summary>
+<ul>
+<li><a href="../../docs/reference/features.html">Features and limitations</a></li>
+<li><a href="../../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../../docs/reference/supported-types.html">Supported types</a></li>
+<li><a href="../../docs/reference/routines.html">Parsing and serialization routines</a></li>
+<li><a href="../../docs/reference/make-methods.html">Methods for codec derivation</a></li>
+<li><a href="../../docs/reference/codec-options.html">Codec options</a></li>
+<li><a href="../../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../../docs/reference/reader-and-writer.html">JsonReader and JsonWriter</a></li>
+<li><a href="../../docs/reference/decimal64.html">Decimal64</a></li>
+<li><a href="../../docs/reference/opt.html">Opt</a></li>
+<li><a href="../../docs/reference/circe.html">Booster for circe</a></li>
+<li><a href="../../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details>
+<summary>Project</summary>
+<ul>
+<li><a href="../../docs/project/about.html">About the project</a></li>
+<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../../docs/project/known-issues.html">Known issues</a></li>
+<li><a href="../../docs/project/reporting.html">Report an issue</a></li>
+<li><a href="../../docs/project/contributing.html">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="getting-started">Getting started</h1>
+<p>Serialize orders of a small shop to JSON and parse them back, with one line of code that derives everything needed.</p>
+<h2 id="prerequisites">Prerequisites</h2>
+<ul>
+<li>JDK 11 or later</li>
+<li><a href="https://scala-cli.virtuslab.org/install">Scala CLI</a> to run the code as a script</li>
+</ul>
+<p>Create the <code>getting-started.sc</code> file, and add all snippets below to it one after another.</p>
+<h2 id="add-dependencies">Add dependencies</h2>
+<pre class="code"><code class="language-scala"><span class="c">//&gt; using scala 3</span>
+<span class="c">//&gt; using dep com.github.plokhotnyuk.jsoniter-scala::jsoniter-scala-core::2.46.0</span>
+<span class="c">//&gt; using compileOnly.dep com.github.plokhotnyuk.jsoniter-scala::jsoniter-scala-macros::2.46.0</span></code></pre>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._</code></pre>
+<p>Macros work in compile time only, so the second library isn't needed to run your program.</p>
+<h2 id="define-data">Define data</h2>
+<p>These are usual Scala types, without annotations or parent classes from the library:</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> java.time.<span class="t">Instant</span>
+
+<span class="k">case</span> <span class="k">class</span> <span class="t">Product</span>(id: <span class="t">Long</span>, name: <span class="t">String</span>, price: <span class="t">BigDecimal</span>)
+
+<span class="k">case</span> <span class="k">class</span> <span class="t">Item</span>(product: <span class="t">Product</span>, quantity: <span class="t">Int</span> = <span class="n">1</span>)
+
+<span class="k">case</span> <span class="k">class</span> <span class="t">Order</span>(
+  id: <span class="t">Long</span>,
+  items: <span class="t">List</span>[<span class="t">Item</span>],
+  created: <span class="t">Instant</span>,
+  shipped: <span class="t">Boolean</span> = <span class="k">false</span>,
+  comment: <span class="t">Option</span>[<span class="t">String</span>] = <span class="t">None</span>
+)</code></pre>
+<p>Have only a sample of JSON? <a href="https://app.quicktype.io/">quicktype</a> or
+<a href="https://chadselph.github.io/json2classes/">json2classes</a> can generate the first version of classes from it.</p>
+<h2 id="derive-a-codec">Derive a codec</h2>
+<pre class="code"><code class="language-scala"><span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Order</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<p>This line generates code that parses and serializes <code>Order</code> with all types nested in it. Only the type that you pass
+to parsing and serialization routines needs a codec, so don't define codecs for <code>Item</code> and <code>Product</code>.</p>
+<h2 id="serialize">Serialize</h2>
+<pre class="code"><code class="language-scala"><span class="k">val</span> order = <span class="t">Order</span>(
+  id = <span class="n">1</span>,
+  items = <span class="t">List</span>(
+    <span class="t">Item</span>(<span class="t">Product</span>(<span class="n">7</span>, <span class="s">&quot;Stand mixer&quot;</span>, <span class="t">BigDecimal</span>(<span class="s">&quot;299.99&quot;</span>))),
+    <span class="t">Item</span>(<span class="t">Product</span>(<span class="n">9</span>, <span class="s">&quot;Whisk&quot;</span>, <span class="t">BigDecimal</span>(<span class="s">&quot;4.50&quot;</span>)), quantity = <span class="n">2</span>)
+  ),
+  created = <span class="t">Instant</span>.parse(<span class="s">&quot;2026-12-31T12:30:45Z&quot;</span>),
+  shipped = <span class="k">true</span>
+)</code></pre>
+<pre class="code"><code class="language-scala">println(writeToString(order))
+<span class="c">// {&quot;id&quot;:1,&quot;items&quot;:[{&quot;product&quot;:{&quot;id&quot;:7,&quot;name&quot;:&quot;Stand mixer&quot;,&quot;price&quot;:299.99}},{&quot;product&quot;:{&quot;id&quot;:9,&quot;name&quot;:&quot;Whisk&quot;,&quot;price&quot;:4.50},&quot;quantity&quot;:2}],&quot;created&quot;:&quot;2026-12-31T12:30:45Z&quot;,&quot;shipped&quot;:true}</span></code></pre>
+<p>There is no <code>quantity</code> in the first item and no <code>comment</code>, because fields with default values are skipped.
+To get JSON for humans, turn on indentation:</p>
+<pre class="code"><code class="language-scala">println(writeToString(order, <span class="t">WriterConfig</span>.withIndentionStep(<span class="n">2</span>)))
+<span class="c">// {</span>
+<span class="c">//   &quot;id&quot;: 1,</span>
+<span class="c">//   &quot;items&quot;: [</span>
+<span class="c">//     {</span>
+<span class="c">//       &quot;product&quot;: {</span>
+<span class="c">//         &quot;id&quot;: 7,</span>
+<span class="c">//         &quot;name&quot;: &quot;Stand mixer&quot;,</span>
+<span class="c">//         &quot;price&quot;: 299.99</span>
+<span class="c">//       }</span>
+<span class="c">//     },</span>
+<span class="c">//     {</span>
+<span class="c">//       &quot;product&quot;: {</span>
+<span class="c">//         &quot;id&quot;: 9,</span>
+<span class="c">//         &quot;name&quot;: &quot;Whisk&quot;,</span>
+<span class="c">//         &quot;price&quot;: 4.50</span>
+<span class="c">//       },</span>
+<span class="c">//       &quot;quantity&quot;: 2</span>
+<span class="c">//     }</span>
+<span class="c">//   ],</span>
+<span class="c">//   &quot;created&quot;: &quot;2026-12-31T12:30:45Z&quot;,</span>
+<span class="c">//   &quot;shipped&quot;: true</span>
+<span class="c">// }</span></code></pre>
+<h2 id="parse">Parse</h2>
+<pre class="code"><code class="language-scala"><span class="k">val</span> json = <span class="s">&quot;&quot;&quot;{&quot;id&quot;:2,&quot;items&quot;:[],&quot;created&quot;:&quot;2027-01-01T00:00:00Z&quot;}&quot;&quot;&quot;</span></code></pre>
+<pre class="code"><code class="language-scala">println(readFromString[<span class="t">Order</span>](json))
+<span class="c">// Order(2,List(),2027-01-01T00:00:00Z,false,None)</span></code></pre>
+<p>Fields with default values are optional in JSON too. All other fields are required, except collections and options.</p>
+<h2 id="handle-errors">Handle errors</h2>
+<p>Parsing stops at the first error, and throws <code>JsonReaderException</code> with its position. Here <code>id</code> isn't a number:</p>
+<pre class="code dump"><code class="language-scala">readFromString[<span class="t">Order</span>](<span class="s">&quot;&quot;&quot;{&quot;id&quot;:&quot;two&quot;,&quot;items&quot;:[]}&quot;&quot;&quot;</span>)
+<span class="c">// JsonReaderException: illegal number, offset: 0x00000006, buf:</span>
+<span class="c">// +----------+-------------------------------------------------+------------------+</span>
+<span class="c">// |          |  0  1  2  3  4  5  6  7  8  9  a  b  c  d  e  f | 0123456789abcdef |</span>
+<span class="c">// +----------+-------------------------------------------------+------------------+</span>
+<span class="c">// | 00000000 | 7b 22 69 64 22 3a 22 74 77 6f 22 2c 22 69 74 65 | {&quot;id&quot;:&quot;two&quot;,&quot;ite |</span>
+<span class="c">// | 00000010 | 6d 73 22 3a 5b 5d 7d                            | ms&quot;:[]}          |</span>
+<span class="c">// +----------+-------------------------------------------------+------------------+</span></code></pre>
+<h2 id="run-it">Run it</h2>
+<pre class="code"><code class="language-sh">scala-cli getting-started.sc</code></pre>
+<p>The last snippet stops the script with an error, so remove it or wrap it by <code>scala.util.Try</code>.</p>
+<p>For files and network use bytes instead of strings, that is much faster: <code>readFromArray</code> and <code>writeToArray</code> for byte
+arrays, <code>readFromStream</code> and <code>writeToStream</code> for streams, or <code>readFromByteBuffer</code> and <code>writeToByteBuffer</code> for byte buffers.</p>
+<h2 id="challenge">Challenge</h2>
+<ul>
+<li><strong>Warm-up.</strong> Add <code>giftWrap: Boolean = false</code> to <code>Order</code>, and wrap your order. How does JSON of other orders change?</li>
+<li><strong>Twist.</strong> Remove <code>name</code> from a product in JSON, and guess the error before you run it. Then do the same with <code>quantity</code></li>
+<li><strong>Boss level.</strong> Save the recipe of your favorite dish: ingredients with amounts in a map, and cooking time as
+<code>java.time.Duration</code>. Then parse it back, and check that nothing is lost</li>
+</ul>
+<details>
+<summary>Show a solution of the boss level</summary>
+<pre class="code"><code class="language-scala"><span class="k">import</span> java.time.<span class="t">Duration</span>
+
+<span class="k">case</span> <span class="k">class</span> <span class="t">Recipe</span>(dish: <span class="t">String</span>, ingredients: <span class="t">Map</span>[<span class="t">String</span>, <span class="t">BigDecimal</span>], time: <span class="t">Duration</span>)
+
+<span class="k">given</span> recipeCodec: <span class="t">JsonValueCodec</span>[<span class="t">Recipe</span>] = <span class="t">JsonCodecMaker</span>.make
+
+<span class="k">val</span> pancakes = <span class="t">Recipe</span>(<span class="s">&quot;Pancakes&quot;</span>, <span class="t">Map</span>(<span class="s">&quot;eggs&quot;</span> -&gt; <span class="n">2</span>, <span class="s">&quot;milk, l&quot;</span> -&gt; <span class="t">BigDecimal</span>(<span class="s">&quot;0.5&quot;</span>)), <span class="t">Duration</span>.ofMinutes(<span class="n">20</span>))</code></pre>
+<pre class="code"><code class="language-scala">println(writeToString(pancakes))
+<span class="c">// {&quot;dish&quot;:&quot;Pancakes&quot;,&quot;ingredients&quot;:{&quot;eggs&quot;:2,&quot;milk, l&quot;:0.5},&quot;time&quot;:&quot;PT20M&quot;}</span>
+println(readFromString[<span class="t">Recipe</span>](writeToString(pancakes)) == pancakes)
+<span class="c">// true</span></code></pre>
+</details>
+
+<footer>
+<div class="siblings"><a href="../../docs/tutorials/index.html"><small>Previous</small>Tutorials</a><a href="../../docs/tutorials/compile-time-configuration.html"><small>Next</small>Use compile-time configuration</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/tutorials/getting-started.md">Improve this page</a>
+</footer>
+</main>
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#prerequisites">Prerequisites</a></li>
+<li><a href="#add-dependencies">Add dependencies</a></li>
+<li><a href="#define-data">Define data</a></li>
+<li><a href="#derive-a-codec">Derive a codec</a></li>
+<li><a href="#serialize">Serialize</a></li>
+<li><a href="#parse">Parse</a></li>
+<li><a href="#handle-errors">Handle errors</a></li>
+<li><a href="#run-it">Run it</a></li>
+<li><a href="#challenge">Challenge</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>

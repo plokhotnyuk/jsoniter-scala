@@ -1,0 +1,758 @@
+<!DOCTYPE html><html data-pathToRoot="../../../../" data-rawLocation="com/github/plokhotnyuk/jsoniter_scala/decimal64" data-dynamicSideMenu="false"><head><meta charset="utf-8"></meta><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"></meta><title>com.github.plokhotnyuk.jsoniter_scala.decimal64</title><link rel="shortcut icon" type="image/x-icon" href="../../../../favicon.ico"></link><script type="text/javascript" src="../../../../scripts/theme.js"></script><script type="text/javascript" src="../../../../scripts/searchData.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/scastieConfiguration.js" defer="true"></script><link rel="stylesheet" href="../../../../styles/theme/bundle.css"></link><link rel="stylesheet" href="../../../../styles/theme/components/bundle.css"></link><link rel="stylesheet" href="../../../../styles/theme/components/button/bundle.css"></link><link rel="stylesheet" href="../../../../styles/theme/layout/bundle.css"></link><link rel="stylesheet" href="../../../../styles/dotty-icons.css"></link><link rel="stylesheet" href="../../../../styles/filter-bar.css"></link><link rel="stylesheet" href="../../../../styles/searchbar.css"></link><link rel="stylesheet" href="../../../../styles/social-links.css"></link><link rel="stylesheet" href="../../../../styles/versions-dropdown.css"></link><link rel="stylesheet" href="../../../../styles/content-contributors.css"></link><script type="text/javascript" src="../../../../hljs/highlight.pack.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/hljs-scala3.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/ux.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/common/component.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/common/utils.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/components/FilterBar.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/components/DocumentableList.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/components/Input.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/components/FilterGroup.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/components/Filter.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/scaladoc-scalajs.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/contributors.js" defer="true"></script><script type="text/javascript" src="https://d3js.org/d3.v6.min.js" defer="true"></script><script type="text/javascript" src="https://cdn.jsdelivr.net/npm/graphlib-dot@0.6.2/dist/graphlib-dot.min.js" defer="true"></script><script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/dagre-d3/0.6.1/dagre-d3.min.js" defer="true"></script><script type="text/javascript" src="https://scastie.scala-lang.org/embedded.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/data.js" defer="true"></script><script>var pathToRoot = "../../../../";</script></head><body><div id=""><div id="header" class="body-small"><div class="header-container-left"><a href="../../../../" class="logo-container"><span class="project-name h300">jsoniter-scala-decimal64</span></a><span onclick="dropdownHandler(event)" class="text-button with-arrow" id="dropdown-trigger"><a></a></span><div id="version-dropdown" class="dropdown-menu"></div></div><div class="header-container-right"><button id="search-toggle" class="icon-button"></button><span id="theme-toggle" class="icon-button"></span><span id="mobile-menu-toggle" class="icon-button hamburger"></span></div></div><div id="mobile-menu"><div class="mobile-menu-header body-small"><span class="mobile-menu-logo"><span class="project-name h300">jsoniter-scala-decimal64</span></span><button id="mobile-menu-close" class="icon-button close"></button></div><div class="mobile-menu-container body-medium"><input id="mobile-scaladoc-searchbar-input" class="scaladoc-searchbar-input" type="search" placeholder="Find anything"></input><span id="mobile-theme-toggle" class="mobile-menu-item mode"></span></div></div><span id="mobile-sidebar-toggle" class="floating-button"></span><div id="leftColumn" class="body-small"><div class="switcher-container"><a id="api-nav-button" class="switcher h100 selected" href="../../../../index.html">API</a></div><nav id="api-nav" class="side-menu"><div class="ni n0 expanded"><span class="nh h100 selected"><button class="ar icon-button expanded"></button><a href="#"><span class="micon pa"></span><span>com.github.plokhotnyuk.jsoniter_scala.decimal64</span></a></span><div class="ni n1 "><span class="nh "><a href="decimal64/CanDivide$.html"><span class="micon ob"></span><span>CanDivide</span></a></span></div><div class="ni n1 "><span class="nh "><a href="decimal64/CanDivide.html"><span class="micon cl"></span><span>CanDivide</span></a></span></div><div class="ni n1 "><span class="nh "><a href="decimal64/CanMultiply$.html"><span class="micon ob"></span><span>CanMultiply</span></a></span></div><div class="ni n1 "><span class="nh "><a href="decimal64/CanMultiply.html"><span class="micon cl"></span><span>CanMultiply</span></a></span></div><div class="ni n1 "><span class="nh "><a href="decimal64/Decimal64$.html"><span class="micon ob"></span><span>Decimal64</span></a></span></div><div class="ni n1 "><span class="nh "><a href="decimal64/Decimal64Formatter$.html"><span class="micon ob"></span><span>Decimal64Formatter</span></a></span></div><div class="ni n1 "><span class="nh "><a href="decimal64/Decimal64Interpolator$.html"><span class="micon ob"></span><span>Decimal64Interpolator</span></a></span></div><div class="ni n1 "><span class="nh "><a href="decimal64/Decimal64LongBits$.html"><span class="micon ob"></span><span>Decimal64LongBits</span></a></span></div><div class="ni n1 "><span class="nh "><a href="decimal64/NoUnit.html"><span class="micon tr"></span><span>NoUnit</span></a></span></div><div class="ni n1 "><span class="nh "><a href="decimal64/UnitProduct.html"><span class="micon cl"></span><span>UnitProduct</span></a></span></div><div class="ni n1 "><span class="nh "><a href="decimal64/UnitProduct$.html"><span class="micon ob"></span><span>UnitProduct</span></a></span></div></div></nav></div><div id="footer" class="body-small"><div class="left-container">Generated with</div><div class="right-container"><div class="text"></div></div><div class="text-mobile"></div></div><div id="scaladoc-searchBar"></div><div id="main"><div class="breadcrumbs container"><a href="../../../../index.html">jsoniter-scala-decimal64</a>/<a href="decimal64.html">com.github.plokhotnyuk.jsoniter_scala.decimal64</a></div><div id="content" class="body-medium"><div><div class="cover-header">
+ <span class="icon"><span class="micon pa"></span></span>
+ <h1 class="h600 single">com.github.plokhotnyuk.jsoniter_scala.decimal64</h1>
+</div>
+<div class="fqname body-large">
+ <span></span>
+</div>
+<div class="main-signature mono-small-block">
+ <div class="signature">
+  <span class="modifiers"></span><span class="kind"><span t="k">package </span></span><a href="decimal64.html" t="n" class="documentableName ">com.github.plokhotnyuk.jsoniter_scala.decimal64</a>
+ </div>
+</div>
+<section id="members-list">
+ <h2 class="h500">Members list</h2>
+ <div class="documentableFilter">
+  <div class="filtersContainer"></div>
+  <input class="filterableInput" placeholder="Filter by any phrase" data-test-id="filterBarInput" type="search"><button class="clearButton label-only-button" data-test-id="filterBarClearButton">Clear all</button>
+ </div>
+ <div class="membersList expand">
+  <div class="tabs">
+   <div class="contents">
+    <section id="Type-members">
+     <div data-togglable="Type members" class="tab expand">
+      <div class="member-group-header">
+       <h3 data-togglable="Type members" class="h400">Type members</h3>
+      </div>
+      <section id="Classlikes">
+       <div class="documentableList expand">
+        <div class="documentableList-expander">
+         <button class="icon-button show-content expand"></button>
+         <h4 class="groupHeader h200">Classlikes</h4>
+        </div>
+        <div class="documentableElement">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">object </span></span><a href="decimal64/CanDivide$.html" t="n" class="documentableName ">CanDivide</a>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Ways to find the unit of a quotient, that are used by the compiler.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Ways to find the unit of a quotient, that are used by the compiler.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Companion</dt>
+              <dd class="body-medium">
+               <a href="decimal64/CanDivide.html">class</a>
+              </dd>
+              <dt class="body-small">Supertypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <div>
+                 class <span data-unresolved-link="" t="n">Object</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Matchable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Any</span>
+                </div>
+                <span></span>
+               </div>
+              </dd>
+              <dt class="body-small">Self type</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <span></span>
+                <div>
+                 <a href="decimal64/CanDivide$.html" t="n">CanDivide</a>.<span t="k">type</span>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" data-f-keywords="final">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"><span t="k">final </span></span><span class="kind"><span t="k">class </span></span><a href="decimal64/CanDivide.html" t="n" class="documentableName ">CanDivide</a>[<span t="k"></span><span data-unresolved-link="" t="t">C</span>, <span t="k"></span><span data-unresolved-link="" t="t">A</span>, <span t="k"></span><span data-unresolved-link="" t="t">B</span>]
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Evidence that <code>C / A = B</code> for units of measurement. Is derived from <a href="decimal64/UnitProduct.html">UnitProduct</a> by the compiler, see details there.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Evidence that <code>C / A = B</code> for units of measurement. Is derived from <a href="decimal64/UnitProduct.html">UnitProduct</a> by the compiler, see details there.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Companion</dt>
+              <dd class="body-medium">
+               <a href="decimal64/CanDivide$.html">object</a>
+              </dd>
+              <dt class="body-small">Supertypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <div>
+                 class <span data-unresolved-link="" t="n">Object</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Matchable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Any</span>
+                </div>
+                <span></span>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">object </span></span><a href="decimal64/CanMultiply$.html" t="n" class="documentableName ">CanMultiply</a>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Ways to find the unit of a product, that are used by the compiler.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Ways to find the unit of a product, that are used by the compiler.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Companion</dt>
+              <dd class="body-medium">
+               <a href="decimal64/CanMultiply.html">class</a>
+              </dd>
+              <dt class="body-small">Supertypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <div>
+                 class <span data-unresolved-link="" t="n">Object</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Matchable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Any</span>
+                </div>
+                <span></span>
+               </div>
+              </dd>
+              <dt class="body-small">Self type</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <span></span>
+                <div>
+                 <a href="decimal64/CanMultiply$.html" t="n">CanMultiply</a>.<span t="k">type</span>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" data-f-keywords="final">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"><span t="k">final </span></span><span class="kind"><span t="k">class </span></span><a href="decimal64/CanMultiply.html" t="n" class="documentableName ">CanMultiply</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>, <span t="k"></span><span data-unresolved-link="" t="t">B</span>, <span t="k"></span><span data-unresolved-link="" t="t">C</span>]
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Evidence that <code>A * B = C</code> for units of measurement. Is derived from <a href="decimal64/UnitProduct.html">UnitProduct</a> by the compiler, see details there.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Evidence that <code>A * B = C</code> for units of measurement. Is derived from <a href="decimal64/UnitProduct.html">UnitProduct</a> by the compiler, see details there.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Companion</dt>
+              <dd class="body-medium">
+               <a href="decimal64/CanMultiply$.html">object</a>
+              </dd>
+              <dt class="body-small">Supertypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <div>
+                 class <span data-unresolved-link="" t="n">Object</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Matchable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Any</span>
+                </div>
+                <span></span>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">object </span></span><a href="decimal64/Decimal64$.html" t="n" class="documentableName ">Decimal64</a>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Constructors, conversions, arithmetic, and comparison operations for <span data-unresolved-link="">Decimal64</span> values.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Constructors, conversions, arithmetic, and comparison operations for <span data-unresolved-link="">Decimal64</span> values.</p>
+              <p>All operations accept <code>0L</code> bits, that fill new arrays, as zero. Exceptions are thrown without stack traces.</p>
+              <p>Rounding half to even is the default and the fastest, no other rounding mode speeds up operations. With other modes <code>+</code>, <code>-</code>, <code>fma</code>, and <code>fromDouble</code> can be up to 2 times slower, while the rest of operations have almost the same speed.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Supertypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <div>
+                 class <span data-unresolved-link="" t="n">Object</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Matchable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Any</span>
+                </div>
+                <span></span>
+               </div>
+              </dd>
+              <dt class="body-small">Self type</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <span></span>
+                <div>
+                 <a href="decimal64/Decimal64$.html" t="n">Decimal64</a>.<span t="k">type</span>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">object </span></span><a href="decimal64/Decimal64Formatter$.html" t="n" class="documentableName ">Decimal64Formatter</a>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Is called by the code that is generated by the <code>d64</code> interpolator.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Is called by the code that is generated by the <code>d64</code> interpolator.</p>
+              <p>Flags are bits in the order of <code>-#+ 0,(</code> characters, the next bit is for upper case. The width is 0 when it isn't specified. Widths and precisions of numeric conversions should be from 0 to 291, otherwise <code>IllegalArgumentException</code> is thrown.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Supertypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <div>
+                 class <span data-unresolved-link="" t="n">Object</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Matchable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Any</span>
+                </div>
+                <span></span>
+               </div>
+              </dd>
+              <dt class="body-small">Self type</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <span></span>
+                <div>
+                 <a href="decimal64/Decimal64Formatter$.html" t="n">Decimal64Formatter</a>.<span t="k">type</span>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">object </span></span><a href="decimal64/Decimal64Interpolator$.html" t="n" class="documentableName ">Decimal64Interpolator</a>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Is called by the compiler for <code>d64"..."</code> literals, use them instead.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Is called by the compiler for <code>d64"..."</code> literals, use them instead.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Supertypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <div>
+                 class <span data-unresolved-link="" t="n">Object</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Matchable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Any</span>
+                </div>
+                <span></span>
+               </div>
+              </dd>
+              <dt class="body-small">Self type</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <span></span>
+                <div>
+                 <a href="decimal64/Decimal64Interpolator$.html" t="n">Decimal64Interpolator</a>.<span t="k">type</span>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="signature-short"><span class="modifiers"></span><span class="kind"><span t="k">object </span></span><a href="decimal64/Decimal64LongBits$.html" t="n" class="documentableName ">Decimal64LongBits</a><span t="k"> extends </span><span data-unresolved-link="" t="t">LongBits</span>[<span data-unresolved-link="" t="t">Any</span>]</span><span class="signature-long"></span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Is used by inlined code of <code>Opt</code> for numbers with any unit.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Is used by inlined code of <code>Opt</code> for numbers with any unit.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Supertypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <div>
+                 trait <span data-unresolved-link="" t="n">LongBits</span>[<span data-unresolved-link="" t="t">Any</span>]
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Object</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Matchable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Any</span>
+                </div>
+                <span></span>
+               </div>
+              </dd>
+              <dt class="body-small">Self type</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <span></span>
+                <div>
+                 <a href="decimal64/Decimal64LongBits$.html" t="n">Decimal64LongBits</a>.<span t="k">type</span>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" data-f-keywords="sealed">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"><span t="k">sealed </span></span><span class="kind"><span t="k">trait </span></span><a href="decimal64/NoUnit.html" t="n" class="documentableName ">NoUnit</a>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>The unit of numbers that have no unit of measurement.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>The unit of numbers that have no unit of measurement.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Supertypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <div>
+                 class <span data-unresolved-link="" t="n">Object</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Matchable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Any</span>
+                </div>
+                <span></span>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" data-f-keywords="final">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"><span t="k">final </span></span><span class="kind"><span t="k">class </span></span><a href="decimal64/UnitProduct.html" t="n" class="documentableName ">UnitProduct</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>, <span t="k"></span><span data-unresolved-link="" t="t">B</span>, <span t="k"></span><span data-unresolved-link="" t="t">C</span>]
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Declares that <code>A * B = C</code> for units of measurement. Allows <code>A * B</code>, <code>B * A</code>, <code>C / A</code>, and <code>C / B</code> for <a href="decimal64.html#Decimal64Of-0">Decimal64Of</a>:</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Declares that <code>A * B = C</code> for units of measurement. Allows <code>A * B</code>, <code>B * A</code>, <code>C / A</code>, and <code>C / B</code> for <a href="decimal64.html#Decimal64Of-0">Decimal64Of</a>:</p>
+              <div class="snippet mono-small-block">
+               <pre><code class="language-"><span line-number="1" class=""><span class="tooltip-container"></span>given total: UnitProduct["price", "quantity", "amount"] = UnitProduct.of
+</span></code></pre>
+               <div class="buttons"></div>
+              </div>
+              <p>Declare each product once, without the swapped one, and without <a href="decimal64/NoUnit.html">NoUnit</a> as a factor. If declarations from the same scope give different units for the same operation, it isn't compiled as ambiguous, until the expected type selects one of them.</p>
+              <p>Keep all products in a single object, because conflicts between scopes aren't reported: declarations and imports of an inner scope silently hide ones of outer scopes, and any of them hide ones from companions.</p>
+              <p>Give names to instances, because generated names of anonymous ones are the same for all string literals. Import them by <code>import x.given</code>, or define them in companions of types that are used as units, where they are found without imports.</p>
+              <p><strong>How the compiler computes units of products:</strong> no macros are used, only the search of implicit values. For <code>price * quantity</code>:</p>
+              <ol>
+               <li>Units of operands are known: <code>A = "price"</code>, <code>B = "quantity"</code>. The unit <code>C</code> of the result is unknown, or is taken from the expected type, or from the last argument of <code>fma</code>.</li>
+               <li>The operator requires evidence of <code>CanMultiply["price", "quantity", C]</code>, and its companion has 2 ways to get it: from <code>UnitProduct["price", "quantity", C]</code> or from the swapped <code>UnitProduct["quantity", "price", C]</code>.</li>
+               <li>The compiler searches for both. The only found declaration sets <code>C = "amount"</code>, so the result is <code>Decimal64Of["amount"]</code>. If both are found with different units, or none of them, then the operation isn't compiled.</li>
+               <li>The operator is inlined to a call of the same operation for <a href="decimal64.html#Decimal64-0">Decimal64</a>, and the evidence is dropped.</li>
+              </ol>
+              <p>Division works in the same way: <code>amount / price</code> requires <code>CanDivide["amount", "price", B]</code>, that is found by units of the product and any of its factors. Generic declarations, like <code>given [C, M]: UnitProduct[("price", C, M), ("quantity", M), ("amount", C)]</code>, work for all currencies and measures, because the compiler infers <code>C</code> and <code>M</code> from units of operands.</p>
+              <p>Only declared products are found, units aren't simplified: <code>m / s * s</code> isn't <code>m</code> without declarations for both operations.</p>
+              <p><strong>Cost:</strong> nothing in runtime, there are no evidences in the bytecode. Each multiplication or division that changes the unit takes 0.3-0.4 ms of compilation time by the warmed up compiler, while multiplication without units takes 0.1-0.15 ms. So 1000 of them add about 0.2-0.3 seconds. The number of declarations has almost no effect: up to 0.1 ms more for 100 products than for one. Was measured by Scala 3.3.9 and 3.10.1 with JDK 25 on Apple M5 Pro.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Companion</dt>
+              <dd class="body-medium">
+               <a href="decimal64/UnitProduct$.html">object</a>
+              </dd>
+              <dt class="body-small">Supertypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <div>
+                 class <span data-unresolved-link="" t="n">Object</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Matchable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Any</span>
+                </div>
+                <span></span>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">object </span></span><a href="decimal64/UnitProduct$.html" t="n" class="documentableName ">UnitProduct</a>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Creates declarations of products for units of measurement.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Creates declarations of products for units of measurement.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Companion</dt>
+              <dd class="body-medium">
+               <a href="decimal64/UnitProduct.html">class</a>
+              </dd>
+              <dt class="body-small">Supertypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <div>
+                 class <span data-unresolved-link="" t="n">Object</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Matchable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Any</span>
+                </div>
+                <span></span>
+               </div>
+              </dd>
+              <dt class="body-small">Self type</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <span></span>
+                <div>
+                 <a href="decimal64/UnitProduct$.html" t="n">UnitProduct</a>.<span t="k">type</span>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+       </div>
+      </section>
+      <section id="Types">
+       <div class="documentableList expand">
+        <div class="documentableList-expander">
+         <button class="icon-button show-content expand"></button>
+         <h4 class="groupHeader h200">Types</h4>
+        </div>
+        <div class="documentableElement" id="Decimal64-0">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">type </span></span><a href="decimal64.html#Decimal64-0" t="n" class="documentableName ">Decimal64</a> = <a href="decimal64/Decimal64$.html#Of-0" t="t">Of</a>[<a href="decimal64/NoUnit.html" t="t">NoUnit</a>]
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>A 64-bit decimal floating-point number of the IEEE 754-2008 standard that is stored without boxing as <code>Long</code> bits in the binary integer significand (BID) format.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>A 64-bit decimal floating-point number of the IEEE 754-2008 standard that is stored without boxing as <code>Long</code> bits in the binary integer significand (BID) format.</p>
+              <p>Has up to 16 significant digits, finite non-zero values have absolute values from <code>1E-398</code> to <code>9.999999999999999E+384</code>. All constructors and operations return canonized values: without trailing zeros, so <code>1.0</code> and <code>1.00</code> have the same bits, with the only zero and the only NaN. The only exception is values that aren't less than <code>1E+370</code> by the absolute value and have less than 16 digits: their significands are padded by zeros because of the maximal exponent, so these zeros are returned by <code>unscaledValue</code>, <code>toBigDecimal</code>, and conversions to strings, like <code>1.0E+370</code>.</p>
+              <p>There are no implicit conversions from or to other numeric types, because they can round silently.</p>
+              <p><code>==</code>, <code>!=</code>, and <code>hashCode</code> work with bits as for <code>Long</code>, so are numeric for canonized values, also in collections and case classes. They differ from <code>===</code> and <code>=!=</code> only for NaN, that is equal to itself, and <code>0L</code> bits (see below). Comparison with values of other types by <code>==</code> and <code>!=</code> isn't compiled. New arrays are filled by <code>0L</code> bits, that is zero numerically, but isn't equal to <code>Decimal64.Zero</code> by <code>==</code>, so use <code>Array.fill(n)(Decimal64.Zero)</code> instead.</p>
+              <p><code>toString</code> cannot be redefined for opaque types, so it prints bits. Use the <code>d64</code> interpolator, <code>show</code>, <code>toPlainString</code>, or <code>toScientificString</code> instead.</p>
+              <p>Is a number without a unit of measurement, see <a href="decimal64.html#Decimal64Of-0">Decimal64Of</a> for numbers with them.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small"></dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" id="Decimal64Of-0">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">type </span></span><a href="decimal64.html#Decimal64Of-0" t="n" class="documentableName ">Decimal64Of</a>[<span t="k"></span><span data-unresolved-link="" t="t">U</span>] = <a href="decimal64/Decimal64$.html#Of-0" t="t">Of</a>[<span data-unresolved-link="" t="t">U</span>]
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>A <a href="decimal64.html#Decimal64-0">Decimal64</a> number with the unit of measurement <code>U</code>, that exists in compile time only. Any type can be used as a unit, for example, a string literal: <code>type Price = Decimal64Of["price"]</code>.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>A <a href="decimal64.html#Decimal64-0">Decimal64</a> number with the unit of measurement <code>U</code>, that exists in compile time only. Any type can be used as a unit, for example, a string literal: <code>type Price = Decimal64Of["price"]</code>.</p>
+              <p>Only numbers with the same unit can be added, subtracted, or compared. Multiplication and division by <a href="decimal64.html#Decimal64-0">Decimal64</a> keep the unit, division by a number with the same unit returns <a href="decimal64.html#Decimal64-0">Decimal64</a>. Other combinations of units need <a href="decimal64/UnitProduct.html">UnitProduct</a>.</p>
+              <p>Use <code>Decimal64.fromString("19.99").as["price"]</code> to add the unit, and <code>toDecimal64</code> to remove it.</p>
+              <p>Use <code>xs.total</code> for sums of collections and arrays, because <code>xs.sum</code> isn't compiled for numbers with units.</p>
+              <p>Units don't exist in runtime, so matching by types, like <code>case x: Decimal64Of["price"]</code>, isn't compiled. The exception is <code>inline x match</code>, that silently skips such cases and selects <code>case _</code>, so use <code>inline erasedValue[U] match</code> instead.</p>
+              <p>Pass <code>Decimal64.Of</code> instead of this alias as an argument for <code>F[_]</code>, because the alias crashes compilers of Scala 3.9+.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small"></dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+       </div>
+      </section>
+     </div>
+    </section>
+    <section id="Extensions">
+     <div data-togglable="Extensions" class="tab expand">
+      <div class="member-group-header">
+       <h3 data-togglable="Extensions" class="h400">Extensions</h3>
+      </div>
+      <section id="Extensions">
+       <div class="documentableList expand">
+        <div class="documentableList-expander">
+         <button class="icon-button show-content expand"></button>
+         <h4 class="groupHeader h200">Extensions</h4>
+        </div>
+        <div>
+         <span class="groupHeader"><span t="k">extension </span>(<span t="k"></span><span t="k">inline </span><span data-unresolved-link="" t="n">sc</span>: <span data-unresolved-link="" t="t">StringContext</span>)</span>
+         <div class="documentableElement" id="d64-fffffda6" data-f-keywords="inline">
+          <div class="documentableElement-expander">
+           <button class="icon-button ar show-content"></button>
+           <div class="header monospace mono-medium">
+            <div class="signature">
+             <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="decimal64.html#d64-fffffda6" t="n" class="documentableName ">d64</a>(<span t="k"></span><span t="k">inline </span><span data-unresolved-link="" t="n">args</span>: <span data-unresolved-link="" t="t">Any</span>*): <span data-unresolved-link="" t="t">String</span>
+            </div>
+           </div>
+          </div>
+          <div class="docs">
+           <span class="modifiers"></span>
+           <div>
+            <div class="originInfo"></div>
+            <div class="memberDocumentation">
+             <div class="documentableBrief doc">
+              <p>Formats in the same way as the standard <code>f</code> interpolator, but also supports <a href="decimal64.html#Decimal64-0">Decimal64</a> values, like <code>d64"total: $x%,.2f"</code>. Formats are parsed and checked in compile time.</p>
+             </div>
+             <div class="cover">
+              <div class="doc">
+               <p>Formats in the same way as the standard <code>f</code> interpolator, but also supports <a href="decimal64.html#Decimal64-0">Decimal64</a> values, like <code>d64"total: $x%,.2f"</code>. Formats are parsed and checked in compile time.</p>
+               <p><a href="decimal64.html#Decimal64-0">Decimal64</a> values, including values of its subtypes and opaque types like <code>opaque type Price = Decimal64</code>, are printed by the <code>show</code> method when they have no format specifiers. Supported conversions for them are <code>%s</code>, <code>%f</code>, <code>%e</code>, and <code>%g</code> with flags, width, and precision (up to 291) as for <code>java.math.BigDecimal</code>: digits are rounded half up, the default locale is used. Non-finite values are printed as for <code>Double</code>.</p>
+               <p>Exponents of <code>%e</code> and <code>%g</code> have 2 digits at least, while <code>String.format</code> can print one digit for <code>java.math.BigDecimal</code> values, like <code>1.234567891e+9</code> for <code>%.9e</code>. Locales with other digits than ASCII ones are formatted by <code>String.format</code>, so its form of exponents is kept for them.</p>
+               <p>Unsupported format specifiers and indexes of arguments aren't compiled. Also, arguments aren't compiled if bits can be printed for them: types with <a href="decimal64.html#Decimal64-0">Decimal64</a> in type parameters, like <code>List[Decimal64]</code> or <code>Opt[Decimal64]</code>, and collections that extend them. That isn't checked for <code>Any</code>, unbounded type parameters, and fields of case classes.</p>
+              </div>
+              <h2 class="h200">Attributes</h2>
+              <dl class="attributes attributes-small"></dl>
+             </div>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+       </div>
+      </section>
+     </div>
+    </section>
+   </div>
+  </div>
+ </div>
+</section></div><div id="toc" class="body-small"><div id="toc-container"><span class="toc-title h200">In this article</span><nav class="toc-nav"><ul class="toc-list"><li><a href="#members-list">Members list</a><ul><li><a href="#Type-members">Type members</a><ul><li><a href="#Classlikes">Classlikes</a></li><li><a href="#Types">Types</a></li></ul></li><li><a href="#Extensions">Extensions</a><ul><li><a href="#Extensions">Extensions</a></li></ul></li></ul></li></ul></nav></div></div></div><div id="footer" class="body-small mobile-footer"><div class="left-container">Generated with</div><div class="right-container"><div class="text"></div></div><div class="text-mobile"></div></div></div></div></body></html>

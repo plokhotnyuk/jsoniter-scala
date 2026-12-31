@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contribute - jsoniter-scala</title>
+<meta name="description" content="Improvements of docs, code, and tests are welcome. Found a problem, but don't want to fix it? Report it.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../../docs/tutorials/getting-started.html">Getting started</a></li>
+<li><a href="../../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../../docs/tutorials/runtime-configuration.html">Use runtime configuration</a></li>
+<li><a href="../../docs/tutorials/algebraic-data-types.html">Derive codecs for algebraic data types</a></li>
+<li><a href="../../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../../docs/tutorials/decimal64.html">Calculate with Decimal64</a></li>
+<li><a href="../../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../../docs/how-tos/rename-names.html">Rename fields, classes, and enum values</a></li>
+<li><a href="../../docs/how-tos/adt-representations.html">Choose a representation of ADTs</a></li>
+<li><a href="../../docs/how-tos/default-and-null-values.html">Control default, empty, and null values</a></li>
+<li><a href="../../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../../docs/how-tos/flat-objects.html">Flatten nested objects</a></li>
+<li><a href="../../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../../docs/how-tos/schemaless-json.html">Parse schemaless JSON</a></li>
+<li><a href="../../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../../docs/how-tos/binary-data.html">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
+<li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
+<li><a href="../../docs/how-tos/huge-files.html">Process huge files and streams</a></li>
+<li><a href="../../docs/how-tos/compilation-time.html">Reduce compilation time and size of codecs</a></li>
+<li><a href="../../docs/how-tos/stable-json.html">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../../docs/how-tos/run-benchmarks.html">Run benchmarks</a></li>
+<li><a href="../../docs/how-tos/performance.html">Squeeze more performance</a></li>
+</ul>
+</details>
+<details>
+<summary>Reference</summary>
+<ul>
+<li><a href="../../docs/reference/features.html">Features and limitations</a></li>
+<li><a href="../../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../../docs/reference/supported-types.html">Supported types</a></li>
+<li><a href="../../docs/reference/routines.html">Parsing and serialization routines</a></li>
+<li><a href="../../docs/reference/make-methods.html">Methods for codec derivation</a></li>
+<li><a href="../../docs/reference/codec-options.html">Codec options</a></li>
+<li><a href="../../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../../docs/reference/reader-and-writer.html">JsonReader and JsonWriter</a></li>
+<li><a href="../../docs/reference/decimal64.html">Decimal64</a></li>
+<li><a href="../../docs/reference/opt.html">Opt</a></li>
+<li><a href="../../docs/reference/circe.html">Booster for circe</a></li>
+<li><a href="../../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details open>
+<summary>Project</summary>
+<ul>
+<li><a href="../../docs/project/about.html">About the project</a></li>
+<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../../docs/project/known-issues.html">Known issues</a></li>
+<li><a href="../../docs/project/reporting.html">Report an issue</a></li>
+<li><a href="../../docs/project/contributing.html" aria-current="page">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="contribute">Contribute</h1>
+<p>Improvements of docs, code, and tests are welcome. Found a problem, but don't want to fix it? <a href="reporting.html">Report it</a>.</p>
+<h2 id="send-a-pull-request">Send a pull request</h2>
+<ol>
+<li>For a new feature or a big change, <a href="https://github.com/plokhotnyuk/jsoniter-scala/issues">open an issue</a> first, to agree on it before you
+spend time. Start from <a href="https://github.com/plokhotnyuk/jsoniter-scala/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22">good first issues</a> if you
+look for a task</li>
+<li><a href="https://github.com/plokhotnyuk/jsoniter-scala/fork">Fork</a> the repository, and create a branch from <code>master</code></li>
+<li>Add a test that fails, then fix it. Change both versions of macros, for Scala 2 and Scala 3, and all platforms when they
+have the same code</li>
+<li><a href="#run-tests">Run tests</a>, and <a href="#measure-performance">measure</a> if you touched hot code</li>
+<li>Open a pull request that solves one problem. Write &quot;Fixes #123&quot; in its description to close the issue automatically</li>
+</ol>
+<p>GitHub Actions run tests for all platforms on JDK 17 and 25.</p>
+<p>Did AI write a part of your code? Check it as your own, because you answer questions in the review.</p>
+<h2 id="get-sources">Get sources</h2>
+<p>The <code>gh-pages</code> branch has about 10 GB of benchmark results, so clone only the main one:</p>
+<pre class="code"><code class="language-sh">git clone --single-branch https://github.com/plokhotnyuk/jsoniter-scala.git</code></pre>
+<p>The build needs tags. If you work in a fork, get them from the original repository:</p>
+<pre class="code"><code class="language-sh">git remote add upstream https://github.com/plokhotnyuk/jsoniter-scala.git
+git fetch --tags upstream</code></pre>
+<h2 id="install-tools">Install tools</h2>
+<ul>
+<li>JDK 17 or later, and <a href="https://www.scala-sbt.org/">sbt</a></li>
+<li>Node.js 20 for Scala.js</li>
+<li>Clang 15 or later for Scala Native. Use 17 or later, because Scala Native warns about bugs of earlier ones</li>
+</ul>
+<p>On Ubuntu 24.04 or later:</p>
+<pre class="code"><code class="language-sh">sudo apt install clang libstdc++-12-dev libgc-dev</code></pre>
+<p>On macOS:</p>
+<pre class="code"><code class="language-sh">xcode-select --install</code></pre>
+<p>On both, get Node.js by <a href="https://github.com/nvm-sh/nvm">nvm</a>:</p>
+<pre class="code"><code class="language-sh">nvm install 20</code></pre>
+<h2 id="run-tests">Run tests</h2>
+<p>Test one module for JVM, it's the fastest check:</p>
+<pre class="code"><code class="language-sh">sbt jsoniter-scala-coreJVM/test</code></pre>
+<p>Before a pull request, test all modules on all platforms, and check binary compatibility:</p>
+<pre class="code"><code class="language-sh">sbt clean +test +mimaReportBinaryIssues</code></pre>
+<p>See how well tests cover the code:</p>
+<pre class="code"><code class="language-sh">sbt ++2.13.18 clean coverage jsoniter-scala-coreJVM/test jsoniter-scala-circeJVM/test jsoniter-scala-macrosJVM/test jsoniter-scala-benchmarkJVM/test coverageReport</code></pre>
+<p>New versions are also tested with other projects by <a href="https://github.com/scala/community-builds">the community build</a> for
+Scala 2, and <a href="https://github.com/VirtusLab/community-build3">the open community build</a> for Scala 3.</p>
+<h2 id="improve-the-site">Improve the site</h2>
+<p>Pages are Markdown files in <code>jsoniter-scala-docs/site</code>. All code samples are compiled and run by
+<a href="https://scalameta.org/mdoc/">mdoc</a>, so the build fails when a sample is wrong. Build the site to
+<code>jsoniter-scala-docs/target/site</code>:</p>
+<pre class="code"><code class="language-sh">sbt ++3.9.0! jsoniter-scala-docs/makeSite</code></pre>
+<h2 id="try-your-changes-in-other-projects">Try your changes in other projects</h2>
+<p>Publish a snapshot version to your local Ivy repository:</p>
+<pre class="code"><code class="language-sh">sbt clean +publishLocal</code></pre>
+<p>Or to the Maven one:</p>
+<pre class="code"><code class="language-sh">sbt clean +publishM2</code></pre>
+<h2 id="update-dependencies">Update dependencies</h2>
+<p>List available updates of libraries and plugins:</p>
+<pre class="code"><code class="language-sh">sbt <span class="s">&quot;;dependencyUpdates; reload plugins; dependencyUpdates; reload return&quot;</span></code></pre>
+<h2 id="measure-performance">Measure performance</h2>
+<p>Start from <a href="../how-tos/run-benchmarks.html">how to run benchmarks</a>. Compare speed before and after your change.</p>
+<h2 id="add-a-benchmark">Add a benchmark</h2>
+<ul>
+<li>Put its class to <code>jsoniter-scala-benchmark/shared/src/main</code>, near similar ones</li>
+<li>Add a spec that checks results of each method. Specs of <code>Decimal64</code> and <code>Opt</code> are shared by all platforms in
+<code>jsoniter-scala-benchmark/shared/src/test/scala-3</code>, and others are in the directory of each platform</li>
+<li>For Scala Native, add the class to the list in <code>Main.scala</code> of its directory, because classes can't be found in runtime</li>
+<li>Mark methods that use libraries of JVM only by <code>@Platforms(Array(Platform.JVM))</code></li>
+</ul>
+<h2 id="run-all-benchmarks">Run all benchmarks</h2>
+<p>Scripts run benchmarks on all JVMs, and store results in the <code>results</code> directory. They have paths to JVMs of our Linux
+machine, so edit them first:</p>
+<pre class="code"><code class="language-sh">cd jsoniter-scala-benchmark &amp;&amp; ./json.sh</code></pre>
+<p><code>decimal64.sh</code> and <code>opt.sh</code> do the same for other groups.</p>
+<h2 id="release">Release</h2>
+<p>This part is for maintainers. Check compatibility of binaries, sources, and behavior by
+<a href="../reference/compatibility.html">the policy</a>. Then release on a machine with 16 GB of RAM or more:</p>
+<pre class="code"><code class="language-sh">sbt -java-home /usr/lib/jvm/jdk-17 -J-Xmx16g clean release</code></pre>
+<p>Don't push to GitHub until the new version can be downloaded from
+<a href="https://repo1.maven.org/maven2/com/github/plokhotnyuk/jsoniter-scala">Maven Central</a>. Otherwise, checks of binary
+compatibility fail in CI.</p>
+<p>At the end, update the text of the tag in <a href="https://github.com/plokhotnyuk/jsoniter-scala/releases">the list of releases</a>.</p>
+
+<footer>
+<div class="siblings"><a href="../../docs/project/reporting.html"><small>Previous</small>Report an issue</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/project/contributing.md">Improve this page</a>
+</footer>
+</main>
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#send-a-pull-request">Send a pull request</a></li>
+<li><a href="#get-sources">Get sources</a></li>
+<li><a href="#install-tools">Install tools</a></li>
+<li><a href="#run-tests">Run tests</a></li>
+<li><a href="#improve-the-site">Improve the site</a></li>
+<li><a href="#try-your-changes-in-other-projects">Try your changes in other projects</a></li>
+<li><a href="#update-dependencies">Update dependencies</a></li>
+<li><a href="#measure-performance">Measure performance</a></li>
+<li><a href="#add-a-benchmark">Add a benchmark</a></li>
+<li><a href="#run-all-benchmarks">Run all benchmarks</a></li>
+<li><a href="#release">Release</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>

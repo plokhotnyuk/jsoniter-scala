@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Known issues - jsoniter-scala</title>
+<meta name="description" content="Limitations that can surprise you, with workarounds.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../../docs/tutorials/getting-started.html">Getting started</a></li>
+<li><a href="../../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../../docs/tutorials/runtime-configuration.html">Use runtime configuration</a></li>
+<li><a href="../../docs/tutorials/algebraic-data-types.html">Derive codecs for algebraic data types</a></li>
+<li><a href="../../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../../docs/tutorials/decimal64.html">Calculate with Decimal64</a></li>
+<li><a href="../../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../../docs/how-tos/rename-names.html">Rename fields, classes, and enum values</a></li>
+<li><a href="../../docs/how-tos/adt-representations.html">Choose a representation of ADTs</a></li>
+<li><a href="../../docs/how-tos/default-and-null-values.html">Control default, empty, and null values</a></li>
+<li><a href="../../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../../docs/how-tos/flat-objects.html">Flatten nested objects</a></li>
+<li><a href="../../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../../docs/how-tos/schemaless-json.html">Parse schemaless JSON</a></li>
+<li><a href="../../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../../docs/how-tos/binary-data.html">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
+<li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
+<li><a href="../../docs/how-tos/huge-files.html">Process huge files and streams</a></li>
+<li><a href="../../docs/how-tos/compilation-time.html">Reduce compilation time and size of codecs</a></li>
+<li><a href="../../docs/how-tos/stable-json.html">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../../docs/how-tos/run-benchmarks.html">Run benchmarks</a></li>
+<li><a href="../../docs/how-tos/performance.html">Squeeze more performance</a></li>
+</ul>
+</details>
+<details>
+<summary>Reference</summary>
+<ul>
+<li><a href="../../docs/reference/features.html">Features and limitations</a></li>
+<li><a href="../../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../../docs/reference/supported-types.html">Supported types</a></li>
+<li><a href="../../docs/reference/routines.html">Parsing and serialization routines</a></li>
+<li><a href="../../docs/reference/make-methods.html">Methods for codec derivation</a></li>
+<li><a href="../../docs/reference/codec-options.html">Codec options</a></li>
+<li><a href="../../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../../docs/reference/reader-and-writer.html">JsonReader and JsonWriter</a></li>
+<li><a href="../../docs/reference/decimal64.html">Decimal64</a></li>
+<li><a href="../../docs/reference/opt.html">Opt</a></li>
+<li><a href="../../docs/reference/circe.html">Booster for circe</a></li>
+<li><a href="../../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details open>
+<summary>Project</summary>
+<ul>
+<li><a href="../../docs/project/about.html">About the project</a></li>
+<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../../docs/project/known-issues.html" aria-current="page">Known issues</a></li>
+<li><a href="../../docs/project/reporting.html">Report an issue</a></li>
+<li><a href="../../docs/project/contributing.html">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="known-issues">Known issues</h1>
+<p>Limitations that can surprise you, with workarounds.</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._</code></pre>
+<h2 id="parsing">Parsing</h2>
+<h3 id="total-length-of-json-isnt-limited">Total length of JSON isn't limited</h3>
+<p>Check the length before parsing, or wrap the stream to throw an exception, see <a href="../reference/security.html#limit-the-length-of-input">an example</a>.</p>
+<h3 id="nested-calls-of-routines-fail">Nested calls of routines fail</h3>
+<p>Routines reuse the reader or writer of the current thread, so nested calls
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/issues/923">fail with unexpected errors</a> or silently give wrong results.
+Use <a href="../reference/routines.html#nested-calls"><code>...Reentrant</code> versions</a> for all but the innermost call.</p>
+<h3 id="codecs-that-refer-to-each-other-can-overflow-the-stack">Codecs that refer to each other can overflow the stack</h3>
+<p>The compiler rejects recursive types until you <a href="../reference/codec-options.html#limits-for-untrusted-input">allow them</a>. But it doesn't see
+recursion between types that have own implicit codecs:</p>
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Folder</span>(files: <span class="t">List</span>[<span class="t">File</span>])
+
+<span class="k">case</span> <span class="k">class</span> <span class="t">File</span>(name: <span class="t">String</span>, folder: <span class="t">Option</span>[<span class="t">Folder</span>])
+
+<span class="k">object</span> <span class="t">UnsafeCodecs</span> {
+  <span class="k">given</span> folderCodec: <span class="t">JsonValueCodec</span>[<span class="t">Folder</span>] = <span class="t">JsonCodecMaker</span>.make
+
+  <span class="k">given</span> fileCodec: <span class="t">JsonValueCodec</span>[<span class="t">File</span>] = <span class="t">JsonCodecMaker</span>.make
+}</code></pre>
+<p>Here <code>folderCodec</code> calls <code>fileCodec</code>, and <code>fileCodec</code> calls <code>folderCodec</code>. A message of 100 KB with 3000 nested folders ends with
+<code>StackOverflowError</code> on JVM with default settings.</p>
+<p>Keep one codec for such types, and the compiler will find the recursion:</p>
+<pre class="code"><code class="language-scala"><span class="k">val</span> codec = <span class="t">JsonCodecMaker</span>.make[<span class="t">Folder</span>]
+<span class="c">// error:</span>
+<span class="c">// Recursive type(s) detected: 'Folder', 'scala.collection.immutable.List[File]', 'File', 'scala.Option[Folder]'. Please consider using a custom implicitly accessible codec for this type to control the level of recursion or turn on the 'com.github.plokhotnyuk.jsoniter_scala.macros.CodecMakerConfig.allowRecursiveTypes' for the trusted input that will not exceed the thread stack size.</span>
+<span class="c">// val codec = JsonCodecMaker.make[Folder]</span>
+<span class="c">//             ^^^^^^^^^^^^^^^^^^^^^^^^^^^</span></code></pre>
+<p>For untrusted input, change types to have a fixed depth, or write a custom codec that counts levels. If you allow recursion,
+then <a href="../reference/security.html#limit-the-length-of-input">limit the length of input</a> to a few kilobytes.</p>
+<h3 id="escaped-characters-arent-parsed-for-some-types">Escaped characters aren't parsed for some types</h3>
+<p>Escaped ASCII characters aren't supported in strings that are parsed to numbers, booleans, <code>java.util.UUID</code>, <code>java.time</code>
+types, or byte arrays (Base16 and Base64). If you get such JSON, then use custom codecs that parse a string first:</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> java.time.{<span class="t">DateTimeException</span>, <span class="t">LocalDate</span>}
+
+<span class="k">val</span> dateCodec = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">LocalDate</span>] {
+  <span class="k">def</span> decodeValue(in: <span class="t">JsonReader</span>, default: <span class="t">LocalDate</span>): <span class="t">LocalDate</span> = {
+    <span class="k">val</span> s = in.readString(<span class="k">null</span>)
+    <span class="k">try</span> <span class="t">LocalDate</span>.parse(s)
+    <span class="k">catch</span> { <span class="k">case</span> _: <span class="t">DateTimeException</span> =&gt; in.decodeError(<span class="s">&quot;illegal local date&quot;</span>) }
+  }
+
+  <span class="k">def</span> encodeValue(x: <span class="t">LocalDate</span>, out: <span class="t">JsonWriter</span>): <span class="t">Unit</span> = out.writeVal(x)
+
+  <span class="k">def</span> nullValue: <span class="t">LocalDate</span> = <span class="k">null</span>
+}</code></pre>
+<pre class="code"><code class="language-scala">println(readFromString(<span class="s">&quot;\&quot;2026\\u002d12-31\&quot;&quot;</span>)(<span class="k">using</span> dateCodec))
+<span class="c">// 2026-12-31</span></code></pre>
+<p>It is slower than the derived codec. To keep the speed for usual values, call <code>in.setMark()</code> and <code>in.readLocalDate(default)</code>
+first, and parse a string only after an error and <code>in.rollbackToMark()</code>.</p>
+<h2 id="derivation-of-codecs">Derivation of codecs</h2>
+<h3 id="configuration-cannot-be-evaluated">Configuration cannot be evaluated</h3>
+<p>Options are evaluated by the compiler, so compilation fails when they use code of the same module:</p>
+<ul>
+<li>Scala 3: <code>Can't evaluate compile-time expression</code> for name mappers, and <code>Expected a known value</code> for other options</li>
+<li>Scala 2: <code>Cannot evaluate a parameter of the 'make' macro call</code></li>
+</ul>
+<p>In Scala 3 use <code>inline val</code> for values, and <code>inline def</code> for shared configurations:</p>
+<pre class="code"><code class="language-scala"><span class="k">object</span> <span class="t">Configs</span> {
+  <span class="k">inline</span> <span class="k">val</span> transientDefault = <span class="k">false</span>
+
+  <span class="k">inline</span> <span class="k">def</span> snakeCase: <span class="t">CodecMakerConfig</span> =
+    <span class="t">CodecMakerConfig</span>.withFieldNameMapper(<span class="t">JsonCodecMaker</span>.enforce_snake_case).withTransientDefault(transientDefault)
+}
+
+<span class="k">case</span> <span class="k">class</span> <span class="t">Item</span>(itemId: <span class="t">Int</span> = <span class="n">1</span>)
+
+<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Item</span>] = <span class="t">JsonCodecMaker</span>.make(<span class="t">Configs</span>.snakeCase)</code></pre>
+<pre class="code"><code class="language-scala">println(writeToString(<span class="t">Item</span>()))
+<span class="c">// {&quot;item_id&quot;:1}</span></code></pre>
+<p>Move own name mappers to a separate submodule. In Scala 3 it is also required for mappers with string patterns (like
+<code>case s&quot;x$y&quot;</code>), mutable variables, loops, or local methods.</p>
+<p>If it fails without clear dependencies on other code:</p>
+<ul>
+<li>Keep one version of jsoniter-scala on the classpath. Find others by the <code>dependencyTree</code> command of sbt, and exclude them</li>
+<li>In Scala 2, use <code>make...</code> calls without parameters, move the call to a separate object, or make imports of
+jsoniter-scala local</li>
+<li>Clean and compile the project again: <code>sbt clean compile stage</code> instead of <code>sbt clean stage</code>, or <code>mill clean</code></li>
+</ul>
+<h3 id="names-with-dots-are-cut">Names with dots are cut</h3>
+<p>The default name mapper removes everything before the last dot from names of ADT classes and objects. Use <code>@named</code>:</p>
+<pre class="code"><code class="language-scala"><span class="k">sealed</span> <span class="k">abstract</span> <span class="k">class</span> <span class="t">Version</span>(<span class="k">val</span> value: <span class="t">String</span>)
+
+<span class="k">object</span> <span class="t">Version</span> {
+  @named(<span class="s">&quot;8.10&quot;</span>) <span class="k">case</span> <span class="k">object</span> `<span class="n">8.10</span>` <span class="k">extends</span> <span class="t">Version</span>(<span class="s">&quot;8.10&quot;</span>)
+
+  @named(<span class="s">&quot;8.09&quot;</span>) <span class="k">case</span> <span class="k">object</span> `<span class="n">8.09</span>` <span class="k">extends</span> <span class="t">Version</span>(<span class="s">&quot;8.9&quot;</span>)
+}
+
+<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Version</span>] = <span class="t">JsonCodecMaker</span>.makeWithoutDiscriminator</code></pre>
+<pre class="code"><code class="language-scala">println(writeToString[<span class="t">Version</span>](<span class="t">Version</span>.`<span class="n">8.10</span>`))
+<span class="c">// &quot;8.10&quot;</span></code></pre>
+<h3 id="methods-that-generate-codecs-duplicate-them">Methods that generate codecs duplicate them</h3>
+<p><code>implicit def</code> and <code>inline given</code> methods create a new codec for each usage, sometimes without a warning. Use <code>def</code>, and
+define each codec explicitly: <code>given JsonValueCodec[NodeId] = taggedCodec(...)</code>.</p>
+<h3 id="java-enums-on-scalajs">Java enums on Scala.js</h3>
+<p>Scala.js can't link enums compiled from Java sources, it fails with <code>Referring to non-existent class</code>. In Scala 3 define
+them for all platforms as:</p>
+<pre class="code"><code class="language-scala"><span class="k">enum</span> <span class="t">Level</span> <span class="k">extends</span> java.lang.<span class="t">Enum</span>[<span class="t">Level</span>] {
+  <span class="k">case</span> <span class="t">HIGH</span>, <span class="t">LOW</span>
+}</code></pre>
+<p>In Scala 2 emulate them, like in
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/blob/master/jsoniter-scala-macros/js/src/test/scala-2/com/github/plokhotnyuk/jsoniter_scala/macros/Level.scala">our tests</a>.</p>
+<p>If Java code or <code>java.util.EnumMap</code> uses the enum, then keep its Java source for JVM only.</p>
+<h3 id="wasm-without-a-js-host">Wasm without a JS host</h3>
+<p>Modules with <code>ModuleKind.WasmModule</code> of Scala.js aren't linked for Scala 3: <code>Uses JS interop with a Wasm-without-JS module kind</code>. Use Scala 2.13, or Wasm with a JS host (<code>ModuleKind.ESModule</code>).</p>
+<h2 id="scala-3-types">Scala 3 types</h2>
+<h3 id="anonymous-codecs-of-generic-types-conflict">Anonymous codecs of generic types conflict</h3>
+<p>The compiler gives the same name to anonymous codecs of one generic type: <code>Conflicting definitions</code>. Name them:</p>
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Result</span>[<span class="t">T</span>](data: <span class="t">T</span>)
+
+<span class="k">given</span> textResultCodec: <span class="t">JsonValueCodec</span>[<span class="t">Result</span>[<span class="t">String</span>]] = <span class="t">JsonCodecMaker</span>.make
+<span class="k">given</span> numberResultCodec: <span class="t">JsonValueCodec</span>[<span class="t">Result</span>[<span class="t">Int</span>]] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<h3 id="union-types">Union types</h3>
+<p>Only these unions are derived: literals of one type (<code>&quot;A&quot; | &quot;B&quot;</code>), a type with <code>Null</code> (<code>String | Null</code>), and unions
+where other types are redundant (<code>List[Int] | Seq[Int]</code>). Define
+<a href="../how-tos/unions-and-refined-types.html">custom codecs</a> for others.</p>
+<h3 id="unions-with-null">Unions with Null</h3>
+<ul>
+<li>Pass the type to <code>make</code>, because the compiler infers <code>LocalDate</code> instead of <code>LocalDate | Null</code> without the
+<code>-Yexplicit-nulls</code> option:</li>
+</ul>
+<pre class="code"><code class="language-scala"><span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">LocalDate</span> | <span class="t">Null</span>] = <span class="t">JsonCodecMaker</span>.make[<span class="t">LocalDate</span> | <span class="t">Null</span>]</code></pre>
+<ul>
+<li>Types with several empty values, like <code>Option[T] | Null</code>, <code>Option[T | Null]</code>, or <code>Opt[Option[T]]</code>, aren't derived,
+because all of them are the same <code>null</code> in JSON. Only encoding-only codecs support them. Use only one of <code>Option[T]</code>, <code>T | Null</code>, or <code>Opt[T]</code></li>
+<li><code>null</code> is read and written without calling a custom codec of <code>T</code>, and missing fields are <code>null</code>. If that codec handles
+<code>null</code> itself, like codecs of JSON ASTs, define it for the union too:
+<code>given JsonValueCodec[Json | Null] = jsonCodec.asInstanceOf[JsonValueCodec[Json | Null]]</code></li>
+<li>Custom codecs for opaque types and value classes should write their empty values not as <code>null</code>, to be distinguished in
+unions with <code>Null</code></li>
+</ul>
+<p><strong>Custom codecs for <code>T</code> and <code>T | Null</code>.</strong> Define only the codec for <code>T</code> as implicit, because it is used for <code>T | Null</code>
+too. If you need both, turn on <code>-Yexplicit-nulls</code>. Without it, or with <code>unsafeNulls</code>, the compiler doesn't distinguish
+them, so the macro does that by declared types, with these limits:</p>
+<ul>
+<li>Codecs for <code>T</code> and <code>T | Null</code> in the same scope are ambiguous, that is a compile-time error</li>
+<li>A codec for <code>T | Null</code> isn't used for <code>T</code>, and a codec for <code>List[T | Null]</code> isn't used for <code>List[T]</code>. If there is no
+codec for the type without <code>Null</code>, then its derivation fails</li>
+<li>A codec for <code>List[T]</code> isn't used for <code>List[T | Null]</code>: a new one is derived with a warning. Define codecs for both</li>
+<li>A generic codec, like <code>given [A](using JsonValueCodec[A]): JsonValueCodec[List[A]]</code>, isn't used for <code>List[T]</code> when it
+got a codec for <code>T | Null</code>, or vice versa. For <code>List[T | Null]</code> define only the codec for <code>T | Null</code> as implicit, or
+declare the generic codec for <code>List[A | Null]</code></li>
+<li>Inline codecs should get codecs for <code>A | Null</code> by <code>using</code> parameters, because <code>summonInline[JsonValueCodec[A | Null]]</code>
+isn't distinguished from <code>summonInline[JsonValueCodec[A]]</code></li>
+<li>Codecs for any type, like <code>given [A]: JsonValueCodec[A]</code>, get <code>null</code> values too. Add an upper bound to avoid that:
+<code>given [A &lt;: AnyRef: ClassTag]: JsonValueCodec[A]</code>. It doesn't help for nested values, like in <code>List[T | Null]</code></li>
+<li>Before Scala 3.7 a codec for <code>T</code> can hide a codec for <code>T | Null</code>, or vice versa. That isn't detected for local,
+imported, and top-level codecs</li>
+<li>In a class of a custom codec for <code>T</code> use <code>make[T]</code>, not <code>make[T | Null]</code>. A codec for <code>T | Null</code> that is made in another
+object calls the custom one, so both can call each other endlessly</li>
+</ul>
+<h3 id="codecs-of-opaque-types-arent-used-in-their-scope">Codecs of opaque types aren't used in their scope</h3>
+<p>Inside the object that defines <code>opaque type Cents = Long</code>, it is the same type as <code>Long</code>. A codec derived there uses the
+representation of <code>Long</code>, and ignores the implicit codec for <code>Cents</code> without a warning. Derive codecs outside of that object.</p>
+<h3 id="constraints-of-opaque-types-arent-checked">Constraints of opaque types aren't checked</h3>
+<p>Codecs for types like <code>Int :| Positive</code> of <a href="https://github.com/Iltotore/iron">iron</a> are derived without validation, and
+without a warning, when an implicit codec isn't found. Add the <code>iron-jsoniter</code> dependency, and import its codecs:</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> io.github.iltotore.iron._
+<span class="k">import</span> io.github.iltotore.iron.constraint.numeric.<span class="t">Positive</span>
+<span class="k">import</span> io.github.iltotore.iron.jsoniter.<span class="k">given</span></code></pre>
+<p>It has no codecs for keys of maps, so define them:</p>
+<pre class="code"><code class="language-scala"><span class="k">given</span> <span class="t">JsonKeyCodec</span>[<span class="t">Int</span> :| <span class="t">Positive</span>] = <span class="k">new</span> <span class="t">JsonKeyCodec</span>[<span class="t">Int</span> :| <span class="t">Positive</span>] {
+  <span class="k">def</span> decodeKey(in: <span class="t">JsonReader</span>): <span class="t">Int</span> :| <span class="t">Positive</span> = in.readKeyAsInt().refineEither[<span class="t">Positive</span>].fold(in.decodeError, identity)
+
+  <span class="k">def</span> encodeKey(x: <span class="t">Int</span> :| <span class="t">Positive</span>, out: <span class="t">JsonWriter</span>): <span class="t">Unit</span> = out.writeKey(x)
+}</code></pre>
+<h2 id="units-of-decimal64of">Units of Decimal64Of</h2>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.decimal64._
+
+<span class="k">type</span> <span class="t">Price</span> = <span class="t">Decimal64Of</span>[<span class="s">&quot;price&quot;</span>]
+<span class="k">type</span> <span class="t">Quantity</span> = <span class="t">Decimal64Of</span>[<span class="s">&quot;quantity&quot;</span>]</code></pre>
+<h3 id="conflicting-products-in-different-scopes-arent-reported">Conflicting products in different scopes aren't reported</h3>
+<p>The innermost <code>UnitProduct</code> is selected silently. Keep all of them in one object, where conflicts are errors, and
+declare types of results.</p>
+<h3 id="units-cant-be-matched-in-runtime">Units can't be matched in runtime</h3>
+<p><code>case x: Price</code> isn't compiled, and <code>inline x match</code> silently selects <code>case _</code>, so use <code>inline erasedValue[U] match</code>. Generic code with <code>ClassTag</code> or
+<code>isInstanceOf</code> accepts numbers with any unit, and even <code>Long</code> values. Instead of that:</p>
+<ul>
+<li>Select behavior by a type class when the unit is known in compile time. Name its instances:</li>
+</ul>
+<pre class="code"><code class="language-scala"><span class="k">trait</span> <span class="t">Label</span>[<span class="t">U</span>] { <span class="k">def</span> apply(x: <span class="t">Decimal64Of</span>[<span class="t">U</span>]): <span class="t">String</span> }
+
+<span class="k">object</span> <span class="t">Label</span> {
+  <span class="k">given</span> price: <span class="t">Label</span>[<span class="s">&quot;price&quot;</span>] <span class="k">with</span> { <span class="k">def</span> apply(x: <span class="t">Price</span>): <span class="t">String</span> = <span class="s">&quot;$&quot;</span> + x.show }
+  <span class="k">given</span> quantity: <span class="t">Label</span>[<span class="s">&quot;quantity&quot;</span>] <span class="k">with</span> { <span class="k">def</span> apply(x: <span class="t">Quantity</span>): <span class="t">String</span> = x.show + <span class="s">&quot; pcs&quot;</span> }
+}
+
+<span class="k">extension</span> [<span class="t">U</span>](x: <span class="t">Decimal64Of</span>[<span class="t">U</span>]) <span class="k">def</span> label(<span class="k">using</span> l: <span class="t">Label</span>[<span class="t">U</span>]): <span class="t">String</span> = l(x)</code></pre>
+<pre class="code"><code class="language-scala">println(<span class="t">Decimal64</span>.fromInt(<span class="n">5</span>).as[<span class="s">&quot;quantity&quot;</span>].label)
+<span class="c">// 5 pcs</span></code></pre>
+<ul>
+<li>Keep one tag for many numbers with the same unit, or wrap each number by a class when units are mixed, see
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/blob/master/jsoniter-scala-decimal64/shared/src/test/scala-3/com/github/plokhotnyuk/jsoniter_scala/decimal64/Decimal64OfSpec.scala">tested examples</a></li>
+</ul>
+<h3 id="sum-and-product-arent-compiled">sum and product aren't compiled</h3>
+<p>They need <code>Numeric</code>, that would allow multiplication of amounts by amounts. Use <code>total</code>, that returns the same unit, and
+doesn't box sums:</p>
+<pre class="code"><code class="language-scala"><span class="k">val</span> prices = <span class="t">List</span>(<span class="s">&quot;19.99&quot;</span>, <span class="s">&quot;0.01&quot;</span>).map(x =&gt; <span class="t">Decimal64</span>.fromString(x).as[<span class="s">&quot;price&quot;</span>])</code></pre>
+<pre class="code"><code class="language-scala">println(prices.total.show)
+<span class="c">// 20</span></code></pre>
+<p>Don't call <code>prices.toArray.total</code>, because the conversion allocates more. Store numbers in arrays from the beginning.</p>
+<h3 id="the-compiler-crashes-for-the-alias-as-a-type-argument">The compiler crashes for the alias as a type argument</h3>
+<p>Scala 3.9 and later <a href="https://github.com/scala/scala3/issues/27930">crashes</a> when <code>Decimal64Of</code> is passed as <code>F[_]</code>. Pass
+<code>Decimal64.Of</code> instead: <code>new Repo[Decimal64.Of]</code>.</p>
+
+<footer>
+<div class="siblings"><a href="../../docs/project/comparison.html"><small>Previous</small>Feature comparison</a><a href="../../docs/project/reporting.html"><small>Next</small>Report an issue</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/project/known-issues.md">Improve this page</a>
+</footer>
+</main>
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#parsing">Parsing</a></li>
+<li><a href="#derivation-of-codecs">Derivation of codecs</a></li>
+<li><a href="#scala-3-types">Scala 3 types</a></li>
+<li><a href="#units-of-decimal64of">Units of Decimal64Of</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>

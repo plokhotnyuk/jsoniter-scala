@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Squeeze more performance - jsoniter-scala</title>
+<meta name="description" content="Defaults are fast already. Measure before and after each step, on your messages.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../../docs/tutorials/getting-started.html">Getting started</a></li>
+<li><a href="../../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../../docs/tutorials/runtime-configuration.html">Use runtime configuration</a></li>
+<li><a href="../../docs/tutorials/algebraic-data-types.html">Derive codecs for algebraic data types</a></li>
+<li><a href="../../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../../docs/tutorials/decimal64.html">Calculate with Decimal64</a></li>
+<li><a href="../../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details open>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../../docs/how-tos/rename-names.html">Rename fields, classes, and enum values</a></li>
+<li><a href="../../docs/how-tos/adt-representations.html">Choose a representation of ADTs</a></li>
+<li><a href="../../docs/how-tos/default-and-null-values.html">Control default, empty, and null values</a></li>
+<li><a href="../../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../../docs/how-tos/flat-objects.html">Flatten nested objects</a></li>
+<li><a href="../../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../../docs/how-tos/schemaless-json.html">Parse schemaless JSON</a></li>
+<li><a href="../../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../../docs/how-tos/binary-data.html">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
+<li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
+<li><a href="../../docs/how-tos/huge-files.html">Process huge files and streams</a></li>
+<li><a href="../../docs/how-tos/compilation-time.html">Reduce compilation time and size of codecs</a></li>
+<li><a href="../../docs/how-tos/stable-json.html">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../../docs/how-tos/run-benchmarks.html">Run benchmarks</a></li>
+<li><a href="../../docs/how-tos/performance.html" aria-current="page">Squeeze more performance</a></li>
+</ul>
+</details>
+<details>
+<summary>Reference</summary>
+<ul>
+<li><a href="../../docs/reference/features.html">Features and limitations</a></li>
+<li><a href="../../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../../docs/reference/supported-types.html">Supported types</a></li>
+<li><a href="../../docs/reference/routines.html">Parsing and serialization routines</a></li>
+<li><a href="../../docs/reference/make-methods.html">Methods for codec derivation</a></li>
+<li><a href="../../docs/reference/codec-options.html">Codec options</a></li>
+<li><a href="../../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../../docs/reference/reader-and-writer.html">JsonReader and JsonWriter</a></li>
+<li><a href="../../docs/reference/decimal64.html">Decimal64</a></li>
+<li><a href="../../docs/reference/opt.html">Opt</a></li>
+<li><a href="../../docs/reference/circe.html">Booster for circe</a></li>
+<li><a href="../../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details>
+<summary>Project</summary>
+<ul>
+<li><a href="../../docs/project/about.html">About the project</a></li>
+<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../../docs/project/known-issues.html">Known issues</a></li>
+<li><a href="../../docs/project/reporting.html">Report an issue</a></li>
+<li><a href="../../docs/project/contributing.html">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="squeeze-more-performance">Squeeze more performance</h1>
+<p>Defaults are fast already. Measure before and after each step, on your messages.</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._</code></pre>
+<h2 id="use-bytes">Use bytes</h2>
+<p>Strings are converted to bytes and back. Use <code>readFromArray</code>, <code>readFromByteBuffer</code>, or <code>readFromStream</code>, that take what
+came from the network, and don't create a <code>String</code> between.</p>
+<h2 id="write-to-a-prepared-buffer">Write to a prepared buffer</h2>
+<p><code>writeToArray</code> allocates an array for each result. If your server gives a buffer, then write to it:</p>
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Quote</span>(symbol: <span class="t">String</span>, bid: <span class="t">Double</span>, ask: <span class="t">Double</span>)
+
+<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Quote</span>] = <span class="t">JsonCodecMaker</span>.make
+
+<span class="k">val</span> buffer = <span class="k">new</span> <span class="t">Array</span>[<span class="t">Byte</span>](<span class="n">4096</span>)
+<span class="k">val</span> <span class="k">end</span> = writeToSubArray(<span class="t">Quote</span>(<span class="s">&quot;ABC&quot;</span>, <span class="n">1.5</span>, <span class="n">1.6</span>), buffer, <span class="n">0</span>, buffer.length)</code></pre>
+<pre class="code"><code class="language-scala">println(<span class="k">new</span> <span class="t">String</span>(buffer, <span class="n">0</span>, <span class="k">end</span>, <span class="s">&quot;UTF-8&quot;</span>))
+<span class="c">// {&quot;symbol&quot;:&quot;ABC&quot;,&quot;bid&quot;:1.5,&quot;ask&quot;:1.6}</span></code></pre>
+<p>Leave <a href="../reference/routines.html#byte-buffers-and-parts-of-arrays">spare space</a> at its end.</p>
+<h2 id="set-sizes-of-internal-buffers">Set sizes of internal buffers</h2>
+<p>Each thread keeps a buffer. When a message is larger, the buffer grows, then is replaced by a new one of the preferred
+size after the call. So set the preferred size to the size of most messages:</p>
+<pre class="code"><code class="language-scala"><span class="k">val</span> writerConfig = <span class="t">WriterConfig</span>.withPreferredBufSize(<span class="n">128</span> * <span class="n">1024</span>)</code></pre>
+<p>It takes that memory for each thread that writes JSON.</p>
+<h2 id="select-fast-types">Select fast types</h2>
+<ul>
+<li><code>Array</code> or <code>IArray</code> instead of <code>List</code> for numbers: no boxing</li>
+<li><a href="../tutorials/opt.html"><code>Opt</code></a> instead of <code>Option</code>: no wrappers</li>
+<li><a href="../tutorials/decimal64.html"><code>Decimal64</code></a> instead of <code>BigDecimal</code></li>
+<li><code>java.time</code> types and <code>UUID</code> instead of <code>String</code>, when you convert them later: they are parsed from bytes directly</li>
+<li>Enums and <a href="unions-and-refined-types.html#unions-of-literals">unions of literals</a> instead of <code>String</code></li>
+</ul>
+<p>Remove fields that you don't use from classes: skipping is faster than parsing.</p>
+<h2 id="avoid-slow-options">Avoid slow options</h2>
+<ul>
+<li>Send discriminators first, and don't use <code>withRequireDiscriminatorFirst(false)</code></li>
+<li><code>withAllowStringifiedNumbers</code>, <code>withAllowDecimalNotationForIntegers</code>, and <code>makeCirceLike</code> are slower</li>
+<li><code>withCheckFieldDuplication(false)</code> makes parsing faster, but use it for trusted input only</li>
+<li>Indentation makes messages larger</li>
+</ul>
+<h2 id="measure">Measure</h2>
+<ul>
+<li>Compare variants by <a href="https://github.com/sbt/sbt-jmh">JMH</a>, with real messages. See <a href="run-benchmarks.html">how to run benchmarks</a>. A simple loop with a timer gives wrong results</li>
+<li>Find what is slow in your service by <a href="https://github.com/async-profiler/async-profiler">async-profiler</a>. Often it isn't
+JSON</li>
+</ul>
+
+<footer>
+<div class="siblings"><a href="../../docs/how-tos/run-benchmarks.html"><small>Previous</small>Run benchmarks</a><a href="../../docs/reference/features.html"><small>Next</small>Features and limitations</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/how-tos/performance.md">Improve this page</a>
+</footer>
+</main>
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#use-bytes">Use bytes</a></li>
+<li><a href="#write-to-a-prepared-buffer">Write to a prepared buffer</a></li>
+<li><a href="#set-sizes-of-internal-buffers">Set sizes of internal buffers</a></li>
+<li><a href="#select-fast-types">Select fast types</a></li>
+<li><a href="#avoid-slow-options">Avoid slow options</a></li>
+<li><a href="#measure">Measure</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>

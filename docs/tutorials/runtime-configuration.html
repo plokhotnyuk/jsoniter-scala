@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Use runtime configuration - jsoniter-scala</title>
+<meta name="description" content="Print readable JSON, tune errors, and tune buffers. These settings are passed with each call, so one codec can be used with different ones.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details open>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../../docs/tutorials/getting-started.html">Getting started</a></li>
+<li><a href="../../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../../docs/tutorials/runtime-configuration.html" aria-current="page">Use runtime configuration</a></li>
+<li><a href="../../docs/tutorials/algebraic-data-types.html">Derive codecs for algebraic data types</a></li>
+<li><a href="../../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../../docs/tutorials/decimal64.html">Calculate with Decimal64</a></li>
+<li><a href="../../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../../docs/how-tos/rename-names.html">Rename fields, classes, and enum values</a></li>
+<li><a href="../../docs/how-tos/adt-representations.html">Choose a representation of ADTs</a></li>
+<li><a href="../../docs/how-tos/default-and-null-values.html">Control default, empty, and null values</a></li>
+<li><a href="../../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../../docs/how-tos/flat-objects.html">Flatten nested objects</a></li>
+<li><a href="../../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../../docs/how-tos/schemaless-json.html">Parse schemaless JSON</a></li>
+<li><a href="../../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../../docs/how-tos/binary-data.html">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
+<li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
+<li><a href="../../docs/how-tos/huge-files.html">Process huge files and streams</a></li>
+<li><a href="../../docs/how-tos/compilation-time.html">Reduce compilation time and size of codecs</a></li>
+<li><a href="../../docs/how-tos/stable-json.html">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../../docs/how-tos/run-benchmarks.html">Run benchmarks</a></li>
+<li><a href="../../docs/how-tos/performance.html">Squeeze more performance</a></li>
+</ul>
+</details>
+<details>
+<summary>Reference</summary>
+<ul>
+<li><a href="../../docs/reference/features.html">Features and limitations</a></li>
+<li><a href="../../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../../docs/reference/supported-types.html">Supported types</a></li>
+<li><a href="../../docs/reference/routines.html">Parsing and serialization routines</a></li>
+<li><a href="../../docs/reference/make-methods.html">Methods for codec derivation</a></li>
+<li><a href="../../docs/reference/codec-options.html">Codec options</a></li>
+<li><a href="../../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../../docs/reference/reader-and-writer.html">JsonReader and JsonWriter</a></li>
+<li><a href="../../docs/reference/decimal64.html">Decimal64</a></li>
+<li><a href="../../docs/reference/opt.html">Opt</a></li>
+<li><a href="../../docs/reference/circe.html">Booster for circe</a></li>
+<li><a href="../../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details>
+<summary>Project</summary>
+<ul>
+<li><a href="../../docs/project/about.html">About the project</a></li>
+<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../../docs/project/known-issues.html">Known issues</a></li>
+<li><a href="../../docs/project/reporting.html">Report an issue</a></li>
+<li><a href="../../docs/project/contributing.html">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="use-runtime-configuration">Use runtime configuration</h1>
+<p>Print readable JSON, tune errors, and tune buffers. These settings are passed with each call, so one codec can be used with
+different ones.</p>
+<p>Dependencies are the same as in <a href="getting-started.html">Getting started</a>.</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._
+
+<span class="k">case</span> <span class="k">class</span> <span class="t">Server</span>(host: <span class="t">String</span>, ports: <span class="t">List</span>[<span class="t">Int</span>], description: <span class="t">String</span> = <span class="s">&quot;&quot;</span>)
+
+<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Server</span>] = <span class="t">JsonCodecMaker</span>.make
+
+<span class="k">val</span> server = <span class="t">Server</span>(<span class="s">&quot;localhost&quot;</span>, <span class="t">List</span>(<span class="n">80</span>, <span class="n">443</span>), <span class="s">&quot;Тест&quot;</span>)</code></pre>
+<h2 id="print-readable-json">Print readable JSON</h2>
+<pre class="code"><code class="language-scala">println(writeToString(server, <span class="t">WriterConfig</span>.withIndentionStep(<span class="n">2</span>)))
+<span class="c">// {</span>
+<span class="c">//   &quot;host&quot;: &quot;localhost&quot;,</span>
+<span class="c">//   &quot;ports&quot;: [</span>
+<span class="c">//     80,</span>
+<span class="c">//     443</span>
+<span class="c">//   ],</span>
+<span class="c">//   &quot;description&quot;: &quot;Тест&quot;</span>
+<span class="c">// }</span></code></pre>
+<p>Parsing needs no settings for that, whitespace is always skipped.</p>
+<h2 id="escape-non-ascii-characters">Escape non-ASCII characters</h2>
+<p>It is for consumers that support ASCII only:</p>
+<pre class="code"><code class="language-scala">println(writeToString(server, <span class="t">WriterConfig</span>.withEscapeUnicode(<span class="k">true</span>)))
+<span class="c">// {&quot;host&quot;:&quot;localhost&quot;,&quot;ports&quot;:[80,443],&quot;description&quot;:&quot;\u0422\u0435\u0441\u0442&quot;}</span></code></pre>
+<h2 id="read-errors">Read errors</h2>
+<p>By default, an error shows its position, and bytes around it:</p>
+<pre class="code"><code class="language-scala"><span class="k">val</span> broken = <span class="s">&quot;&quot;&quot;{&quot;host&quot;:&quot;localhost&quot;,&quot;ports&quot;:[80,&quot;443&quot;]}&quot;&quot;&quot;</span></code></pre>
+<pre class="code dump"><code class="language-scala">readFromString[<span class="t">Server</span>](broken)
+<span class="c">// JsonReaderException: illegal number, offset: 0x00000020, buf:</span>
+<span class="c">// +----------+-------------------------------------------------+------------------+</span>
+<span class="c">// |          |  0  1  2  3  4  5  6  7  8  9  a  b  c  d  e  f | 0123456789abcdef |</span>
+<span class="c">// +----------+-------------------------------------------------+------------------+</span>
+<span class="c">// | 00000000 | 7b 22 68 6f 73 74 22 3a 22 6c 6f 63 61 6c 68 6f | {&quot;host&quot;:&quot;localho |</span>
+<span class="c">// | 00000010 | 73 74 22 2c 22 70 6f 72 74 73 22 3a 5b 38 30 2c | st&quot;,&quot;ports&quot;:[80, |</span>
+<span class="c">// | 00000020 | 22 34 34 33 22 5d 7d                            | &quot;443&quot;]}          |</span>
+<span class="c">// +----------+-------------------------------------------------+------------------+</span></code></pre>
+<p>The offset is in the hexadecimal format: the row <code>00000020</code>, the column <code>0</code>. It is the quote before <code>443</code>, because a
+number was expected.</p>
+<h2 id="make-errors-short">Make errors short</h2>
+<p>In production, a hex dump costs time, and can put private data to logs. Turn it off:</p>
+<pre class="code"><code class="language-scala"><span class="k">val</span> production = <span class="t">ReaderConfig</span>.withAppendHexDumpToParseException(<span class="k">false</span>)</code></pre>
+<pre class="code"><code class="language-scala">readFromString[<span class="t">Server</span>](broken, production)
+<span class="c">// JsonReaderException: illegal number, offset: 0x00000020</span></code></pre>
+<p>There is no stack trace by default. To find which code gets broken JSON, turn it on by
+<code>withThrowReaderExceptionWithStackTrace(true)</code>.</p>
+<h2 id="parse-a-value-followed-by-other-data">Parse a value followed by other data</h2>
+<p>Data after the value is an error, that protects from cut or merged messages. To ignore it:</p>
+<pre class="code"><code class="language-scala"><span class="k">val</span> prefixOnly = <span class="t">ReaderConfig</span>.withCheckForEndOfInput(<span class="k">false</span>)</code></pre>
+<pre class="code"><code class="language-scala">println(readFromString[<span class="t">Server</span>](<span class="s">&quot;&quot;&quot;{&quot;host&quot;:&quot;localhost&quot;,&quot;ports&quot;:[]} # comment&quot;&quot;&quot;</span>, prefixOnly))
+<span class="c">// Server(localhost,List(),)</span></code></pre>
+<h2 id="limit-and-tune-buffers">Limit and tune buffers</h2>
+<p>Lower limits when you know that messages are small, and strings in them are short:</p>
+<pre class="code"><code class="language-scala"><span class="k">val</span> small = production.withPreferredCharBufSize(<span class="n">64</span>).withMaxCharBufSize(<span class="n">64</span>)</code></pre>
+<pre class="code"><code class="language-scala">readFromString[<span class="t">Server</span>](s<span class="s">&quot;&quot;&quot;{&quot;host&quot;:&quot;${&quot;x&quot; * 100}&quot;,&quot;ports&quot;:[]}&quot;&quot;&quot;</span>, small)
+<span class="c">// JsonReaderException: too long string exceeded 'maxCharBufSize', offset: 0x0000007a</span></code></pre>
+<p>For large messages in streams, increase <code>preferredBufSize</code> of <code>ReaderConfig</code> and <code>WriterConfig</code> to read and write by
+larger parts. Measure the speed before and after that.</p>
+<p>See <a href="../reference/runtime-configuration.html">the reference</a> for all options and their defaults.</p>
+<h2 id="challenge">Challenge</h2>
+<ul>
+<li><strong>Warm-up.</strong> Launch a server with the <code>&quot;🚀&quot;</code> description, and escape it. Why are there 2 codes for one rocket?</li>
+<li><strong>Twist.</strong> Play a detective: break one byte of JSON, turn off the hex dump, and find the byte only by the offset</li>
+<li><strong>Boss level.</strong> An old program sends <code>&quot;café&quot;</code> in the ISO-8859-1 encoding. Reproduce that by <code>getBytes(&quot;ISO-8859-1&quot;)</code> and
+<code>readFromArray</code>. Which byte is guilty?</li>
+</ul>
+<details>
+<summary>Show a solution of the boss level</summary>
+<pre class="code"><code class="language-scala"><span class="k">val</span> cafe = <span class="s">&quot;&quot;&quot;{&quot;host&quot;:&quot;café&quot;,&quot;ports&quot;:[]}&quot;&quot;&quot;</span>.getBytes(<span class="s">&quot;ISO-8859-1&quot;</span>)</code></pre>
+<pre class="code dump"><code class="language-scala">readFromArray[<span class="t">Server</span>](cafe)
+<span class="c">// JsonReaderException: malformed byte(s): 0xe9, 0x22, 0x2c, offset: 0x0000000e, buf:</span>
+<span class="c">// +----------+-------------------------------------------------+------------------+</span>
+<span class="c">// |          |  0  1  2  3  4  5  6  7  8  9  a  b  c  d  e  f | 0123456789abcdef |</span>
+<span class="c">// +----------+-------------------------------------------------+------------------+</span>
+<span class="c">// | 00000000 | 7b 22 68 6f 73 74 22 3a 22 63 61 66 e9 22 2c 22 | {&quot;host&quot;:&quot;caf.&quot;,&quot; |</span>
+<span class="c">// | 00000010 | 70 6f 72 74 73 22 3a 5b 5d 7d                   | ports&quot;:[]}       |</span>
+<span class="c">// +----------+-------------------------------------------------+------------------+</span></code></pre>
+<p>It is <code>e9</code>, that is <code>é</code> in ISO-8859-1. In UTF-8, such a byte starts a character of 3 bytes, but the next one is a usual
+quote. The reader reports that instead of showing a broken name to your users.</p>
+</details>
+
+<footer>
+<div class="siblings"><a href="../../docs/tutorials/compile-time-configuration.html"><small>Previous</small>Use compile-time configuration</a><a href="../../docs/tutorials/algebraic-data-types.html"><small>Next</small>Derive codecs for algebraic data types</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/tutorials/runtime-configuration.md">Improve this page</a>
+</footer>
+</main>
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#print-readable-json">Print readable JSON</a></li>
+<li><a href="#escape-non-ascii-characters">Escape non-ASCII characters</a></li>
+<li><a href="#read-errors">Read errors</a></li>
+<li><a href="#make-errors-short">Make errors short</a></li>
+<li><a href="#parse-a-value-followed-by-other-data">Parse a value followed by other data</a></li>
+<li><a href="#limit-and-tune-buffers">Limit and tune buffers</a></li>
+<li><a href="#challenge">Challenge</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>

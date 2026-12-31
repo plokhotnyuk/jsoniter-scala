@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decimal64 - jsoniter-scala</title>
+<meta name="description" content="Decimal64 is a decimal number of up to 16 digits, stored as Long without boxing. It suits prices and amounts: 0.1 + 0.2 is 0.3, and operations with primitive arguments and results don't allocate. It is a decimal64 number of the IEEE 754-2008 standard, for Scala 3 only, from the jsoniter-scala-decimal64 module.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../../docs/tutorials/getting-started.html">Getting started</a></li>
+<li><a href="../../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../../docs/tutorials/runtime-configuration.html">Use runtime configuration</a></li>
+<li><a href="../../docs/tutorials/algebraic-data-types.html">Derive codecs for algebraic data types</a></li>
+<li><a href="../../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../../docs/tutorials/decimal64.html">Calculate with Decimal64</a></li>
+<li><a href="../../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../../docs/how-tos/rename-names.html">Rename fields, classes, and enum values</a></li>
+<li><a href="../../docs/how-tos/adt-representations.html">Choose a representation of ADTs</a></li>
+<li><a href="../../docs/how-tos/default-and-null-values.html">Control default, empty, and null values</a></li>
+<li><a href="../../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../../docs/how-tos/flat-objects.html">Flatten nested objects</a></li>
+<li><a href="../../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../../docs/how-tos/schemaless-json.html">Parse schemaless JSON</a></li>
+<li><a href="../../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../../docs/how-tos/binary-data.html">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
+<li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
+<li><a href="../../docs/how-tos/huge-files.html">Process huge files and streams</a></li>
+<li><a href="../../docs/how-tos/compilation-time.html">Reduce compilation time and size of codecs</a></li>
+<li><a href="../../docs/how-tos/stable-json.html">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../../docs/how-tos/run-benchmarks.html">Run benchmarks</a></li>
+<li><a href="../../docs/how-tos/performance.html">Squeeze more performance</a></li>
+</ul>
+</details>
+<details open>
+<summary>Reference</summary>
+<ul>
+<li><a href="../../docs/reference/features.html">Features and limitations</a></li>
+<li><a href="../../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../../docs/reference/supported-types.html">Supported types</a></li>
+<li><a href="../../docs/reference/routines.html">Parsing and serialization routines</a></li>
+<li><a href="../../docs/reference/make-methods.html">Methods for codec derivation</a></li>
+<li><a href="../../docs/reference/codec-options.html">Codec options</a></li>
+<li><a href="../../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../../docs/reference/reader-and-writer.html">JsonReader and JsonWriter</a></li>
+<li><a href="../../docs/reference/decimal64.html" aria-current="page">Decimal64</a></li>
+<li><a href="../../docs/reference/opt.html">Opt</a></li>
+<li><a href="../../docs/reference/circe.html">Booster for circe</a></li>
+<li><a href="../../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details>
+<summary>Project</summary>
+<ul>
+<li><a href="../../docs/project/about.html">About the project</a></li>
+<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../../docs/project/known-issues.html">Known issues</a></li>
+<li><a href="../../docs/project/reporting.html">Report an issue</a></li>
+<li><a href="../../docs/project/contributing.html">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="decimal64">Decimal64</h1>
+<p><code>Decimal64</code> is a decimal number of up to 16 digits, stored as <code>Long</code> without boxing. It suits prices and amounts: <code>0.1 + 0.2</code> is <code>0.3</code>, and operations with primitive arguments and results don't allocate. It is a decimal64 number of the IEEE 754-2008
+standard, for Scala 3 only, from the <code>jsoniter-scala-decimal64</code> <a href="modules.html">module</a>.</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.decimal64._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._
+<span class="k">import</span> java.math.<span class="t">RoundingMode</span></code></pre>
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Quote</span>(price: <span class="t">Decimal64</span>, quantity: <span class="t">Decimal64</span>)
+
+<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Quote</span>] = <span class="t">JsonCodecMaker</span>.make
+
+<span class="k">val</span> quote = readFromString[<span class="t">Quote</span>](<span class="s">&quot;&quot;&quot;{&quot;price&quot;:19.99,&quot;quantity&quot;:3}&quot;&quot;&quot;</span>)</code></pre>
+<pre class="code"><code class="language-scala">println((quote.price * quote.quantity).show)
+<span class="c">// 59.97</span></code></pre>
+<h2 id="when-to-use-it">When to use it</h2>
+<ul>
+<li>Prices, amounts, and rates, where results should be the same on servers and in browsers</li>
+<li>Telemetry, thresholds, and buckets, because most numbers from people and devices are decimal</li>
+<li>Hashes, cache keys, and snapshots of JSON: <code>1.50</code>, <code>1.5</code>, and <code>15e-1</code> have the same bits and are written equally</li>
+</ul>
+<p>Use other types for:</p>
+<ul>
+<li>More than 16 significant digits, like large ledger totals or token amounts with 18 decimals: <code>BigDecimal</code></li>
+<li>Numbers where trailing zeros matter, like <code>1.50</code> of a lab result: <code>BigDecimal</code></li>
+<li>Trigonometry, logarithms, and heavy number crunching: <code>Double</code></li>
+</ul>
+<p>The largest number is <code>9.999999999999999E+384</code>, and the smallest positive one is <code>1E-398</code>. Greater results are infinity,
+and smaller ones are rounded.</p>
+<h2 id="things-to-know">Things to know</h2>
+<ul>
+<li>Print numbers by <code>show</code> or the <code>d64</code> interpolator, because <code>toString</code> prints bits of <code>Long</code></li>
+<li>Trailing zeros aren't kept: <code>1.50</code> is read as <code>1.5</code>, so numbers can be compared by <code>==</code></li>
+<li>Elements of a new array are zeros in calculations, but aren't equal to <code>Decimal64.Zero</code> by <code>==</code>. Use
+<code>Array.fill(n)(Decimal64.Zero)</code></li>
+<li>Values are boxed in generic collections, like <code>List[Decimal64]</code>. Use arrays in hot code</li>
+<li>There are no implicit conversions from other numbers, because they can round silently</li>
+</ul>
+<h2 id="creation">Creation</h2>
+<table>
+<thead>
+<tr><th>Method</th><th>Argument</th></tr>
+</thead>
+<tbody>
+<tr><td><code>fromString</code>, <code>fromStringExact</code></td><td>Number like <code>-1.23E+4</code>, or <code>NaN</code>, or <code>Infinity</code></td></tr>
+<tr><td><code>fromInt</code></td><td><code>Int</code>, always exact</td></tr>
+<tr><td><code>fromLong</code>, <code>fromLongExact</code></td><td><code>Long</code></td></tr>
+<tr><td><code>fromUnscaled</code>, <code>fromUnscaledExact</code></td><td><code>Long</code> digits and a scale: <code>(1999L, 2)</code> for <code>19.99</code></td></tr>
+<tr><td><code>fromBigDecimal</code>, <code>fromBigDecimalExact</code></td><td><code>java.math.BigDecimal</code></td></tr>
+<tr><td><code>fromDoubleLiteral</code>, <code>fromFloatLiteral</code></td><td><code>Double</code> or <code>Float</code>, restores decimal numbers: of up to 15 digits for <code>Double</code>, and the shortest one for <code>Float</code></td></tr>
+<tr><td><code>fromDouble</code>, <code>fromFloat</code></td><td><code>Double</code> or <code>Float</code>, rounds the exact binary value</td></tr>
+<tr><td><code>fromUnderlying</code></td><td>Bits that were returned by <code>toUnderlying</code></td></tr>
+</tbody>
+</table>
+<p>Constants: <code>MinusOne</code>, <code>Zero</code>, <code>One</code>, <code>Ten</code>, <code>Hundred</code>, <code>PositiveInfinity</code>, <code>NegativeInfinity</code>, and <code>NaN</code>.</p>
+<p>Use <code>fromDoubleLiteral</code> for literals, because binary values of most of them aren't exact:</p>
+<pre class="code"><code class="language-scala">println(<span class="t">Decimal64</span>.fromDoubleLiteral(<span class="n">9.95</span>).show)
+<span class="c">// 9.95</span>
+println(<span class="t">Decimal64</span>.fromDouble(<span class="n">9.95</span>).show)
+<span class="c">// 9.949999999999999</span></code></pre>
+<h2 id="operations">Operations</h2>
+<table>
+<thead>
+<tr><th>Operations</th><th>Notes</th></tr>
+</thead>
+<tbody>
+<tr><td><code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, <code>fma</code>, <code>sqrt</code></td><td>Round to 16 digits, half to even by default</td></tr>
+<tr><td><code>%</code></td><td>Always exact, has the sign of the dividend as for <code>Double</code></td></tr>
+<tr><td><code>abs</code>, unary <code>-</code>, <code>min</code>, <code>max</code>, <code>clamp</code></td><td>Exact</td></tr>
+<tr><td><code>round(scale, mode)</code></td><td>Rounds to digits after the decimal point</td></tr>
+<tr><td><code>roundTo(tick, mode)</code></td><td>Rounds to a multiple of the tick, like <code>0.05</code></td></tr>
+<tr><td><code>multiply(y, scale, mode)</code>, <code>divide(y, scale, mode)</code></td><td>Round the exact result once, without double rounding</td></tr>
+<tr><td><code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code>, <code>===</code>, <code>=!=</code>, <code>compareTo</code></td><td>Compare numerically</td></tr>
+<tr><td><code>isZero</code>, <code>isNaN</code>, <code>isFinite</code>, <code>signum</code></td><td>Check the value</td></tr>
+<tr><td><code>xs.total</code></td><td>Sum of a collection or array without boxing of intermediate sums</td></tr>
+</tbody>
+</table>
+<pre class="code"><code class="language-scala"><span class="k">val</span> price = <span class="t">Decimal64</span>.fromString(<span class="s">&quot;19.99&quot;</span>)
+<span class="k">val</span> rate = <span class="t">Decimal64</span>.fromString(<span class="s">&quot;0.0825&quot;</span>)
+<span class="k">val</span> tick = <span class="t">Decimal64</span>.fromString(<span class="s">&quot;0.05&quot;</span>)</code></pre>
+<pre class="code"><code class="language-scala">println(price.multiply(rate, <span class="n">2</span>, <span class="t">RoundingMode</span>.<span class="t">HALF_UP</span>).show)
+<span class="c">// 1.65</span>
+println(price.roundTo(tick, <span class="t">RoundingMode</span>.<span class="t">DOWN</span>).show)
+<span class="c">// 19.95</span>
+println(<span class="t">List</span>(price, rate, tick).total.show)
+<span class="c">// 20.1225</span></code></pre>
+<ul>
+<li>Pass a rounding mode as the last argument: <code>price.+(rate, RoundingMode.UP)</code>. <code>RoundingMode.UNNECESSARY</code> and <code>...Exact</code> methods
+throw <code>ArithmeticException</code> when rounding is required</li>
+<li>Without a rounding mode operations don't throw: division by zero returns infinity, and <code>0 / 0</code> returns <code>NaN</code></li>
+<li>Generic code and methods of collections, like <code>xs.sorted</code>, use an implicit <code>Fractional[Decimal64]</code>, that boxes values</li>
+</ul>
+<h2 id="conversions-and-formatting">Conversions and formatting</h2>
+<table>
+<thead>
+<tr><th>Method</th><th>Result</th></tr>
+</thead>
+<tbody>
+<tr><td><code>show</code></td><td>Shortest string, the same as in JSON: <code>1.23E+7</code> from <code>10000000</code>, or below <code>0.001</code></td></tr>
+<tr><td><code>toPlainString</code></td><td>String without an exponent</td></tr>
+<tr><td><code>toInt</code>, <code>toLong</code></td><td>Integer part</td></tr>
+<tr><td><code>toIntExact</code>, <code>toLongExact</code></td><td>Throw <code>ArithmeticException</code> if the number isn't an integer, or overflows</td></tr>
+<tr><td><code>toDouble</code>, <code>toFloat</code></td><td>Nearest number</td></tr>
+<tr><td><code>toBigDecimal</code></td><td>Same number</td></tr>
+</tbody>
+</table>
+<p>The <code>d64</code> interpolator works as the standard <code>f</code> one, and checks formats in compile time:</p>
+<pre class="code"><code class="language-scala">println(d64<span class="s">&quot;$price * $rate = ${price * rate}%.4f&quot;</span>)
+<span class="c">// 19.99 * 0.0825 = 1.6492</span></code></pre>
+<p>Without a format it prints as <code>show</code> does. <code>%f</code>, <code>%e</code>, and <code>%g</code> use the default locale and round half up.</p>
+<h2 id="json">JSON</h2>
+<p>Numbers are read with rounding to 16 digits, and written as <code>show</code> does. <code>NaN</code> and infinity can't be written.
+<a href="annotations.html"><code>@stringified</code></a> and keys of maps are supported.</p>
+<h2 id="units-of-measurement">Units of measurement</h2>
+<p><code>Decimal64Of[U]</code> is the same number with a unit, that exists in compile time only and costs nothing in runtime. Any type
+can be a unit, for example a string literal:</p>
+<pre class="code"><code class="language-scala"><span class="k">type</span> <span class="t">Price</span> = <span class="t">Decimal64Of</span>[<span class="s">&quot;price&quot;</span>]
+<span class="k">type</span> <span class="t">Quantity</span> = <span class="t">Decimal64Of</span>[<span class="s">&quot;quantity&quot;</span>]
+<span class="k">type</span> <span class="t">Amount</span> = <span class="t">Decimal64Of</span>[<span class="s">&quot;amount&quot;</span>]
+
+<span class="k">object</span> <span class="t">Units</span> {
+  <span class="k">given</span> amount: <span class="t">UnitProduct</span>[<span class="s">&quot;price&quot;</span>, <span class="s">&quot;quantity&quot;</span>, <span class="s">&quot;amount&quot;</span>] = <span class="t">UnitProduct</span>.of
+}
+
+<span class="k">import</span> <span class="t">Units</span>.<span class="k">given</span>
+
+<span class="k">val</span> unitPrice: <span class="t">Price</span> = <span class="t">Decimal64</span>.fromString(<span class="s">&quot;19.99&quot;</span>).as[<span class="s">&quot;price&quot;</span>]
+<span class="k">val</span> quantity: <span class="t">Quantity</span> = <span class="t">Decimal64</span>.fromInt(<span class="n">3</span>).as[<span class="s">&quot;quantity&quot;</span>]
+<span class="k">val</span> amount: <span class="t">Amount</span> = unitPrice * quantity</code></pre>
+<pre class="code"><code class="language-scala">println(amount.show)
+<span class="c">// 59.97</span></code></pre>
+<p>Mistakes with units aren't compiled:</p>
+<pre class="code"><code class="language-scala">unitPrice + quantity
+<span class="c">// error:</span>
+<span class="c">// Found:    (quantity : Quantity)</span>
+<span class="c">// Required: com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64.Of[(&quot;price&quot; : String)]</span>
+<span class="c">// unitPrice + quantity</span>
+<span class="c">//             ^^^^^^^^</span></code></pre>
+<ul>
+<li><code>as[&quot;...&quot;]</code> adds the unit, <code>toDecimal64</code> removes it</li>
+<li>Numbers without units can be multiplied and divided by: the unit is kept. Division of numbers with the same unit returns
+<code>Decimal64</code></li>
+<li><code>UnitProduct</code> declares units of a product, and of both divisions: <code>amount / unitPrice</code> is <code>Quantity</code>. Name the
+instances, and keep all of them in one object</li>
+<li>Units are labels: the compiler doesn't know that <code>&quot;m^2&quot;</code> is a product of <code>&quot;m&quot;</code> and <code>&quot;m&quot;</code> until you declare it</li>
+<li><code>sqrt</code> isn't compiled for numbers with units: call <code>toDecimal64</code> first</li>
+<li><code>import x._</code> doesn't import instances, use <code>import x.given</code></li>
+<li>See <a href="../project/known-issues.html#units-of-decimal64of">known issues</a> for matching by units, and conflicts between products</li>
+</ul>
+
+<footer>
+<div class="siblings"><a href="../../docs/reference/reader-and-writer.html"><small>Previous</small>JsonReader and JsonWriter</a><a href="../../docs/reference/opt.html"><small>Next</small>Opt</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/reference/decimal64.md">Improve this page</a>
+</footer>
+</main>
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#when-to-use-it">When to use it</a></li>
+<li><a href="#things-to-know">Things to know</a></li>
+<li><a href="#creation">Creation</a></li>
+<li><a href="#operations">Operations</a></li>
+<li><a href="#conversions-and-formatting">Conversions and formatting</a></li>
+<li><a href="#json">JSON</a></li>
+<li><a href="#units-of-measurement">Units of measurement</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>

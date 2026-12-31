@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JsonReader and JsonWriter - jsoniter-scala</title>
+<meta name="description" content="Custom codecs read tokens from JsonReader and write them to JsonWriter. Write a codec by hand only when options and annotations can't give the JSON that you need.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../../docs/tutorials/getting-started.html">Getting started</a></li>
+<li><a href="../../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../../docs/tutorials/runtime-configuration.html">Use runtime configuration</a></li>
+<li><a href="../../docs/tutorials/algebraic-data-types.html">Derive codecs for algebraic data types</a></li>
+<li><a href="../../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../../docs/tutorials/decimal64.html">Calculate with Decimal64</a></li>
+<li><a href="../../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../../docs/how-tos/rename-names.html">Rename fields, classes, and enum values</a></li>
+<li><a href="../../docs/how-tos/adt-representations.html">Choose a representation of ADTs</a></li>
+<li><a href="../../docs/how-tos/default-and-null-values.html">Control default, empty, and null values</a></li>
+<li><a href="../../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../../docs/how-tos/flat-objects.html">Flatten nested objects</a></li>
+<li><a href="../../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../../docs/how-tos/schemaless-json.html">Parse schemaless JSON</a></li>
+<li><a href="../../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../../docs/how-tos/binary-data.html">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
+<li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
+<li><a href="../../docs/how-tos/huge-files.html">Process huge files and streams</a></li>
+<li><a href="../../docs/how-tos/compilation-time.html">Reduce compilation time and size of codecs</a></li>
+<li><a href="../../docs/how-tos/stable-json.html">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../../docs/how-tos/run-benchmarks.html">Run benchmarks</a></li>
+<li><a href="../../docs/how-tos/performance.html">Squeeze more performance</a></li>
+</ul>
+</details>
+<details open>
+<summary>Reference</summary>
+<ul>
+<li><a href="../../docs/reference/features.html">Features and limitations</a></li>
+<li><a href="../../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../../docs/reference/supported-types.html">Supported types</a></li>
+<li><a href="../../docs/reference/routines.html">Parsing and serialization routines</a></li>
+<li><a href="../../docs/reference/make-methods.html">Methods for codec derivation</a></li>
+<li><a href="../../docs/reference/codec-options.html">Codec options</a></li>
+<li><a href="../../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../../docs/reference/reader-and-writer.html" aria-current="page">JsonReader and JsonWriter</a></li>
+<li><a href="../../docs/reference/decimal64.html">Decimal64</a></li>
+<li><a href="../../docs/reference/opt.html">Opt</a></li>
+<li><a href="../../docs/reference/circe.html">Booster for circe</a></li>
+<li><a href="../../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details>
+<summary>Project</summary>
+<ul>
+<li><a href="../../docs/project/about.html">About the project</a></li>
+<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../../docs/project/known-issues.html">Known issues</a></li>
+<li><a href="../../docs/project/reporting.html">Report an issue</a></li>
+<li><a href="../../docs/project/contributing.html">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="jsonreader-and-jsonwriter">JsonReader and JsonWriter</h1>
+<p>Custom codecs read tokens from <code>JsonReader</code> and write them to <code>JsonWriter</code>. Write a codec by hand only when
+<a href="codec-options.html">options</a> and <a href="annotations.html">annotations</a> can't give the JSON that you need.</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._</code></pre>
+<h2 id="codec-for-values">Codec for values</h2>
+<p><code>JsonValueCodec</code> has 3 methods. This one stores a point as a JSON array:</p>
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Point</span>(x: <span class="t">Double</span>, y: <span class="t">Double</span>)
+
+<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Point</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Point</span>] {
+  <span class="k">def</span> decodeValue(in: <span class="t">JsonReader</span>, default: <span class="t">Point</span>): <span class="t">Point</span> =
+    <span class="k">if</span> (in.isNextToken(<span class="s">'['</span>)) {
+      <span class="k">val</span> x = in.readDouble()
+      <span class="k">if</span> (!in.isNextToken(<span class="s">','</span>)) in.commaError()
+      <span class="k">val</span> y = in.readDouble()
+      <span class="k">if</span> (!in.isNextToken(<span class="s">']'</span>)) in.arrayEndError()
+      <span class="t">Point</span>(x, y)
+    } <span class="k">else</span> in.readNullOrTokenError(default, <span class="s">'['</span>)
+
+  <span class="k">def</span> encodeValue(p: <span class="t">Point</span>, out: <span class="t">JsonWriter</span>): <span class="t">Unit</span> = {
+    out.writeArrayStart()
+    out.writeVal(p.x)
+    out.writeVal(p.y)
+    out.writeArrayEnd()
+  }
+
+  <span class="k">def</span> nullValue: <span class="t">Point</span> = <span class="k">null</span>
+}</code></pre>
+<p>Derived codecs use implicit custom ones:</p>
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Shape</span>(name: <span class="t">String</span>, points: <span class="t">List</span>[<span class="t">Point</span>])
+
+<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Shape</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<pre class="code"><code class="language-scala">println(writeToString(<span class="t">Shape</span>(<span class="s">&quot;line&quot;</span>, <span class="t">List</span>(<span class="t">Point</span>(<span class="n">0</span>, <span class="n">0</span>), <span class="t">Point</span>(<span class="n">1.5</span>, <span class="n">2</span>)))))
+<span class="c">// {&quot;name&quot;:&quot;line&quot;,&quot;points&quot;:[[0.0,0.0],[1.5,2.0]]}</span>
+println(readFromString[<span class="t">Shape</span>](<span class="s">&quot;&quot;&quot;{&quot;name&quot;:&quot;dot&quot;,&quot;points&quot;:[[1,2]]}&quot;&quot;&quot;</span>))
+<span class="c">// Shape(dot,List(Point(1.0,2.0)))</span></code></pre>
+<ul>
+<li><code>decodeValue</code> should read exactly one JSON value. <code>default</code> is returned for JSON <code>null</code>, and it is an error if
+<code>default</code> is <code>null</code></li>
+<li><code>encodeValue</code> should write exactly one JSON value. Commas and colons are written automatically</li>
+<li><code>nullValue</code> is the initial value of variables for fields of this type</li>
+</ul>
+<h2 id="codec-for-keys-of-maps">Codec for keys of maps</h2>
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">UserId</span>(value: <span class="t">Long</span>)
+
+<span class="k">given</span> <span class="t">JsonKeyCodec</span>[<span class="t">UserId</span>] = <span class="k">new</span> <span class="t">JsonKeyCodec</span>[<span class="t">UserId</span>] {
+  <span class="k">def</span> decodeKey(in: <span class="t">JsonReader</span>): <span class="t">UserId</span> = <span class="t">UserId</span>(in.readKeyAsLong())
+
+  <span class="k">def</span> encodeKey(id: <span class="t">UserId</span>, out: <span class="t">JsonWriter</span>): <span class="t">Unit</span> = out.writeKey(id.value)
+}
+
+<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Map</span>[<span class="t">UserId</span>, <span class="t">String</span>]] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<pre class="code"><code class="language-scala">println(writeToString(<span class="t">Map</span>(<span class="t">UserId</span>(<span class="n">1</span>) -&gt; <span class="s">&quot;John&quot;</span>)))
+<span class="c">// {&quot;1&quot;:&quot;John&quot;}</span></code></pre>
+<p><code>JsonCodec</code> combines both traits, but it can slow down programs with many threads because of
+<a href="https://bugs.openjdk.org/browse/JDK-8180450">a JDK issue</a>, so prefer separate codecs.</p>
+<h2 id="values">Values</h2>
+<p>Names of methods are made from the JSON form and the type:</p>
+<table>
+<thead>
+<tr><th>JSON</th><th>Read</th><th>Write</th></tr>
+</thead>
+<tbody>
+<tr><td>Value</td><td data-label="Read"><code>readInt</code>, <code>readString</code>, ...</td><td data-label="Write"><code>writeVal</code></td></tr>
+<tr><td>Number or boolean in a string</td><td data-label="Read"><code>readStringAsInt</code>, ...</td><td data-label="Write"><code>writeValAsString</code></td></tr>
+<tr><td>Key of an object</td><td data-label="Read"><code>readKeyAsInt</code>, <code>readKeyAsString</code>, ...</td><td data-label="Write"><code>writeKey</code></td></tr>
+</tbody>
+</table>
+<p>They support <code>Boolean</code>, all numeric types, <code>String</code>, <code>java.util.UUID</code>, and <code>java.time</code> types. Some values have special
+methods:</p>
+<table>
+<thead>
+<tr><th>Value</th><th>Read</th><th>Write</th></tr>
+</thead>
+<tbody>
+<tr><td><code>null</code></td><td data-label="Read"><code>readNullOrError</code>, <code>readNullOrTokenError</code></td><td data-label="Write"><code>writeNull</code></td></tr>
+<tr><td>Raw bytes of any JSON value</td><td data-label="Read"><code>readRawValAsBytes</code></td><td data-label="Write"><code>writeRawVal</code></td></tr>
+<tr><td>Bytes as Base16</td><td data-label="Read"><code>readBase16AsBytes</code></td><td data-label="Write"><code>writeBase16Val</code></td></tr>
+<tr><td>Bytes as Base64</td><td data-label="Read"><code>readBase64AsBytes</code>, <code>readBase64UrlAsBytes</code></td><td data-label="Write"><code>writeBase64Val</code>, <code>writeBase64UrlVal</code></td></tr>
+<tr><td>Seconds and nanoseconds as a number</td><td data-label="Read"><code>readBigDecimal</code></td><td data-label="Write"><code>writeTimestampVal</code></td></tr>
+<tr><td>Bits of <a href="decimal64.html"><code>Decimal64</code></a></td><td data-label="Read"><code>readDecimal64</code></td><td data-label="Write"><code>writeDecimal64Val</code></td></tr>
+<tr><td>ASCII string without escaping</td><td data-label="Read"> </td><td data-label="Write"><code>writeNonEscapedAsciiVal</code>, <code>writeNonEscapedAsciiKey</code></td></tr>
+</tbody>
+</table>
+<ul>
+<li>Methods for reference types take a default value, that is returned for JSON <code>null</code></li>
+<li>Methods for <code>BigInt</code> and <code>BigDecimal</code> have versions with own limits, see <a href="security.html">limits</a></li>
+<li><code>writeRawVal</code> and <code>writeNonEscapedAsciiVal</code> don't check their arguments, so pass only valid ones. <code>readRawValAsBytes</code>
+<a href="security.html#skipped-values-arent-validated">doesn't validate</a> JSON too</li>
+</ul>
+<h2 id="structure">Structure</h2>
+<table>
+<thead>
+<tr><th>Method of <code>JsonReader</code></th><th>What it does</th></tr>
+</thead>
+<tbody>
+<tr><td><code>isNextToken(t)</code></td><td>Skips whitespace, reads the next byte, and compares it with <code>t</code></td></tr>
+<tr><td><code>nextToken()</code></td><td>Skips whitespace, then reads and returns the next byte</td></tr>
+<tr><td><code>rollbackToken()</code></td><td>Returns the last byte back</td></tr>
+<tr><td><code>isCurrentToken(t)</code></td><td>Compares the last read byte with <code>t</code></td></tr>
+<tr><td><code>skip()</code></td><td>Skips the next JSON value <a href="security.html#skipped-values-arent-validated">without validation</a></td></tr>
+<tr><td><code>skipToKey(key)</code></td><td>Skips fields of the object until the key, returns <code>false</code> if it isn't found</td></tr>
+<tr><td><code>setMark()</code>, <code>rollbackToMark()</code></td><td>Reads the same input twice. Marks can't be nested</td></tr>
+<tr><td><code>resetMark()</code></td><td>Forgets the mark. Call it when you don't roll back</td></tr>
+</tbody>
+</table>
+<p><code>JsonWriter</code> has <code>writeObjectStart</code>, <code>writeObjectEnd</code>, <code>writeArrayStart</code>, and <code>writeArrayEnd</code>.</p>
+<p>This codec reads an object with any order of fields, and skips unknown ones:</p>
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Size</span>(w: <span class="t">Int</span>, h: <span class="t">Int</span>)
+
+<span class="k">val</span> sizeCodec = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Size</span>] {
+  <span class="k">def</span> decodeValue(in: <span class="t">JsonReader</span>, default: <span class="t">Size</span>): <span class="t">Size</span> =
+    <span class="k">if</span> (in.isNextToken(<span class="s">'{'</span>)) {
+      <span class="k">var</span> w, h = <span class="n">0</span>
+      <span class="k">if</span> (!in.isNextToken(<span class="s">'}'</span>)) {
+        in.rollbackToken()
+        <span class="k">while</span> ({
+          <span class="k">val</span> len = in.readKeyAsCharBuf()
+          <span class="k">if</span> (in.isCharBufEqualsTo(len, <span class="s">&quot;w&quot;</span>)) w = in.readInt()
+          <span class="k">else</span> <span class="k">if</span> (in.isCharBufEqualsTo(len, <span class="s">&quot;h&quot;</span>)) h = in.readInt()
+          <span class="k">else</span> in.skip()
+          in.isNextToken(<span class="s">','</span>)
+        }) ()
+        <span class="k">if</span> (!in.isCurrentToken(<span class="s">'}'</span>)) in.objectEndOrCommaError()
+      }
+      <span class="t">Size</span>(w, h)
+    } <span class="k">else</span> in.readNullOrTokenError(default, <span class="s">'{'</span>)
+
+  <span class="k">def</span> encodeValue(x: <span class="t">Size</span>, out: <span class="t">JsonWriter</span>): <span class="t">Unit</span> = {
+    out.writeObjectStart()
+    out.writeNonEscapedAsciiKey(<span class="s">&quot;w&quot;</span>)
+    out.writeVal(x.w)
+    out.writeNonEscapedAsciiKey(<span class="s">&quot;h&quot;</span>)
+    out.writeVal(x.h)
+    out.writeObjectEnd()
+  }
+
+  <span class="k">def</span> nullValue: <span class="t">Size</span> = <span class="k">null</span>
+}</code></pre>
+<pre class="code"><code class="language-scala">println(readFromString(<span class="s">&quot;&quot;&quot;{&quot;h&quot;:2,&quot;unit&quot;:&quot;px&quot;,&quot;w&quot;:1}&quot;&quot;&quot;</span>)(<span class="k">using</span> sizeCodec))
+<span class="c">// Size(1,2)</span>
+println(writeToString(<span class="t">Size</span>(<span class="n">1</span>, <span class="n">2</span>))(<span class="k">using</span> sizeCodec))
+<span class="c">// {&quot;w&quot;:1,&quot;h&quot;:2}</span></code></pre>
+<h2 id="errors">Errors</h2>
+<ul>
+<li><code>in.decodeError(&quot;...&quot;)</code> throws <code>JsonReaderException</code> with the offset, and a hex dump if it is turned on</li>
+<li><code>out.encodeError(&quot;...&quot;)</code> throws <code>JsonWriterException</code></li>
+<li>Methods like <code>commaError()</code> or <code>requiredFieldError(&quot;name&quot;)</code> give the same messages as derived codecs</li>
+</ul>
+<h2 id="rules-for-safe-codecs">Rules for safe codecs</h2>
+<ul>
+<li>Don't call <code>readFrom...</code> and <code>writeTo...</code> in codecs, they break the current reader or writer. If you need them, use
+their <a href="routines.html#nested-calls"><code>...Reentrant</code> versions</a></li>
+<li>Limit the number of inserts to maps and sets, see <a href="security.html">limits</a></li>
+<li>Don't store the reader or writer, they are reused by the next call</li>
+<li>Start from the code of a derived codec, that the compiler <a href="make-methods.html#print-generated-code">can print</a></li>
+</ul>
+
+<footer>
+<div class="siblings"><a href="../../docs/reference/runtime-configuration.html"><small>Previous</small>Runtime configuration</a><a href="../../docs/reference/decimal64.html"><small>Next</small>Decimal64</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/reference/reader-and-writer.md">Improve this page</a>
+</footer>
+</main>
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#codec-for-values">Codec for values</a></li>
+<li><a href="#codec-for-keys-of-maps">Codec for keys of maps</a></li>
+<li><a href="#values">Values</a></li>
+<li><a href="#structure">Structure</a></li>
+<li><a href="#errors">Errors</a></li>
+<li><a href="#rules-for-safe-codecs">Rules for safe codecs</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>

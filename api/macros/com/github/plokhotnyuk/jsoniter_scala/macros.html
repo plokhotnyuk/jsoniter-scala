@@ -1,0 +1,638 @@
+<!DOCTYPE html><html data-pathToRoot="../../../../" data-rawLocation="com/github/plokhotnyuk/jsoniter_scala/macros" data-dynamicSideMenu="false"><head><meta charset="utf-8"></meta><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"></meta><title>com.github.plokhotnyuk.jsoniter_scala.macros</title><link rel="shortcut icon" type="image/x-icon" href="../../../../favicon.ico"></link><script type="text/javascript" src="../../../../scripts/theme.js"></script><script type="text/javascript" src="../../../../scripts/searchData.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/scastieConfiguration.js" defer="true"></script><link rel="stylesheet" href="../../../../styles/theme/bundle.css"></link><link rel="stylesheet" href="../../../../styles/theme/components/bundle.css"></link><link rel="stylesheet" href="../../../../styles/theme/components/button/bundle.css"></link><link rel="stylesheet" href="../../../../styles/theme/layout/bundle.css"></link><link rel="stylesheet" href="../../../../styles/dotty-icons.css"></link><link rel="stylesheet" href="../../../../styles/filter-bar.css"></link><link rel="stylesheet" href="../../../../styles/searchbar.css"></link><link rel="stylesheet" href="../../../../styles/social-links.css"></link><link rel="stylesheet" href="../../../../styles/versions-dropdown.css"></link><link rel="stylesheet" href="../../../../styles/content-contributors.css"></link><script type="text/javascript" src="../../../../hljs/highlight.pack.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/hljs-scala3.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/ux.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/common/component.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/common/utils.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/components/FilterBar.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/components/DocumentableList.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/components/Input.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/components/FilterGroup.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/components/Filter.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/scaladoc-scalajs.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/contributors.js" defer="true"></script><script type="text/javascript" src="https://d3js.org/d3.v6.min.js" defer="true"></script><script type="text/javascript" src="https://cdn.jsdelivr.net/npm/graphlib-dot@0.6.2/dist/graphlib-dot.min.js" defer="true"></script><script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/dagre-d3/0.6.1/dagre-d3.min.js" defer="true"></script><script type="text/javascript" src="https://scastie.scala-lang.org/embedded.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/data.js" defer="true"></script><script>var pathToRoot = "../../../../";</script></head><body><div id=""><div id="header" class="body-small"><div class="header-container-left"><a href="../../../../" class="logo-container"><span class="project-name h300">jsoniter-scala-macros</span></a><span onclick="dropdownHandler(event)" class="text-button with-arrow" id="dropdown-trigger"><a></a></span><div id="version-dropdown" class="dropdown-menu"></div></div><div class="header-container-right"><button id="search-toggle" class="icon-button"></button><span id="theme-toggle" class="icon-button"></span><span id="mobile-menu-toggle" class="icon-button hamburger"></span></div></div><div id="mobile-menu"><div class="mobile-menu-header body-small"><span class="mobile-menu-logo"><span class="project-name h300">jsoniter-scala-macros</span></span><button id="mobile-menu-close" class="icon-button close"></button></div><div class="mobile-menu-container body-medium"><input id="mobile-scaladoc-searchbar-input" class="scaladoc-searchbar-input" type="search" placeholder="Find anything"></input><span id="mobile-theme-toggle" class="mobile-menu-item mode"></span></div></div><span id="mobile-sidebar-toggle" class="floating-button"></span><div id="leftColumn" class="body-small"><div class="switcher-container"><a id="api-nav-button" class="switcher h100 selected" href="../../../../index.html">API</a></div><nav id="api-nav" class="side-menu"><div class="ni n0 expanded"><span class="nh h100 selected"><button class="ar icon-button expanded"></button><a href="#"><span class="micon pa"></span><span>com.github.plokhotnyuk.jsoniter_scala.macros</span></a></span><div class="ni n1 "><span class="nh "><a href="macros/CodecMakerConfig.html"><span class="micon cl"></span><span>CodecMakerConfig</span></a></span></div><div class="ni n1"><span class="nh "><button class="ar icon-button "></button><a href="macros/CodecMakerConfig$.html"><span class="micon ob"></span><span>CodecMakerConfig</span></a></span><div class="ni n2 "><span class="nh "><a href="macros/CodecMakerConfig$$PrintCodec.html"><span class="micon cl"></span><span>PrintCodec</span></a></span></div></div><div class="ni n1 "><span class="nh "><a href="macros/ConfiguredJsonValueCodec.html"><span class="micon tr"></span><span>ConfiguredJsonValueCodec</span></a></span></div><div class="ni n1 "><span class="nh "><a href="macros/ConfiguredJsonValueCodec$.html"><span class="micon ob"></span><span>ConfiguredJsonValueCodec</span></a></span></div><div class="ni n1 "><span class="nh "><a href="macros/JsonCodecMaker$.html"><span class="micon ob"></span><span>JsonCodecMaker</span></a></span></div><div class="ni n1 "><span class="nh "><a href="macros/named.html"><span class="micon cl"></span><span>named</span></a></span></div><div class="ni n1 "><span class="nh "><a href="macros/stringified.html"><span class="micon cl"></span><span>stringified</span></a></span></div><div class="ni n1 "><span class="nh "><a href="macros/transient.html"><span class="micon cl"></span><span>transient</span></a></span></div></div></nav></div><div id="footer" class="body-small"><div class="left-container">Generated with</div><div class="right-container"><div class="text"></div></div><div class="text-mobile"></div></div><div id="scaladoc-searchBar"></div><div id="main"><div class="breadcrumbs container"><a href="../../../../index.html">jsoniter-scala-macros</a>/<a href="macros.html">com.github.plokhotnyuk.jsoniter_scala.macros</a></div><div id="content" class="body-medium"><div><div class="cover-header">
+ <span class="icon"><span class="micon pa"></span></span>
+ <h1 class="h600 single">com.github.plokhotnyuk.jsoniter_scala.macros</h1>
+</div>
+<div class="fqname body-large">
+ <span></span>
+</div>
+<div class="main-signature mono-small-block">
+ <div class="signature">
+  <span class="modifiers"></span><span class="kind"><span t="k">package </span></span><a href="macros.html" t="n" class="documentableName ">com.github.plokhotnyuk.jsoniter_scala.macros</a>
+ </div>
+</div>
+<section id="members-list">
+ <h2 class="h500">Members list</h2>
+ <div class="documentableFilter">
+  <div class="filtersContainer"></div>
+  <input class="filterableInput" placeholder="Filter by any phrase" data-test-id="filterBarInput" type="search"><button class="clearButton label-only-button" data-test-id="filterBarClearButton">Clear all</button>
+ </div>
+ <div class="membersList expand">
+  <div class="tabs">
+   <div class="contents">
+    <section id="Type-members">
+     <div data-togglable="Type members" class="tab expand">
+      <div class="member-group-header">
+       <h3 data-togglable="Type members" class="h400">Type members</h3>
+      </div>
+      <section id="Classlikes">
+       <div class="documentableList expand">
+        <div class="documentableList-expander">
+         <button class="icon-button show-content expand"></button>
+         <h4 class="groupHeader h200">Classlikes</h4>
+        </div>
+        <div class="documentableElement">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">class </span></span><a href="macros/CodecMakerConfig.html" t="n" class="documentableName ">CodecMakerConfig</a>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Configuration of codec derivation by <code>JsonCodecMaker.make</code> calls.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Configuration of codec derivation by <code>JsonCodecMaker.make</code> calls.</p>
+              <p>BEWARE: A <code>make</code> call fails to compile if its configuration depends on code from the same compilation module. Compile such dependencies in a separate submodule.</p>
+              <p>These mappers have no such dependencies and can be composed: <code>JsonCodecMaker.enforceCamelCase</code>, <code>JsonCodecMaker.enforce_snake_case</code>, <code>JsonCodecMaker.enforce-kebab-case</code>, and <code>JsonCodecMaker.simpleClassName</code>, e.g. <code>s =&gt; JsonCodecMaker.enforce_snake_case(JsonCodecMaker.simpleClassName(s))</code>.</p>
+              <p>Limits of parsed values protect from untrusted input, so increase them with care.</p>
+              <p>Each option has a <code>with...</code> method that returns a changed copy. Details of options are below.</p>
+             </div>
+             <h2 class="h200">Value parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">adtLeafClassNameMapper</dt>
+              <dd class="body-medium">
+               <p>maps full names of ADT leaf classes and objects to discriminator values (<code>JsonCodecMaker.simpleClassName</code> by default)</p>
+              </dd>
+              <dt class="body-small">allowDecimalNotationForIntegers</dt>
+              <dd class="body-medium">
+               <p>turns on parsing of <code>Byte</code>, <code>Short</code>, <code>Int</code>, <code>Long</code>, and <code>BigInt</code> values from JSON numbers with fractions or exponents, like <code>1.0</code> or <code>1e0</code>, when they are whole numbers in the range of the type (<code>false</code> by default)</p>
+              </dd>
+              <dt class="body-small">allowNullForCollections</dt>
+              <dd class="body-medium">
+               <p>turns on parsing of JSON <code>null</code> values as empty collections, arrays, and maps, or as default values of collection fields when <code>useDefaultForNullOrEmpty</code> is turned on, otherwise they cause a parse exception (<code>true</code> by default)</p>
+              </dd>
+              <dt class="body-small">allowRecursiveTypes</dt>
+              <dd class="body-medium">
+               <p>turns on support of recursive types (<code>false</code> by default, because untrusted input can cause stack overflow errors)</p>
+              </dd>
+              <dt class="body-small">allowStringifiedNumbers</dt>
+              <dd class="body-medium">
+               <p>turns on parsing of numbers from both JSON numbers and JSON strings, while serialization of numbers stays the same (<code>false</code> by default)</p>
+              </dd>
+              <dt class="body-small">alwaysEmitDiscriminator</dt>
+              <dd class="body-medium">
+               <p>turns on serialization of the discriminator field by codecs of ADT leaf classes, not only of ADT base classes, while decoders still don't require it (<code>false</code> by default)</p>
+              </dd>
+              <dt class="body-small">bigDecimalDigitsLimit</dt>
+              <dd class="body-medium">
+               <p>the exclusive limit of mantissa digits in parsed <code>BigDecimal</code> values before rounding (308 by default)</p>
+              </dd>
+              <dt class="body-small">bigDecimalPrecision</dt>
+              <dd class="body-medium">
+               <p>the precision of parsed <code>BigDecimal</code> values (34 by default, as for decimal128)</p>
+              </dd>
+              <dt class="body-small">bigDecimalScaleLimit</dt>
+              <dd class="body-medium">
+               <p>the exclusive limit of the absolute scale of parsed <code>BigDecimal</code> values (6178 by default, as for decimal128)</p>
+              </dd>
+              <dt class="body-small">bigIntDigitsLimit</dt>
+              <dd class="body-medium">
+               <p>the exclusive limit of decimal digits in parsed <code>BigInt</code> values (308 by default)</p>
+              </dd>
+              <dt class="body-small">bitSetValueLimit</dt>
+              <dd class="body-medium">
+               <p>the exclusive limit of values in parsed bit sets (1024 by default)</p>
+              </dd>
+              <dt class="body-small">checkFieldDuplication</dt>
+              <dd class="body-medium">
+               <p>turns on checking of duplicated fields when parsing classes, otherwise the last value of a duplicated field wins, but the first value of a duplicated discriminator field is used, and implicit codecs of non-reference types get previous values as defaults (<code>true</code> by default)</p>
+              </dd>
+              <dt class="body-small">circeLikeObjectEncoding</dt>
+              <dd class="body-medium">
+               <p>turns on serialization and parsing of Scala objects as JSON objects with a key and an empty object value, like <code>{"EnumValue":{}}</code> (<code>false</code> by default)</p>
+              </dd>
+              <dt class="body-small">decodingOnly</dt>
+              <dd class="body-medium">
+               <p>turns on generation of the decoding implementation only (<code>false</code> by default)</p>
+              </dd>
+              <dt class="body-small">deriveNestedClasses</dt>
+              <dd class="body-medium">
+               <p>turns on derivation of codecs for nested classes, objects, ADTs, and enums, otherwise they require implicit codecs like with circe's semi-automatic derivation, and map keys of value classes (including inlined one-value classes) and enums require custom key codecs, or value codecs when <code>mapAsArray</code> is turned on; options, tuples, named tuples, opaque types (but not their underlying types), recursive references to the derived type, and cases of derived ADTs are still derived, ignoring implicit codecs of leaf classes when the discriminator field is used; recursion across implicit codecs is not checked by <code>allowRecursiveTypes</code> (<code>true</code> by default)</p>
+              </dd>
+              <dt class="body-small">discriminatorFieldName</dt>
+              <dd class="body-medium">
+               <p>the name of the discriminator field, or <code>None</code> for the alternative representation of ADTs: strings for objects and wrapper JSON objects for classes (<code>Some("type")</code> by default)</p>
+              </dd>
+              <dt class="body-small">distinguishNullAndMissingNestedOptions</dt>
+              <dd class="body-medium">
+               <p>turns on parsing of JSON <code>null</code> values as <code>Some(None)</code>, and of missing fields as <code>None</code>, for <code>Option[Option[?]]</code> values when <code>skipNestedOptionValues</code> is turned on, otherwise both are parsed as <code>None</code> (<code>true</code> by default)</p>
+              </dd>
+              <dt class="body-small">encodingOnly</dt>
+              <dd class="body-medium">
+               <p>turns on generation of the encoding implementation only (<code>false</code> by default)</p>
+              </dd>
+              <dt class="body-small">fieldNameMapper</dt>
+              <dd class="body-medium">
+               <p>maps names of case class fields to JSON keys (an identity function by default)</p>
+              </dd>
+              <dt class="body-small">inlineOneValueClasses</dt>
+              <dd class="body-medium">
+               <p>turns on inlined codecs for non-value classes whose primary constructor has one argument (<code>false</code> by default)</p>
+              </dd>
+              <dt class="body-small">isStringified</dt>
+              <dd class="body-medium">
+               <p>turns on stringification of numbers and booleans in collections, options and value classes (<code>false</code> by default)</p>
+              </dd>
+              <dt class="body-small">javaEnumValueNameMapper</dt>
+              <dd class="body-medium">
+               <p>maps names of Java enum values to JSON strings (an identity function by default)</p>
+              </dd>
+              <dt class="body-small">mapAsArray</dt>
+              <dd class="body-medium">
+               <p>turns on serialization and parsing of maps as JSON arrays of key-value pairs, which allows <code>JsonValueCodec</code> instances for keys (<code>false</code> by default)</p>
+              </dd>
+              <dt class="body-small">mapMaxInsertNumber</dt>
+              <dd class="body-medium">
+               <p>the max number of inserts into parsed maps (1024 by default, see <a href="https://github.com/scala/bug/issues/11203">https://github.com/scala/bug/issues/11203</a> )</p>
+              </dd>
+              <dt class="body-small">requireCollectionFields</dt>
+              <dd class="body-medium">
+               <p>turns on checking of presence of collection fields when parsing, and serialization of empty ones (<code>false</code> by default)</p>
+              </dd>
+              <dt class="body-small">requireDefaultFields</dt>
+              <dd class="body-medium">
+               <p>turns on checking of presence of fields with default values when parsing, and their serialization (<code>false</code> by default)</p>
+              </dd>
+              <dt class="body-small">requireDiscriminatorFirst</dt>
+              <dd class="body-medium">
+               <p>requires the discriminator field to be the first field of JSON objects (<code>true</code> by default, because a discriminator at the end of nested objects causes CPU overuse)</p>
+              </dd>
+              <dt class="body-small">scalaTransientSupport</dt>
+              <dd class="body-medium">
+               <p>turns on support of <code>scala.transient</code> (<code>false</code> by default)</p>
+              </dd>
+              <dt class="body-small">setMaxInsertNumber</dt>
+              <dd class="body-medium">
+               <p>the max number of inserts into parsed sets, except bit sets (1024 by default, see <a href="https://github.com/scala/bug/issues/11203">https://github.com/scala/bug/issues/11203</a> )</p>
+              </dd>
+              <dt class="body-small">skipNestedOptionValues</dt>
+              <dd class="body-medium">
+               <p>turns on skipping of some values of options nested more than 2 times, and distinguishing of <code>null</code> and missing fields with <code>Option[Option[?]]</code> values (<code>false</code> by default)</p>
+              </dd>
+              <dt class="body-small">skipUnexpectedFields</dt>
+              <dd class="body-medium">
+               <p>turns on skipping of unexpected fields, otherwise they cause a parse exception (<code>true</code> by default)</p>
+              </dd>
+              <dt class="body-small">transientDefault</dt>
+              <dd class="body-medium">
+               <p>turns on skipping serialization of fields with default values of the primary constructor (<code>true</code> by default)</p>
+              </dd>
+              <dt class="body-small">transientEmpty</dt>
+              <dd class="body-medium">
+               <p>turns on skipping serialization of fields with empty arrays or collections (<code>true</code> by default)</p>
+              </dd>
+              <dt class="body-small">transientNone</dt>
+              <dd class="body-medium">
+               <p>turns on skipping serialization of fields with <code>None</code> or <code>Opt.empty</code> values (<code>true</code> by default)</p>
+              </dd>
+              <dt class="body-small">transientNull</dt>
+              <dd class="body-medium">
+               <p>turns on skipping serialization of fields with <code>null</code> values (<code>false</code> by default)</p>
+              </dd>
+              <dt class="body-small">useDefaultForNullOrEmpty</dt>
+              <dd class="body-medium">
+               <p>turns on parsing of JSON <code>null</code> values of option fields, and of JSON <code>null</code> values or empty JSON arrays and objects of collection fields, as default values of those fields, otherwise default values are used for missing fields only (<code>true</code> by default)</p>
+              </dd>
+              <dt class="body-small">useScalaEnumValueId</dt>
+              <dd class="body-medium">
+               <p>turns on parsing and serialization of Scala enumeration values by their ids (<code>false</code> by default)</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Companion</dt>
+              <dd class="body-medium">
+               <a href="macros/CodecMakerConfig$.html">object</a>
+              </dd>
+              <dt class="body-small">Supertypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <div>
+                 class <span data-unresolved-link="" t="n">Object</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Matchable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Any</span>
+                </div>
+                <span></span>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="signature-short"><span class="modifiers"></span><span class="kind"><span t="k">object </span></span><a href="macros/CodecMakerConfig$.html" t="n" class="documentableName ">CodecMakerConfig</a><span t="k"> extends </span><a href="macros/CodecMakerConfig.html" t="t">CodecMakerConfig</a></span><span class="signature-long"></span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>The default configuration of codec derivation. Use its <code>with...</code> methods to create other ones.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>The default configuration of codec derivation. Use its <code>with...</code> methods to create other ones.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Companion</dt>
+              <dd class="body-medium">
+               <a href="macros/CodecMakerConfig.html">class</a>
+              </dd>
+              <dt class="body-small">Supertypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <div>
+                 class <a href="macros/CodecMakerConfig.html" t="n">CodecMakerConfig</a>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Object</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Matchable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Any</span>
+                </div>
+                <span></span>
+               </div>
+              </dd>
+              <dt class="body-small">Self type</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <span></span>
+                <div>
+                 <a href="macros/CodecMakerConfig$.html" t="n">CodecMakerConfig</a>.<span t="k">type</span>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="signature-short"><span class="modifiers"></span><span class="kind"><span t="k">trait </span></span><a href="macros/ConfiguredJsonValueCodec.html" t="n" class="documentableName ">ConfiguredJsonValueCodec</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>]<span t="k"> extends </span><span data-unresolved-link="" t="t">JsonValueCodec</span>[<span t="t">A</span>]</span><span class="signature-long"></span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>A <code>JsonValueCodec[A]</code> that supports codec derivation with the <code>derives</code> clause.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>A <code>JsonValueCodec[A]</code> that supports codec derivation with the <code>derives</code> clause.</p>
+              <p>To configure derivation, define or import an <code>inline given CodecMakerConfig</code> before the <code>derives</code> clause.</p>
+              <p>BEWARE: Requires the <code>jsoniter-scala-macros</code> dependency in the <em>runtime</em> scope.</p>
+              <p>Use it only for top-level and big, commonly used data structures, to limit runtime overhead.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Companion</dt>
+              <dd class="body-medium">
+               <a href="macros/ConfiguredJsonValueCodec$.html">object</a>
+              </dd>
+              <dt class="body-small">Supertypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <div>
+                 trait <span data-unresolved-link="" t="n">JsonValueCodec</span>[<span t="t">A</span>]
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Serializable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Object</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Matchable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Any</span>
+                </div>
+                <span></span>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">object </span></span><a href="macros/ConfiguredJsonValueCodec$.html" t="n" class="documentableName ">ConfiguredJsonValueCodec</a>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Is used by the compiler for definitions like <code>case class User(name: String) derives ConfiguredJsonValueCodec</code>.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Is used by the compiler for definitions like <code>case class User(name: String) derives ConfiguredJsonValueCodec</code>.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Companion</dt>
+              <dd class="body-medium">
+               <a href="macros/ConfiguredJsonValueCodec.html">trait</a>
+              </dd>
+              <dt class="body-small">Supertypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <div>
+                 class <span data-unresolved-link="" t="n">Object</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Matchable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Any</span>
+                </div>
+                <span></span>
+               </div>
+              </dd>
+              <dt class="body-small">Self type</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <span></span>
+                <div>
+                 <a href="macros/ConfiguredJsonValueCodec$.html" t="n">ConfiguredJsonValueCodec</a>.<span t="k">type</span>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">object </span></span><a href="macros/JsonCodecMaker$.html" t="n" class="documentableName ">JsonCodecMaker</a>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Macros that derive codecs in compile time, and mappers of names for <a href="macros/CodecMakerConfig.html">CodecMakerConfig</a>:</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Macros that derive codecs in compile time, and mappers of names for <a href="macros/CodecMakerConfig.html">CodecMakerConfig</a>:</p>
+              <div class="snippet mono-small-block">
+               <pre><code class="language-"><span line-number="1" class=""><span class="tooltip-container"></span>case class Device(id: Int, model: String)
+</span><span line-number="2" class=""><span class="tooltip-container"></span>
+</span><span line-number="3" class=""><span class="tooltip-container"></span>case class User(name: String, devices: Seq[Device])
+</span><span line-number="4" class=""><span class="tooltip-container"></span>
+</span><span line-number="5" class=""><span class="tooltip-container"></span>given codec: JsonValueCodec[User] = JsonCodecMaker.make
+</span></code></pre>
+               <div class="buttons"></div>
+              </div>
+              <p>Only the type that is passed to parsing and serialization routines needs a codec, nested types are derived with it.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Supertypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <div>
+                 class <span data-unresolved-link="" t="n">Object</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Matchable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Any</span>
+                </div>
+                <span></span>
+               </div>
+              </dd>
+              <dt class="body-small">Self type</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <span></span>
+                <div>
+                 <a href="macros/JsonCodecMaker$.html" t="n">JsonCodecMaker</a>.<span t="k">type</span>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" data-f-keywords="final">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="signature-short"><span class="modifiers"><span t="k">final </span></span><span class="kind"><span t="k">class </span></span><a href="macros/named.html" t="n" class="documentableName ">named</a>(<span t="k"></span><span t="k">val </span><span data-unresolved-link="" t="n">name</span>: <span data-unresolved-link="" t="t">String</span>)<span t="k"> extends </span><span data-unresolved-link="" t="t">StaticAnnotation</span></span><span class="signature-long"></span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Sets the JSON name of a field, an ADT leaf class or object, or an enum value. Has priority over name mappers of <a href="macros/CodecMakerConfig.html">CodecMakerConfig</a>.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Sets the JSON name of a field, an ADT leaf class or object, or an enum value. Has priority over name mappers of <a href="macros/CodecMakerConfig.html">CodecMakerConfig</a>.</p>
+             </div>
+             <h2 class="h200">Value parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">name</dt>
+              <dd class="body-medium">
+               <p>the name in JSON</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Supertypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <div>
+                 trait <span data-unresolved-link="" t="n">StaticAnnotation</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Annotation</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Object</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Matchable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Any</span>
+                </div>
+                <span></span>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" data-f-keywords="final">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="signature-short"><span class="modifiers"><span t="k">final </span></span><span class="kind"><span t="k">class </span></span><a href="macros/stringified.html" t="n" class="documentableName ">stringified</a><span t="k"> extends </span><span data-unresolved-link="" t="t">StaticAnnotation</span></span><span class="signature-long"></span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Reads and writes numbers and booleans of the field as JSON strings, including ones in collections and options.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Reads and writes numbers and booleans of the field as JSON strings, including ones in collections and options.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Supertypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <div>
+                 trait <span data-unresolved-link="" t="n">StaticAnnotation</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Annotation</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Object</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Matchable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Any</span>
+                </div>
+                <span></span>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" data-f-keywords="final">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="signature-short"><span class="modifiers"><span t="k">final </span></span><span class="kind"><span t="k">class </span></span><a href="macros/transient.html" t="n" class="documentableName ">transient</a><span t="k"> extends </span><span data-unresolved-link="" t="t">StaticAnnotation</span></span><span class="signature-long"></span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Skips the field in both parsing and serialization. The field must have a default value.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Skips the field in both parsing and serialization. The field must have a default value.</p>
+              <p>Don't confuse it with <code>scala.transient</code>, that is ignored unless <code>CodecMakerConfig.withScalaTransientSupport(true)</code> is used.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Supertypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <div>
+                 trait <span data-unresolved-link="" t="n">StaticAnnotation</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Annotation</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Object</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Matchable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Any</span>
+                </div>
+                <span></span>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+       </div>
+      </section>
+     </div>
+    </section>
+   </div>
+  </div>
+ </div>
+</section></div><div id="toc" class="body-small"><div id="toc-container"><span class="toc-title h200">In this article</span><nav class="toc-nav"><ul class="toc-list"><li><a href="#members-list">Members list</a><ul><li><a href="#Type-members">Type members</a><ul><li><a href="#Classlikes">Classlikes</a></li></ul></li></ul></li></ul></nav></div></div></div><div id="footer" class="body-small mobile-footer"><div class="left-container">Generated with</div><div class="right-container"><div class="text"></div></div><div class="text-mobile"></div></div></div></div></body></html>

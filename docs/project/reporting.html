@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Report an issue - jsoniter-scala</title>
+<meta name="description" content="Every report helps. Pick the right place, and add details that let us reproduce the problem.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../../docs/tutorials/getting-started.html">Getting started</a></li>
+<li><a href="../../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../../docs/tutorials/runtime-configuration.html">Use runtime configuration</a></li>
+<li><a href="../../docs/tutorials/algebraic-data-types.html">Derive codecs for algebraic data types</a></li>
+<li><a href="../../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../../docs/tutorials/decimal64.html">Calculate with Decimal64</a></li>
+<li><a href="../../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../../docs/how-tos/rename-names.html">Rename fields, classes, and enum values</a></li>
+<li><a href="../../docs/how-tos/adt-representations.html">Choose a representation of ADTs</a></li>
+<li><a href="../../docs/how-tos/default-and-null-values.html">Control default, empty, and null values</a></li>
+<li><a href="../../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../../docs/how-tos/flat-objects.html">Flatten nested objects</a></li>
+<li><a href="../../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../../docs/how-tos/schemaless-json.html">Parse schemaless JSON</a></li>
+<li><a href="../../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../../docs/how-tos/binary-data.html">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
+<li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
+<li><a href="../../docs/how-tos/huge-files.html">Process huge files and streams</a></li>
+<li><a href="../../docs/how-tos/compilation-time.html">Reduce compilation time and size of codecs</a></li>
+<li><a href="../../docs/how-tos/stable-json.html">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../../docs/how-tos/run-benchmarks.html">Run benchmarks</a></li>
+<li><a href="../../docs/how-tos/performance.html">Squeeze more performance</a></li>
+</ul>
+</details>
+<details>
+<summary>Reference</summary>
+<ul>
+<li><a href="../../docs/reference/features.html">Features and limitations</a></li>
+<li><a href="../../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../../docs/reference/supported-types.html">Supported types</a></li>
+<li><a href="../../docs/reference/routines.html">Parsing and serialization routines</a></li>
+<li><a href="../../docs/reference/make-methods.html">Methods for codec derivation</a></li>
+<li><a href="../../docs/reference/codec-options.html">Codec options</a></li>
+<li><a href="../../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../../docs/reference/reader-and-writer.html">JsonReader and JsonWriter</a></li>
+<li><a href="../../docs/reference/decimal64.html">Decimal64</a></li>
+<li><a href="../../docs/reference/opt.html">Opt</a></li>
+<li><a href="../../docs/reference/circe.html">Booster for circe</a></li>
+<li><a href="../../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details open>
+<summary>Project</summary>
+<ul>
+<li><a href="../../docs/project/about.html">About the project</a></li>
+<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../../docs/project/known-issues.html">Known issues</a></li>
+<li><a href="../../docs/project/reporting.html" aria-current="page">Report an issue</a></li>
+<li><a href="../../docs/project/contributing.html">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="report-an-issue">Report an issue</h1>
+<p>Every report helps. Pick the right place, and add details that let us reproduce the problem.</p>
+<h2 id="choose-the-place">Choose the place</h2>
+<table>
+<thead>
+<tr><th>What you have</th><th>Where to go</th></tr>
+</thead>
+<tbody>
+<tr><td>A question</td><td><a href="https://gitter.im/plokhotnyuk/jsoniter-scala">The chat</a>. Look at <a href="../how-tos/index.html">how-tos</a> and <a href="known-issues.html">known issues</a> before</td></tr>
+<tr><td>A bug, like wrong JSON or an error of compilation</td><td><a href="https://github.com/plokhotnyuk/jsoniter-scala/issues/new">A new issue</a></td></tr>
+<tr><td><strong>A vulnerability</strong></td><td><a href="https://github.com/plokhotnyuk/jsoniter-scala/security/advisories/new">A private report</a>, never a public issue. See <a href="#report-a-vulnerability">below</a></td></tr>
+<tr><td>Slow parsing, serialization, or compilation</td><td><a href="https://github.com/plokhotnyuk/jsoniter-scala/issues/new">A new issue</a> with <a href="#report-slow-code">numbers</a></td></tr>
+<tr><td>An idea</td><td><a href="https://github.com/plokhotnyuk/jsoniter-scala/issues/new">A new issue</a> that starts from your problem, not from a solution</td></tr>
+<tr><td>A mistake in docs</td><td>The &quot;Improve this page&quot; link at the bottom of each page, it opens a pull request</td></tr>
+</tbody>
+</table>
+<p>Search <a href="https://github.com/plokhotnyuk/jsoniter-scala/issues?q=is%3Aissue">existing issues</a> first, including closed ones. If yours is there, add
+your case to it.</p>
+<h2 id="report-a-bug">Report a bug</h2>
+<p>The best report is a script that anyone can run. Save it as <code>bug.sc</code>, make it as short as possible, and check it by
+<code>scala-cli bug.sc</code>:</p>
+<pre class="code"><code class="language-scala"><span class="c">//&gt; using scala 3</span>
+<span class="c">//&gt; using dep com.github.plokhotnyuk.jsoniter-scala::jsoniter-scala-core::2.46.0</span>
+<span class="c">//&gt; using compileOnly.dep com.github.plokhotnyuk.jsoniter-scala::jsoniter-scala-macros::2.46.0</span></code></pre>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._
+
+<span class="k">case</span> <span class="k">class</span> <span class="t">Device</span>(id: <span class="t">Int</span>, model: <span class="t">Option</span>[<span class="t">String</span>])
+
+<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Device</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<pre class="code"><code class="language-scala">println(readFromString[<span class="t">Device</span>](<span class="s">&quot;&quot;&quot;{&quot;id&quot;:1,&quot;model&quot;:null}&quot;&quot;&quot;</span>))
+<span class="c">// Device(1,None)</span></code></pre>
+<p>Add to it:</p>
+<ul>
+<li>What you expected, and what you got, with the whole error message</li>
+<li>Versions of jsoniter-scala and Scala, and of JDK, Scala.js, or Scala Native</li>
+<li>The last version that worked, if it is a regression</li>
+</ul>
+<p>Replace private data in JSON and in hex dumps of errors, because issues are public.</p>
+<p>For wrong or slow generated code, also add the code that is
+<a href="../reference/make-methods.html#print-generated-code">printed by the compiler</a>.</p>
+<h2 id="report-slow-code">Report slow code</h2>
+<p>Attach a <a href="https://github.com/openjdk/jmh">JMH</a> benchmark with your message and types, its results, and your hardware and JVM.
+See <a href="../how-tos/run-benchmarks.html">how to run benchmarks</a> for reliable numbers.</p>
+<p>For slow compilation, add the number of codecs, and try <a href="../how-tos/compilation-time.html">these tips</a> first.</p>
+<h2 id="report-a-vulnerability">Report a vulnerability</h2>
+<p>Don't open a public issue, a pull request, or a chat message: attackers read them too. Use
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/security/advisories/new">a private report</a> on GitHub, that only maintainers can see:</p>
+<ol>
+<li>Open the &quot;Security and quality&quot; tab of the repository, and press &quot;Report a vulnerability&quot;</li>
+<li>Describe the impact, and add the smallest input and code that show it, in the same way as for bugs</li>
+<li>Discuss the fix there. After the release, the report can be published as an advisory that mentions you</li>
+</ol>
+<p>These are vulnerabilities, when they happen with default settings and untrusted input:</p>
+<ul>
+<li>A small message takes a lot of CPU time or memory</li>
+<li>A crash of JVM, or access to data of other messages</li>
+<li>JSON that is accepted, but is parsed to wrong values</li>
+</ul>
+<p>These aren't, because they are <a href="../reference/security.html">documented</a>:</p>
+<ul>
+<li>Problems after you increased limits, or turned on <a href="../reference/security.html#options-that-need-care">options that need care</a></li>
+<li>Long input without a limit of its length</li>
+<li>Illegal JSON inside of skipped and raw values</li>
+</ul>
+<p>Fixes are released for the latest version, so <a href="../reference/compatibility.html#get-updates">update regularly</a>.</p>
+
+<footer>
+<div class="siblings"><a href="../../docs/project/known-issues.html"><small>Previous</small>Known issues</a><a href="../../docs/project/contributing.html"><small>Next</small>Contribute</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/project/reporting.md">Improve this page</a>
+</footer>
+</main>
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#choose-the-place">Choose the place</a></li>
+<li><a href="#report-a-bug">Report a bug</a></li>
+<li><a href="#report-slow-code">Report slow code</a></li>
+<li><a href="#report-a-vulnerability">Report a vulnerability</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>

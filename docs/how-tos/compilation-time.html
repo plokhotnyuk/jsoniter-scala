@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reduce compilation time and size of codecs - jsoniter-scala</title>
+<meta name="description" content="Each make call generates code for the type and all its nested types. These steps make it smaller.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../../docs/tutorials/getting-started.html">Getting started</a></li>
+<li><a href="../../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../../docs/tutorials/runtime-configuration.html">Use runtime configuration</a></li>
+<li><a href="../../docs/tutorials/algebraic-data-types.html">Derive codecs for algebraic data types</a></li>
+<li><a href="../../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../../docs/tutorials/decimal64.html">Calculate with Decimal64</a></li>
+<li><a href="../../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details open>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../../docs/how-tos/rename-names.html">Rename fields, classes, and enum values</a></li>
+<li><a href="../../docs/how-tos/adt-representations.html">Choose a representation of ADTs</a></li>
+<li><a href="../../docs/how-tos/default-and-null-values.html">Control default, empty, and null values</a></li>
+<li><a href="../../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../../docs/how-tos/flat-objects.html">Flatten nested objects</a></li>
+<li><a href="../../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../../docs/how-tos/schemaless-json.html">Parse schemaless JSON</a></li>
+<li><a href="../../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../../docs/how-tos/binary-data.html">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
+<li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
+<li><a href="../../docs/how-tos/huge-files.html">Process huge files and streams</a></li>
+<li><a href="../../docs/how-tos/compilation-time.html" aria-current="page">Reduce compilation time and size of codecs</a></li>
+<li><a href="../../docs/how-tos/stable-json.html">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../../docs/how-tos/run-benchmarks.html">Run benchmarks</a></li>
+<li><a href="../../docs/how-tos/performance.html">Squeeze more performance</a></li>
+</ul>
+</details>
+<details>
+<summary>Reference</summary>
+<ul>
+<li><a href="../../docs/reference/features.html">Features and limitations</a></li>
+<li><a href="../../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../../docs/reference/supported-types.html">Supported types</a></li>
+<li><a href="../../docs/reference/routines.html">Parsing and serialization routines</a></li>
+<li><a href="../../docs/reference/make-methods.html">Methods for codec derivation</a></li>
+<li><a href="../../docs/reference/codec-options.html">Codec options</a></li>
+<li><a href="../../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../../docs/reference/reader-and-writer.html">JsonReader and JsonWriter</a></li>
+<li><a href="../../docs/reference/decimal64.html">Decimal64</a></li>
+<li><a href="../../docs/reference/opt.html">Opt</a></li>
+<li><a href="../../docs/reference/circe.html">Booster for circe</a></li>
+<li><a href="../../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details>
+<summary>Project</summary>
+<ul>
+<li><a href="../../docs/project/about.html">About the project</a></li>
+<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../../docs/project/known-issues.html">Known issues</a></li>
+<li><a href="../../docs/project/reporting.html">Report an issue</a></li>
+<li><a href="../../docs/project/contributing.html">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="reduce-compilation-time-and-size-of-codecs">Reduce compilation time and size of codecs</h1>
+<p>Each <code>make</code> call generates code for the type and all its nested types. These steps make it smaller.</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._</code></pre>
+<h2 id="dont-generate-codecs-twice">Don't generate codecs twice</h2>
+<ul>
+<li>Derive codecs for top-level types only, nested ones are included</li>
+<li>Keep a codec in a <code>given</code> constant, and don't call <code>make</code> in methods or for each request</li>
+<li>Don't use <code>inline given</code> and <code>implicit def</code> with <code>make</code>: they
+<a href="../project/known-issues.html#methods-that-generate-codecs-duplicate-them">generate a new codec</a> for each usage</li>
+</ul>
+<h2 id="share-codecs-of-large-nested-types">Share codecs of large nested types</h2>
+<p>If several messages have the same large class inside, then define its codec once, and <code>make</code> calls it instead of
+generating the same code:</p>
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Address</span>(city: <span class="t">String</span>, zip: <span class="t">String</span>)
+
+<span class="k">case</span> <span class="k">class</span> <span class="t">User</span>(name: <span class="t">String</span>, address: <span class="t">Address</span>)
+
+<span class="k">case</span> <span class="k">class</span> <span class="t">Company</span>(title: <span class="t">String</span>, address: <span class="t">Address</span>)
+
+<span class="k">object</span> <span class="t">Codecs</span> {
+  <span class="k">given</span> address: <span class="t">JsonValueCodec</span>[<span class="t">Address</span>] = <span class="t">JsonCodecMaker</span>.make
+  <span class="k">given</span> user: <span class="t">JsonValueCodec</span>[<span class="t">User</span>] = <span class="t">JsonCodecMaker</span>.make
+  <span class="k">given</span> company: <span class="t">JsonValueCodec</span>[<span class="t">Company</span>] = <span class="t">JsonCodecMaker</span>.make
+}</code></pre>
+<p>The order of <code>given</code> constants isn't important. In Scala 2 define the nested codec before others, or use
+<code>implicit lazy val</code>.</p>
+<h2 id="forbid-hidden-derivation">Forbid hidden derivation</h2>
+<p>With <code>withDeriveNestedClasses(false)</code> the compiler requires a codec for each nested class, so nothing is generated
+unexpectedly:</p>
+<pre class="code"><code class="language-scala"><span class="k">val</span> strict: <span class="t">JsonValueCodec</span>[<span class="t">User</span>] = <span class="t">JsonCodecMaker</span>.make(<span class="t">CodecMakerConfig</span>.withDeriveNestedClasses(<span class="k">false</span>))
+<span class="c">// error:</span>
+<span class="c">// No implicit 'com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec[_ &gt;: scala.Nothing &lt;: scala.Any]' defined for 'Address'. Please provide an implicitly accessible codec for it or turn on the 'com.github.plokhotnyuk.jsoniter_scala.macros.CodecMakerConfig.deriveNestedClasses' option.</span>
+<span class="c">// val strict: JsonValueCodec[User] = JsonCodecMaker.make(CodecMakerConfig.withDeriveNestedClasses(false))</span>
+<span class="c">//                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^</span></code></pre>
+<h2 id="generate-only-what-you-use">Generate only what you use</h2>
+<p>If a service only reads or only writes a message, then generate one direction. The other one throws
+<code>NotImplementedError</code> when it is called:</p>
+<pre class="code"><code class="language-scala"><span class="k">val</span> readOnly: <span class="t">JsonValueCodec</span>[<span class="t">User</span>] = <span class="t">JsonCodecMaker</span>.make(<span class="t">CodecMakerConfig</span>.withDecodingOnly(<span class="k">true</span>))
+<span class="k">val</span> writeOnly: <span class="t">JsonValueCodec</span>[<span class="t">User</span>] = <span class="t">JsonCodecMaker</span>.make(<span class="t">CodecMakerConfig</span>.withEncodingOnly(<span class="k">true</span>))</code></pre>
+<p><code>withCheckFieldDuplication(false)</code> also makes code smaller, but is for trusted input only.</p>
+<h2 id="put-codecs-to-a-separate-module">Put codecs to a separate module</h2>
+<p>They are compiled again only when message classes change, not with each change of business logic.</p>
+<h2 id="look-at-the-code">Look at the code</h2>
+<p><a href="../reference/make-methods.html#print-generated-code">Print it</a> to see what is generated, or to start a custom codec from it.</p>
+
+<footer>
+<div class="siblings"><a href="../../docs/how-tos/huge-files.html"><small>Previous</small>Process huge files and streams</a><a href="../../docs/how-tos/stable-json.html"><small>Next</small>Keep JSON stable</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/how-tos/compilation-time.md">Improve this page</a>
+</footer>
+</main>
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#dont-generate-codecs-twice">Don't generate codecs twice</a></li>
+<li><a href="#share-codecs-of-large-nested-types">Share codecs of large nested types</a></li>
+<li><a href="#forbid-hidden-derivation">Forbid hidden derivation</a></li>
+<li><a href="#generate-only-what-you-use">Generate only what you use</a></li>
+<li><a href="#put-codecs-to-a-separate-module">Put codecs to a separate module</a></li>
+<li><a href="#look-at-the-code">Look at the code</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>

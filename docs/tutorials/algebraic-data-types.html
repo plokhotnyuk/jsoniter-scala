@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Derive codecs for algebraic data types - jsoniter-scala</title>
+<meta name="description" content="Serialize Scala 3 enums, and choose how JSON shows which case was used. Sealed traits with case classes and objects work in the same way.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details open>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../../docs/tutorials/getting-started.html">Getting started</a></li>
+<li><a href="../../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../../docs/tutorials/runtime-configuration.html">Use runtime configuration</a></li>
+<li><a href="../../docs/tutorials/algebraic-data-types.html" aria-current="page">Derive codecs for algebraic data types</a></li>
+<li><a href="../../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../../docs/tutorials/decimal64.html">Calculate with Decimal64</a></li>
+<li><a href="../../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../../docs/how-tos/rename-names.html">Rename fields, classes, and enum values</a></li>
+<li><a href="../../docs/how-tos/adt-representations.html">Choose a representation of ADTs</a></li>
+<li><a href="../../docs/how-tos/default-and-null-values.html">Control default, empty, and null values</a></li>
+<li><a href="../../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../../docs/how-tos/flat-objects.html">Flatten nested objects</a></li>
+<li><a href="../../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../../docs/how-tos/schemaless-json.html">Parse schemaless JSON</a></li>
+<li><a href="../../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../../docs/how-tos/binary-data.html">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
+<li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
+<li><a href="../../docs/how-tos/huge-files.html">Process huge files and streams</a></li>
+<li><a href="../../docs/how-tos/compilation-time.html">Reduce compilation time and size of codecs</a></li>
+<li><a href="../../docs/how-tos/stable-json.html">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../../docs/how-tos/run-benchmarks.html">Run benchmarks</a></li>
+<li><a href="../../docs/how-tos/performance.html">Squeeze more performance</a></li>
+</ul>
+</details>
+<details>
+<summary>Reference</summary>
+<ul>
+<li><a href="../../docs/reference/features.html">Features and limitations</a></li>
+<li><a href="../../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../../docs/reference/supported-types.html">Supported types</a></li>
+<li><a href="../../docs/reference/routines.html">Parsing and serialization routines</a></li>
+<li><a href="../../docs/reference/make-methods.html">Methods for codec derivation</a></li>
+<li><a href="../../docs/reference/codec-options.html">Codec options</a></li>
+<li><a href="../../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../../docs/reference/reader-and-writer.html">JsonReader and JsonWriter</a></li>
+<li><a href="../../docs/reference/decimal64.html">Decimal64</a></li>
+<li><a href="../../docs/reference/opt.html">Opt</a></li>
+<li><a href="../../docs/reference/circe.html">Booster for circe</a></li>
+<li><a href="../../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details>
+<summary>Project</summary>
+<ul>
+<li><a href="../../docs/project/about.html">About the project</a></li>
+<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../../docs/project/known-issues.html">Known issues</a></li>
+<li><a href="../../docs/project/reporting.html">Report an issue</a></li>
+<li><a href="../../docs/project/contributing.html">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="derive-codecs-for-algebraic-data-types">Derive codecs for algebraic data types</h1>
+<p>Serialize Scala 3 enums, and choose how JSON shows which case was used. Sealed traits with case classes and objects work
+in the same way.</p>
+<p>Dependencies are the same as in <a href="getting-started.html">Getting started</a>.</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._
+
+<span class="k">enum</span> <span class="t">Payment</span>:
+  <span class="k">case</span> <span class="t">Card</span>(number: <span class="t">String</span>, months: <span class="t">Int</span> = <span class="n">1</span>)
+  <span class="k">case</span> <span class="t">Transfer</span>(iban: <span class="t">String</span>)
+  <span class="k">case</span> <span class="t">Cash</span>
+
+<span class="k">val</span> payments = <span class="t">List</span>(<span class="t">Payment</span>.<span class="t">Card</span>(<span class="s">&quot;4111&quot;</span>), <span class="t">Payment</span>.<span class="t">Transfer</span>(<span class="s">&quot;PL61&quot;</span>), <span class="t">Payment</span>.<span class="t">Cash</span>)</code></pre>
+<h2 id="use-a-discriminator-field">Use a discriminator field</h2>
+<p>By default, the <code>type</code> field has the name of the case:</p>
+<pre class="code"><code class="language-scala"><span class="k">val</span> codec: <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Payment</span>]] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<pre class="code"><code class="language-scala">println(writeToString(payments)(<span class="k">using</span> codec))
+<span class="c">// [{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;4111&quot;},{&quot;type&quot;:&quot;Transfer&quot;,&quot;iban&quot;:&quot;PL61&quot;},{&quot;type&quot;:&quot;Cash&quot;}]</span>
+println(readFromString(<span class="s">&quot;&quot;&quot;[{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;4111&quot;,&quot;months&quot;:3}]&quot;&quot;&quot;</span>)(<span class="k">using</span> codec))
+<span class="c">// List(Card(4111,3))</span></code></pre>
+<p>The codec is for <code>Payment</code>, not for its cases. A codec for <code>Payment.Card</code> alone doesn't write the discriminator, because
+the type is already known.</p>
+<h2 id="change-its-name-and-values">Change its name and values</h2>
+<pre class="code"><code class="language-scala"><span class="k">val</span> renamedCodec: <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Payment</span>]] = <span class="t">JsonCodecMaker</span>.make(<span class="t">CodecMakerConfig</span>
+  .withDiscriminatorFieldName(<span class="t">Some</span>(<span class="s">&quot;method&quot;</span>))
+  .withAdtLeafClassNameMapper(x =&gt; <span class="t">JsonCodecMaker</span>.enforce_snake_case(<span class="t">JsonCodecMaker</span>.simpleClassName(x))))</code></pre>
+<pre class="code"><code class="language-scala">println(writeToString(payments)(<span class="k">using</span> renamedCodec))
+<span class="c">// [{&quot;method&quot;:&quot;card&quot;,&quot;number&quot;:&quot;4111&quot;},{&quot;method&quot;:&quot;transfer&quot;,&quot;iban&quot;:&quot;PL61&quot;},{&quot;method&quot;:&quot;cash&quot;}]</span></code></pre>
+<p>To rename one case, use an annotation: <code>@named(&quot;wire&quot;) case Transfer(iban: String)</code>.</p>
+<h2 id="use-wrappers-instead">Use wrappers instead</h2>
+<p>Without a discriminator, the name is a key of a wrapper object, and cases without fields are strings:</p>
+<pre class="code"><code class="language-scala"><span class="k">val</span> wrapperCodec: <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Payment</span>]] = <span class="t">JsonCodecMaker</span>.makeWithoutDiscriminator</code></pre>
+<pre class="code"><code class="language-scala">println(writeToString(payments)(<span class="k">using</span> wrapperCodec))
+<span class="c">// [{&quot;Card&quot;:{&quot;number&quot;:&quot;4111&quot;}},{&quot;Transfer&quot;:{&quot;iban&quot;:&quot;PL61&quot;}},&quot;Cash&quot;]</span></code></pre>
+<p>It is the best form for enums that have no fields at all, because all values are strings:</p>
+<pre class="code"><code class="language-scala"><span class="k">enum</span> <span class="t">Color</span>:
+  <span class="k">case</span> <span class="t">Red</span>, <span class="t">Green</span>
+
+<span class="k">val</span> colorsCodec: <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Color</span>]] = <span class="t">JsonCodecMaker</span>.makeWithoutDiscriminator</code></pre>
+<pre class="code"><code class="language-scala">println(writeToString(<span class="t">List</span>(<span class="t">Color</span>.<span class="t">Red</span>, <span class="t">Color</span>.<span class="t">Green</span>))(<span class="k">using</span> colorsCodec))
+<span class="c">// [&quot;Red&quot;,&quot;Green&quot;]</span></code></pre>
+<p>If you also need them as keys of maps, define <code>enum Color extends java.lang.Enum[Color]</code>. Such enums are strings with any
+configuration.</p>
+<h2 id="see-what-happens-with-wrong-input">See what happens with wrong input</h2>
+<pre class="code"><code class="language-scala"><span class="k">val</span> shortErrors = <span class="t">ReaderConfig</span>.withAppendHexDumpToParseException(<span class="k">false</span>)</code></pre>
+<p>An unknown case is an error:</p>
+<pre class="code"><code class="language-scala">readFromString(<span class="s">&quot;&quot;&quot;[{&quot;type&quot;:&quot;Crypto&quot;,&quot;wallet&quot;:&quot;x&quot;}]&quot;&quot;&quot;</span>, shortErrors)(<span class="k">using</span> codec)
+<span class="c">// JsonReaderException: illegal value of discriminator field &quot;type&quot;, offset: 0x00000010</span></code></pre>
+<p>And so is a discriminator that isn't the first field:</p>
+<pre class="code"><code class="language-scala">readFromString(<span class="s">&quot;&quot;&quot;[{&quot;iban&quot;:&quot;PL61&quot;,&quot;type&quot;:&quot;Transfer&quot;}]&quot;&quot;&quot;</span>, shortErrors)(<span class="k">using</span> codec)
+<span class="c">// JsonReaderException: expected key: &quot;type&quot;, offset: 0x00000008</span></code></pre>
+<p>If other systems send it in another order, allow that by <code>withRequireDiscriminatorFirst(false)</code>. Read
+<a href="../reference/security.html#options-that-need-care">why it needs care</a> for untrusted input.</p>
+<h2 id="allow-recursive-types">Allow recursive types</h2>
+<p>Trees and similar types are rejected by the compiler until you allow them, because deeply nested input can overflow the
+stack:</p>
+<pre class="code"><code class="language-scala"><span class="k">enum</span> <span class="t">Expr</span>:
+  <span class="k">case</span> <span class="t">Num</span>(value: <span class="t">Int</span>)
+  <span class="k">case</span> <span class="t">Add</span>(left: <span class="t">Expr</span>, right: <span class="t">Expr</span>)
+
+<span class="k">val</span> exprCodec: <span class="t">JsonValueCodec</span>[<span class="t">Expr</span>] = <span class="t">JsonCodecMaker</span>.make(<span class="t">CodecMakerConfig</span>.withAllowRecursiveTypes(<span class="k">true</span>))</code></pre>
+<pre class="code"><code class="language-scala">println(writeToString(<span class="t">Expr</span>.<span class="t">Add</span>(<span class="t">Expr</span>.<span class="t">Num</span>(<span class="n">1</span>), <span class="t">Expr</span>.<span class="t">Num</span>(<span class="n">2</span>)))(<span class="k">using</span> exprCodec))
+<span class="c">// {&quot;type&quot;:&quot;Add&quot;,&quot;left&quot;:{&quot;type&quot;:&quot;Num&quot;,&quot;value&quot;:1},&quot;right&quot;:{&quot;type&quot;:&quot;Num&quot;,&quot;value&quot;:2}}</span></code></pre>
+<p>See <a href="../how-tos/adt-representations.html">how to choose a representation</a> for unknown cases, and JSON without discriminators.</p>
+<h2 id="challenge">Challenge</h2>
+<ul>
+<li><strong>Warm-up.</strong> Add <code>case Crypto(wallet: String)</code> to <code>Payment</code>, and make its type <code>&quot;to-the-moon&quot;</code> in JSON</li>
+<li><strong>Twist.</strong> Give the same <code>@named</code> value to 2 cases. Who finds that first: you, your users, or the compiler?</li>
+<li><strong>Boss level.</strong> Turn <code>Expr</code> into a calculator: add multiplication, parse <code>(2 + 3) * 4</code> from JSON, and calculate it</li>
+</ul>
+<details>
+<summary>Show a solution of the boss level</summary>
+<pre class="code"><code class="language-scala"><span class="k">enum</span> <span class="t">Calc</span>:
+  <span class="k">case</span> <span class="t">Num</span>(value: <span class="t">Int</span>)
+  <span class="k">case</span> <span class="t">Add</span>(left: <span class="t">Calc</span>, right: <span class="t">Calc</span>)
+  <span class="k">case</span> <span class="t">Mul</span>(left: <span class="t">Calc</span>, right: <span class="t">Calc</span>)
+
+  <span class="k">def</span> result: <span class="t">Int</span> = <span class="k">this</span> <span class="k">match</span>
+    <span class="k">case</span> <span class="t">Num</span>(x) =&gt; x
+    <span class="k">case</span> <span class="t">Add</span>(x, y) =&gt; x.result + y.result
+    <span class="k">case</span> <span class="t">Mul</span>(x, y) =&gt; x.result * y.result
+
+<span class="k">val</span> calcCodec: <span class="t">JsonValueCodec</span>[<span class="t">Calc</span>] = <span class="t">JsonCodecMaker</span>.make(<span class="t">CodecMakerConfig</span>.withAllowRecursiveTypes(<span class="k">true</span>))
+
+<span class="k">val</span> task = <span class="s">&quot;&quot;&quot;{
+  &quot;type&quot;: &quot;Mul&quot;,
+  &quot;left&quot;: {&quot;type&quot;: &quot;Add&quot;, &quot;left&quot;: {&quot;type&quot;: &quot;Num&quot;, &quot;value&quot;: 2}, &quot;right&quot;: {&quot;type&quot;: &quot;Num&quot;, &quot;value&quot;: 3}},
+  &quot;right&quot;: {&quot;type&quot;: &quot;Num&quot;, &quot;value&quot;: 4}
+}&quot;&quot;&quot;</span></code></pre>
+<pre class="code"><code class="language-scala">println(readFromString(task)(<span class="k">using</span> calcCodec).result)
+<span class="c">// 20</span></code></pre>
+</details>
+
+<footer>
+<div class="siblings"><a href="../../docs/tutorials/runtime-configuration.html"><small>Previous</small>Use runtime configuration</a><a href="../../docs/tutorials/derives-keyword.html"><small>Next</small>Use the derives keyword</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/tutorials/algebraic-data-types.md">Improve this page</a>
+</footer>
+</main>
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#use-a-discriminator-field">Use a discriminator field</a></li>
+<li><a href="#change-its-name-and-values">Change its name and values</a></li>
+<li><a href="#use-wrappers-instead">Use wrappers instead</a></li>
+<li><a href="#see-what-happens-with-wrong-input">See what happens with wrong input</a></li>
+<li><a href="#allow-recursive-types">Allow recursive types</a></li>
+<li><a href="#challenge">Challenge</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>

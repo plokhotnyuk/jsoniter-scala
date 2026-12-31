@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose a representation of ADTs - jsoniter-scala</title>
+<meta name="description" content="JSON of other systems shows the case of an enum or a sealed trait in different ways. Find yours below.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../../docs/tutorials/getting-started.html">Getting started</a></li>
+<li><a href="../../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../../docs/tutorials/runtime-configuration.html">Use runtime configuration</a></li>
+<li><a href="../../docs/tutorials/algebraic-data-types.html">Derive codecs for algebraic data types</a></li>
+<li><a href="../../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../../docs/tutorials/decimal64.html">Calculate with Decimal64</a></li>
+<li><a href="../../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details open>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../../docs/how-tos/rename-names.html">Rename fields, classes, and enum values</a></li>
+<li><a href="../../docs/how-tos/adt-representations.html" aria-current="page">Choose a representation of ADTs</a></li>
+<li><a href="../../docs/how-tos/default-and-null-values.html">Control default, empty, and null values</a></li>
+<li><a href="../../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../../docs/how-tos/flat-objects.html">Flatten nested objects</a></li>
+<li><a href="../../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../../docs/how-tos/schemaless-json.html">Parse schemaless JSON</a></li>
+<li><a href="../../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../../docs/how-tos/binary-data.html">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
+<li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
+<li><a href="../../docs/how-tos/huge-files.html">Process huge files and streams</a></li>
+<li><a href="../../docs/how-tos/compilation-time.html">Reduce compilation time and size of codecs</a></li>
+<li><a href="../../docs/how-tos/stable-json.html">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../../docs/how-tos/run-benchmarks.html">Run benchmarks</a></li>
+<li><a href="../../docs/how-tos/performance.html">Squeeze more performance</a></li>
+</ul>
+</details>
+<details>
+<summary>Reference</summary>
+<ul>
+<li><a href="../../docs/reference/features.html">Features and limitations</a></li>
+<li><a href="../../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../../docs/reference/supported-types.html">Supported types</a></li>
+<li><a href="../../docs/reference/routines.html">Parsing and serialization routines</a></li>
+<li><a href="../../docs/reference/make-methods.html">Methods for codec derivation</a></li>
+<li><a href="../../docs/reference/codec-options.html">Codec options</a></li>
+<li><a href="../../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../../docs/reference/reader-and-writer.html">JsonReader and JsonWriter</a></li>
+<li><a href="../../docs/reference/decimal64.html">Decimal64</a></li>
+<li><a href="../../docs/reference/opt.html">Opt</a></li>
+<li><a href="../../docs/reference/circe.html">Booster for circe</a></li>
+<li><a href="../../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details>
+<summary>Project</summary>
+<ul>
+<li><a href="../../docs/project/about.html">About the project</a></li>
+<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../../docs/project/known-issues.html">Known issues</a></li>
+<li><a href="../../docs/project/reporting.html">Report an issue</a></li>
+<li><a href="../../docs/project/contributing.html">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="choose-a-representation-of-adts">Choose a representation of ADTs</h1>
+<p>JSON of other systems shows the case of an enum or a sealed trait in different ways. Find yours below.</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._</code></pre>
+<h2 id="find-an-option">Find an option</h2>
+<pre class="code"><code class="language-scala"><span class="k">enum</span> <span class="t">Pet</span>:
+  <span class="k">case</span> <span class="t">Cat</span>(name: <span class="t">String</span>)
+  <span class="k">case</span> <span class="t">Dog</span>(name: <span class="t">String</span>)
+
+<span class="k">val</span> pet: <span class="t">Pet</span> = <span class="t">Pet</span>.<span class="t">Cat</span>(<span class="s">&quot;Tom&quot;</span>)</code></pre>
+<table>
+<thead>
+<tr><th>JSON</th><th>Codec</th></tr>
+</thead>
+<tbody>
+<tr><td><code>{&quot;type&quot;:&quot;Cat&quot;,&quot;name&quot;:&quot;Tom&quot;}</code></td><td><code>make</code></td></tr>
+<tr><td><code>{&quot;kind&quot;:&quot;Cat&quot;,&quot;name&quot;:&quot;Tom&quot;}</code></td><td><code>make(CodecMakerConfig.withDiscriminatorFieldName(Some(&quot;kind&quot;)))</code></td></tr>
+<tr><td><code>{&quot;Cat&quot;:{&quot;name&quot;:&quot;Tom&quot;}}</code></td><td><code>makeWithoutDiscriminator</code></td></tr>
+<tr><td><code>{&quot;name&quot;:&quot;Tom&quot;,&quot;type&quot;:&quot;Cat&quot;}</code>, only for parsing</td><td><code>make(CodecMakerConfig.withRequireDiscriminatorFirst(false))</code></td></tr>
+<tr><td><code>{&quot;name&quot;:&quot;Tom&quot;}</code></td><td><a href="#work-without-any-discriminator">Custom codec</a></td></tr>
+</tbody>
+</table>
+<p>Values of discriminators can be <a href="rename-names.html#rename-classes-in-the-discriminator">renamed</a>.</p>
+<p>With <code>withRequireDiscriminatorFirst(false)</code> nested objects can be scanned many times, so use it only for trusted input or
+flat objects.</p>
+<h2 id="write-the-discriminator-for-a-single-case">Write the discriminator for a single case</h2>
+<p>A codec for one case doesn't write the discriminator, because the type is known. Pass the type of the enum, or turn it on:</p>
+<pre class="code"><code class="language-scala"><span class="k">val</span> catCodec: <span class="t">JsonValueCodec</span>[<span class="t">Pet</span>.<span class="t">Cat</span>] = <span class="t">JsonCodecMaker</span>.make(<span class="t">CodecMakerConfig</span>.withAlwaysEmitDiscriminator(<span class="k">true</span>))</code></pre>
+<pre class="code"><code class="language-scala">println(writeToString[<span class="t">Pet</span>.<span class="t">Cat</span>](<span class="k">new</span> <span class="t">Pet</span>.<span class="t">Cat</span>(<span class="s">&quot;Tom&quot;</span>))(<span class="k">using</span> catCodec))
+<span class="c">// {&quot;type&quot;:&quot;Cat&quot;,&quot;name&quot;:&quot;Tom&quot;}</span></code></pre>
+<h2 id="get-the-discriminator-from-a-field">Get the discriminator from a field</h2>
+<p>When cases already have its value in a field, hide the field by <code>@transient</code>, and name cases by the same value:</p>
+<pre class="code"><code class="language-scala"><span class="k">enum</span> <span class="t">Command</span>(@transient <span class="k">val</span> code: <span class="t">String</span>):
+  @named(<span class="s">&quot;p&quot;</span>) <span class="k">case</span> <span class="t">Ping</span>(time: <span class="t">Long</span>) <span class="k">extends</span> <span class="t">Command</span>(<span class="s">&quot;p&quot;</span>)
+  @named(<span class="s">&quot;m&quot;</span>) <span class="k">case</span> <span class="t">Move</span>(step: <span class="t">Int</span>) <span class="k">extends</span> <span class="t">Command</span>(<span class="s">&quot;m&quot;</span>)
+
+<span class="k">val</span> commandCodec: <span class="t">JsonValueCodec</span>[<span class="t">Command</span>] =
+  <span class="t">JsonCodecMaker</span>.make(<span class="t">CodecMakerConfig</span>.withDiscriminatorFieldName(<span class="t">Some</span>(<span class="s">&quot;t&quot;</span>)))</code></pre>
+<pre class="code"><code class="language-scala">println(writeToString(<span class="t">Command</span>.<span class="t">Ping</span>(<span class="n">1</span>))(<span class="k">using</span> commandCodec))
+<span class="c">// {&quot;t&quot;:&quot;p&quot;,&quot;time&quot;:1}</span></code></pre>
+<h2 id="accept-unknown-cases">Accept unknown cases</h2>
+<p>New types of events shouldn't break old clients. Look at the discriminator first, and parse only known ones:</p>
+<pre class="code"><code class="language-scala"><span class="k">enum</span> <span class="t">Event</span>:
+  <span class="k">case</span> <span class="t">Created</span>(id: <span class="t">Int</span>)
+  <span class="k">case</span> <span class="t">Deleted</span>(id: <span class="t">Int</span>)
+  <span class="k">case</span> <span class="t">Unknown</span>(kind: <span class="t">String</span>)
+
+<span class="k">given</span> eventCodec: <span class="t">JsonValueCodec</span>[<span class="t">Event</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Event</span>] {
+  <span class="k">private</span> <span class="k">val</span> codec: <span class="t">JsonValueCodec</span>[<span class="t">Event</span>] = <span class="t">JsonCodecMaker</span>.make
+  <span class="k">private</span> <span class="k">val</span> known = <span class="t">Set</span>(<span class="s">&quot;Created&quot;</span>, <span class="s">&quot;Deleted&quot;</span>)
+
+  <span class="k">def</span> decodeValue(in: <span class="t">JsonReader</span>, default: <span class="t">Event</span>): <span class="t">Event</span> = {
+    in.setMark()
+    <span class="k">if</span> (in.isNextToken(<span class="s">'{'</span>)) {
+      <span class="k">if</span> (!in.skipToKey(<span class="s">&quot;type&quot;</span>)) in.requiredFieldError(<span class="s">&quot;type&quot;</span>)
+      <span class="k">val</span> kind = in.readString(<span class="k">null</span>)
+      in.rollbackToMark()
+      <span class="k">if</span> (known(kind)) codec.decodeValue(in, default)
+      <span class="k">else</span> {
+        in.skip()
+        <span class="t">Event</span>.<span class="t">Unknown</span>(kind)
+      }
+    } <span class="k">else</span> {
+      in.resetMark()
+      in.readNullOrTokenError(default, <span class="s">'{'</span>)
+    }
+  }
+
+  <span class="k">def</span> encodeValue(x: <span class="t">Event</span>, out: <span class="t">JsonWriter</span>): <span class="t">Unit</span> = codec.encodeValue(x, out)
+
+  <span class="k">def</span> nullValue: <span class="t">Event</span> = <span class="k">null</span>
+}
+
+<span class="k">given</span> eventsCodec: <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Event</span>]] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<pre class="code"><code class="language-scala">println(readFromString[<span class="t">List</span>[<span class="t">Event</span>]](<span class="s">&quot;&quot;&quot;[{&quot;type&quot;:&quot;Created&quot;,&quot;id&quot;:1},{&quot;type&quot;:&quot;Renamed&quot;,&quot;id&quot;:1,&quot;name&quot;:&quot;x&quot;}]&quot;&quot;&quot;</span>))
+<span class="c">// List(Created(1), Unknown(Renamed))</span></code></pre>
+<h2 id="work-without-any-discriminator">Work without any discriminator</h2>
+<p>Some APIs return different objects for success and failure. Select the codec by a field that only one of them has:</p>
+<pre class="code"><code class="language-scala"><span class="k">enum</span> <span class="t">Response</span>:
+  <span class="k">case</span> <span class="t">Order</span>(id: <span class="t">Long</span>, price: <span class="t">BigDecimal</span>)
+  <span class="k">case</span> <span class="t">Error</span>(status: <span class="t">String</span>, reason: <span class="t">String</span>)
+
+<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Response</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Response</span>] {
+  <span class="k">private</span> <span class="k">val</span> orderCodec: <span class="t">JsonValueCodec</span>[<span class="t">Response</span>.<span class="t">Order</span>] = <span class="t">JsonCodecMaker</span>.make
+  <span class="k">private</span> <span class="k">val</span> errorCodec: <span class="t">JsonValueCodec</span>[<span class="t">Response</span>.<span class="t">Error</span>] = <span class="t">JsonCodecMaker</span>.make
+
+  <span class="k">def</span> decodeValue(in: <span class="t">JsonReader</span>, default: <span class="t">Response</span>): <span class="t">Response</span> = {
+    in.setMark()
+    <span class="k">if</span> (in.isNextToken(<span class="s">'{'</span>)) {
+      <span class="k">val</span> isError = in.skipToKey(<span class="s">&quot;reason&quot;</span>)
+      in.rollbackToMark()
+      <span class="k">if</span> (isError) errorCodec.decodeValue(in, <span class="k">null</span>)
+      <span class="k">else</span> orderCodec.decodeValue(in, <span class="k">null</span>)
+    } <span class="k">else</span> {
+      in.resetMark()
+      in.readNullOrTokenError(default, <span class="s">'{'</span>)
+    }
+  }
+
+  <span class="k">def</span> encodeValue(x: <span class="t">Response</span>, out: <span class="t">JsonWriter</span>): <span class="t">Unit</span> = x <span class="k">match</span> {
+    <span class="k">case</span> o: <span class="t">Response</span>.<span class="t">Order</span> =&gt; orderCodec.encodeValue(o, out)
+    <span class="k">case</span> e: <span class="t">Response</span>.<span class="t">Error</span> =&gt; errorCodec.encodeValue(e, out)
+  }
+
+  <span class="k">def</span> nullValue: <span class="t">Response</span> = <span class="k">null</span>
+}</code></pre>
+<pre class="code"><code class="language-scala">println(readFromString[<span class="t">Response</span>](<span class="s">&quot;&quot;&quot;{&quot;id&quot;:1,&quot;price&quot;:9.95}&quot;&quot;&quot;</span>))
+<span class="c">// Order(1,9.95)</span>
+println(readFromString[<span class="t">Response</span>](<span class="s">&quot;&quot;&quot;{&quot;status&quot;:&quot;error&quot;,&quot;reason&quot;:&quot;No money&quot;}&quot;&quot;&quot;</span>))
+<span class="c">// Error(error,No money)</span>
+println(writeToString[<span class="t">Response</span>](<span class="t">Response</span>.<span class="t">Order</span>(<span class="n">1</span>, <span class="n">9.95</span>)))
+<span class="c">// {&quot;id&quot;:1,&quot;price&quot;:9.95}</span></code></pre>
+<p>The object is read twice, and is held in the buffer until the second reading. In the same way you can select a codec by
+different discriminator fields, or by a nested one: call <code>isNextToken('{')</code> and <code>skipToKey</code> again.</p>
+
+<footer>
+<div class="siblings"><a href="../../docs/how-tos/rename-names.html"><small>Previous</small>Rename fields, classes, and enum values</a><a href="../../docs/how-tos/default-and-null-values.html"><small>Next</small>Control default, empty, and null values</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/how-tos/adt-representations.md">Improve this page</a>
+</footer>
+</main>
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#find-an-option">Find an option</a></li>
+<li><a href="#write-the-discriminator-for-a-single-case">Write the discriminator for a single case</a></li>
+<li><a href="#get-the-discriminator-from-a-field">Get the discriminator from a field</a></li>
+<li><a href="#accept-unknown-cases">Accept unknown cases</a></li>
+<li><a href="#work-without-any-discriminator">Work without any discriminator</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>

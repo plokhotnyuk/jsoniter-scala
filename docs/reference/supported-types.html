@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supported types - jsoniter-scala</title>
+<meta name="description" content="JsonCodecMaker.make derives codecs for the types below and any combinations of them. JSON in tables is written by codecs with the default configuration.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../../docs/tutorials/getting-started.html">Getting started</a></li>
+<li><a href="../../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../../docs/tutorials/runtime-configuration.html">Use runtime configuration</a></li>
+<li><a href="../../docs/tutorials/algebraic-data-types.html">Derive codecs for algebraic data types</a></li>
+<li><a href="../../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../../docs/tutorials/decimal64.html">Calculate with Decimal64</a></li>
+<li><a href="../../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../../docs/how-tos/rename-names.html">Rename fields, classes, and enum values</a></li>
+<li><a href="../../docs/how-tos/adt-representations.html">Choose a representation of ADTs</a></li>
+<li><a href="../../docs/how-tos/default-and-null-values.html">Control default, empty, and null values</a></li>
+<li><a href="../../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../../docs/how-tos/flat-objects.html">Flatten nested objects</a></li>
+<li><a href="../../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../../docs/how-tos/schemaless-json.html">Parse schemaless JSON</a></li>
+<li><a href="../../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../../docs/how-tos/binary-data.html">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
+<li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
+<li><a href="../../docs/how-tos/huge-files.html">Process huge files and streams</a></li>
+<li><a href="../../docs/how-tos/compilation-time.html">Reduce compilation time and size of codecs</a></li>
+<li><a href="../../docs/how-tos/stable-json.html">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../../docs/how-tos/run-benchmarks.html">Run benchmarks</a></li>
+<li><a href="../../docs/how-tos/performance.html">Squeeze more performance</a></li>
+</ul>
+</details>
+<details open>
+<summary>Reference</summary>
+<ul>
+<li><a href="../../docs/reference/features.html">Features and limitations</a></li>
+<li><a href="../../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../../docs/reference/supported-types.html" aria-current="page">Supported types</a></li>
+<li><a href="../../docs/reference/routines.html">Parsing and serialization routines</a></li>
+<li><a href="../../docs/reference/make-methods.html">Methods for codec derivation</a></li>
+<li><a href="../../docs/reference/codec-options.html">Codec options</a></li>
+<li><a href="../../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../../docs/reference/reader-and-writer.html">JsonReader and JsonWriter</a></li>
+<li><a href="../../docs/reference/decimal64.html">Decimal64</a></li>
+<li><a href="../../docs/reference/opt.html">Opt</a></li>
+<li><a href="../../docs/reference/circe.html">Booster for circe</a></li>
+<li><a href="../../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details>
+<summary>Project</summary>
+<ul>
+<li><a href="../../docs/project/about.html">About the project</a></li>
+<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../../docs/project/known-issues.html">Known issues</a></li>
+<li><a href="../../docs/project/reporting.html">Report an issue</a></li>
+<li><a href="../../docs/project/contributing.html">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="supported-types">Supported types</h1>
+<p><code>JsonCodecMaker.make</code> derives codecs for the types below and any combinations of them. JSON in tables is written by
+codecs with the default configuration.</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._</code></pre>
+<h2 id="numbers-strings-and-booleans">Numbers, strings, and booleans</h2>
+<table>
+<thead><tr><th>Type</th><th>JSON</th></tr></thead>
+<tbody>
+<tr><td><code>Byte</code>, <code>Short</code>, <code>Int</code>, <code>Long</code>, <code>BigInt</code></td><td><code>42</code></td></tr>
+<tr><td><code>Float</code>, <code>Double</code></td><td><code>0.1</code></td></tr>
+<tr><td><code>BigDecimal</code></td><td><code>12.50</code></td></tr>
+<tr><td><code>Decimal64</code>, <code>Decimal64Of</code></td><td><code>12.5</code></td></tr>
+<tr><td><code>Boolean</code></td><td><code>true</code></td></tr>
+<tr><td><code>Char</code>, <code>String</code></td><td><code>&quot;a&quot;</code></td></tr>
+<tr><td><code>java.util.UUID</code></td><td><code>&quot;123e4567-e89b-12d3-a456-426614174000&quot;</code></td></tr>
+</tbody>
+</table>
+<p>Boxed Java types, like <code>java.lang.Integer</code>, are supported too. <code>NaN</code> and infinite values can't be serialized, because
+JSON has no numbers for them: serialization throws <code>JsonWriterException</code>.</p>
+<h2 id="date-and-time">Date and time</h2>
+<p>Only ISO-8601 representation is supported:</p>
+<table>
+<thead><tr><th>Type</th><th>JSON</th></tr></thead>
+<tbody>
+<tr><td><code>Instant</code></td><td><code>&quot;2026-12-31T12:30:45Z&quot;</code></td></tr>
+<tr><td><code>LocalDate</code></td><td><code>&quot;2026-12-31&quot;</code></td></tr>
+<tr><td><code>LocalTime</code></td><td><code>&quot;12:30:45&quot;</code></td></tr>
+<tr><td><code>LocalDateTime</code></td><td><code>&quot;2026-12-31T12:30:45&quot;</code></td></tr>
+<tr><td><code>OffsetTime</code></td><td><code>&quot;12:30:45+01:00&quot;</code></td></tr>
+<tr><td><code>OffsetDateTime</code></td><td><code>&quot;2026-12-31T12:30:45+01:00&quot;</code></td></tr>
+<tr><td><code>ZonedDateTime</code></td><td><code>&quot;2026-12-31T12:30:45+01:00[Europe/Warsaw]&quot;</code></td></tr>
+<tr><td><code>Duration</code></td><td><code>&quot;PT1H30M&quot;</code></td></tr>
+<tr><td><code>Period</code></td><td><code>&quot;P1Y2M3D&quot;</code></td></tr>
+<tr><td><code>Year</code></td><td><code>&quot;2026&quot;</code></td></tr>
+<tr><td><code>YearMonth</code></td><td><code>&quot;2026-12&quot;</code></td></tr>
+<tr><td><code>MonthDay</code></td><td><code>&quot;--12-31&quot;</code></td></tr>
+<tr><td><code>ZoneId</code></td><td><code>&quot;Europe/Warsaw&quot;</code></td></tr>
+<tr><td><code>ZoneOffset</code></td><td><code>&quot;+01:00&quot;</code></td></tr>
+</tbody>
+</table>
+<p>On Scala.js and Scala Native time zones other than <code>UTC</code> need a
+<a href="https://cquiroz.github.io/scala-java-time/#time-zones">time zone database</a>.</p>
+<h2 id="collections-and-tuples">Collections and tuples</h2>
+<table>
+<thead><tr><th>Type</th><th>JSON</th></tr></thead>
+<tbody>
+<tr><td><code>List</code>, <code>Vector</code>, <code>Set</code>, <code>Array</code>, <code>IArray</code>, <code>Iterator</code></td><td><code>[1,2]</code></td></tr>
+<tr><td><code>BitSet</code></td><td><code>[1,2]</code></td></tr>
+<tr><td><code>Map</code>, <code>IntMap</code>, <code>LongMap</code></td><td><code>{&quot;a&quot;:1,&quot;b&quot;:2}</code></td></tr>
+<tr><td><code>(Int, String)</code></td><td><code>[1,&quot;a&quot;]</code></td></tr>
+<tr><td><code>(id: Int, name: String)</code></td><td><code>{&quot;id&quot;:1,&quot;name&quot;:&quot;a&quot;}</code></td></tr>
+</tbody>
+</table>
+<p>Tuples can have any size. Named tuples need Scala 3.7 or later.</p>
+<p>All standard collections are supported: immutable and mutable, sorted and not. An implicit <code>Ordering</code> from the scope of
+the <code>make</code> call is used for sorted ones.</p>
+<p>Keys of maps can be numbers, booleans, strings, enums, <code>java.util.UUID</code>, <code>java.time.*</code>, literal types, and value classes
+of them. For other keys define a <code>JsonKeyCodec</code>, or use the <a href="codec-options.html#maps"><code>mapAsArray</code></a> option.</p>
+<h2 id="optional-values">Optional values</h2>
+<table>
+<thead><tr><th>Type</th><th>JSON</th></tr></thead>
+<tbody>
+<tr><td><code>Option[Int]</code></td><td><code>1</code></td></tr>
+<tr><td><code>Option[Int]</code> for None</td><td><code>null</code></td></tr>
+<tr><td><code>Opt[Int]</code> for Opt.empty</td><td><code>null</code></td></tr>
+<tr><td><code>Either[String, Int]</code></td><td><code>{&quot;type&quot;:&quot;Right&quot;,&quot;value&quot;:1}</code></td></tr>
+</tbody>
+</table>
+<p><code>T | Null</code> is serialized as <code>T</code> or <code>null</code>. Fields with <code>None</code> or <code>Opt.empty</code> are skipped, unless you turn
+<a href="codec-options.html#output-of-fields"><code>transientNone</code></a> off.</p>
+<h2 id="classes">Classes</h2>
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Device</span>(id: <span class="t">Int</span>, model: <span class="t">String</span> = <span class="s">&quot;&quot;</span>)
+
+println(writeToString(<span class="t">Device</span>(<span class="n">1</span>, <span class="s">&quot;X&quot;</span>))(<span class="k">using</span> <span class="t">JsonCodecMaker</span>.make))
+<span class="c">// {&quot;id&quot;:1,&quot;model&quot;:&quot;X&quot;}</span></code></pre>
+<ul>
+<li>Case classes, and other classes with getters for all arguments of the primary constructor</li>
+<li>Multiple parameter lists and default values, including those that depend on preceding parameters</li>
+<li>Value classes and opaque types, serialized as their underlying values</li>
+<li>Generic and higher-kinded types, when all their type parameters are known at the <code>make</code> call</li>
+<li>Recursive types, when <a href="codec-options.html#limits-for-untrusted-input"><code>allowRecursiveTypes</code></a> is on</li>
+</ul>
+<h2 id="enums-and-adts">Enums and ADTs</h2>
+<pre class="code"><code class="language-scala"><span class="k">enum</span> <span class="t">Color</span> <span class="k">extends</span> java.lang.<span class="t">Enum</span>[<span class="t">Color</span>]:
+  <span class="k">case</span> <span class="t">Red</span>, <span class="t">Green</span>
+
+<span class="k">enum</span> <span class="t">Shape</span>:
+  <span class="k">case</span> <span class="t">Circle</span>(radius: <span class="t">Double</span>)
+  <span class="k">case</span> <span class="t">Point</span>
+
+println(writeToString(<span class="t">List</span>(<span class="t">Color</span>.<span class="t">Red</span>, <span class="t">Color</span>.<span class="t">Green</span>))(<span class="k">using</span> <span class="t">JsonCodecMaker</span>.make))
+<span class="c">// [&quot;Red&quot;,&quot;Green&quot;]</span>
+println(writeToString(<span class="t">List</span>(<span class="t">Shape</span>.<span class="t">Circle</span>(<span class="n">1.5</span>), <span class="t">Shape</span>.<span class="t">Point</span>))(<span class="k">using</span> <span class="t">JsonCodecMaker</span>.make))
+<span class="c">// [{&quot;type&quot;:&quot;Circle&quot;,&quot;radius&quot;:1.5},{&quot;type&quot;:&quot;Point&quot;}]</span>
+println(writeToString(<span class="t">List</span>(<span class="t">Shape</span>.<span class="t">Circle</span>(<span class="n">1.5</span>), <span class="t">Shape</span>.<span class="t">Point</span>))(<span class="k">using</span> <span class="t">JsonCodecMaker</span>.makeWithoutDiscriminator))
+<span class="c">// [{&quot;Circle&quot;:{&quot;radius&quot;:1.5}},&quot;Point&quot;]</span></code></pre>
+<ul>
+<li>Java enums, Scala 3 enums that extend <code>java.lang.Enum</code>, and <code>scala.Enumeration</code> values are strings</li>
+<li>Sealed traits and classes, and other Scala 3 enums, are objects with a discriminator field, or
+<a href="make-methods.html">without it</a></li>
+<li>Literal types, and unions of literals of the same type, like <code>&quot;A&quot; | &quot;B&quot;</code>, are written as their values</li>
+</ul>
+<h2 id="not-supported">Not supported</h2>
+<p>These types need <a href="../how-tos/unions-and-refined-types.html">a custom codec</a>:</p>
+<ul>
+<li>Unions of different types, like <code>Int | String</code></li>
+<li><code>Option[T] | Null</code>, <code>Option[Opt[T]]</code>, and similar types with different empty values, which are the same <code>null</code> in JSON</li>
+<li>Classes without getters for constructor arguments, like <code>java.io.File</code></li>
+<li>Graphs of instances with cycles</li>
+</ul>
+
+<footer>
+<div class="siblings"><a href="../../docs/reference/modules.html"><small>Previous</small>Modules, platforms, and versions</a><a href="../../docs/reference/routines.html"><small>Next</small>Parsing and serialization routines</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/reference/supported-types.md">Improve this page</a>
+</footer>
+</main>
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#numbers-strings-and-booleans">Numbers, strings, and booleans</a></li>
+<li><a href="#date-and-time">Date and time</a></li>
+<li><a href="#collections-and-tuples">Collections and tuples</a></li>
+<li><a href="#optional-values">Optional values</a></li>
+<li><a href="#classes">Classes</a></li>
+<li><a href="#enums-and-adts">Enums and ADTs</a></li>
+<li><a href="#not-supported">Not supported</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>

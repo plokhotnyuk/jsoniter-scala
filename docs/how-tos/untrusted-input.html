@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parse untrusted input safely - jsoniter-scala</title>
+<meta name="description" content="A checklist for JSON from the Internet. Details of each threat are in the reference.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../../docs/tutorials/getting-started.html">Getting started</a></li>
+<li><a href="../../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../../docs/tutorials/runtime-configuration.html">Use runtime configuration</a></li>
+<li><a href="../../docs/tutorials/algebraic-data-types.html">Derive codecs for algebraic data types</a></li>
+<li><a href="../../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../../docs/tutorials/decimal64.html">Calculate with Decimal64</a></li>
+<li><a href="../../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details open>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../../docs/how-tos/rename-names.html">Rename fields, classes, and enum values</a></li>
+<li><a href="../../docs/how-tos/adt-representations.html">Choose a representation of ADTs</a></li>
+<li><a href="../../docs/how-tos/default-and-null-values.html">Control default, empty, and null values</a></li>
+<li><a href="../../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../../docs/how-tos/flat-objects.html">Flatten nested objects</a></li>
+<li><a href="../../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../../docs/how-tos/schemaless-json.html">Parse schemaless JSON</a></li>
+<li><a href="../../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../../docs/how-tos/binary-data.html">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../../docs/how-tos/untrusted-input.html" aria-current="page">Parse untrusted input safely</a></li>
+<li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
+<li><a href="../../docs/how-tos/huge-files.html">Process huge files and streams</a></li>
+<li><a href="../../docs/how-tos/compilation-time.html">Reduce compilation time and size of codecs</a></li>
+<li><a href="../../docs/how-tos/stable-json.html">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../../docs/how-tos/run-benchmarks.html">Run benchmarks</a></li>
+<li><a href="../../docs/how-tos/performance.html">Squeeze more performance</a></li>
+</ul>
+</details>
+<details>
+<summary>Reference</summary>
+<ul>
+<li><a href="../../docs/reference/features.html">Features and limitations</a></li>
+<li><a href="../../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../../docs/reference/supported-types.html">Supported types</a></li>
+<li><a href="../../docs/reference/routines.html">Parsing and serialization routines</a></li>
+<li><a href="../../docs/reference/make-methods.html">Methods for codec derivation</a></li>
+<li><a href="../../docs/reference/codec-options.html">Codec options</a></li>
+<li><a href="../../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../../docs/reference/reader-and-writer.html">JsonReader and JsonWriter</a></li>
+<li><a href="../../docs/reference/decimal64.html">Decimal64</a></li>
+<li><a href="../../docs/reference/opt.html">Opt</a></li>
+<li><a href="../../docs/reference/circe.html">Booster for circe</a></li>
+<li><a href="../../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details>
+<summary>Project</summary>
+<ul>
+<li><a href="../../docs/project/about.html">About the project</a></li>
+<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../../docs/project/known-issues.html">Known issues</a></li>
+<li><a href="../../docs/project/reporting.html">Report an issue</a></li>
+<li><a href="../../docs/project/contributing.html">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="parse-untrusted-input-safely">Parse untrusted input safely</h1>
+<p>A checklist for JSON from the Internet. Details of each threat are in <a href="../reference/security.html">the reference</a>.</p>
+<h2 id="limit-the-length">Limit the length</h2>
+<p>It is the only limit that you should add yourself. Set it in your HTTP server, or check it before parsing. For streams of
+unknown length use <a href="../reference/security.html#limit-the-length-of-input">a wrapper</a>.</p>
+<h2 id="keep-defaults">Keep defaults</h2>
+<p>Codecs from <code>make</code> have limits for numbers, maps, sets, and nesting. Review code that turns them off:</p>
+<ul>
+<li><code>withAllowRecursiveTypes(true)</code></li>
+<li><code>withRequireDiscriminatorFirst(false)</code></li>
+<li><code>withCheckFieldDuplication(false)</code></li>
+<li><code>with...Limit</code> and <code>with...MaxInsertNumber</code> with large values</li>
+<li><code>makeCirceLike</code> and <code>makeOpenapiLike</code> methods</li>
+</ul>
+<h2 id="set-lower-limits">Set lower limits</h2>
+<p>Use what you know about messages:</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._</code></pre>
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Vote</span>(user: <span class="t">String</span>, choices: <span class="t">Set</span>[<span class="t">Int</span>])
+
+<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Vote</span>] = <span class="t">JsonCodecMaker</span>.make(<span class="t">CodecMakerConfig</span>
+  .withSetMaxInsertNumber(<span class="n">10</span>)
+  .withSkipUnexpectedFields(<span class="k">false</span>))
+
+<span class="k">val</span> config = <span class="t">ReaderConfig</span>
+  .withPreferredCharBufSize(<span class="n">256</span>)
+  .withMaxCharBufSize(<span class="n">256</span>)
+  .withAppendHexDumpToParseException(<span class="k">false</span>)</code></pre>
+<pre class="code"><code class="language-scala">readFromString[<span class="t">Vote</span>](s<span class="s">&quot;&quot;&quot;{&quot;user&quot;:&quot;${&quot;x&quot; * 1000}&quot;,&quot;choices&quot;:[1]}&quot;&quot;&quot;</span>, config)
+<span class="c">// JsonReaderException: too long string exceeded 'maxCharBufSize', offset: 0x00000401</span></code></pre>
+<pre class="code"><code class="language-scala">readFromString[<span class="t">Vote</span>](s<span class="s">&quot;&quot;&quot;{&quot;user&quot;:&quot;x&quot;,&quot;choices&quot;:[${(1 to 100).mkString(&quot;,&quot;)}]}&quot;&quot;&quot;</span>, config)
+<span class="c">// JsonReaderException: too many set inserts, offset: 0x0000002d</span></code></pre>
+<p>Set the preferred size before the maximum one, because the maximum can't be less.</p>
+<h2 id="limit-own-codecs">Limit own codecs</h2>
+<p>Limits of the configuration don't work in custom codecs. Count inserts to maps and sets there, and check ranges of
+numbers.</p>
+<h2 id="hide-details">Hide details</h2>
+<p>Don't send hex dumps to clients or logs, see <a href="errors-for-clients.html">how to report errors</a>.</p>
+<h2 id="allow-more-for-trusted-sources">Allow more for trusted sources</h2>
+<p>Data from your own database can have maps with more than 1024 keys. Define a separate codec for it, instead of a higher
+limit for all:</p>
+<pre class="code"><code class="language-scala"><span class="k">val</span> trustedCodec: <span class="t">JsonValueCodec</span>[<span class="t">Map</span>[<span class="t">String</span>, <span class="t">Int</span>]] =
+  <span class="t">JsonCodecMaker</span>.make(<span class="t">CodecMakerConfig</span>.withMapMaxInsertNumber(<span class="n">1000000</span>))</code></pre>
+
+<footer>
+<div class="siblings"><a href="../../docs/how-tos/units.html"><small>Previous</small>Catch mixed-up units</a><a href="../../docs/how-tos/errors-for-clients.html"><small>Next</small>Report errors to API clients</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/how-tos/untrusted-input.md">Improve this page</a>
+</footer>
+</main>
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#limit-the-length">Limit the length</a></li>
+<li><a href="#keep-defaults">Keep defaults</a></li>
+<li><a href="#set-lower-limits">Set lower limits</a></li>
+<li><a href="#limit-own-codecs">Limit own codecs</a></li>
+<li><a href="#hide-details">Hide details</a></li>
+<li><a href="#allow-more-for-trusted-sources">Allow more for trusted sources</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Control default, empty, and null values - jsoniter-scala</title>
+<meta name="description" content="By default JSON is compact: fields with default values, empty collections, and None are skipped.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../../docs/tutorials/getting-started.html">Getting started</a></li>
+<li><a href="../../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../../docs/tutorials/runtime-configuration.html">Use runtime configuration</a></li>
+<li><a href="../../docs/tutorials/algebraic-data-types.html">Derive codecs for algebraic data types</a></li>
+<li><a href="../../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../../docs/tutorials/decimal64.html">Calculate with Decimal64</a></li>
+<li><a href="../../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details open>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../../docs/how-tos/rename-names.html">Rename fields, classes, and enum values</a></li>
+<li><a href="../../docs/how-tos/adt-representations.html">Choose a representation of ADTs</a></li>
+<li><a href="../../docs/how-tos/default-and-null-values.html" aria-current="page">Control default, empty, and null values</a></li>
+<li><a href="../../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../../docs/how-tos/flat-objects.html">Flatten nested objects</a></li>
+<li><a href="../../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../../docs/how-tos/schemaless-json.html">Parse schemaless JSON</a></li>
+<li><a href="../../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../../docs/how-tos/binary-data.html">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
+<li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
+<li><a href="../../docs/how-tos/huge-files.html">Process huge files and streams</a></li>
+<li><a href="../../docs/how-tos/compilation-time.html">Reduce compilation time and size of codecs</a></li>
+<li><a href="../../docs/how-tos/stable-json.html">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../../docs/how-tos/run-benchmarks.html">Run benchmarks</a></li>
+<li><a href="../../docs/how-tos/performance.html">Squeeze more performance</a></li>
+</ul>
+</details>
+<details>
+<summary>Reference</summary>
+<ul>
+<li><a href="../../docs/reference/features.html">Features and limitations</a></li>
+<li><a href="../../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../../docs/reference/supported-types.html">Supported types</a></li>
+<li><a href="../../docs/reference/routines.html">Parsing and serialization routines</a></li>
+<li><a href="../../docs/reference/make-methods.html">Methods for codec derivation</a></li>
+<li><a href="../../docs/reference/codec-options.html">Codec options</a></li>
+<li><a href="../../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../../docs/reference/reader-and-writer.html">JsonReader and JsonWriter</a></li>
+<li><a href="../../docs/reference/decimal64.html">Decimal64</a></li>
+<li><a href="../../docs/reference/opt.html">Opt</a></li>
+<li><a href="../../docs/reference/circe.html">Booster for circe</a></li>
+<li><a href="../../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details>
+<summary>Project</summary>
+<ul>
+<li><a href="../../docs/project/about.html">About the project</a></li>
+<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../../docs/project/known-issues.html">Known issues</a></li>
+<li><a href="../../docs/project/reporting.html">Report an issue</a></li>
+<li><a href="../../docs/project/contributing.html">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="control-default-empty-and-null-values">Control default, empty, and null values</h1>
+<p>By default JSON is compact: fields with default values, empty collections, and <code>None</code> are skipped.</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._</code></pre>
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Task</span>(id: <span class="t">Int</span>, tags: <span class="t">List</span>[<span class="t">String</span>], owner: <span class="t">Option</span>[<span class="t">String</span>], priority: <span class="t">Int</span> = <span class="n">1</span>)
+
+<span class="k">val</span> task = <span class="t">Task</span>(<span class="n">1</span>, <span class="t">Nil</span>, <span class="t">None</span>)</code></pre>
+<h2 id="write-skipped-fields">Write skipped fields</h2>
+<p>Each kind has its own option:</p>
+<pre class="code"><code class="language-scala">println(writeToString(task)(<span class="k">using</span> <span class="t">JsonCodecMaker</span>.make))
+<span class="c">// {&quot;id&quot;:1}</span>
+println(writeToString(task)(<span class="k">using</span> <span class="t">JsonCodecMaker</span>.make(<span class="t">CodecMakerConfig</span>.withTransientDefault(<span class="k">false</span>))))
+<span class="c">// {&quot;id&quot;:1,&quot;priority&quot;:1}</span>
+println(writeToString(task)(<span class="k">using</span> <span class="t">JsonCodecMaker</span>.make(<span class="t">CodecMakerConfig</span>.withTransientEmpty(<span class="k">false</span>))))
+<span class="c">// {&quot;id&quot;:1,&quot;tags&quot;:[]}</span>
+println(writeToString(task)(<span class="k">using</span> <span class="t">JsonCodecMaker</span>.make(<span class="t">CodecMakerConfig</span>.withTransientNone(<span class="k">false</span>))))
+<span class="c">// {&quot;id&quot;:1,&quot;owner&quot;:null}</span></code></pre>
+<h2 id="write-only-some-empty-collections">Write only some empty collections</h2>
+<p>Options work for the whole codec. To choose for one field, wrap its collection by <code>Option</code>: <code>Some(Nil)</code> is written, and
+<code>None</code> isn't:</p>
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Report</span>(errors: <span class="t">Option</span>[<span class="t">List</span>[<span class="t">String</span>]], warnings: <span class="t">List</span>[<span class="t">String</span>])
+
+<span class="k">val</span> reportCodec: <span class="t">JsonValueCodec</span>[<span class="t">Report</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<pre class="code"><code class="language-scala">println(writeToString(<span class="t">Report</span>(<span class="t">Some</span>(<span class="t">Nil</span>), <span class="t">Nil</span>))(<span class="k">using</span> reportCodec))
+<span class="c">// {&quot;errors&quot;:[]}</span></code></pre>
+<h2 id="never-write-a-field">Never write a field</h2>
+<p>Mark it by <code>@transient</code>. It needs a default value, that is used after parsing: <code>@transient cache: Int = 0</code>.</p>
+<h2 id="require-fields-that-have-default-values">Require fields that have default values</h2>
+<p>Default values are sometimes only for tests or documentation. To reject JSON without these fields:</p>
+<pre class="code"><code class="language-scala"><span class="k">val</span> strictCodec: <span class="t">JsonValueCodec</span>[<span class="t">Task</span>] = <span class="t">JsonCodecMaker</span>.makeWithRequiredDefaultFields
+
+<span class="k">val</span> shortErrors = <span class="t">ReaderConfig</span>.withAppendHexDumpToParseException(<span class="k">false</span>)</code></pre>
+<pre class="code"><code class="language-scala">readFromString(<span class="s">&quot;&quot;&quot;{&quot;id&quot;:1}&quot;&quot;&quot;</span>, shortErrors)(<span class="k">using</span> strictCodec)
+<span class="c">// JsonReaderException: missing required field &quot;priority&quot;, offset: 0x00000007</span></code></pre>
+<p>Collections are required by <code>makeWithRequiredCollectionFields</code>.</p>
+<h2 id="decide-what-null-means">Decide what null means</h2>
+<p><code>null</code> is accepted for options and collections only. It gives the default value of the field, if there is one:</p>
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Settings</span>(sizes: <span class="t">List</span>[<span class="t">Int</span>] = <span class="t">List</span>(<span class="n">10</span>), theme: <span class="t">Option</span>[<span class="t">String</span>] = <span class="t">Some</span>(<span class="s">&quot;dark&quot;</span>))
+
+<span class="k">val</span> json = <span class="s">&quot;&quot;&quot;{&quot;sizes&quot;:null,&quot;theme&quot;:null}&quot;&quot;&quot;</span></code></pre>
+<pre class="code"><code class="language-scala">println(readFromString(json)(<span class="k">using</span> <span class="t">JsonCodecMaker</span>.make[<span class="t">Settings</span>]))
+<span class="c">// Settings(List(10),Some(dark))</span>
+println(readFromString(json)(<span class="k">using</span> <span class="t">JsonCodecMaker</span>.make[<span class="t">Settings</span>](<span class="t">CodecMakerConfig</span>.withUseDefaultForNullOrEmpty(<span class="k">false</span>))))
+<span class="c">// Settings(List(),None)</span></code></pre>
+<p>To reject <code>null</code> for collections, use <code>withAllowNullForCollections(false)</code>:</p>
+<pre class="code"><code class="language-scala">readFromString(json, shortErrors)(<span class="k">using</span> <span class="t">JsonCodecMaker</span>.make[<span class="t">Settings</span>](<span class="t">CodecMakerConfig</span>.withAllowNullForCollections(<span class="k">false</span>)))
+<span class="c">// JsonReaderException: expected '[', offset: 0x00000009</span></code></pre>
+<p>If a missing field and <code>null</code> should be handled differently, see <a href="missing-and-null-fields.html">the next how-to</a>.</p>
+
+<footer>
+<div class="siblings"><a href="../../docs/how-tos/adt-representations.html"><small>Previous</small>Choose a representation of ADTs</a><a href="../../docs/how-tos/missing-and-null-fields.html"><small>Next</small>Distinguish missing and null fields</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/how-tos/default-and-null-values.md">Improve this page</a>
+</footer>
+</main>
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#write-skipped-fields">Write skipped fields</a></li>
+<li><a href="#write-only-some-empty-collections">Write only some empty collections</a></li>
+<li><a href="#never-write-a-field">Never write a field</a></li>
+<li><a href="#require-fields-that-have-default-values">Require fields that have default values</a></li>
+<li><a href="#decide-what-null-means">Decide what null means</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>

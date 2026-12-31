@@ -1,0 +1,1530 @@
+<!DOCTYPE html><html data-pathToRoot="../../../../../" data-rawLocation="com/github/plokhotnyuk/jsoniter_scala/opt/Opt$" data-dynamicSideMenu="false"><head><meta charset="utf-8"></meta><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"></meta><title>Opt</title><link rel="shortcut icon" type="image/x-icon" href="../../../../../favicon.ico"></link><script type="text/javascript" src="../../../../../scripts/theme.js"></script><script type="text/javascript" src="../../../../../scripts/searchData.js" defer="true"></script><script type="text/javascript" src="../../../../../scripts/scastieConfiguration.js" defer="true"></script><link rel="stylesheet" href="../../../../../styles/theme/bundle.css"></link><link rel="stylesheet" href="../../../../../styles/theme/components/bundle.css"></link><link rel="stylesheet" href="../../../../../styles/theme/components/button/bundle.css"></link><link rel="stylesheet" href="../../../../../styles/theme/layout/bundle.css"></link><link rel="stylesheet" href="../../../../../styles/dotty-icons.css"></link><link rel="stylesheet" href="../../../../../styles/filter-bar.css"></link><link rel="stylesheet" href="../../../../../styles/searchbar.css"></link><link rel="stylesheet" href="../../../../../styles/social-links.css"></link><link rel="stylesheet" href="../../../../../styles/versions-dropdown.css"></link><link rel="stylesheet" href="../../../../../styles/content-contributors.css"></link><script type="text/javascript" src="../../../../../hljs/highlight.pack.js" defer="true"></script><script type="text/javascript" src="../../../../../scripts/hljs-scala3.js" defer="true"></script><script type="text/javascript" src="../../../../../scripts/ux.js" defer="true"></script><script type="text/javascript" src="../../../../../scripts/common/component.js" defer="true"></script><script type="text/javascript" src="../../../../../scripts/common/utils.js" defer="true"></script><script type="text/javascript" src="../../../../../scripts/components/FilterBar.js" defer="true"></script><script type="text/javascript" src="../../../../../scripts/components/DocumentableList.js" defer="true"></script><script type="text/javascript" src="../../../../../scripts/components/Input.js" defer="true"></script><script type="text/javascript" src="../../../../../scripts/components/FilterGroup.js" defer="true"></script><script type="text/javascript" src="../../../../../scripts/components/Filter.js" defer="true"></script><script type="text/javascript" src="../../../../../scripts/scaladoc-scalajs.js" defer="true"></script><script type="text/javascript" src="../../../../../scripts/contributors.js" defer="true"></script><script type="text/javascript" src="https://d3js.org/d3.v6.min.js" defer="true"></script><script type="text/javascript" src="https://cdn.jsdelivr.net/npm/graphlib-dot@0.6.2/dist/graphlib-dot.min.js" defer="true"></script><script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/dagre-d3/0.6.1/dagre-d3.min.js" defer="true"></script><script type="text/javascript" src="https://scastie.scala-lang.org/embedded.js" defer="true"></script><script type="text/javascript" src="../../../../../scripts/data.js" defer="true"></script><script>var pathToRoot = "../../../../../";</script></head><body><div id=""><div id="header" class="body-small"><div class="header-container-left"><a href="../../../../../" class="logo-container"><span class="project-name h300">jsoniter-scala-opt</span></a><span onclick="dropdownHandler(event)" class="text-button with-arrow" id="dropdown-trigger"><a></a></span><div id="version-dropdown" class="dropdown-menu"></div></div><div class="header-container-right"><button id="search-toggle" class="icon-button"></button><span id="theme-toggle" class="icon-button"></span><span id="mobile-menu-toggle" class="icon-button hamburger"></span></div></div><div id="mobile-menu"><div class="mobile-menu-header body-small"><span class="mobile-menu-logo"><span class="project-name h300">jsoniter-scala-opt</span></span><button id="mobile-menu-close" class="icon-button close"></button></div><div class="mobile-menu-container body-medium"><input id="mobile-scaladoc-searchbar-input" class="scaladoc-searchbar-input" type="search" placeholder="Find anything"></input><span id="mobile-theme-toggle" class="mobile-menu-item mode"></span></div></div><span id="mobile-sidebar-toggle" class="floating-button"></span><div id="leftColumn" class="body-small"><div class="switcher-container"><a id="api-nav-button" class="switcher h100 selected" href="../../../../../index.html">API</a></div><nav id="api-nav" class="side-menu"><div class="ni n0 expanded"><span class="nh h100 expanded cs"><button class="ar icon-button expanded"></button><a href="../opt.html"><span class="micon pa"></span><span>com.github.plokhotnyuk.jsoniter_scala.opt</span></a></span><div class="ni n1 expanded"><span class="nh h100 selected"><button class="ar icon-button expanded"></button><a href="#"><span class="micon ob"></span><span>Opt</span></a></span><div class="ni n2 "><span class="nh "><a href="Opt$$LongBits.html"><span class="micon tr"></span><span>LongBits</span></a></span></div></div><div class="ni n1 "><span class="nh "><a href="OptImpl$.html"><span class="micon ob"></span><span>OptImpl</span></a></span></div><div class="ni n1 "><span class="nh "><a href="OptOps.html"><span class="micon tr"></span><span>OptOps</span></a></span></div></div></nav></div><div id="footer" class="body-small"><div class="left-container">Generated with</div><div class="right-container"><div class="text"></div></div><div class="text-mobile"></div></div><div id="scaladoc-searchBar"></div><div id="main"><div class="breadcrumbs container"><a href="../../../../../index.html">jsoniter-scala-opt</a>/<a href="../opt.html">com.github.plokhotnyuk.jsoniter_scala.opt</a>/<a href="Opt$.html">Opt</a></div><div id="content" class="body-medium"><div><div class="cover-header">
+ <span class="icon"><span class="micon ob"></span></span>
+ <h1 class="h600 single">Opt</h1>
+</div>
+<div class="fqname body-large">
+ <span>com.github.plokhotnyuk.jsoniter_scala.opt.Opt$package.Opt</span>
+</div>
+<div class="main-signature mono-small-block">
+ <div class="signature">
+  <span class="signature-short"><span class="modifiers"></span><span class="kind"><span t="k">object </span></span><a href="Opt$.html" t="n" class="documentableName ">Opt</a><span t="k"> extends </span><a href="OptOps.html" t="t">OptOps</a></span><span class="signature-long"></span>
+ </div>
+</div>
+<div class="cover">
+ <div class="doc">
+  <p>Constructors, conversions, and other methods of <a href="../opt.html#Opt-0">Opt</a>.</p>
+ </div>
+ <section id="attributes">
+  <h2 class="h500">Attributes</h2>
+  <dl class="attributes">
+   <dt class="body-small">Graph</dt>
+   <dd class="body-medium">
+    <div id="inheritance-diagram" class="diagram-class showGraph">
+     <button type="button" class="label-only-button" onclick="zoomOut()">Reset zoom</button><button type="button" class="label-only-button" onclick="hideGraph()">Hide graph</button><button type="button" class="label-only-button" onclick="showGraph()">Show graph</button>
+     <svg id="graph"></svg>
+     <script type="text/dot" id="dot"> digraph g {
+ node0 [id=node0, label="<span style=\"color: #FFFFFF;\">object <a href=\"Opt$.html\" t=\"n\">Opt</a></span>", class="object vertex"];
+node1 [id=node1, label="<span style=\"color: #FFFFFF;\">class <span data-unresolved-link=\"\" t=\"n\">Object</span></span>", class="class vertex"];
+node2 [id=node2, label="<span style=\"color: #FFFFFF;\">class <span data-unresolved-link=\"\" t=\"n\">Any</span></span>", class="class vertex"];
+node3 [id=node3, label="<span style=\"color: #FFFFFF;\">trait <span data-unresolved-link=\"\" t=\"n\">Matchable</span></span>", class="trait vertex"];
+node4 [id=node4, label="<span style=\"color: #FFFFFF;\">trait <a href=\"OptOps.html\" t=\"n\">OptOps</a></span>", class="trait vertex"];
+
+
+ node0 -> node1;
+node1 -> node2;
+node1 -> node3;
+node3 -> node2;
+node0 -> node4;
+node4 -> node1;
+
+}
+</script>
+    </div>
+   </dd>
+   <dt class="body-small">Supertypes</dt>
+   <dd class="body-medium">
+    <div class="mono-small-block supertypes">
+     <div>
+      trait <a href="OptOps.html" t="n">OptOps</a>
+     </div>
+     <div>
+      class <span data-unresolved-link="" t="n">Object</span>
+     </div>
+     <div>
+      trait <span data-unresolved-link="" t="n">Matchable</span>
+     </div>
+     <div>
+      class <span data-unresolved-link="" t="n">Any</span>
+     </div>
+     <span></span>
+    </div>
+   </dd>
+   <dt class="body-small">Self type</dt>
+   <dd class="body-medium">
+    <div class="mono-small-block supertypes">
+     <span></span>
+     <div>
+      <a href="Opt$.html" t="n">Opt</a>.<span t="k">type</span>
+     </div>
+    </div>
+   </dd>
+  </dl>
+ </section>
+</div>
+<section id="members-list">
+ <h2 class="h500">Members list</h2>
+ <div class="documentableFilter">
+  <div class="filtersContainer"></div>
+  <input class="filterableInput" placeholder="Filter by any phrase" data-test-id="filterBarInput" type="search"><button class="clearButton label-only-button" data-test-id="filterBarClearButton">Clear all</button>
+ </div>
+ <div class="membersList expand">
+  <div class="tabs">
+   <div class="contents">
+    <section id="Type-members">
+     <div data-togglable="Type members" class="tab expand">
+      <div class="member-group-header">
+       <h3 data-togglable="Type members" class="h400">Type members</h3>
+      </div>
+      <section id="Classlikes">
+       <div class="documentableList expand">
+        <div class="documentableList-expander">
+         <button class="icon-button show-content expand"></button>
+         <h4 class="groupHeader h200">Classlikes</h4>
+        </div>
+        <div class="documentableElement">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">trait </span></span><a href="Opt$$LongBits.html" t="n" class="documentableName ">LongBits</a>[<span t="k">-</span><span data-unresolved-link="" t="t">A</span>]
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Allows using of an opaque type of <code>Long</code> in <code>Opt</code>. Define a transparent inline given instance of it in the companion of the type, only when bits of its values are never equal to <code>Long.MinValue</code>, that is reserved for the empty value. It isn't checked.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Allows using of an opaque type of <code>Long</code> in <code>Opt</code>. Define a transparent inline given instance of it in the companion of the type, only when bits of its values are never equal to <code>Long.MinValue</code>, that is reserved for the empty value. It isn't checked.</p>
+              <p>The type should have the <code>Long | Unit</code> upper bound, otherwise its values can be boxed:</p>
+              <div class="snippet mono-small-block" scala-snippet="">
+               <pre><code class="language-scala"><span line-number="1" class=""><span class="tooltip-container"></span>opaque type Id &lt;: Long | Unit = Long
+</span><span line-number="2" class=""><span class="tooltip-container"></span>
+</span><span line-number="3" class=""><span class="tooltip-container"></span>object Id {
+</span><span line-number="4" class=""><span class="tooltip-container"></span> transparent inline given Opt.LongBits[Id] = IdBits
+</span><span line-number="5" class=""><span class="tooltip-container"></span>}
+</span><span line-number="6" class=""><span class="tooltip-container"></span>
+</span><span line-number="7" class=""><span class="tooltip-container"></span>object IdBits extends Opt.LongBits[Id] {
+</span><span line-number="8" class=""><span class="tooltip-container"></span> def equal(x: Long, y: Long): Boolean = x == y
+</span><span line-number="9" class=""><span class="tooltip-container"></span>}
+</span></code></pre>
+               <div class="buttons"></div>
+              </div>
+              <p>Types with the <code>Long</code> upper bound don't need the instance, and their values are checked.</p>
+              <p>In the scope of its definition the type is the same as <code>Long</code>, so there <code>===</code> compares bits without calling <code>equal</code>, and <code>Opt(x)</code> throws an exception for <code>Long.MinValue</code>. Call <code>equal</code> of the instance in that scope when it doesn't compare bits only.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Supertypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <div>
+                 class <span data-unresolved-link="" t="n">Object</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Matchable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Any</span>
+                </div>
+                <span></span>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+       </div>
+      </section>
+     </div>
+    </section>
+    <section id="Value-members">
+     <div data-togglable="Value members" class="tab expand">
+      <div class="member-group-header">
+       <h3 data-togglable="Value members" class="h400">Value members</h3>
+      </div>
+      <section id="Inherited-methods">
+       <div class="documentableList expand">
+        <div class="documentableList-expander">
+         <button class="icon-button show-content expand"></button>
+         <h4 class="groupHeader h200">Inherited methods</h4>
+        </div>
+        <div class="documentableElement" id="apply-957" data-f-keywords="inline" data-f-inherited="OptOps">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#apply-957" t="n" class="documentableName ">apply</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">x</span>: <span data-unresolved-link="" t="t">A</span>): <a href="../opt.html#Opt-0" t="t">Opt</a>[<span data-unresolved-link="" t="t">A</span>]
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Returns a value, or the empty one for <code>null</code>.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Returns a value, or the empty one for <code>null</code>.</p>
+              <p>With the <code>-Yexplicit-nulls</code> compiler option, use <code>Opt(x.asInstanceOf[String])</code> for values of nullable types, like <code>String | Null</code>.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Throws</dt>
+              <dd class="body-medium">
+               <div>
+                <div>
+                 <span data-unresolved-link="">java.lang.IllegalArgumentException</span>
+                 <p>for the value of a primitive type, that is reserved for the empty value</p>
+                </div>
+               </div>
+              </dd>
+              <dt class="body-small">Inherited from:</dt>
+              <dd class="body-medium">
+               <a href="OptOps.html#apply-957">OptOps</a>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" id="empty-fffff7c4" data-f-keywords="inline" data-f-inherited="OptOps">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#empty-fffff7c4" t="n" class="documentableName ">empty</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>]: <a href="../opt.html#Opt-0" t="t">Opt</a>[<span data-unresolved-link="" t="t">A</span>]
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Returns the empty value. The type should be defined or inferred, like for <code>Opt.empty[Int]</code> or <code>val x: Opt[Int] = Opt.empty</code>.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Returns the empty value. The type should be defined or inferred, like for <code>Opt.empty[Int]</code> or <code>val x: Opt[Int] = Opt.empty</code>.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Inherited from:</dt>
+              <dd class="body-medium">
+               <a href="OptOps.html#empty-fffff7c4">OptOps</a>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" id="fromOption-281" data-f-keywords="inline" data-f-inherited="OptOps">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#fromOption-281" t="n" class="documentableName ">fromOption</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">x</span>: <span data-unresolved-link="" t="t">Option</span>[<span data-unresolved-link="" t="t">A</span>]): <a href="../opt.html#Opt-0" t="t">Opt</a>[<span data-unresolved-link="" t="t">A</span>]
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Converts an option without allocations, see <a href="OptOps.html#apply-957">apply</a> for restrictions. Values of primitive types are unboxed.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Converts an option without allocations, see <a href="OptOps.html#apply-957">apply</a> for restrictions. Values of primitive types are unboxed.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Inherited from:</dt>
+              <dd class="body-medium">
+               <a href="OptOps.html#fromOption-281">OptOps</a>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" id="unchecked-957" data-f-keywords="inline" data-f-inherited="OptOps">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#unchecked-957" t="n" class="documentableName ">unchecked</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">x</span>: <span data-unresolved-link="" t="t">A</span>): <a href="../opt.html#Opt-0" t="t">Opt</a>[<span data-unresolved-link="" t="t">A</span>]
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Returns a value without checking that it isn't reserved, so the reserved value becomes the empty one.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Returns a value without checking that it isn't reserved, so the reserved value becomes the empty one.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Inherited from:</dt>
+              <dd class="body-medium">
+               <a href="OptOps.html#unchecked-957">OptOps</a>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" id="unless-fffffff5" data-f-keywords="inline" data-f-inherited="OptOps">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#unless-fffffff5" t="n" class="documentableName ">unless</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">cond</span>: <span data-unresolved-link="" t="t">Boolean</span>)(<span t="k"></span><span t="k">inline </span><span data-unresolved-link="" t="n">a</span>: <span data-unresolved-link="" t="t">A</span>): <a href="../opt.html#Opt-0" t="t">Opt</a>[<span data-unresolved-link="" t="t">A</span>]
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Returns a value when the condition is <code>false</code>, see <a href="OptOps.html#apply-957">apply</a> for restrictions. The value is evaluated only in that case.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Returns a value when the condition is <code>false</code>, see <a href="OptOps.html#apply-957">apply</a> for restrictions. The value is evaluated only in that case.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Inherited from:</dt>
+              <dd class="body-medium">
+               <a href="OptOps.html#unless-fffffff5">OptOps</a>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" id="when-fffffff5" data-f-keywords="inline" data-f-inherited="OptOps">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#when-fffffff5" t="n" class="documentableName ">when</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">cond</span>: <span data-unresolved-link="" t="t">Boolean</span>)(<span t="k"></span><span t="k">inline </span><span data-unresolved-link="" t="n">a</span>: <span data-unresolved-link="" t="t">A</span>): <a href="../opt.html#Opt-0" t="t">Opt</a>[<span data-unresolved-link="" t="t">A</span>]
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Returns a value when the condition is <code>true</code>, see <a href="OptOps.html#apply-957">apply</a> for restrictions. The value is evaluated only in that case.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Returns a value when the condition is <code>true</code>, see <a href="OptOps.html#apply-957">apply</a> for restrictions. The value is evaluated only in that case.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Inherited from:</dt>
+              <dd class="body-medium">
+               <a href="OptOps.html#when-fffffff5">OptOps</a>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+       </div>
+      </section>
+     </div>
+    </section>
+    <section id="Givens">
+     <div data-togglable="Givens" class="tab expand">
+      <div class="member-group-header">
+       <h3 data-togglable="Givens" class="h400">Givens</h3>
+      </div>
+      <section id="Inherited-givens">
+       <div class="documentableList expand">
+        <div class="documentableList-expander">
+         <button class="icon-button show-content expand"></button>
+         <h4 class="groupHeader h200">Inherited givens</h4>
+        </div>
+        <div class="documentableElement" id="opt2IterableFunction-c40" data-f-keywords="inline" data-f-inherited="OptOps">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">given </span></span><a href="Opt$.html#opt2IterableFunction-c40" t="n" class="documentableName ">opt2IterableFunction</a>: [<span t="k"></span><span data-unresolved-link="" t="t">A</span>]<span t="k"> =&gt; </span><a href="../opt.html#Opt-0" t="t">Opt</a>[<span data-unresolved-link="" t="t">A</span>] <span t="k">=&gt;</span> <span data-unresolved-link="" t="t">Iterable</span>[<span data-unresolved-link="" t="t">A</span>]
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Is the same conversion as <code>opt2Iterable</code>, that is used when a function is required, like for <code>List(Opt(1)).flatten</code>.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Is the same conversion as <code>opt2Iterable</code>, that is used when a function is required, like for <code>List(Opt(1)).flatten</code>.</p>
+              <p>Allocates a function for each usage, and it allocates a list for each defined value with boxing of values of primitive types.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Inherited from:</dt>
+              <dd class="body-medium">
+               <a href="OptOps.html#opt2IterableFunction-c40">OptOps</a>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+       </div>
+      </section>
+     </div>
+    </section>
+    <section id="Extensions">
+     <div data-togglable="Extensions" class="tab expand">
+      <div class="member-group-header">
+       <h3 data-togglable="Extensions" class="h400">Extensions</h3>
+      </div>
+      <section id="Inherited-extensions">
+       <div class="documentableList expand">
+        <div class="documentableList-expander">
+         <button class="icon-button show-content expand"></button>
+         <h4 class="groupHeader h200">Inherited extensions</h4>
+        </div>
+        <div>
+         <span class="groupHeader"><span t="k">extension </span>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">x</span>: <a href="../opt.html#Opt-0" t="t">Opt</a>[<span data-unresolved-link="" t="t">A</span>])</span>
+         <div class="documentableElement" id="=!=-369" data-f-keywords="inline" data-f-inherited="OptOps">
+          <div class="documentableElement-expander">
+           <button class="icon-button ar show-content"></button>
+           <div class="header monospace mono-medium">
+            <div class="signature">
+             <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#=!=-369" t="n" class="documentableName ">=!=</a>(<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">y</span>: <a href="../opt.html#Opt-0" t="t">Opt</a>[<span data-unresolved-link="" t="t">A</span>]): <span data-unresolved-link="" t="t">Boolean</span>
+            </div>
+           </div>
+          </div>
+          <div class="docs">
+           <span class="modifiers"></span>
+           <div>
+            <div class="originInfo"></div>
+            <div class="memberDocumentation">
+             <div class="documentableBrief doc">
+              <p>The opposite of <code>===</code>.</p>
+             </div>
+             <div class="cover">
+              <div class="doc">
+               <p>The opposite of <code>===</code>.</p>
+              </div>
+              <h2 class="h200">Attributes</h2>
+              <dl class="attributes attributes-small">
+               <dt class="body-small">Inherited from:</dt>
+               <dd class="body-medium">
+                <a href="OptOps.html#=!=-369">OptOps</a>
+               </dd>
+              </dl>
+             </div>
+            </div>
+           </div>
+          </div>
+         </div>
+         <div class="documentableElement" id="===-369" data-f-keywords="inline" data-f-inherited="OptOps">
+          <div class="documentableElement-expander">
+           <button class="icon-button ar show-content"></button>
+           <div class="header monospace mono-medium">
+            <div class="signature">
+             <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#===-369" t="n" class="documentableName ">===</a>(<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">y</span>: <a href="../opt.html#Opt-0" t="t">Opt</a>[<span data-unresolved-link="" t="t">A</span>]): <span data-unresolved-link="" t="t">Boolean</span>
+            </div>
+           </div>
+          </div>
+          <div class="docs">
+           <span class="modifiers"></span>
+           <div>
+            <div class="originInfo"></div>
+            <div class="memberDocumentation">
+             <div class="documentableBrief doc">
+              <p>Compares without boxing. Empty values are equal, while <code>NaN</code> isn't equal to itself. Operators with the same name that are imported or inherited from other libraries, like ScalaTest, are used instead of this one.</p>
+             </div>
+             <div class="cover">
+              <div class="doc">
+               <p>Compares without boxing. Empty values are equal, while <code>NaN</code> isn't equal to itself. Operators with the same name that are imported or inherited from other libraries, like ScalaTest, are used instead of this one.</p>
+              </div>
+              <h2 class="h200">Attributes</h2>
+              <dl class="attributes attributes-small">
+               <dt class="body-small">Inherited from:</dt>
+               <dd class="body-medium">
+                <a href="OptOps.html#===-369">OptOps</a>
+               </dd>
+              </dl>
+             </div>
+            </div>
+           </div>
+          </div>
+         </div>
+         <div class="documentableElement" id="collect-fffffa77" data-f-keywords="inline" data-f-inherited="OptOps">
+          <div class="documentableElement-expander">
+           <button class="icon-button ar show-content"></button>
+           <div class="header monospace mono-medium">
+            <div class="signature">
+             <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#collect-fffffa77" t="n" class="documentableName ">collect</a>[<span t="k"></span><span data-unresolved-link="" t="t">B</span>](<span t="k"></span><span t="k">inline </span><span data-unresolved-link="" t="n">pf</span>: <span data-unresolved-link="" t="t">PartialFunction</span>[<span data-unresolved-link="" t="t">A</span>, <span data-unresolved-link="" t="t">B</span>]): <a href="../opt.html#Opt-0" t="t">Opt</a>[<span data-unresolved-link="" t="t">B</span>]
+            </div>
+           </div>
+          </div>
+          <div class="docs">
+           <span class="modifiers"></span>
+           <div>
+            <div class="originInfo"></div>
+            <div class="memberDocumentation">
+             <div class="documentableBrief doc">
+              <p>Transforms the value when the partial function is defined for it. Returns the empty one when the result is <code>null</code>. Cases of the function literal, like <code>x.collect { case 1 =&gt; "one" }</code> or <code>x.collect(_.length match { case 1 =&gt; "one" })</code>, are compiled to the pattern matching without creation of the function and without allocations.</p>
+             </div>
+             <div class="cover">
+              <div class="doc">
+               <p>Transforms the value when the partial function is defined for it. Returns the empty one when the result is <code>null</code>. Cases of the function literal, like <code>x.collect { case 1 =&gt; "one" }</code> or <code>x.collect(_.length match { case 1 =&gt; "one" })</code>, are compiled to the pattern matching without creation of the function and without allocations.</p>
+               <p>A partial function that is passed as a value, like <code>x.collect(pf)</code>, is called once with boxing of values and results of primitive types.</p>
+              </div>
+              <h2 class="h200">Attributes</h2>
+              <dl class="attributes attributes-small">
+               <dt class="body-small">Throws</dt>
+               <dd class="body-medium">
+                <div>
+                 <div>
+                  <span data-unresolved-link="">java.lang.IllegalArgumentException</span>
+                  <p>for the result of a primitive type, that is reserved for the empty value</p>
+                 </div>
+                </div>
+               </dd>
+               <dt class="body-small">Inherited from:</dt>
+               <dd class="body-medium">
+                <a href="OptOps.html#collect-fffffa77">OptOps</a>
+               </dd>
+              </dl>
+             </div>
+            </div>
+           </div>
+          </div>
+         </div>
+         <div class="documentableElement" id="contains-fffff6e0" data-f-keywords="inline" data-f-inherited="OptOps">
+          <div class="documentableElement-expander">
+           <button class="icon-button ar show-content"></button>
+           <div class="header monospace mono-medium">
+            <div class="signature">
+             <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#contains-fffff6e0" t="n" class="documentableName ">contains</a>[<span t="k"></span><span data-unresolved-link="" t="t">A1</span><span t="k"> &gt;: </span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">elem</span>: <span data-unresolved-link="" t="t">A1</span>): <span data-unresolved-link="" t="t">Boolean</span>
+            </div>
+           </div>
+          </div>
+          <div class="docs">
+           <span class="modifiers"></span>
+           <div>
+            <div class="originInfo"></div>
+            <div class="memberDocumentation">
+             <div class="documentableBrief doc">
+              <p>Returns <code>true</code> when the defined value is equal to the passed one, that is always evaluated. Values are compared as <code>===</code> does, so <code>NaN</code> isn't contained. As for <code>Option</code>, the passed value can be of a wider type, then values are compared by <code>==</code>.</p>
+             </div>
+             <div class="cover">
+              <div class="doc">
+               <p>Returns <code>true</code> when the defined value is equal to the passed one, that is always evaluated. Values are compared as <code>===</code> does, so <code>NaN</code> isn't contained. As for <code>Option</code>, the passed value can be of a wider type, then values are compared by <code>==</code>.</p>
+               <p>Doesn't allocate for the passed value of the same type. Values of primitive types are boxed for the passed value of a wider type, like for <code>Opt(1).contains(1L)</code>.</p>
+              </div>
+              <h2 class="h200">Attributes</h2>
+              <dl class="attributes attributes-small">
+               <dt class="body-small">Inherited from:</dt>
+               <dd class="body-medium">
+                <a href="OptOps.html#contains-fffff6e0">OptOps</a>
+               </dd>
+              </dl>
+             </div>
+            </div>
+           </div>
+          </div>
+         </div>
+         <div class="documentableElement" id="exists-33" data-f-keywords="inline" data-f-inherited="OptOps">
+          <div class="documentableElement-expander">
+           <button class="icon-button ar show-content"></button>
+           <div class="header monospace mono-medium">
+            <div class="signature">
+             <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#exists-33" t="n" class="documentableName ">exists</a>(<span t="k"></span><span t="k">inline </span><span data-unresolved-link="" t="n">p</span>: <span data-unresolved-link="" t="t">A</span> <span t="k">=&gt;</span> <span data-unresolved-link="" t="t">Boolean</span>): <span data-unresolved-link="" t="t">Boolean</span>
+            </div>
+           </div>
+          </div>
+          <div class="docs">
+           <span class="modifiers"></span>
+           <div>
+            <div class="originInfo"></div>
+            <div class="memberDocumentation">
+             <div class="documentableBrief doc">
+              <p>Returns <code>true</code> when the predicate is <code>true</code> for the defined value, and <code>false</code> for the empty one.</p>
+             </div>
+             <div class="cover">
+              <div class="doc">
+               <p>Returns <code>true</code> when the predicate is <code>true</code> for the defined value, and <code>false</code> for the empty one.</p>
+              </div>
+              <h2 class="h200">Attributes</h2>
+              <dl class="attributes attributes-small">
+               <dt class="body-small">Inherited from:</dt>
+               <dd class="body-medium">
+                <a href="OptOps.html#exists-33">OptOps</a>
+               </dd>
+              </dl>
+             </div>
+            </div>
+           </div>
+          </div>
+         </div>
+         <div class="documentableElement" id="filter-be0" data-f-keywords="inline" data-f-inherited="OptOps">
+          <div class="documentableElement-expander">
+           <button class="icon-button ar show-content"></button>
+           <div class="header monospace mono-medium">
+            <div class="signature">
+             <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#filter-be0" t="n" class="documentableName ">filter</a>(<span t="k"></span><span t="k">inline </span><span data-unresolved-link="" t="n">p</span>: <span data-unresolved-link="" t="t">A</span> <span t="k">=&gt;</span> <span data-unresolved-link="" t="t">Boolean</span>): <a href="../opt.html#Opt-0" t="t">Opt</a>[<span data-unresolved-link="" t="t">A</span>]
+            </div>
+           </div>
+          </div>
+          <div class="docs">
+           <span class="modifiers"></span>
+           <div>
+            <div class="originInfo"></div>
+            <div class="memberDocumentation">
+             <div class="documentableBrief doc">
+              <p>Returns the defined value when the predicate is <code>true</code> for it, or the empty one.</p>
+             </div>
+             <div class="cover">
+              <div class="doc">
+               <p>Returns the defined value when the predicate is <code>true</code> for it, or the empty one.</p>
+              </div>
+              <h2 class="h200">Attributes</h2>
+              <dl class="attributes attributes-small">
+               <dt class="body-small">Inherited from:</dt>
+               <dd class="body-medium">
+                <a href="OptOps.html#filter-be0">OptOps</a>
+               </dd>
+              </dl>
+             </div>
+            </div>
+           </div>
+          </div>
+         </div>
+         <div class="documentableElement" id="filterNot-be0" data-f-keywords="inline" data-f-inherited="OptOps">
+          <div class="documentableElement-expander">
+           <button class="icon-button ar show-content"></button>
+           <div class="header monospace mono-medium">
+            <div class="signature">
+             <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#filterNot-be0" t="n" class="documentableName ">filterNot</a>(<span t="k"></span><span t="k">inline </span><span data-unresolved-link="" t="n">p</span>: <span data-unresolved-link="" t="t">A</span> <span t="k">=&gt;</span> <span data-unresolved-link="" t="t">Boolean</span>): <a href="../opt.html#Opt-0" t="t">Opt</a>[<span data-unresolved-link="" t="t">A</span>]
+            </div>
+           </div>
+          </div>
+          <div class="docs">
+           <span class="modifiers"></span>
+           <div>
+            <div class="originInfo"></div>
+            <div class="memberDocumentation">
+             <div class="documentableBrief doc">
+              <p>Returns the defined value when the predicate is <code>false</code> for it, or the empty one.</p>
+             </div>
+             <div class="cover">
+              <div class="doc">
+               <p>Returns the defined value when the predicate is <code>false</code> for it, or the empty one.</p>
+              </div>
+              <h2 class="h200">Attributes</h2>
+              <dl class="attributes attributes-small">
+               <dt class="body-small">Inherited from:</dt>
+               <dd class="body-medium">
+                <a href="OptOps.html#filterNot-be0">OptOps</a>
+               </dd>
+              </dl>
+             </div>
+            </div>
+           </div>
+          </div>
+         </div>
+         <div class="documentableElement" id="flatMap-fffffd97" data-f-keywords="inline" data-f-inherited="OptOps">
+          <div class="documentableElement-expander">
+           <button class="icon-button ar show-content"></button>
+           <div class="header monospace mono-medium">
+            <div class="signature">
+             <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#flatMap-fffffd97" t="n" class="documentableName ">flatMap</a>[<span t="k"></span><span data-unresolved-link="" t="t">B</span>](<span t="k"></span><span t="k">inline </span><span data-unresolved-link="" t="n">f</span>: <span data-unresolved-link="" t="t">A</span> <span t="k">=&gt;</span> <a href="../opt.html#Opt-0" t="t">Opt</a>[<span data-unresolved-link="" t="t">B</span>]): <a href="../opt.html#Opt-0" t="t">Opt</a>[<span data-unresolved-link="" t="t">B</span>]
+            </div>
+           </div>
+          </div>
+          <div class="docs">
+           <span class="modifiers"></span>
+           <div>
+            <div class="originInfo"></div>
+            <div class="memberDocumentation">
+             <div class="documentableBrief doc">
+              <p>Returns the result of the function for the defined value, or the empty one.</p>
+             </div>
+             <div class="cover">
+              <div class="doc">
+               <p>Returns the result of the function for the defined value, or the empty one.</p>
+              </div>
+              <h2 class="h200">Attributes</h2>
+              <dl class="attributes attributes-small">
+               <dt class="body-small">Inherited from:</dt>
+               <dd class="body-medium">
+                <a href="OptOps.html#flatMap-fffffd97">OptOps</a>
+               </dd>
+              </dl>
+             </div>
+            </div>
+           </div>
+          </div>
+         </div>
+         <div class="documentableElement" id="fold-ba4" data-f-keywords="inline" data-f-inherited="OptOps">
+          <div class="documentableElement-expander">
+           <button class="icon-button ar show-content"></button>
+           <div class="header monospace mono-medium">
+            <div class="signature">
+             <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#fold-ba4" t="n" class="documentableName ">fold</a>[<span t="k"></span><span data-unresolved-link="" t="t">B</span>](<span t="k"></span><span t="k">inline </span><span data-unresolved-link="" t="n">ifEmpty</span>: <span data-unresolved-link="" t="t">B</span>)(<span t="k"></span><span t="k">inline </span><span data-unresolved-link="" t="n">f</span>: <span data-unresolved-link="" t="t">A</span> <span t="k">=&gt;</span> <span data-unresolved-link="" t="t">B</span>): <span data-unresolved-link="" t="t">B</span>
+            </div>
+           </div>
+          </div>
+          <div class="docs">
+           <span class="modifiers"></span>
+           <div>
+            <div class="originInfo"></div>
+            <div class="memberDocumentation">
+             <div class="documentableBrief doc">
+              <p>Returns the result of the function for the defined value, or <code>ifEmpty</code> that is evaluated only for the empty one.</p>
+             </div>
+             <div class="cover">
+              <div class="doc">
+               <p>Returns the result of the function for the defined value, or <code>ifEmpty</code> that is evaluated only for the empty one.</p>
+              </div>
+              <h2 class="h200">Attributes</h2>
+              <dl class="attributes attributes-small">
+               <dt class="body-small">Inherited from:</dt>
+               <dd class="body-medium">
+                <a href="OptOps.html#fold-ba4">OptOps</a>
+               </dd>
+              </dl>
+             </div>
+            </div>
+           </div>
+          </div>
+         </div>
+         <div class="documentableElement" id="forall-33" data-f-keywords="inline" data-f-inherited="OptOps">
+          <div class="documentableElement-expander">
+           <button class="icon-button ar show-content"></button>
+           <div class="header monospace mono-medium">
+            <div class="signature">
+             <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#forall-33" t="n" class="documentableName ">forall</a>(<span t="k"></span><span t="k">inline </span><span data-unresolved-link="" t="n">p</span>: <span data-unresolved-link="" t="t">A</span> <span t="k">=&gt;</span> <span data-unresolved-link="" t="t">Boolean</span>): <span data-unresolved-link="" t="t">Boolean</span>
+            </div>
+           </div>
+          </div>
+          <div class="docs">
+           <span class="modifiers"></span>
+           <div>
+            <div class="originInfo"></div>
+            <div class="memberDocumentation">
+             <div class="documentableBrief doc">
+              <p>Returns <code>true</code> when the predicate is <code>true</code> for the defined value, and <code>true</code> for the empty one.</p>
+             </div>
+             <div class="cover">
+              <div class="doc">
+               <p>Returns <code>true</code> when the predicate is <code>true</code> for the defined value, and <code>true</code> for the empty one.</p>
+              </div>
+              <h2 class="h200">Attributes</h2>
+              <dl class="attributes attributes-small">
+               <dt class="body-small">Inherited from:</dt>
+               <dd class="body-medium">
+                <a href="OptOps.html#forall-33">OptOps</a>
+               </dd>
+              </dl>
+             </div>
+            </div>
+           </div>
+          </div>
+         </div>
+         <div class="documentableElement" id="foreach-fffff959" data-f-keywords="inline" data-f-inherited="OptOps">
+          <div class="documentableElement-expander">
+           <button class="icon-button ar show-content"></button>
+           <div class="header monospace mono-medium">
+            <div class="signature">
+             <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#foreach-fffff959" t="n" class="documentableName ">foreach</a>(<span t="k"></span><span t="k">inline </span><span data-unresolved-link="" t="n">f</span>: <span data-unresolved-link="" t="t">A</span> <span t="k">=&gt;</span> <span data-unresolved-link="" t="t">Unit</span>): <span data-unresolved-link="" t="t">Unit</span>
+            </div>
+           </div>
+          </div>
+          <div class="docs">
+           <span class="modifiers"></span>
+           <div>
+            <div class="originInfo"></div>
+            <div class="memberDocumentation">
+             <div class="documentableBrief doc">
+              <p>Calls the function for the defined value.</p>
+             </div>
+             <div class="cover">
+              <div class="doc">
+               <p>Calls the function for the defined value.</p>
+              </div>
+              <h2 class="h200">Attributes</h2>
+              <dl class="attributes attributes-small">
+               <dt class="body-small">Inherited from:</dt>
+               <dd class="body-medium">
+                <a href="OptOps.html#foreach-fffff959">OptOps</a>
+               </dd>
+              </dl>
+             </div>
+            </div>
+           </div>
+          </div>
+         </div>
+         <div class="documentableElement" id="get-957" data-f-keywords="inline" data-f-inherited="OptOps">
+          <div class="documentableElement-expander">
+           <button class="icon-button ar show-content"></button>
+           <div class="header monospace mono-medium">
+            <div class="signature">
+             <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#get-957" t="n" class="documentableName ">get</a>: <span data-unresolved-link="" t="t">A</span>
+            </div>
+           </div>
+          </div>
+          <div class="docs">
+           <span class="modifiers"></span>
+           <div>
+            <div class="originInfo"></div>
+            <div class="memberDocumentation">
+             <div class="documentableBrief doc">
+              <p>Returns the value or throws <code>NoSuchElementException</code> for the empty one.</p>
+             </div>
+             <div class="cover">
+              <div class="doc">
+               <p>Returns the value or throws <code>NoSuchElementException</code> for the empty one.</p>
+              </div>
+              <h2 class="h200">Attributes</h2>
+              <dl class="attributes attributes-small">
+               <dt class="body-small">Inherited from:</dt>
+               <dd class="body-medium">
+                <a href="OptOps.html#get-957">OptOps</a>
+               </dd>
+              </dl>
+             </div>
+            </div>
+           </div>
+          </div>
+         </div>
+         <div class="documentableElement" id="getOrElse-fffffa13" data-f-keywords="inline" data-f-inherited="OptOps">
+          <div class="documentableElement-expander">
+           <button class="icon-button ar show-content"></button>
+           <div class="header monospace mono-medium">
+            <div class="signature">
+             <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#getOrElse-fffffa13" t="n" class="documentableName ">getOrElse</a>[<span t="k"></span><span data-unresolved-link="" t="t">B</span><span t="k"> &gt;: </span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k">inline </span><span data-unresolved-link="" t="n">default</span>: <span data-unresolved-link="" t="t">B</span>): <span data-unresolved-link="" t="t">B</span>
+            </div>
+           </div>
+          </div>
+          <div class="docs">
+           <span class="modifiers"></span>
+           <div>
+            <div class="originInfo"></div>
+            <div class="memberDocumentation">
+             <div class="documentableBrief doc">
+              <p>Returns the value or the default one, that can be of a wider type as for <code>Option</code>, like <code>Animal</code> for <code>Opt[Dog]</code>.</p>
+             </div>
+             <div class="cover">
+              <div class="doc">
+               <p>Returns the value or the default one, that can be of a wider type as for <code>Option</code>, like <code>Animal</code> for <code>Opt[Dog]</code>.</p>
+               <p>Doesn't allocate, except boxing of the result when the default value is of a different primitive type, like for <code>Opt(1).getOrElse(2L)</code>.</p>
+              </div>
+              <h2 class="h200">Attributes</h2>
+              <dl class="attributes attributes-small">
+               <dt class="body-small">Inherited from:</dt>
+               <dd class="body-medium">
+                <a href="OptOps.html#getOrElse-fffffa13">OptOps</a>
+               </dd>
+              </dl>
+             </div>
+            </div>
+           </div>
+          </div>
+         </div>
+         <div class="documentableElement" id="isDefined-e1c" data-f-keywords="inline" data-f-inherited="OptOps">
+          <div class="documentableElement-expander">
+           <button class="icon-button ar show-content"></button>
+           <div class="header monospace mono-medium">
+            <div class="signature">
+             <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#isDefined-e1c" t="n" class="documentableName ">isDefined</a>: <span data-unresolved-link="" t="t">Boolean</span>
+            </div>
+           </div>
+          </div>
+          <div class="docs">
+           <span class="modifiers"></span>
+           <div>
+            <div class="originInfo"></div>
+            <div class="memberDocumentation">
+             <div class="documentableBrief doc">
+              <p>Returns <code>true</code> for the defined value, and <code>false</code> for the empty one.</p>
+             </div>
+             <div class="cover">
+              <div class="doc">
+               <p>Returns <code>true</code> for the defined value, and <code>false</code> for the empty one.</p>
+              </div>
+              <h2 class="h200">Attributes</h2>
+              <dl class="attributes attributes-small">
+               <dt class="body-small">Inherited from:</dt>
+               <dd class="body-medium">
+                <a href="OptOps.html#isDefined-e1c">OptOps</a>
+               </dd>
+              </dl>
+             </div>
+            </div>
+           </div>
+          </div>
+         </div>
+         <div class="documentableElement" id="isEmpty-e1c" data-f-keywords="inline" data-f-inherited="OptOps">
+          <div class="documentableElement-expander">
+           <button class="icon-button ar show-content"></button>
+           <div class="header monospace mono-medium">
+            <div class="signature">
+             <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#isEmpty-e1c" t="n" class="documentableName ">isEmpty</a>: <span data-unresolved-link="" t="t">Boolean</span>
+            </div>
+           </div>
+          </div>
+          <div class="docs">
+           <span class="modifiers"></span>
+           <div>
+            <div class="originInfo"></div>
+            <div class="memberDocumentation">
+             <div class="documentableBrief doc">
+              <p>Returns <code>true</code> for the empty value, and <code>false</code> for the defined one.</p>
+             </div>
+             <div class="cover">
+              <div class="doc">
+               <p>Returns <code>true</code> for the empty value, and <code>false</code> for the defined one.</p>
+              </div>
+              <h2 class="h200">Attributes</h2>
+              <dl class="attributes attributes-small">
+               <dt class="body-small">Inherited from:</dt>
+               <dd class="body-medium">
+                <a href="OptOps.html#isEmpty-e1c">OptOps</a>
+               </dd>
+              </dl>
+             </div>
+            </div>
+           </div>
+          </div>
+         </div>
+         <div class="documentableElement" id="iterator-df2" data-f-keywords="inline" data-f-inherited="OptOps">
+          <div class="documentableElement-expander">
+           <button class="icon-button ar show-content"></button>
+           <div class="header monospace mono-medium">
+            <div class="signature">
+             <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#iterator-df2" t="n" class="documentableName ">iterator</a>: <span data-unresolved-link="" t="t">Iterator</span>[<span data-unresolved-link="" t="t">A</span>]
+            </div>
+           </div>
+          </div>
+          <div class="docs">
+           <span class="modifiers"></span>
+           <div>
+            <div class="originInfo"></div>
+            <div class="memberDocumentation">
+             <div class="documentableBrief doc">
+              <p>Returns an iterator with the defined value, or the empty one.</p>
+             </div>
+             <div class="cover">
+              <div class="doc">
+               <p>Returns an iterator with the defined value, or the empty one.</p>
+               <p>Allocates an iterator for the defined value, and boxes values of primitive types.</p>
+              </div>
+              <h2 class="h200">Attributes</h2>
+              <dl class="attributes attributes-small">
+               <dt class="body-small">Inherited from:</dt>
+               <dd class="body-medium">
+                <a href="OptOps.html#iterator-df2">OptOps</a>
+               </dd>
+              </dl>
+             </div>
+            </div>
+           </div>
+          </div>
+         </div>
+         <div class="documentableElement" id="knownSize-fffff3e3" data-f-keywords="inline" data-f-inherited="OptOps">
+          <div class="documentableElement-expander">
+           <button class="icon-button ar show-content"></button>
+           <div class="header monospace mono-medium">
+            <div class="signature">
+             <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#knownSize-fffff3e3" t="n" class="documentableName ">knownSize</a>: <span data-unresolved-link="" t="t">Int</span>
+            </div>
+           </div>
+          </div>
+          <div class="docs">
+           <span class="modifiers"></span>
+           <div>
+            <div class="originInfo"></div>
+            <div class="memberDocumentation">
+             <div class="documentableBrief doc">
+              <p>Returns <code>1</code> for the defined value, and <code>0</code> for the empty one.</p>
+             </div>
+             <div class="cover">
+              <div class="doc">
+               <p>Returns <code>1</code> for the defined value, and <code>0</code> for the empty one.</p>
+              </div>
+              <h2 class="h200">Attributes</h2>
+              <dl class="attributes attributes-small">
+               <dt class="body-small">Inherited from:</dt>
+               <dd class="body-medium">
+                <a href="OptOps.html#knownSize-fffff3e3">OptOps</a>
+               </dd>
+              </dl>
+             </div>
+            </div>
+           </div>
+          </div>
+         </div>
+         <div class="documentableElement" id="map-fffffd97" data-f-keywords="inline" data-f-inherited="OptOps">
+          <div class="documentableElement-expander">
+           <button class="icon-button ar show-content"></button>
+           <div class="header monospace mono-medium">
+            <div class="signature">
+             <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#map-fffffd97" t="n" class="documentableName ">map</a>[<span t="k"></span><span data-unresolved-link="" t="t">B</span>](<span t="k"></span><span t="k">inline </span><span data-unresolved-link="" t="n">f</span>: <span data-unresolved-link="" t="t">A</span> <span t="k">=&gt;</span> <span data-unresolved-link="" t="t">B</span>): <a href="../opt.html#Opt-0" t="t">Opt</a>[<span data-unresolved-link="" t="t">B</span>]
+            </div>
+           </div>
+          </div>
+          <div class="docs">
+           <span class="modifiers"></span>
+           <div>
+            <div class="originInfo"></div>
+            <div class="memberDocumentation">
+             <div class="documentableBrief doc">
+              <p>Transforms the value. Returns the empty one when the result is <code>null</code>.</p>
+             </div>
+             <div class="cover">
+              <div class="doc">
+               <p>Transforms the value. Returns the empty one when the result is <code>null</code>.</p>
+              </div>
+              <h2 class="h200">Attributes</h2>
+              <dl class="attributes attributes-small">
+               <dt class="body-small">Throws</dt>
+               <dd class="body-medium">
+                <div>
+                 <div>
+                  <span data-unresolved-link="">java.lang.IllegalArgumentException</span>
+                  <p>for the result of a primitive type, that is reserved for the empty value</p>
+                 </div>
+                </div>
+               </dd>
+               <dt class="body-small">Inherited from:</dt>
+               <dd class="body-medium">
+                <a href="OptOps.html#map-fffffd97">OptOps</a>
+               </dd>
+              </dl>
+             </div>
+            </div>
+           </div>
+          </div>
+         </div>
+         <div class="documentableElement" id="nonEmpty-e1c" data-f-keywords="inline" data-f-inherited="OptOps">
+          <div class="documentableElement-expander">
+           <button class="icon-button ar show-content"></button>
+           <div class="header monospace mono-medium">
+            <div class="signature">
+             <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#nonEmpty-e1c" t="n" class="documentableName ">nonEmpty</a>: <span data-unresolved-link="" t="t">Boolean</span>
+            </div>
+           </div>
+          </div>
+          <div class="docs">
+           <span class="modifiers"></span>
+           <div>
+            <div class="originInfo"></div>
+            <div class="memberDocumentation">
+             <div class="documentableBrief doc">
+              <p>Is the same as <code>isDefined</code>.</p>
+             </div>
+             <div class="cover">
+              <div class="doc">
+               <p>Is the same as <code>isDefined</code>.</p>
+              </div>
+              <h2 class="h200">Attributes</h2>
+              <dl class="attributes attributes-small">
+               <dt class="body-small">Inherited from:</dt>
+               <dd class="body-medium">
+                <a href="OptOps.html#nonEmpty-e1c">OptOps</a>
+               </dd>
+              </dl>
+             </div>
+            </div>
+           </div>
+          </div>
+         </div>
+         <div class="documentableElement" id="orElse-fffffa13" data-f-keywords="inline" data-f-inherited="OptOps">
+          <div class="documentableElement-expander">
+           <button class="icon-button ar show-content"></button>
+           <div class="header monospace mono-medium">
+            <div class="signature">
+             <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#orElse-fffffa13" t="n" class="documentableName ">orElse</a>[<span t="k"></span><span data-unresolved-link="" t="t">B</span><span t="k"> &gt;: </span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k">inline </span><span data-unresolved-link="" t="n">alternative</span>: <a href="../opt.html#Opt-0" t="t">Opt</a>[<span data-unresolved-link="" t="t">B</span>]): <a href="../opt.html#Opt-0" t="t">Opt</a>[<span data-unresolved-link="" t="t">B</span>]
+            </div>
+           </div>
+          </div>
+          <div class="docs">
+           <span class="modifiers"></span>
+           <div>
+            <div class="originInfo"></div>
+            <div class="memberDocumentation">
+             <div class="documentableBrief doc">
+              <p>Returns the defined value or the alternative one, that is evaluated only for the empty value.</p>
+             </div>
+             <div class="cover">
+              <div class="doc">
+               <p>Returns the defined value or the alternative one, that is evaluated only for the empty value.</p>
+               <p>The alternative can be of a wider type that is supported by <code>Opt</code>, then the result is of that type, like <code>Opt[Animal]</code> for <code>Opt[Dog]</code> and the alternative of <code>Opt[Animal]</code>. Unlike for <code>Option</code>, the alternative of another type that isn't wider, like <code>Opt[Cat]</code>, isn't compiled, because <code>Opt</code> isn't covariant.</p>
+              </div>
+              <h2 class="h200">Attributes</h2>
+              <dl class="attributes attributes-small">
+               <dt class="body-small">Inherited from:</dt>
+               <dd class="body-medium">
+                <a href="OptOps.html#orElse-fffffa13">OptOps</a>
+               </dd>
+              </dl>
+             </div>
+            </div>
+           </div>
+          </div>
+         </div>
+         <div class="documentableElement" id="orNull-fffff91c" data-f-keywords="inline" data-f-inherited="OptOps">
+          <div class="documentableElement-expander">
+           <button class="icon-button ar show-content"></button>
+           <div class="header monospace mono-medium">
+            <div class="signature">
+             <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#orNull-fffff91c" t="n" class="documentableName ">orNull</a>[<span t="k"></span><span data-unresolved-link="" t="t">A1</span><span t="k"> &gt;: </span><span data-unresolved-link="" t="t">A</span>](<span t="k">using </span><span t="k"></span><span data-unresolved-link="" t="n">ev</span>: <span data-unresolved-link="" t="t">Null</span> <span data-unresolved-link="" t="t">&lt;:&lt;</span> <span data-unresolved-link="" t="t">A1</span>): <span data-unresolved-link="" t="t">A1</span>
+            </div>
+           </div>
+          </div>
+          <div class="docs">
+           <span class="modifiers"></span>
+           <div>
+            <div class="originInfo"></div>
+            <div class="memberDocumentation">
+             <div class="documentableBrief doc">
+              <p>Returns the value or <code>null</code> for the empty one.</p>
+             </div>
+             <div class="cover">
+              <div class="doc">
+               <p>Returns the value or <code>null</code> for the empty one.</p>
+               <p>Doesn't allocate for reference types. Values of primitive types are boxed to the nullable type, like <code>Int | Null</code>.</p>
+              </div>
+              <h2 class="h200">Attributes</h2>
+              <dl class="attributes attributes-small">
+               <dt class="body-small">Inherited from:</dt>
+               <dd class="body-medium">
+                <a href="OptOps.html#orNull-fffff91c">OptOps</a>
+               </dd>
+              </dl>
+             </div>
+            </div>
+           </div>
+          </div>
+         </div>
+         <div class="documentableElement" id="toLeft-b29" data-f-keywords="inline" data-f-inherited="OptOps">
+          <div class="documentableElement-expander">
+           <button class="icon-button ar show-content"></button>
+           <div class="header monospace mono-medium">
+            <div class="signature">
+             <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#toLeft-b29" t="n" class="documentableName ">toLeft</a>[<span t="k"></span><span data-unresolved-link="" t="t">X</span>](<span t="k"></span><span t="k">inline </span><span data-unresolved-link="" t="n">right</span>: <span data-unresolved-link="" t="t">X</span>): <span data-unresolved-link="" t="t">Either</span>[<span data-unresolved-link="" t="t">A</span>, <span data-unresolved-link="" t="t">X</span>]
+            </div>
+           </div>
+          </div>
+          <div class="docs">
+           <span class="modifiers"></span>
+           <div>
+            <div class="originInfo"></div>
+            <div class="memberDocumentation">
+             <div class="documentableBrief doc">
+              <p>Returns <code>Left</code> with the defined value, or <code>Right</code> with the passed one, that is evaluated only for the empty value.</p>
+             </div>
+             <div class="cover">
+              <div class="doc">
+               <p>Returns <code>Left</code> with the defined value, or <code>Right</code> with the passed one, that is evaluated only for the empty value.</p>
+               <p>Allocates the result, and boxes values of primitive types.</p>
+              </div>
+              <h2 class="h200">Attributes</h2>
+              <dl class="attributes attributes-small">
+               <dt class="body-small">Inherited from:</dt>
+               <dd class="body-medium">
+                <a href="OptOps.html#toLeft-b29">OptOps</a>
+               </dd>
+              </dl>
+             </div>
+            </div>
+           </div>
+          </div>
+         </div>
+         <div class="documentableElement" id="toList-c0e" data-f-keywords="inline" data-f-inherited="OptOps">
+          <div class="documentableElement-expander">
+           <button class="icon-button ar show-content"></button>
+           <div class="header monospace mono-medium">
+            <div class="signature">
+             <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#toList-c0e" t="n" class="documentableName ">toList</a>: <span data-unresolved-link="" t="t">List</span>[<span data-unresolved-link="" t="t">A</span>]
+            </div>
+           </div>
+          </div>
+          <div class="docs">
+           <span class="modifiers"></span>
+           <div>
+            <div class="originInfo"></div>
+            <div class="memberDocumentation">
+             <div class="documentableBrief doc">
+              <p>Returns a list with the defined value, or the empty one.</p>
+             </div>
+             <div class="cover">
+              <div class="doc">
+               <p>Returns a list with the defined value, or the empty one.</p>
+               <p>Allocates a list for the defined value, and boxes values of primitive types.</p>
+              </div>
+              <h2 class="h200">Attributes</h2>
+              <dl class="attributes attributes-small">
+               <dt class="body-small">Inherited from:</dt>
+               <dd class="body-medium">
+                <a href="OptOps.html#toList-c0e">OptOps</a>
+               </dd>
+              </dl>
+             </div>
+            </div>
+           </div>
+          </div>
+         </div>
+         <div class="documentableElement" id="toOption-fffff801" data-f-keywords="inline" data-f-inherited="OptOps">
+          <div class="documentableElement-expander">
+           <button class="icon-button ar show-content"></button>
+           <div class="header monospace mono-medium">
+            <div class="signature">
+             <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#toOption-fffff801" t="n" class="documentableName ">toOption</a>: <span data-unresolved-link="" t="t">Option</span>[<span data-unresolved-link="" t="t">A</span>]
+            </div>
+           </div>
+          </div>
+          <div class="docs">
+           <span class="modifiers"></span>
+           <div>
+            <div class="originInfo"></div>
+            <div class="memberDocumentation">
+             <div class="documentableBrief doc">
+              <p>Returns <code>Some</code> with the defined value, or <code>None</code>.</p>
+             </div>
+             <div class="cover">
+              <div class="doc">
+               <p>Returns <code>Some</code> with the defined value, or <code>None</code>.</p>
+               <p>Allocates <code>Some</code> for the defined value, and boxes values of primitive types.</p>
+              </div>
+              <h2 class="h200">Attributes</h2>
+              <dl class="attributes attributes-small">
+               <dt class="body-small">Inherited from:</dt>
+               <dd class="body-medium">
+                <a href="OptOps.html#toOption-fffff801">OptOps</a>
+               </dd>
+              </dl>
+             </div>
+            </div>
+           </div>
+          </div>
+         </div>
+         <div class="documentableElement" id="toRight-b29" data-f-keywords="inline" data-f-inherited="OptOps">
+          <div class="documentableElement-expander">
+           <button class="icon-button ar show-content"></button>
+           <div class="header monospace mono-medium">
+            <div class="signature">
+             <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#toRight-b29" t="n" class="documentableName ">toRight</a>[<span t="k"></span><span data-unresolved-link="" t="t">X</span>](<span t="k"></span><span t="k">inline </span><span data-unresolved-link="" t="n">left</span>: <span data-unresolved-link="" t="t">X</span>): <span data-unresolved-link="" t="t">Either</span>[<span data-unresolved-link="" t="t">X</span>, <span data-unresolved-link="" t="t">A</span>]
+            </div>
+           </div>
+          </div>
+          <div class="docs">
+           <span class="modifiers"></span>
+           <div>
+            <div class="originInfo"></div>
+            <div class="memberDocumentation">
+             <div class="documentableBrief doc">
+              <p>Returns <code>Right</code> with the defined value, or <code>Left</code> with the passed one, that is evaluated only for the empty value.</p>
+             </div>
+             <div class="cover">
+              <div class="doc">
+               <p>Returns <code>Right</code> with the defined value, or <code>Left</code> with the passed one, that is evaluated only for the empty value.</p>
+               <p>Allocates the result, and boxes values of primitive types.</p>
+              </div>
+              <h2 class="h200">Attributes</h2>
+              <dl class="attributes attributes-small">
+               <dt class="body-small">Inherited from:</dt>
+               <dd class="body-medium">
+                <a href="OptOps.html#toRight-b29">OptOps</a>
+               </dd>
+              </dl>
+             </div>
+            </div>
+           </div>
+          </div>
+         </div>
+         <div class="documentableElement" id="unsafeGet-957" data-f-keywords="inline" data-f-inherited="OptOps">
+          <div class="documentableElement-expander">
+           <button class="icon-button ar show-content"></button>
+           <div class="header monospace mono-medium">
+            <div class="signature">
+             <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#unsafeGet-957" t="n" class="documentableName ">unsafeGet</a>: <span data-unresolved-link="" t="t">A</span>
+            </div>
+           </div>
+          </div>
+          <div class="docs">
+           <span class="modifiers"></span>
+           <div>
+            <div class="originInfo"></div>
+            <div class="memberDocumentation">
+             <div class="documentableBrief doc">
+              <p>Returns the value without checking that it is defined, the result for the empty one is unspecified.</p>
+             </div>
+             <div class="cover">
+              <div class="doc">
+               <p>Returns the value without checking that it is defined, the result for the empty one is unspecified.</p>
+              </div>
+              <h2 class="h200">Attributes</h2>
+              <dl class="attributes attributes-small">
+               <dt class="body-small">Inherited from:</dt>
+               <dd class="body-medium">
+                <a href="OptOps.html#unsafeGet-957">OptOps</a>
+               </dd>
+              </dl>
+             </div>
+            </div>
+           </div>
+          </div>
+         </div>
+         <div class="documentableElement" id="unzip-fffff5da" data-f-keywords="inline" data-f-inherited="OptOps">
+          <div class="documentableElement-expander">
+           <button class="icon-button ar show-content"></button>
+           <div class="header monospace mono-medium">
+            <div class="signature">
+             <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#unzip-fffff5da" t="n" class="documentableName ">unzip</a>[<span t="k"></span><span data-unresolved-link="" t="t">A1</span>, <span t="k"></span><span data-unresolved-link="" t="t">A2</span>](<span t="k">using </span><span t="k"></span><span data-unresolved-link="" t="n">asPair</span>: <span data-unresolved-link="" t="t">A</span> <span data-unresolved-link="" t="t">&lt;:&lt;</span> (<span data-unresolved-link="" t="t">A1</span>, <span data-unresolved-link="" t="t">A2</span>)): (<a href="../opt.html#Opt-0" t="t">Opt</a>[<span data-unresolved-link="" t="t">A1</span>], <a href="../opt.html#Opt-0" t="t">Opt</a>[<span data-unresolved-link="" t="t">A2</span>])
+            </div>
+           </div>
+          </div>
+          <div class="docs">
+           <span class="modifiers"></span>
+           <div>
+            <div class="originInfo"></div>
+            <div class="memberDocumentation">
+             <div class="documentableBrief doc">
+              <p>Splits a pair to values, or returns a pair of empty values for the empty one. Elements that are <code>null</code> become empty values.</p>
+             </div>
+             <div class="cover">
+              <div class="doc">
+               <p>Splits a pair to values, or returns a pair of empty values for the empty one. Elements that are <code>null</code> become empty values.</p>
+               <p>Allocates a pair for the result, and boxes its values of primitive types.</p>
+              </div>
+              <h2 class="h200">Attributes</h2>
+              <dl class="attributes attributes-small">
+               <dt class="body-small">Throws</dt>
+               <dd class="body-medium">
+                <div>
+                 <div>
+                  <span data-unresolved-link="">java.lang.IllegalArgumentException</span>
+                  <p>for the element of a primitive type, that is reserved for the empty value</p>
+                 </div>
+                </div>
+               </dd>
+               <dt class="body-small">Inherited from:</dt>
+               <dd class="body-medium">
+                <a href="OptOps.html#unzip-fffff5da">OptOps</a>
+               </dd>
+              </dl>
+             </div>
+            </div>
+           </div>
+          </div>
+         </div>
+         <div class="documentableElement" id="unzip3-7a" data-f-keywords="inline" data-f-inherited="OptOps">
+          <div class="documentableElement-expander">
+           <button class="icon-button ar show-content"></button>
+           <div class="header monospace mono-medium">
+            <div class="signature">
+             <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#unzip3-7a" t="n" class="documentableName ">unzip3</a>[<span t="k"></span><span data-unresolved-link="" t="t">A1</span>, <span t="k"></span><span data-unresolved-link="" t="t">A2</span>, <span t="k"></span><span data-unresolved-link="" t="t">A3</span>](<span t="k">using </span><span t="k"></span><span data-unresolved-link="" t="n">asTriple</span>: <span data-unresolved-link="" t="t">A</span> <span data-unresolved-link="" t="t">&lt;:&lt;</span> (<span data-unresolved-link="" t="t">A1</span>, <span data-unresolved-link="" t="t">A2</span>, <span data-unresolved-link="" t="t">A3</span>)): (<a href="../opt.html#Opt-0" t="t">Opt</a>[<span data-unresolved-link="" t="t">A1</span>], <a href="../opt.html#Opt-0" t="t">Opt</a>[<span data-unresolved-link="" t="t">A2</span>], <a href="../opt.html#Opt-0" t="t">Opt</a>[<span data-unresolved-link="" t="t">A3</span>])
+            </div>
+           </div>
+          </div>
+          <div class="docs">
+           <span class="modifiers"></span>
+           <div>
+            <div class="originInfo"></div>
+            <div class="memberDocumentation">
+             <div class="documentableBrief doc">
+              <p>Splits a triple to values, or returns a triple of empty values for the empty one, see <a href="OptOps.html#unzip-fffff5da">unzip</a> for restrictions.</p>
+             </div>
+             <div class="cover">
+              <div class="doc">
+               <p>Splits a triple to values, or returns a triple of empty values for the empty one, see <a href="OptOps.html#unzip-fffff5da">unzip</a> for restrictions.</p>
+               <p>Allocates a triple for the result, and boxes its values of primitive types.</p>
+              </div>
+              <h2 class="h200">Attributes</h2>
+              <dl class="attributes attributes-small">
+               <dt class="body-small">Inherited from:</dt>
+               <dd class="body-medium">
+                <a href="OptOps.html#unzip3-7a">OptOps</a>
+               </dd>
+              </dl>
+             </div>
+            </div>
+           </div>
+          </div>
+         </div>
+         <div class="documentableElement" id="withFilter-be0" data-f-keywords="inline" data-f-inherited="OptOps">
+          <div class="documentableElement-expander">
+           <button class="icon-button ar show-content"></button>
+           <div class="header monospace mono-medium">
+            <div class="signature">
+             <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#withFilter-be0" t="n" class="documentableName ">withFilter</a>(<span t="k"></span><span t="k">inline </span><span data-unresolved-link="" t="n">p</span>: <span data-unresolved-link="" t="t">A</span> <span t="k">=&gt;</span> <span data-unresolved-link="" t="t">Boolean</span>): <a href="../opt.html#Opt-0" t="t">Opt</a>[<span data-unresolved-link="" t="t">A</span>]
+            </div>
+           </div>
+          </div>
+          <div class="docs">
+           <span class="modifiers"></span>
+           <div>
+            <div class="originInfo"></div>
+            <div class="memberDocumentation">
+             <div class="documentableBrief doc">
+              <p>Is the same as <code>filter</code>, is used by <code>for</code> comprehensions with guards.</p>
+             </div>
+             <div class="cover">
+              <div class="doc">
+               <p>Is the same as <code>filter</code>, is used by <code>for</code> comprehensions with guards.</p>
+              </div>
+              <h2 class="h200">Attributes</h2>
+              <dl class="attributes attributes-small">
+               <dt class="body-small">Inherited from:</dt>
+               <dd class="body-medium">
+                <a href="OptOps.html#withFilter-be0">OptOps</a>
+               </dd>
+              </dl>
+             </div>
+            </div>
+           </div>
+          </div>
+         </div>
+         <div class="documentableElement" id="zip-fffff433" data-f-keywords="inline" data-f-inherited="OptOps">
+          <div class="documentableElement-expander">
+           <button class="icon-button ar show-content"></button>
+           <div class="header monospace mono-medium">
+            <div class="signature">
+             <span class="modifiers"><span t="k">inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#zip-fffff433" t="n" class="documentableName ">zip</a>[<span t="k"></span><span data-unresolved-link="" t="t">A1</span><span t="k"> &gt;: </span><span data-unresolved-link="" t="t">A</span>, <span t="k"></span><span data-unresolved-link="" t="t">B</span>](<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">that</span>: <a href="../opt.html#Opt-0" t="t">Opt</a>[<span data-unresolved-link="" t="t">B</span>]): <a href="../opt.html#Opt-0" t="t">Opt</a>[(<span data-unresolved-link="" t="t">A1</span>, <span data-unresolved-link="" t="t">B</span>)]
+            </div>
+           </div>
+          </div>
+          <div class="docs">
+           <span class="modifiers"></span>
+           <div>
+            <div class="originInfo"></div>
+            <div class="memberDocumentation">
+             <div class="documentableBrief doc">
+              <p>Returns a pair of values when both are defined, or the empty value. The passed value is always evaluated. As for <code>Option</code>, the first type of the pair can be wider.</p>
+             </div>
+             <div class="cover">
+              <div class="doc">
+               <p>Returns a pair of values when both are defined, or the empty value. The passed value is always evaluated. As for <code>Option</code>, the first type of the pair can be wider.</p>
+               <p>Allocates a pair when both values are defined, and boxes values of primitive types, because specialized classes of tuples aren't used.</p>
+              </div>
+              <h2 class="h200">Attributes</h2>
+              <dl class="attributes attributes-small">
+               <dt class="body-small">Inherited from:</dt>
+               <dd class="body-medium">
+                <a href="OptOps.html#zip-fffff433">OptOps</a>
+               </dd>
+              </dl>
+             </div>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+       </div>
+      </section>
+     </div>
+    </section>
+    <section id="Implicits">
+     <div data-togglable="Implicits" class="tab expand">
+      <div class="member-group-header">
+       <h3 data-togglable="Implicits" class="h400">Implicits</h3>
+      </div>
+      <section id="Inherited-implicits">
+       <div class="documentableList expand">
+        <div class="documentableList-expander">
+         <button class="icon-button show-content expand"></button>
+         <h4 class="groupHeader h200">Inherited implicits</h4>
+        </div>
+        <div class="documentableElement" id="opt2Iterable-9f6" data-f-keywords="implicit,inline" data-f-inherited="OptOps">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"><span t="k">implicit inline </span></span><span class="kind"><span t="k">def </span></span><a href="Opt$.html#opt2Iterable-9f6" t="n" class="documentableName ">opt2Iterable</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">x</span>: <a href="../opt.html#Opt-0" t="t">Opt</a>[<span data-unresolved-link="" t="t">A</span>]): <span data-unresolved-link="" t="t">Iterable</span>[<span data-unresolved-link="" t="t">A</span>]
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Converts to a list, as <code>Option.option2Iterable</code> does. It allows to use other methods of collections, like <code>toSeq</code>, <code>size</code>, or <code>mkString</code>, and to mix values with collections, like <code>List(1) ++ Opt(2)</code> or <code>List(1).flatMap(x =&gt; Opt(x))</code>. Methods of <code>Opt</code> with the same names are used instead of methods of the list.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Converts to a list, as <code>Option.option2Iterable</code> does. It allows to use other methods of collections, like <code>toSeq</code>, <code>size</code>, or <code>mkString</code>, and to mix values with collections, like <code>List(1) ++ Opt(2)</code> or <code>List(1).flatMap(x =&gt; Opt(x))</code>. Methods of <code>Opt</code> with the same names are used instead of methods of the list.</p>
+              <p>Allocates a list for the defined value, and boxes values of primitive types.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Inherited from:</dt>
+              <dd class="body-medium">
+               <a href="OptOps.html#opt2Iterable-9f6">OptOps</a>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+       </div>
+      </section>
+     </div>
+    </section>
+   </div>
+  </div>
+ </div>
+</section></div><div id="toc" class="body-small"><div id="toc-container"><span class="toc-title h200">In this article</span><nav class="toc-nav"><ul class="toc-list"><li><a href="#attributes">Attributes</a></li><li><a href="#members-list">Members list</a><ul><li><a href="#Type-members">Type members</a><ul><li><a href="#Classlikes">Classlikes</a></li></ul></li><li><a href="#Value-members">Value members</a><ul><li><a href="#Inherited-methods">Inherited methods</a></li></ul></li><li><a href="#Givens">Givens</a><ul><li><a href="#Inherited-givens">Inherited givens</a></li></ul></li><li><a href="#Extensions">Extensions</a><ul><li><a href="#Inherited-extensions">Inherited extensions</a></li></ul></li><li><a href="#Implicits">Implicits</a><ul><li><a href="#Inherited-implicits">Inherited implicits</a></li></ul></li></ul></li></ul></nav></div></div></div><div id="footer" class="body-small mobile-footer"><div class="left-container">Generated with</div><div class="right-container"><div class="text"></div></div><div class="text-mobile"></div></div></div></div></body></html>

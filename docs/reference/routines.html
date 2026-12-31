@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parsing and serialization routines - jsoniter-scala</title>
+<meta name="description" content="All routines are in the com.github.plokhotnyuk.jsoniter_scala.core package. They take an implicit JsonValueCodec, and an optional runtime configuration as the last argument.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../../docs/tutorials/getting-started.html">Getting started</a></li>
+<li><a href="../../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../../docs/tutorials/runtime-configuration.html">Use runtime configuration</a></li>
+<li><a href="../../docs/tutorials/algebraic-data-types.html">Derive codecs for algebraic data types</a></li>
+<li><a href="../../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../../docs/tutorials/decimal64.html">Calculate with Decimal64</a></li>
+<li><a href="../../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../../docs/how-tos/rename-names.html">Rename fields, classes, and enum values</a></li>
+<li><a href="../../docs/how-tos/adt-representations.html">Choose a representation of ADTs</a></li>
+<li><a href="../../docs/how-tos/default-and-null-values.html">Control default, empty, and null values</a></li>
+<li><a href="../../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../../docs/how-tos/flat-objects.html">Flatten nested objects</a></li>
+<li><a href="../../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../../docs/how-tos/schemaless-json.html">Parse schemaless JSON</a></li>
+<li><a href="../../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../../docs/how-tos/binary-data.html">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
+<li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
+<li><a href="../../docs/how-tos/huge-files.html">Process huge files and streams</a></li>
+<li><a href="../../docs/how-tos/compilation-time.html">Reduce compilation time and size of codecs</a></li>
+<li><a href="../../docs/how-tos/stable-json.html">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../../docs/how-tos/run-benchmarks.html">Run benchmarks</a></li>
+<li><a href="../../docs/how-tos/performance.html">Squeeze more performance</a></li>
+</ul>
+</details>
+<details open>
+<summary>Reference</summary>
+<ul>
+<li><a href="../../docs/reference/features.html">Features and limitations</a></li>
+<li><a href="../../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../../docs/reference/supported-types.html">Supported types</a></li>
+<li><a href="../../docs/reference/routines.html" aria-current="page">Parsing and serialization routines</a></li>
+<li><a href="../../docs/reference/make-methods.html">Methods for codec derivation</a></li>
+<li><a href="../../docs/reference/codec-options.html">Codec options</a></li>
+<li><a href="../../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../../docs/reference/reader-and-writer.html">JsonReader and JsonWriter</a></li>
+<li><a href="../../docs/reference/decimal64.html">Decimal64</a></li>
+<li><a href="../../docs/reference/opt.html">Opt</a></li>
+<li><a href="../../docs/reference/circe.html">Booster for circe</a></li>
+<li><a href="../../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details>
+<summary>Project</summary>
+<ul>
+<li><a href="../../docs/project/about.html">About the project</a></li>
+<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../../docs/project/known-issues.html">Known issues</a></li>
+<li><a href="../../docs/project/reporting.html">Report an issue</a></li>
+<li><a href="../../docs/project/contributing.html">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="parsing-and-serialization-routines">Parsing and serialization routines</h1>
+<p>All routines are in the <code>com.github.plokhotnyuk.jsoniter_scala.core</code> package. They take an implicit <code>JsonValueCodec</code>, and
+an optional <a href="runtime-configuration.html">runtime configuration</a> as the last argument.</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._
+
+<span class="k">case</span> <span class="k">class</span> <span class="t">Device</span>(id: <span class="t">Int</span>, model: <span class="t">String</span>)
+
+<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Device</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<h2 id="which-one-to-choose">Which one to choose</h2>
+<table>
+<thead>
+<tr><th>Data</th><th>Parse</th><th>Serialize</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Array[Byte]</code></td><td data-label="Parse"><code>readFromArray</code></td><td data-label="Serialize"><code>writeToArray</code></td></tr>
+<tr><td>Part of <code>Array[Byte]</code></td><td data-label="Parse"><code>readFromSubArray</code></td><td data-label="Serialize"><code>writeToSubArray</code></td></tr>
+<tr><td><code>java.nio.ByteBuffer</code></td><td data-label="Parse"><code>readFromByteBuffer</code></td><td data-label="Serialize"><code>writeToByteBuffer</code></td></tr>
+<tr><td><code>java.io.InputStream</code>, <code>java.io.OutputStream</code></td><td data-label="Parse"><code>readFromStream</code></td><td data-label="Serialize"><code>writeToStream</code></td></tr>
+<tr><td><code>String</code></td><td data-label="Parse"><code>readFromString</code></td><td data-label="Serialize"><code>writeToString</code></td></tr>
+<tr><td>Stream of JSON values</td><td data-label="Parse"><code>scanJsonValuesFromStream</code></td><td data-label="Serialize"> </td></tr>
+<tr><td>Stream with one JSON array</td><td data-label="Parse"><code>scanJsonArrayFromStream</code></td><td data-label="Serialize"> </td></tr>
+</tbody>
+</table>
+<p>Prefer bytes to strings: they are parsed and serialized without conversion. Bytes should be in UTF-8, that is validated.</p>
+<pre class="code"><code class="language-scala"><span class="k">val</span> bytes = writeToArray(<span class="t">Device</span>(<span class="n">1</span>, <span class="s">&quot;HTC One X&quot;</span>))</code></pre>
+<pre class="code"><code class="language-scala">println(readFromArray[<span class="t">Device</span>](bytes))
+<span class="c">// Device(1,HTC One X)</span></code></pre>
+<h2 id="streams">Streams</h2>
+<ul>
+<li><code>readFromStream</code> and <code>writeToStream</code> have own buffers, so don't wrap streams by buffered ones, except for writing of
+many small values. They don't close streams</li>
+<li><code>writeToStream</code> writes by parts, so a part of JSON can be already written when it throws an exception</li>
+</ul>
+<p><code>scan...</code> routines pass values to a function one by one, without holding all of them in memory. The function returns
+<code>false</code> to stop:</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> java.io.<span class="t">ByteArrayInputStream</span>
+
+<span class="k">val</span> values = <span class="k">new</span> <span class="t">ByteArrayInputStream</span>(<span class="s">&quot;&quot;&quot;{&quot;id&quot;:1,&quot;model&quot;:&quot;A&quot;} {&quot;id&quot;:2,&quot;model&quot;:&quot;B&quot;}&quot;&quot;&quot;</span>.getBytes)
+<span class="k">val</span> array = <span class="k">new</span> <span class="t">ByteArrayInputStream</span>(<span class="s">&quot;&quot;&quot;[{&quot;id&quot;:3,&quot;model&quot;:&quot;C&quot;},{&quot;id&quot;:4,&quot;model&quot;:&quot;D&quot;}]&quot;&quot;&quot;</span>.getBytes)</code></pre>
+<pre class="code"><code class="language-scala">scanJsonValuesFromStream[<span class="t">Device</span>](values) { device =&gt;
+  println(device)
+  <span class="k">true</span>
+}
+<span class="c">// Device(1,A)</span>
+<span class="c">// Device(2,B)</span>
+scanJsonArrayFromStream[<span class="t">Device</span>](array) { device =&gt;
+  println(device)
+  <span class="k">false</span>
+}
+<span class="c">// Device(3,C)</span></code></pre>
+<h2 id="byte-buffers-and-parts-of-arrays">Byte buffers and parts of arrays</h2>
+<p><code>...ByteBuffer</code> routines start from the position of the buffer, stop at its limit, and move the position. To read several
+values from one buffer, turn off the check for the end of input:</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> java.nio.<span class="t">ByteBuffer</span>
+
+<span class="k">val</span> buffer = <span class="t">ByteBuffer</span>.wrap(<span class="s">&quot;&quot;&quot;{&quot;id&quot;:1,&quot;model&quot;:&quot;A&quot;} {&quot;id&quot;:2,&quot;model&quot;:&quot;B&quot;}&quot;&quot;&quot;</span>.getBytes)
+<span class="k">val</span> config = <span class="t">ReaderConfig</span>.withCheckForEndOfInput(<span class="k">false</span>)</code></pre>
+<pre class="code"><code class="language-scala">println(readFromByteBuffer[<span class="t">Device</span>](buffer, config))
+<span class="c">// Device(1,A)</span>
+println(readFromByteBuffer[<span class="t">Device</span>](buffer, config))
+<span class="c">// Device(2,B)</span></code></pre>
+<p><code>writeToSubArray</code> returns the index after the last written byte:</p>
+<pre class="code"><code class="language-scala"><span class="k">val</span> reused = <span class="k">new</span> <span class="t">Array</span>[<span class="t">Byte</span>](<span class="n">1024</span>)
+<span class="k">val</span> <span class="k">end</span> = writeToSubArray(<span class="t">Device</span>(<span class="n">1</span>, <span class="s">&quot;HTC One X&quot;</span>), reused, <span class="n">0</span>, reused.length)</code></pre>
+<pre class="code"><code class="language-scala">println(<span class="k">new</span> <span class="t">String</span>(reused, <span class="n">0</span>, <span class="k">end</span>, <span class="s">&quot;UTF-8&quot;</span>))
+<span class="c">// {&quot;id&quot;:1,&quot;model&quot;:&quot;HTC One X&quot;}</span></code></pre>
+<p>Leave spare space after the expected end when you write to parts of arrays or heap byte buffers, because space for the
+longest representation of each value is reserved before writing. It should have at least 46 bytes, or
+<code>indentionStep * maximum nesting depth + 10</code> bytes if that is greater.</p>
+<h2 id="nested-calls">Nested calls</h2>
+<p>Each routine reuses the reader or writer of the current thread, so nested calls fail or give wrong results. Use
+<code>...Reentrant</code> versions, that all routines have, for all but the innermost call:</p>
+<pre class="code"><code class="language-scala"><span class="k">given</span> stringCodec: <span class="t">JsonValueCodec</span>[<span class="t">String</span>] = <span class="t">JsonCodecMaker</span>.make
+
+<span class="k">val</span> messages = <span class="k">new</span> <span class="t">ByteArrayInputStream</span>(<span class="s">&quot;&quot;&quot; &quot;{\&quot;id\&quot;:1,\&quot;model\&quot;:\&quot;A\&quot;}&quot; &quot;{\&quot;id\&quot;:2,\&quot;model\&quot;:\&quot;B\&quot;}&quot; &quot;&quot;&quot;</span>.getBytes)</code></pre>
+<pre class="code"><code class="language-scala">scanJsonValuesFromStreamReentrant[<span class="t">String</span>](messages) { message =&gt;
+  println(readFromString[<span class="t">Device</span>](message))
+  <span class="k">true</span>
+}
+<span class="c">// Device(1,A)</span>
+<span class="c">// Device(2,B)</span></code></pre>
+<p>They create a new reader or writer for each call, so are slower.</p>
+<h2 id="exceptions">Exceptions</h2>
+<table>
+<thead>
+<tr><th>Exception</th><th>When it is thrown</th></tr>
+</thead>
+<tbody>
+<tr><td><code>JsonReaderException</code></td><td>JSON is illegal, doesn't match the type, or exceeds limits</td></tr>
+<tr><td><code>JsonWriterException</code></td><td>A value can't be written as JSON: <code>NaN</code>, infinity, or a string with a broken surrogate pair</td></tr>
+<tr><td><code>NullPointerException</code></td><td>An argument or a value to serialize is <code>null</code></td></tr>
+<tr><td><code>ArrayIndexOutOfBoundsException</code></td><td>The output doesn't fit in the part of the array, or indexes are illegal</td></tr>
+<tr><td><code>java.nio.BufferOverflowException</code></td><td>The output doesn't fit in the byte buffer</td></tr>
+<tr><td><code>java.nio.ReadOnlyBufferException</code></td><td>The byte buffer for the output is read-only</td></tr>
+<tr><td><code>java.io.IOException</code></td><td>The stream fails</td></tr>
+</tbody>
+</table>
+<p><code>JsonReaderException</code> and <code>JsonWriterException</code> have no stack traces by default, see
+<a href="runtime-configuration.html">how to turn them on</a>.</p>
+
+<footer>
+<div class="siblings"><a href="../../docs/reference/supported-types.html"><small>Previous</small>Supported types</a><a href="../../docs/reference/make-methods.html"><small>Next</small>Methods for codec derivation</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/reference/routines.md">Improve this page</a>
+</footer>
+</main>
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#which-one-to-choose">Which one to choose</a></li>
+<li><a href="#streams">Streams</a></li>
+<li><a href="#byte-buffers-and-parts-of-arrays">Byte buffers and parts of arrays</a></li>
+<li><a href="#nested-calls">Nested calls</a></li>
+<li><a href="#exceptions">Exceptions</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>

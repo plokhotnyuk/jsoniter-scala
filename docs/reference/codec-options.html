@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Codec options - jsoniter-scala</title>
+<meta name="description" content="Pass CodecMakerConfig to the make call to change what the macro generates. Each option has a with... method, like withMapAsArray(true) for mapAsArray.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../../docs/tutorials/getting-started.html">Getting started</a></li>
+<li><a href="../../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../../docs/tutorials/runtime-configuration.html">Use runtime configuration</a></li>
+<li><a href="../../docs/tutorials/algebraic-data-types.html">Derive codecs for algebraic data types</a></li>
+<li><a href="../../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../../docs/tutorials/decimal64.html">Calculate with Decimal64</a></li>
+<li><a href="../../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../../docs/how-tos/rename-names.html">Rename fields, classes, and enum values</a></li>
+<li><a href="../../docs/how-tos/adt-representations.html">Choose a representation of ADTs</a></li>
+<li><a href="../../docs/how-tos/default-and-null-values.html">Control default, empty, and null values</a></li>
+<li><a href="../../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../../docs/how-tos/flat-objects.html">Flatten nested objects</a></li>
+<li><a href="../../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../../docs/how-tos/schemaless-json.html">Parse schemaless JSON</a></li>
+<li><a href="../../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../../docs/how-tos/binary-data.html">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
+<li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
+<li><a href="../../docs/how-tos/huge-files.html">Process huge files and streams</a></li>
+<li><a href="../../docs/how-tos/compilation-time.html">Reduce compilation time and size of codecs</a></li>
+<li><a href="../../docs/how-tos/stable-json.html">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../../docs/how-tos/run-benchmarks.html">Run benchmarks</a></li>
+<li><a href="../../docs/how-tos/performance.html">Squeeze more performance</a></li>
+</ul>
+</details>
+<details open>
+<summary>Reference</summary>
+<ul>
+<li><a href="../../docs/reference/features.html">Features and limitations</a></li>
+<li><a href="../../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../../docs/reference/supported-types.html">Supported types</a></li>
+<li><a href="../../docs/reference/routines.html">Parsing and serialization routines</a></li>
+<li><a href="../../docs/reference/make-methods.html">Methods for codec derivation</a></li>
+<li><a href="../../docs/reference/codec-options.html" aria-current="page">Codec options</a></li>
+<li><a href="../../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../../docs/reference/reader-and-writer.html">JsonReader and JsonWriter</a></li>
+<li><a href="../../docs/reference/decimal64.html">Decimal64</a></li>
+<li><a href="../../docs/reference/opt.html">Opt</a></li>
+<li><a href="../../docs/reference/circe.html">Booster for circe</a></li>
+<li><a href="../../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details>
+<summary>Project</summary>
+<ul>
+<li><a href="../../docs/project/about.html">About the project</a></li>
+<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../../docs/project/known-issues.html">Known issues</a></li>
+<li><a href="../../docs/project/reporting.html">Report an issue</a></li>
+<li><a href="../../docs/project/contributing.html">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="codec-options">Codec options</h1>
+<p>Pass <code>CodecMakerConfig</code> to the <code>make</code> call to change what the macro generates. Each option has a <code>with...</code> method, like
+<code>withMapAsArray(true)</code> for <code>mapAsArray</code>.</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._</code></pre>
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Order</span>(
+  orderId: <span class="t">Long</span>,
+  items: <span class="t">List</span>[<span class="t">String</span>] = <span class="t">Nil</span>,
+  comment: <span class="t">Option</span>[<span class="t">String</span>] = <span class="t">None</span>
+)
+
+<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Order</span>] = <span class="t">JsonCodecMaker</span>.make(<span class="t">CodecMakerConfig</span>
+  .withFieldNameMapper(<span class="t">JsonCodecMaker</span>.enforce_snake_case)
+  .withTransientDefault(<span class="k">false</span>)
+  .withTransientNone(<span class="k">false</span>))</code></pre>
+<pre class="code"><code class="language-scala">println(writeToString(<span class="t">Order</span>(<span class="n">1</span>)))
+<span class="c">// {&quot;order_id&quot;:1,&quot;comment&quot;:null}</span></code></pre>
+<p>The configuration is evaluated by the compiler, so it can't use values from the same module, except <code>inline</code> ones.</p>
+<h2 id="names">Names</h2>
+<table>
+<thead>
+<tr><th>Option</th><th>Default</th><th>Effect</th></tr>
+</thead>
+<tbody>
+<tr><td><code>fieldNameMapper</code></td><td data-label="Default">as is</td><td>Maps names of fields to JSON keys</td></tr>
+<tr><td><code>javaEnumValueNameMapper</code></td><td data-label="Default">as is</td><td>Maps names of Java enum values to JSON strings</td></tr>
+<tr><td><code>adtLeafClassNameMapper</code></td><td data-label="Default"><code>simpleClassName</code></td><td>Maps full names of ADT classes and objects to discriminator values</td></tr>
+</tbody>
+</table>
+<p>Use predefined mappers or your own partial functions:</p>
+<table>
+<thead><tr><th>Mapper</th><th><code>itemName</code></th><th><code>item2Name</code></th><th><code>URLPath</code></th></tr></thead>
+<tbody>
+<tr><td><code>enforceCamelCase</code></td><td data-label="itemName"><code>itemName</code></td><td data-label="item2Name"><code>item2Name</code></td><td data-label="URLPath"><code>urlPath</code></td></tr>
+<tr><td><code>EnforcePascalCase</code></td><td data-label="itemName"><code>ItemName</code></td><td data-label="item2Name"><code>Item2Name</code></td><td data-label="URLPath"><code>UrlPath</code></td></tr>
+<tr><td><code>enforce_snake_case</code></td><td data-label="itemName"><code>item_name</code></td><td data-label="item2Name"><code>item_2_name</code></td><td data-label="URLPath"><code>url_path</code></td></tr>
+<tr><td><code>enforce_snake_case2</code></td><td data-label="itemName"><code>item_name</code></td><td data-label="item2Name"><code>item2_name</code></td><td data-label="URLPath"><code>url_path</code></td></tr>
+<tr><td><code>`enforce-kebab-case`</code></td><td data-label="itemName"><code>item-name</code></td><td data-label="item2Name"><code>item-2-name</code></td><td data-label="URLPath"><code>url-path</code></td></tr>
+<tr><td><code>`enforce-kebab-case2`</code></td><td data-label="itemName"><code>item-name</code></td><td data-label="item2Name"><code>item2-name</code></td><td data-label="URLPath"><code>url-path</code></td></tr>
+</tbody>
+</table>
+<p>The <a href="annotations.html"><code>@named</code></a> annotation overrides mappers for a single name.</p>
+<h2 id="adts">ADTs</h2>
+<table>
+<thead>
+<tr><th>Option</th><th>Default</th><th>Effect</th></tr>
+</thead>
+<tbody>
+<tr><td><code>discriminatorFieldName</code></td><td data-label="Default"><code>Some(&quot;type&quot;)</code></td><td>Name of the field with the class name. <code>None</code> writes strings for objects, and wrapper JSON objects for classes</td></tr>
+<tr><td><code>requireDiscriminatorFirst</code></td><td data-label="Default"><code>true</code></td><td>The discriminator must be the first field. When <code>false</code>, nested objects with it at the end can overuse CPU</td></tr>
+<tr><td><code>alwaysEmitDiscriminator</code></td><td data-label="Default"><code>false</code></td><td>Codecs of ADT leaf classes write the discriminator too. Needs a discriminator name</td></tr>
+<tr><td><code>circeLikeObjectEncoding</code></td><td data-label="Default"><code>false</code></td><td>Objects are written like <code>{&quot;Active&quot;:{}}</code>. Needs <code>discriminatorFieldName</code> to be <code>None</code></td></tr>
+</tbody>
+</table>
+<h2 id="output-of-fields">Output of fields</h2>
+<p>A field is skipped when any of these options matches its value. For example, <code>Nil</code> of a field with the <code>Nil</code> default value
+is written only when both <code>transientDefault</code> and <code>transientEmpty</code> are <code>false</code>.</p>
+<table>
+<thead>
+<tr><th>Option</th><th>Default</th><th>Effect</th></tr>
+</thead>
+<tbody>
+<tr><td><code>transientDefault</code></td><td data-label="Default"><code>true</code></td><td>Skips fields with default values</td></tr>
+<tr><td><code>transientEmpty</code></td><td data-label="Default"><code>true</code></td><td>Skips empty collections and arrays</td></tr>
+<tr><td><code>transientNone</code></td><td data-label="Default"><code>true</code></td><td>Skips <code>None</code> and <code>Opt.empty</code></td></tr>
+<tr><td><code>transientNull</code></td><td data-label="Default"><code>false</code></td><td>Skips <code>null</code> of <code>T | Null</code>. For Scala 3 only</td></tr>
+<tr><td><code>scalaTransientSupport</code></td><td data-label="Default"><code>false</code></td><td>Skips fields with the <code>scala.transient</code> annotation</td></tr>
+</tbody>
+</table>
+<h2 id="parsing-of-fields">Parsing of fields</h2>
+<table>
+<thead>
+<tr><th>Option</th><th>Default</th><th>Effect</th></tr>
+</thead>
+<tbody>
+<tr><td><code>skipUnexpectedFields</code></td><td data-label="Default"><code>true</code></td><td>Skips unknown fields. When <code>false</code>, they are errors</td></tr>
+<tr><td><code>checkFieldDuplication</code></td><td data-label="Default"><code>true</code></td><td>Rejects duplicated fields. When <code>false</code>, the last value wins, and codecs are smaller and faster</td></tr>
+<tr><td><code>requireCollectionFields</code></td><td data-label="Default"><code>false</code></td><td>Missing collections are errors. Needs <code>transientEmpty</code> to be <code>false</code></td></tr>
+<tr><td><code>requireDefaultFields</code></td><td data-label="Default"><code>false</code></td><td>Missing fields with default values are errors, except collections and options. Needs <code>transientDefault</code> to be <code>false</code></td></tr>
+<tr><td><code>useDefaultForNullOrEmpty</code></td><td data-label="Default"><code>true</code></td><td><code>null</code> options, and <code>null</code> or empty collections, are parsed to default values of their fields. When <code>false</code>, only missing fields are</td></tr>
+<tr><td><code>allowNullForCollections</code></td><td data-label="Default"><code>true</code></td><td><code>null</code> is parsed to an empty collection. When <code>false</code>, it is an error</td></tr>
+<tr><td><code>skipNestedOptionValues</code></td><td data-label="Default"><code>false</code></td><td>Makes <code>null</code> and missing fields different for <code>Option[Option[_]]</code></td></tr>
+<tr><td><code>distinguishNull<wbr>AndMissingNestedOptions</code></td><td data-label="Default"><code>true</code></td><td>When <code>false</code>, both are parsed to <code>None</code> with <code>skipNestedOptionValues</code> turned on</td></tr>
+</tbody>
+</table>
+<h2 id="numbers-and-booleans">Numbers and booleans</h2>
+<table>
+<thead>
+<tr><th>Option</th><th>Default</th><th>Effect</th></tr>
+</thead>
+<tbody>
+<tr><td><code>isStringified</code></td><td data-label="Default"><code>false</code></td><td>Reads and writes numbers and booleans as strings, when the root type is a collection, option, or value class of them. For fields use <a href="annotations.html"><code>@stringified</code></a></td></tr>
+<tr><td><code>allowStringifiedNumbers</code></td><td data-label="Default"><code>false</code></td><td>Reads numbers from strings too, and writes them as before</td></tr>
+<tr><td><code>allowDecimalNotationForIntegers</code></td><td data-label="Default"><code>false</code></td><td>Reads integers from whole numbers like <code>1.0</code> or <code>1e0</code></td></tr>
+</tbody>
+</table>
+<h2 id="maps">Maps</h2>
+<table>
+<thead>
+<tr><th>Option</th><th>Default</th><th>Effect</th></tr>
+</thead>
+<tbody>
+<tr><td><code>mapAsArray</code></td><td data-label="Default"><code>false</code></td><td>Reads and writes maps as arrays of pairs, like <code>[[1,&quot;a&quot;]]</code>, so keys can be of any type</td></tr>
+<tr><td><code>useScalaEnumValueId</code></td><td data-label="Default"><code>false</code></td><td>Reads and writes <code>scala.Enumeration</code> values by ids</td></tr>
+</tbody>
+</table>
+<h2 id="limits-for-untrusted-input">Limits for untrusted input</h2>
+<p>Increase them with care, because long numbers and collisions of hash codes overuse CPU.</p>
+<table>
+<thead>
+<tr><th>Option</th><th>Default</th><th>Effect</th></tr>
+</thead>
+<tbody>
+<tr><td><code>bigDecimalPrecision</code></td><td data-label="Default">34</td><td>Digits of <code>BigDecimal</code> that are kept after rounding</td></tr>
+<tr><td><code>bigDecimalScaleLimit</code></td><td data-label="Default">6178</td><td>Exclusive limit for the absolute scale of <code>BigDecimal</code></td></tr>
+<tr><td><code>bigDecimalDigitsLimit</code></td><td data-label="Default">308</td><td>Exclusive limit for digits of <code>BigDecimal</code> before rounding</td></tr>
+<tr><td><code>bigIntDigitsLimit</code></td><td data-label="Default">308</td><td>Exclusive limit for digits of <code>BigInt</code></td></tr>
+<tr><td><code>bitSetValueLimit</code></td><td data-label="Default">1024</td><td>Exclusive limit for values in bit sets</td></tr>
+<tr><td><code>mapMaxInsertNumber</code></td><td data-label="Default">1024</td><td>Maximum number of inserts to maps</td></tr>
+<tr><td><code>setMaxInsertNumber</code></td><td data-label="Default">1024</td><td>Maximum number of inserts to sets, except bit sets</td></tr>
+<tr><td><code>allowRecursiveTypes</code></td><td data-label="Default"><code>false</code></td><td>Allows recursive types. Deeply nested input can cause a stack overflow for them</td></tr>
+</tbody>
+</table>
+<p>There is no limit for the total length of JSON, so check it before parsing.</p>
+<h2 id="generated-code">Generated code</h2>
+<table>
+<thead>
+<tr><th>Option</th><th>Default</th><th>Effect</th></tr>
+</thead>
+<tbody>
+<tr><td><code>decodingOnly</code></td><td data-label="Default"><code>false</code></td><td>Generates only parsing. Can't be used together with <code>encodingOnly</code></td></tr>
+<tr><td><code>encodingOnly</code></td><td data-label="Default"><code>false</code></td><td>Generates only serialization</td></tr>
+<tr><td><code>inlineOneValueClasses</code></td><td data-label="Default"><code>false</code></td><td>Handles classes with one constructor argument as value classes</td></tr>
+<tr><td><code>deriveNestedClasses</code></td><td data-label="Default"><code>true</code></td><td>Derives codecs for nested classes, ADTs, and enums. When <code>false</code>, they need implicit codecs, as with semi-automatic derivation of circe</td></tr>
+</tbody>
+</table>
+
+<footer>
+<div class="siblings"><a href="../../docs/reference/make-methods.html"><small>Previous</small>Methods for codec derivation</a><a href="../../docs/reference/annotations.html"><small>Next</small>Annotations</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/reference/codec-options.md">Improve this page</a>
+</footer>
+</main>
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#names">Names</a></li>
+<li><a href="#adts">ADTs</a></li>
+<li><a href="#output-of-fields">Output of fields</a></li>
+<li><a href="#parsing-of-fields">Parsing of fields</a></li>
+<li><a href="#numbers-and-booleans">Numbers and booleans</a></li>
+<li><a href="#maps">Maps</a></li>
+<li><a href="#limits-for-untrusted-input">Limits for untrusted input</a></li>
+<li><a href="#generated-code">Generated code</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>

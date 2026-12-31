@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About the project - jsoniter-scala</title>
+<meta name="description" content="jsoniter-scala makes JSON safe, correct, and fast, without extra work for you.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../../docs/tutorials/getting-started.html">Getting started</a></li>
+<li><a href="../../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../../docs/tutorials/runtime-configuration.html">Use runtime configuration</a></li>
+<li><a href="../../docs/tutorials/algebraic-data-types.html">Derive codecs for algebraic data types</a></li>
+<li><a href="../../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../../docs/tutorials/decimal64.html">Calculate with Decimal64</a></li>
+<li><a href="../../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../../docs/how-tos/rename-names.html">Rename fields, classes, and enum values</a></li>
+<li><a href="../../docs/how-tos/adt-representations.html">Choose a representation of ADTs</a></li>
+<li><a href="../../docs/how-tos/default-and-null-values.html">Control default, empty, and null values</a></li>
+<li><a href="../../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../../docs/how-tos/flat-objects.html">Flatten nested objects</a></li>
+<li><a href="../../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../../docs/how-tos/schemaless-json.html">Parse schemaless JSON</a></li>
+<li><a href="../../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../../docs/how-tos/binary-data.html">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
+<li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
+<li><a href="../../docs/how-tos/huge-files.html">Process huge files and streams</a></li>
+<li><a href="../../docs/how-tos/compilation-time.html">Reduce compilation time and size of codecs</a></li>
+<li><a href="../../docs/how-tos/stable-json.html">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../../docs/how-tos/run-benchmarks.html">Run benchmarks</a></li>
+<li><a href="../../docs/how-tos/performance.html">Squeeze more performance</a></li>
+</ul>
+</details>
+<details>
+<summary>Reference</summary>
+<ul>
+<li><a href="../../docs/reference/features.html">Features and limitations</a></li>
+<li><a href="../../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../../docs/reference/supported-types.html">Supported types</a></li>
+<li><a href="../../docs/reference/routines.html">Parsing and serialization routines</a></li>
+<li><a href="../../docs/reference/make-methods.html">Methods for codec derivation</a></li>
+<li><a href="../../docs/reference/codec-options.html">Codec options</a></li>
+<li><a href="../../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../../docs/reference/reader-and-writer.html">JsonReader and JsonWriter</a></li>
+<li><a href="../../docs/reference/decimal64.html">Decimal64</a></li>
+<li><a href="../../docs/reference/opt.html">Opt</a></li>
+<li><a href="../../docs/reference/circe.html">Booster for circe</a></li>
+<li><a href="../../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details open>
+<summary>Project</summary>
+<ul>
+<li><a href="../../docs/project/about.html" aria-current="page">About the project</a></li>
+<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../../docs/project/known-issues.html">Known issues</a></li>
+<li><a href="../../docs/project/reporting.html">Report an issue</a></li>
+<li><a href="../../docs/project/contributing.html">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="about-the-project">About the project</h1>
+<p>jsoniter-scala makes JSON safe, correct, and fast, without extra work for you.</p>
+<h2 id="goals">Goals</h2>
+<ol>
+<li><strong>Safety:</strong> reject wrong input early with clear errors, and resist attacks by default</li>
+<li><strong>Correctness:</strong> follow the standard, and never lose data silently</li>
+<li><strong>Speed:</strong> convert bytes to your types directly, with minimal allocations and copying</li>
+<li><strong>Productivity:</strong> derive codecs by one line, and find problems in compile time</li>
+<li><strong>Ergonomics:</strong> give the safest defaults, and make them easy to change</li>
+</ol>
+<p>How they are reached is in <a href="../reference/features.html">features and limitations</a>.</p>
+<h2 id="who-uses-it">Who uses it</h2>
+<table>
+<thead>
+<tr><th>Project</th><th>What it does</th></tr>
+</thead>
+<tbody>
+<tr><td><a href="https://github.com/hseeberger/akka-http-json">akka-http-json</a>, <a href="https://github.com/pjfanning/pekko-http-json">pekko-http-json</a></td><td>JSON libraries for Akka HTTP and Pekko HTTP</td></tr>
+<tr><td><a href="https://github.com/softwaremill/bootzooka">bootzooka</a></td><td>A template of web applications</td></tr>
+<tr><td><a href="https://github.com/ghostdogpr/caliban">caliban</a></td><td>GraphQL servers and clients</td></tr>
+<tr><td><a href="https://github.com/constructive-programming/eo">cats-eo</a></td><td>Optics for Scala 3</td></tr>
+<tr><td><a href="https://github.com/jvican/dijon">dijon</a></td><td>Schemaless JSON</td></tr>
+<tr><td><a href="https://github.com/gnieh/geo-scala">geo-scala</a></td><td>GeoJSON</td></tr>
+<tr><td><a href="https://github.com/Iltotore/iron">iron</a>, <a href="https://github.com/kitlangton/neotype">neotype</a></td><td>Refined types and newtypes for Scala 3</td></tr>
+<tr><td><a href="https://github.com/azhur/kafka-serde-scala">kafka-serde-scala</a></td><td>Serializers for Kafka</td></tr>
+<tr><td><a href="https://github.com/kubuszok/kindlings">kindlings</a></td><td>Macros based on Hearth</td></tr>
+<tr><td><a href="https://github.com/NeverBlink-OSS/linkml-scala">linkml-scala</a></td><td>Data models in LinkML</td></tr>
+<tr><td><a href="https://github.com/logging4s/logging4s">logging4s</a></td><td>Structured logs</td></tr>
+<tr><td><a href="https://github.com/scala-jwt/oath">oath</a></td><td>JWT</td></tr>
+<tr><td><a href="https://github.com/OpenAPITools/openapi-generator">openapi-generator</a></td><td>Clients for OpenAPI with sttp</td></tr>
+<tr><td><a href="https://github.com/evolution-gaming/play-json-tools">play-json-jsoniter</a></td><td>Faster play-json</td></tr>
+<tr><td><a href="https://github.com/hoangmaihuy/scalapb-jsoniter">scalapb-jsoniter</a></td><td>JSON for ScalaPB</td></tr>
+<tr><td><a href="https://github.com/stephennancekivell/scalatest-json">scalatest-json</a></td><td>Matchers for ScalaTest</td></tr>
+<tr><td><a href="https://github.com/disneystreaming/smithy4s">smithy4s</a></td><td>Services defined in Smithy</td></tr>
+<tr><td><a href="https://github.com/softwaremill/sttp">sttp</a>, <a href="https://github.com/polyvariant/sttp-oauth2">sttp-oauth2</a></td><td>HTTP and OAuth2 clients</td></tr>
+<tr><td><a href="https://tapir.softwaremill.com/en/latest/endpoint/json.html#jsoniter-scala">tapir</a></td><td>Typed descriptions of APIs</td></tr>
+<tr><td><a href="https://github.com/AnyMindGroup/zio-gcp">zio-gcp</a></td><td>Clients of Google Cloud</td></tr>
+<tr><td><a href="https://github.com/jirihausner/zio-schema-jsoniter">zio-schema-jsoniter</a></td><td>Codecs for zio-schema</td></tr>
+</tbody>
+</table>
+<p><a href="https://index.scala-lang.org/plokhotnyuk/jsoniter-scala">Scaladex</a> lists more.</p>
+<h2 id="thanks">Thanks</h2>
+<p>The library started from macros for <a href="https://github.com/json-iterator/java">jsoniter for Java</a>, and then got its own core.
+It stands on ideas of others:</p>
+<ul>
+<li><strong>Macros:</strong> <a href="https://github.com/evolution-gaming/kryo-macros">Kryo Macros</a>, started by
+<a href="https://github.com/nau">Alexander Nemish</a>, gave the idea to generate codecs.
+<a href="https://github.com/AVSystem/scala-commons/tree/master/macros/src/main/scala/com/avsystem/commons/macros">AVSystem Commons</a>
+and <a href="https://github.com/softwaremill/magnolia">magnolia</a> gave more of them</li>
+<li><strong>Numbers:</strong> <a href="https://github.com/xjb714/xjb">XJB</a> for writing of <code>Double</code> and <code>Float</code>,
+<a href="https://github.com/Alexhuszagh/rust-lexical">rust-lexical</a> for parsing of them,
+<a href="https://github.com/eobermuhlner/big-math">big-math</a> for <code>BigInt</code> and <code>BigDecimal</code> with many digits, and
+<a href="https://jk-jeon.github.io/posts/2022/02/jeaiii-algorithm/">James Anhalt's algorithm</a> for writing of integers</li>
+<li><strong>Dates and time:</strong> <a href="https://github.com/ngs-doo/dsl-json">DSL-JSON</a>, and
+<a href="https://johnnylee-sde.github.io/Fast-time-string-to-seconds/">Johnny Lee's article</a></li>
+<li><strong>Handling of 8 bytes at once:</strong> <a href="https://github.com/sirthias/borer/blob/fde9d1ce674d151b0fee1dd0c2565020c3f6633a/core/src/main/scala/io/bullet/borer/json/JsonParser.scala#L456">borer</a>,
+<a href="https://github.com/simdjson/simdjson/blob/7e1893db428936e13457ba0e9a5aac0cdfb7bc15/include/simdjson/generic/numberparsing.h#L344">simdjson</a>, and
+<a href="https://github.com/wrandelshofer/FastDoubleParser/blob/0903817a765b25e654f02a5a9d4f1476c98a80c9/src/main/java/ch.randelshofer.fastdoubleparser/ch/randelshofer/fastdoubleparser/FastDoubleSimd.java#L114-L130">FastDoubleParser</a></li>
+<li><strong>Units of <code>Decimal64Of</code>:</strong> <a href="https://github.com/propensive/soundness">Soundness</a> by
+<a href="https://github.com/propensive">Jon Pretty</a>, with its
+<a href="https://github.com/propensive/soundness/blob/aa8df2e8c8bb329f28376cccaf2989af760153c7/lib/plutocrat/src/core/plutocrat.Currency.scala#L62-L73">currencies</a> and
+<a href="https://github.com/propensive/soundness/blob/aa8df2e8c8bb329f28376cccaf2989af760153c7/lib/symbolism/src/core/symbolism.Multiplicable.scala#L118-L122">units of products</a></li>
+</ul>
+<p>Big kudos to all <a href="https://github.com/plokhotnyuk/jsoniter-scala/graphs/contributors">contributors</a> and
+<a href="https://github.com/sponsors/plokhotnyuk">sponsors</a>, and to JetBrains for <a href="https://jb.gg/OpenSource">their tools</a>!</p>
+
+<footer>
+<div class="siblings"><a href="../../docs/api/circe.html"><small>Previous</small>jsoniter-scala-circe</a><a href="../../benchmarks/index.html"><small>Next</small>Benchmarks of real-world messages</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/project/about.md">Improve this page</a>
+</footer>
+</main>
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#goals">Goals</a></li>
+<li><a href="#who-uses-it">Who uses it</a></li>
+<li><a href="#thanks">Thanks</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>

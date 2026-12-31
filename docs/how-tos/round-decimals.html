@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Round prices and amounts - jsoniter-scala</title>
+<meta name="description" content="HALF_EVEN doesn't shift totals of many numbers up. Taxes often require HALF_UP, so check your rules.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../../docs/tutorials/getting-started.html">Getting started</a></li>
+<li><a href="../../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../../docs/tutorials/runtime-configuration.html">Use runtime configuration</a></li>
+<li><a href="../../docs/tutorials/algebraic-data-types.html">Derive codecs for algebraic data types</a></li>
+<li><a href="../../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../../docs/tutorials/decimal64.html">Calculate with Decimal64</a></li>
+<li><a href="../../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details open>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../../docs/how-tos/rename-names.html">Rename fields, classes, and enum values</a></li>
+<li><a href="../../docs/how-tos/adt-representations.html">Choose a representation of ADTs</a></li>
+<li><a href="../../docs/how-tos/default-and-null-values.html">Control default, empty, and null values</a></li>
+<li><a href="../../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../../docs/how-tos/flat-objects.html">Flatten nested objects</a></li>
+<li><a href="../../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../../docs/how-tos/schemaless-json.html">Parse schemaless JSON</a></li>
+<li><a href="../../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../../docs/how-tos/binary-data.html">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html" aria-current="page">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
+<li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
+<li><a href="../../docs/how-tos/huge-files.html">Process huge files and streams</a></li>
+<li><a href="../../docs/how-tos/compilation-time.html">Reduce compilation time and size of codecs</a></li>
+<li><a href="../../docs/how-tos/stable-json.html">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../../docs/how-tos/run-benchmarks.html">Run benchmarks</a></li>
+<li><a href="../../docs/how-tos/performance.html">Squeeze more performance</a></li>
+</ul>
+</details>
+<details>
+<summary>Reference</summary>
+<ul>
+<li><a href="../../docs/reference/features.html">Features and limitations</a></li>
+<li><a href="../../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../../docs/reference/supported-types.html">Supported types</a></li>
+<li><a href="../../docs/reference/routines.html">Parsing and serialization routines</a></li>
+<li><a href="../../docs/reference/make-methods.html">Methods for codec derivation</a></li>
+<li><a href="../../docs/reference/codec-options.html">Codec options</a></li>
+<li><a href="../../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../../docs/reference/reader-and-writer.html">JsonReader and JsonWriter</a></li>
+<li><a href="../../docs/reference/decimal64.html">Decimal64</a></li>
+<li><a href="../../docs/reference/opt.html">Opt</a></li>
+<li><a href="../../docs/reference/circe.html">Booster for circe</a></li>
+<li><a href="../../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details>
+<summary>Project</summary>
+<ul>
+<li><a href="../../docs/project/about.html">About the project</a></li>
+<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../../docs/project/known-issues.html">Known issues</a></li>
+<li><a href="../../docs/project/reporting.html">Report an issue</a></li>
+<li><a href="../../docs/project/contributing.html">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="round-prices-and-amounts">Round prices and amounts</h1>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.decimal64._
+<span class="k">import</span> java.math.<span class="t">RoundingMode</span>._
+
+<span class="k">def</span> d(s: <span class="t">String</span>): <span class="t">Decimal64</span> = <span class="t">Decimal64</span>.fromString(s)</code></pre>
+<h2 id="round-to-cents">Round to cents</h2>
+<pre class="code"><code class="language-scala">println(d(<span class="s">&quot;2.345&quot;</span>).round(<span class="n">2</span>, <span class="t">HALF_EVEN</span>).show)
+<span class="c">// 2.34</span>
+println(d(<span class="s">&quot;2.345&quot;</span>).round(<span class="n">2</span>, <span class="t">HALF_UP</span>).show)
+<span class="c">// 2.35</span></code></pre>
+<p><code>HALF_EVEN</code> doesn't shift totals of many numbers up. Taxes often require <code>HALF_UP</code>, so check your rules.</p>
+<h2 id="round-a-product-or-quotient-once">Round a product or quotient once</h2>
+<p><code>multiply</code> and <code>divide</code> with a scale round the exact result. With <code>*</code> and <code>round</code> it is rounded twice, first to 16 digits,
+and can be wrong:</p>
+<pre class="code"><code class="language-scala"><span class="k">val</span> x = d(<span class="s">&quot;5.3&quot;</span>)
+<span class="k">val</span> y = d(<span class="s">&quot;0.2830188679245283&quot;</span>) <span class="c">// the exact product is 1.49999999999999999</span></code></pre>
+<pre class="code"><code class="language-scala">println((x * y).round(<span class="n">0</span>, <span class="t">HALF_UP</span>).show)
+<span class="c">// 2</span>
+println(x.multiply(y, <span class="n">0</span>, <span class="t">HALF_UP</span>).show)
+<span class="c">// 1</span>
+println(d(<span class="s">&quot;100&quot;</span>).divide(d(<span class="s">&quot;3&quot;</span>), <span class="n">2</span>, <span class="t">HALF_EVEN</span>).show)
+<span class="c">// 33.33</span></code></pre>
+<p><code>x.fma(y, z)</code> calculates <code>x * y + z</code> with one rounding.</p>
+<h2 id="round-to-steps">Round to steps</h2>
+<p>Cash, prices on exchanges, and packs have steps that aren't powers of 10:</p>
+<pre class="code"><code class="language-scala">println(d(<span class="s">&quot;19.99&quot;</span>).roundTo(d(<span class="s">&quot;0.05&quot;</span>), <span class="t">HALF_EVEN</span>).show)
+<span class="c">// 20</span>
+println(d(<span class="s">&quot;19.99&quot;</span>).roundTo(d(<span class="s">&quot;0.25&quot;</span>), <span class="t">FLOOR</span>).show)
+<span class="c">// 19.75</span>
+println(d(<span class="s">&quot;1234&quot;</span>).roundTo(d(<span class="s">&quot;50&quot;</span>), <span class="t">CEILING</span>).show)
+<span class="c">// 1250</span></code></pre>
+<p>Don't divide, round, and multiply instead of that, because errors come back:</p>
+<pre class="code"><code class="language-scala">println(<span class="t">Math</span>.rint(<span class="n">0.17</span> / <span class="n">0.05</span>) * <span class="n">0.05</span>)
+<span class="c">// 0.15000000000000002</span></code></pre>
+<h2 id="split-an-amount-without-losing-cents">Split an amount without losing cents</h2>
+<p>Round parts down, then give the rest to the first ones:</p>
+<pre class="code"><code class="language-scala"><span class="k">def</span> split(amount: <span class="t">Decimal64</span>, n: <span class="t">Int</span>): <span class="t">List</span>[<span class="t">Decimal64</span>] = {
+  <span class="k">val</span> cent = d(<span class="s">&quot;0.01&quot;</span>)
+  <span class="k">val</span> part = amount.divide(<span class="t">Decimal64</span>.fromInt(n), <span class="n">2</span>, <span class="t">DOWN</span>)
+  <span class="k">val</span> rest = ((amount - part * <span class="t">Decimal64</span>.fromInt(n)) / cent).toIntExact
+  <span class="t">List</span>.tabulate(n)(i =&gt; <span class="k">if</span> (i &lt; rest) part + cent <span class="k">else</span> part)
+}</code></pre>
+<pre class="code"><code class="language-scala">println(split(d(<span class="s">&quot;100&quot;</span>), <span class="n">3</span>).map(_.show))
+<span class="c">// List(33.34, 33.33, 33.33)</span>
+println(split(d(<span class="s">&quot;100&quot;</span>), <span class="n">3</span>).total.show)
+<span class="c">// 100</span></code></pre>
+<p>The amount should be positive and have no more than 2 digits after the decimal point.</p>
+<h2 id="fail-instead-of-rounding">Fail instead of rounding</h2>
+<p><code>...Exact</code> methods and <code>UNNECESSARY</code> throw <code>ArithmeticException</code> when digits would be lost:</p>
+<pre class="code"><code class="language-scala"><span class="k">try</span> println(d(<span class="s">&quot;2.345&quot;</span>).round(<span class="n">2</span>, <span class="t">UNNECESSARY</span>).show)
+<span class="k">catch</span> { <span class="k">case</span> ex: <span class="t">ArithmeticException</span> =&gt; println(ex.getMessage) }
+<span class="c">// rounding necessary</span></code></pre>
+
+<footer>
+<div class="siblings"><a href="../../docs/how-tos/replace-double.html"><small>Previous</small>Replace Double where decimals matter</a><a href="../../docs/how-tos/units.html"><small>Next</small>Catch mixed-up units</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/how-tos/round-decimals.md">Improve this page</a>
+</footer>
+</main>
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#round-to-cents">Round to cents</a></li>
+<li><a href="#round-a-product-or-quotient-once">Round a product or quotient once</a></li>
+<li><a href="#round-to-steps">Round to steps</a></li>
+<li><a href="#split-an-amount-without-losing-cents">Split an amount without losing cents</a></li>
+<li><a href="#fail-instead-of-rounding">Fail instead of rounding</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>

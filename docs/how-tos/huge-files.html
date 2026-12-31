@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Process huge files and streams - jsoniter-scala</title>
+<meta name="description" content="The tutorial shows how to read and write streams of values and arrays. Here are answers for special cases.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../../docs/tutorials/getting-started.html">Getting started</a></li>
+<li><a href="../../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../../docs/tutorials/runtime-configuration.html">Use runtime configuration</a></li>
+<li><a href="../../docs/tutorials/algebraic-data-types.html">Derive codecs for algebraic data types</a></li>
+<li><a href="../../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../../docs/tutorials/decimal64.html">Calculate with Decimal64</a></li>
+<li><a href="../../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details open>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../../docs/how-tos/rename-names.html">Rename fields, classes, and enum values</a></li>
+<li><a href="../../docs/how-tos/adt-representations.html">Choose a representation of ADTs</a></li>
+<li><a href="../../docs/how-tos/default-and-null-values.html">Control default, empty, and null values</a></li>
+<li><a href="../../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../../docs/how-tos/flat-objects.html">Flatten nested objects</a></li>
+<li><a href="../../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../../docs/how-tos/schemaless-json.html">Parse schemaless JSON</a></li>
+<li><a href="../../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../../docs/how-tos/binary-data.html">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
+<li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
+<li><a href="../../docs/how-tos/huge-files.html" aria-current="page">Process huge files and streams</a></li>
+<li><a href="../../docs/how-tos/compilation-time.html">Reduce compilation time and size of codecs</a></li>
+<li><a href="../../docs/how-tos/stable-json.html">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../../docs/how-tos/run-benchmarks.html">Run benchmarks</a></li>
+<li><a href="../../docs/how-tos/performance.html">Squeeze more performance</a></li>
+</ul>
+</details>
+<details>
+<summary>Reference</summary>
+<ul>
+<li><a href="../../docs/reference/features.html">Features and limitations</a></li>
+<li><a href="../../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../../docs/reference/supported-types.html">Supported types</a></li>
+<li><a href="../../docs/reference/routines.html">Parsing and serialization routines</a></li>
+<li><a href="../../docs/reference/make-methods.html">Methods for codec derivation</a></li>
+<li><a href="../../docs/reference/codec-options.html">Codec options</a></li>
+<li><a href="../../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../../docs/reference/reader-and-writer.html">JsonReader and JsonWriter</a></li>
+<li><a href="../../docs/reference/decimal64.html">Decimal64</a></li>
+<li><a href="../../docs/reference/opt.html">Opt</a></li>
+<li><a href="../../docs/reference/circe.html">Booster for circe</a></li>
+<li><a href="../../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details>
+<summary>Project</summary>
+<ul>
+<li><a href="../../docs/project/about.html">About the project</a></li>
+<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../../docs/project/known-issues.html">Known issues</a></li>
+<li><a href="../../docs/project/reporting.html">Report an issue</a></li>
+<li><a href="../../docs/project/contributing.html">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="process-huge-files-and-streams">Process huge files and streams</h1>
+<p><a href="../tutorials/streams.html">The tutorial</a> shows how to read and write streams of values and arrays. Here are answers for special
+cases.</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._
+<span class="k">import</span> java.io._
+<span class="k">import</span> java.util.zip.{<span class="t">GZIPInputStream</span>, <span class="t">GZIPOutputStream</span>}
+
+<span class="k">case</span> <span class="k">class</span> <span class="t">Event</span>(id: <span class="t">Int</span>, name: <span class="t">String</span> = <span class="s">&quot;&quot;</span>)
+
+<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Event</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<h2 id="read-compressed-files">Read compressed files</h2>
+<p>Wrap the stream, nothing else is needed:</p>
+<pre class="code"><code class="language-scala"><span class="k">val</span> compressed = {
+  <span class="k">val</span> bytes = <span class="k">new</span> <span class="t">ByteArrayOutputStream</span>
+  <span class="k">val</span> out = <span class="k">new</span> <span class="t">GZIPOutputStream</span>(bytes)
+  (<span class="n">1</span> to <span class="n">3</span>).foreach(i =&gt; writeToStream(<span class="t">Event</span>(i), out))
+  out.close()
+  bytes.toByteArray
+}
+
+<span class="k">var</span> sum = <span class="n">0</span>
+
+scanJsonValuesFromStream[<span class="t">Event</span>](<span class="k">new</span> <span class="t">GZIPInputStream</span>(<span class="k">new</span> <span class="t">ByteArrayInputStream</span>(compressed))) { x =&gt;
+  sum += x.id
+  <span class="k">true</span>
+}</code></pre>
+<pre class="code"><code class="language-scala">println(sum)
+<span class="c">// 6</span></code></pre>
+<p>Values can follow each other without new lines.</p>
+<h2 id="skip-broken-lines">Skip broken lines</h2>
+<p>After an error the rest of the stream can't be parsed. If some lines can be broken, then split lines yourself, and parse each
+of them:</p>
+<pre class="code"><code class="language-scala"><span class="k">val</span> lines = <span class="s">&quot;&quot;&quot;{&quot;id&quot;:1}
+{&quot;id&quot;:
+{&quot;id&quot;:3}&quot;&quot;&quot;</span>.stripMargin
+
+<span class="k">val</span> events = <span class="k">new</span> <span class="t">BufferedReader</span>(<span class="k">new</span> <span class="t">StringReader</span>(lines)).lines.toArray.toList.flatMap { line =&gt;
+  <span class="k">try</span> <span class="t">Some</span>(readFromString[<span class="t">Event</span>](line.toString))
+  <span class="k">catch</span> { <span class="k">case</span> _: <span class="t">JsonReaderException</span> =&gt; <span class="t">None</span> }
+}</code></pre>
+<pre class="code"><code class="language-scala">println(events)
+<span class="c">// List(Event(1,), Event(3,))</span></code></pre>
+<p>It is slower than <code>scanJsonValuesFromStream</code>, because of strings. Count skipped lines, to notice when all of them are broken.</p>
+<h2 id="use-several-threads">Use several threads</h2>
+<ul>
+<li>Many files: parse each one in its own thread. It is the simplest way, and it scales best</li>
+<li>One file: often reading and decompression are slower than parsing, so measure first</li>
+<li>Slow handling: collect values to batches in the <code>scan...</code> function, and pass them to other threads</li>
+</ul>
+<p>Readers and writers are kept per thread, so routines are safe to call from many threads.</p>
+<h2 id="append-to-an-array">Append to an array</h2>
+<p><code>writeToStream</code> writes a whole value. To add elements one by one, write brackets and commas yourself:</p>
+<pre class="code"><code class="language-scala"><span class="k">final</span> <span class="k">class</span> <span class="t">ArrayWriter</span>(out: <span class="t">OutputStream</span>) {
+  <span class="k">private</span> <span class="k">var</span> isEmpty = <span class="k">true</span>
+
+  <span class="k">def</span> add(x: <span class="t">Event</span>): <span class="t">Unit</span> = {
+    out.write(<span class="k">if</span> (isEmpty) <span class="s">'['</span> <span class="k">else</span> <span class="s">','</span>)
+    isEmpty = <span class="k">false</span>
+    writeToStream(x, out)
+  }
+
+  <span class="k">def</span> close(): <span class="t">Unit</span> = {
+    <span class="k">if</span> (isEmpty) out.write(<span class="s">'['</span>)
+    out.write(<span class="s">']'</span>)
+    out.close()
+  }
+}
+
+<span class="k">val</span> out = <span class="k">new</span> <span class="t">ByteArrayOutputStream</span>
+<span class="k">val</span> writer = <span class="k">new</span> <span class="t">ArrayWriter</span>(<span class="k">new</span> <span class="t">BufferedOutputStream</span>(out))
+writer.add(<span class="t">Event</span>(<span class="n">1</span>))
+writer.add(<span class="t">Event</span>(<span class="n">2</span>))
+writer.close()</code></pre>
+<pre class="code"><code class="language-scala">println(out)
+<span class="c">// [{&quot;id&quot;:1},{&quot;id&quot;:2}]</span></code></pre>
+<p>If all elements are in an iterator, then use a codec for <code>Iterator</code> instead.</p>
+<h2 id="work-with-asynchronous-streams">Work with asynchronous streams</h2>
+<p>Routines block while they wait for data, so with fs2, ZIO, or Pekko streams:</p>
+<ul>
+<li>Collect the whole message, then call <code>readFromArray</code>. It is the best way for usual requests</li>
+<li>Split a long stream by new lines, and parse each line</li>
+<li>Or run a <code>scan...</code> routine on a virtual thread, with an <code>InputStream</code> made from the stream</li>
+</ul>
+
+<footer>
+<div class="siblings"><a href="../../docs/how-tos/errors-for-clients.html"><small>Previous</small>Report errors to API clients</a><a href="../../docs/how-tos/compilation-time.html"><small>Next</small>Reduce compilation time and size of codecs</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/how-tos/huge-files.md">Improve this page</a>
+</footer>
+</main>
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#read-compressed-files">Read compressed files</a></li>
+<li><a href="#skip-broken-lines">Skip broken lines</a></li>
+<li><a href="#use-several-threads">Use several threads</a></li>
+<li><a href="#append-to-an-array">Append to an array</a></li>
+<li><a href="#work-with-asynchronous-streams">Work with asynchronous streams</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>

@@ -1,0 +1,2812 @@
+<!DOCTYPE html><html data-pathToRoot="../../../../" data-rawLocation="com/github/plokhotnyuk/jsoniter_scala/core" data-dynamicSideMenu="false"><head><meta charset="utf-8"></meta><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"></meta><title>com.github.plokhotnyuk.jsoniter_scala.core</title><link rel="shortcut icon" type="image/x-icon" href="../../../../favicon.ico"></link><script type="text/javascript" src="../../../../scripts/theme.js"></script><script type="text/javascript" src="../../../../scripts/searchData.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/scastieConfiguration.js" defer="true"></script><link rel="stylesheet" href="../../../../styles/theme/bundle.css"></link><link rel="stylesheet" href="../../../../styles/theme/components/bundle.css"></link><link rel="stylesheet" href="../../../../styles/theme/components/button/bundle.css"></link><link rel="stylesheet" href="../../../../styles/theme/layout/bundle.css"></link><link rel="stylesheet" href="../../../../styles/dotty-icons.css"></link><link rel="stylesheet" href="../../../../styles/filter-bar.css"></link><link rel="stylesheet" href="../../../../styles/searchbar.css"></link><link rel="stylesheet" href="../../../../styles/social-links.css"></link><link rel="stylesheet" href="../../../../styles/versions-dropdown.css"></link><link rel="stylesheet" href="../../../../styles/content-contributors.css"></link><script type="text/javascript" src="../../../../hljs/highlight.pack.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/hljs-scala3.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/ux.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/common/component.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/common/utils.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/components/FilterBar.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/components/DocumentableList.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/components/Input.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/components/FilterGroup.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/components/Filter.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/scaladoc-scalajs.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/contributors.js" defer="true"></script><script type="text/javascript" src="https://d3js.org/d3.v6.min.js" defer="true"></script><script type="text/javascript" src="https://cdn.jsdelivr.net/npm/graphlib-dot@0.6.2/dist/graphlib-dot.min.js" defer="true"></script><script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/dagre-d3/0.6.1/dagre-d3.min.js" defer="true"></script><script type="text/javascript" src="https://scastie.scala-lang.org/embedded.js" defer="true"></script><script type="text/javascript" src="../../../../scripts/data.js" defer="true"></script><script>var pathToRoot = "../../../../";</script></head><body><div id=""><div id="header" class="body-small"><div class="header-container-left"><a href="../../../../" class="logo-container"><span class="project-name h300">jsoniter-scala-core</span></a><span onclick="dropdownHandler(event)" class="text-button with-arrow" id="dropdown-trigger"><a></a></span><div id="version-dropdown" class="dropdown-menu"></div></div><div class="header-container-right"><button id="search-toggle" class="icon-button"></button><span id="theme-toggle" class="icon-button"></span><span id="mobile-menu-toggle" class="icon-button hamburger"></span></div></div><div id="mobile-menu"><div class="mobile-menu-header body-small"><span class="mobile-menu-logo"><span class="project-name h300">jsoniter-scala-core</span></span><button id="mobile-menu-close" class="icon-button close"></button></div><div class="mobile-menu-container body-medium"><input id="mobile-scaladoc-searchbar-input" class="scaladoc-searchbar-input" type="search" placeholder="Find anything"></input><span id="mobile-theme-toggle" class="mobile-menu-item mode"></span></div></div><span id="mobile-sidebar-toggle" class="floating-button"></span><div id="leftColumn" class="body-small"><div class="switcher-container"><a id="api-nav-button" class="switcher h100 selected" href="../../../../index.html">API</a></div><nav id="api-nav" class="side-menu"><div class="ni n0 expanded"><span class="nh h100 selected"><button class="ar icon-button expanded"></button><a href="#"><span class="micon pa"></span><span>com.github.plokhotnyuk.jsoniter_scala.core</span></a></span><div class="ni n1 "><span class="nh "><a href="core/JsonCodec.html"><span class="micon tr"></span><span>JsonCodec</span></a></span></div><div class="ni n1 "><span class="nh "><a href="core/JsonKeyCodec.html"><span class="micon tr"></span><span>JsonKeyCodec</span></a></span></div><div class="ni n1 "><span class="nh "><a href="core/JsonReader$.html"><span class="micon ob"></span><span>JsonReader</span></a></span></div><div class="ni n1 "><span class="nh "><a href="core/JsonReader.html"><span class="micon cl"></span><span>JsonReader</span></a></span></div><div class="ni n1 "><span class="nh "><a href="core/JsonReaderException.html"><span class="micon cl"></span><span>JsonReaderException</span></a></span></div><div class="ni n1 "><span class="nh "><a href="core/JsonValueCodec.html"><span class="micon tr"></span><span>JsonValueCodec</span></a></span></div><div class="ni n1 "><span class="nh "><a href="core/JsonWriter$.html"><span class="micon ob"></span><span>JsonWriter</span></a></span></div><div class="ni n1 "><span class="nh "><a href="core/JsonWriter.html"><span class="micon cl"></span><span>JsonWriter</span></a></span></div><div class="ni n1 "><span class="nh "><a href="core/JsonWriterException.html"><span class="micon cl"></span><span>JsonWriterException</span></a></span></div><div class="ni n1 "><span class="nh "><a href="core/ReaderConfig.html"><span class="micon cl"></span><span>ReaderConfig</span></a></span></div><div class="ni n1 "><span class="nh "><a href="core/ReaderConfig$.html"><span class="micon ob"></span><span>ReaderConfig</span></a></span></div><div class="ni n1 "><span class="nh "><a href="core/WriterConfig.html"><span class="micon cl"></span><span>WriterConfig</span></a></span></div><div class="ni n1 "><span class="nh "><a href="core/WriterConfig$.html"><span class="micon ob"></span><span>WriterConfig</span></a></span></div></div></nav></div><div id="footer" class="body-small"><div class="left-container">Generated with</div><div class="right-container"><div class="text"></div></div><div class="text-mobile"></div></div><div id="scaladoc-searchBar"></div><div id="main"><div class="breadcrumbs container"><a href="../../../../index.html">jsoniter-scala-core</a>/<a href="core.html">com.github.plokhotnyuk.jsoniter_scala.core</a></div><div id="content" class="body-medium"><div><div class="cover-header">
+ <span class="icon"><span class="micon pa"></span></span>
+ <h1 class="h600 single">com.github.plokhotnyuk.jsoniter_scala.core</h1>
+</div>
+<div class="fqname body-large">
+ <span></span>
+</div>
+<div class="main-signature mono-small-block">
+ <div class="signature">
+  <span class="modifiers"></span><span class="kind"><span t="k">package </span></span><a href="core.html" t="n" class="documentableName ">com.github.plokhotnyuk.jsoniter_scala.core</a>
+ </div>
+</div>
+<div class="cover">
+ <div class="doc">
+  <p>Routines that parse and serialize JSON. They need an implicit <a href="core/JsonValueCodec.html">JsonValueCodec</a> for the type of the value:</p>
+  <div class="snippet mono-small-block">
+   <pre><code class="language-"><span line-number="1" class=""><span class="tooltip-container"></span>val user = readFromArray[User](bytes)
+</span><span line-number="2" class=""><span class="tooltip-container"></span>val json = writeToString(user)
+</span></code></pre>
+   <div class="buttons"></div>
+  </div>
+  <p>Prefer routines for bytes, because they are faster than ones for strings. Use <a href="core/ReaderConfig.html">ReaderConfig</a> and <a href="core/WriterConfig.html">WriterConfig</a> to change settings of a call, like <code>writeToString(user, WriterConfig.withIndentionStep(2))</code>.</p>
+ </div>
+ <section id="attributes">
+  <h2 class="h500">Attributes</h2>
+  <dl class="attributes"></dl>
+ </section>
+</div>
+<section id="members-list">
+ <h2 class="h500">Members list</h2>
+ <div class="documentableFilter">
+  <div class="filtersContainer"></div>
+  <input class="filterableInput" placeholder="Filter by any phrase" data-test-id="filterBarInput" type="search"><button class="clearButton label-only-button" data-test-id="filterBarClearButton">Clear all</button>
+ </div>
+ <div class="membersList expand">
+  <div class="tabs">
+   <div class="contents">
+    <section id="Type-members">
+     <div data-togglable="Type members" class="tab expand">
+      <div class="member-group-header">
+       <h3 data-togglable="Type members" class="h400">Type members</h3>
+      </div>
+      <section id="Classlikes">
+       <div class="documentableList expand">
+        <div class="documentableList-expander">
+         <button class="icon-button show-content expand"></button>
+         <h4 class="groupHeader h200">Classlikes</h4>
+        </div>
+        <div class="documentableElement">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="signature-short"><span class="modifiers"></span><span class="kind"><span t="k">trait </span></span><a href="core/JsonCodec.html" t="n" class="documentableName ">JsonCodec</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>]<span t="k"> extends </span><a href="core/JsonValueCodec.html" t="t">JsonValueCodec</a>[<span t="t">A</span>]<span t="k">, </span></span><span class="signature-long"><a href="core/JsonKeyCodec.html" t="t">JsonKeyCodec</a>[<span t="t">A</span>]</span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>A codec for both JSON values and JSON keys of type <code>A</code>.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>A codec for both JSON values and JSON keys of type <code>A</code>.</p>
+              <p>BEWARE: <code>JsonCodec[A]</code> can hit a JDK scalability bottleneck of type checks for classes with multiple interfaces, so use it sparingly. For details see:</p>
+              <ul>
+               <li><a href="https://www.youtube.com/watch?v=PxcO3WHqmng">https://www.youtube.com/watch?v=PxcO3WHqmng</a></li>
+               <li><a href="https://bugs.openjdk.org/browse/JDK-8180450">https://bugs.openjdk.org/browse/JDK-8180450</a></li>
+               <li><a href="https://github.com/netty/netty/search?q=JDK-8180450&amp;type=issues">https://github.com/netty/netty/search?q=JDK-8180450&amp;amp;type=issues</a></li>
+               <li><a href="https://redhatperf.github.io/post/type-check-scalability-issue">https://redhatperf.github.io/post/type-check-scalability-issue</a></li>
+               <li><a href="https://netflixtechblog.com/seeing-through-hardware-counters-a-journey-to-threefold-performance-increase-2721924a2822">https://netflixtechblog.com/seeing-through-hardware-counters-a-journey-to-threefold-performance-increase-2721924a2822</a></li>
+              </ul>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Supertypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <div>
+                 trait <a href="core/JsonKeyCodec.html" t="n">JsonKeyCodec</a>[<span t="t">A</span>]
+                </div>
+                <div>
+                 trait <a href="core/JsonValueCodec.html" t="n">JsonValueCodec</a>[<span t="t">A</span>]
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Serializable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Object</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Matchable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Any</span>
+                </div>
+                <span class="show-all-code show-content text-button h100">Show all</span>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="signature-short"><span class="modifiers"></span><span class="kind"><span t="k">trait </span></span><a href="core/JsonKeyCodec.html" t="n" class="documentableName ">JsonKeyCodec</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>]<span t="k"> extends </span><span data-unresolved-link="" t="t">Serializable</span></span><span class="signature-long"></span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>A codec that decodes and encodes JSON keys of type <code>A</code>. It is needed only for keys of maps that can't be derived, like tuples.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>A codec that decodes and encodes JSON keys of type <code>A</code>. It is needed only for keys of maps that can't be derived, like tuples.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Supertypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <div>
+                 trait <span data-unresolved-link="" t="n">Serializable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Object</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Matchable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Any</span>
+                </div>
+                <span></span>
+               </div>
+              </dd>
+              <dt class="body-small">Known subtypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block subtypes">
+                <div>
+                 trait <a href="core/JsonCodec.html" t="n">JsonCodec</a>[<span t="t">A</span>]
+                </div>
+                <span></span>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">object </span></span><a href="core/JsonReader$.html" t="n" class="documentableName ">JsonReader</a>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Default limits of parsed numbers, and a function for hash codes of keys, that are used by generated codecs.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Default limits of parsed numbers, and a function for hash codes of keys, that are used by generated codecs.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Companion</dt>
+              <dd class="body-medium">
+               <a href="core/JsonReader.html">class</a>
+              </dd>
+              <dt class="body-small">Supertypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <div>
+                 class <span data-unresolved-link="" t="n">Object</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Matchable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Any</span>
+                </div>
+                <span></span>
+               </div>
+              </dd>
+              <dt class="body-small">Self type</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <span></span>
+                <div>
+                 <a href="core/JsonReader$.html" t="n">JsonReader</a>.<span t="k">type</span>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" data-f-keywords="final">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"><span t="k">final </span></span><span class="kind"><span t="k">class </span></span><a href="core/JsonReader.html" t="n" class="documentableName ">JsonReader</a>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>A reader of JSON input for custom codecs. Generated codecs use it too.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>A reader of JSON input for custom codecs. Generated codecs use it too.</p>
+              <p>Routines, like <code>readFromArray</code>, create it and pass it to <a href="core/JsonValueCodec.html#decodeValue-2f">JsonValueCodec.decodeValue</a> and <a href="core/JsonKeyCodec.html#decodeKey-e9c">JsonKeyCodec.decodeKey</a>. Methods move the read position forward: <code>readInt()</code>, <code>readString(default)</code>, and others read values, <code>readKeyAs...()</code> read keys of JSON objects together with <code>:</code>, while <code>isNextToken</code> and <code>rollbackToken()</code> help to choose what to read next:</p>
+              <div class="snippet mono-small-block">
+               <pre><code class="language-"><span line-number="1" class=""><span class="tooltip-container"></span>// reads a number from both 1 and "1"
+</span><span line-number="2" class=""><span class="tooltip-container"></span>def decodeValue(in: JsonReader, default: Int): Int = {
+</span><span line-number="3" class=""><span class="tooltip-container"></span> val isString = in.isNextToken('"')
+</span><span line-number="4" class=""><span class="tooltip-container"></span> in.rollbackToken()
+</span><span line-number="5" class=""><span class="tooltip-container"></span> if (isString) in.readStringAsInt()
+</span><span line-number="6" class=""><span class="tooltip-container"></span> else in.readInt()
+</span><span line-number="7" class=""><span class="tooltip-container"></span>}
+</span></code></pre>
+               <div class="buttons"></div>
+              </div>
+              <p>Call <code>decodeError</code> to report your own errors, it adds the position in the input. Don't keep references to the reader, because it is reused for other inputs.</p>
+             </div>
+             <h2 class="h200">Value parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">bbuf</dt>
+              <dd class="body-medium">
+               <p>the byte buffer with JSON input</p>
+              </dd>
+              <dt class="body-small">buf</dt>
+              <dd class="body-medium">
+               <p>the internal buffer with JSON input</p>
+              </dd>
+              <dt class="body-small">charBuf</dt>
+              <dd class="body-medium">
+               <p>the internal char buffer for parsed strings and keys</p>
+              </dd>
+              <dt class="body-small">config</dt>
+              <dd class="body-medium">
+               <p>the reader configuration</p>
+              </dd>
+              <dt class="body-small">head</dt>
+              <dd class="body-medium">
+               <p>the read position in the internal buffer</p>
+              </dd>
+              <dt class="body-small">in</dt>
+              <dd class="body-medium">
+               <p>the input stream with JSON input</p>
+              </dd>
+              <dt class="body-small">mark</dt>
+              <dd class="body-medium">
+               <p>the current mark position</p>
+              </dd>
+              <dt class="body-small">tail</dt>
+              <dd class="body-medium">
+               <p>the tail position in the internal buffer</p>
+              </dd>
+              <dt class="body-small">totalRead</dt>
+              <dd class="body-medium">
+               <p>the total number of bytes read from <code>bbuf</code> or <code>in</code></p>
+              </dd>
+             </dl>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Companion</dt>
+              <dd class="body-medium">
+               <a href="core/JsonReader$.html">object</a>
+              </dd>
+              <dt class="body-small">Supertypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <div>
+                 class <span data-unresolved-link="" t="n">Object</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Matchable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Any</span>
+                </div>
+                <span></span>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="signature-short"><span class="modifiers"></span><span class="kind"><span t="k">class </span></span><a href="core/JsonReaderException.html" t="n" class="documentableName ">JsonReaderException</a><span t="k"> extends </span><span data-unresolved-link="" t="t">RuntimeException</span></span><span class="signature-long"></span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>A parse exception, thrown by <a href="core/JsonReader.html">JsonReader</a> for illegal or unexpected JSON input.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>A parse exception, thrown by <a href="core/JsonReader.html">JsonReader</a> for illegal or unexpected JSON input.</p>
+              <p>The message describes the problem and its hex offset in the input. Stack traces are off by default, see <a href="core/ReaderConfig.html">ReaderConfig</a>.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Supertypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <div>
+                 class <span data-unresolved-link="" t="n">RuntimeException</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Exception</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Throwable</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Serializable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Object</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Matchable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Any</span>
+                </div>
+                <span class="show-all-code show-content text-button h100">Show all</span>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="signature-short"><span class="modifiers"></span><span class="kind"><span t="k">trait </span></span><a href="core/JsonValueCodec.html" t="n" class="documentableName ">JsonValueCodec</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>]<span t="k"> extends </span><span data-unresolved-link="" t="t">Serializable</span></span><span class="signature-long"></span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>A codec that decodes and encodes JSON values of type <code>A</code>. Usually it is derived by <code>JsonCodecMaker.make</code>. Define your own when JSON has a form that can't be derived:</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>A codec that decodes and encodes JSON values of type <code>A</code>. Usually it is derived by <code>JsonCodecMaker.make</code>. Define your own when JSON has a form that can't be derived:</p>
+              <div class="snippet mono-small-block">
+               <pre><code class="language-"><span line-number="1" class=""><span class="tooltip-container"></span>case class Celsius(degrees: Double)
+</span><span line-number="2" class=""><span class="tooltip-container"></span>
+</span><span line-number="3" class=""><span class="tooltip-container"></span>implicit val celsiusCodec: JsonValueCodec[Celsius] = new JsonValueCodec[Celsius] {
+</span><span line-number="4" class=""><span class="tooltip-container"></span> def decodeValue(in: JsonReader, default: Celsius): Celsius = Celsius(in.readDouble())
+</span><span line-number="5" class=""><span class="tooltip-container"></span>
+</span><span line-number="6" class=""><span class="tooltip-container"></span> def encodeValue(x: Celsius, out: JsonWriter): Unit = out.writeVal(x.degrees)
+</span><span line-number="7" class=""><span class="tooltip-container"></span>
+</span><span line-number="8" class=""><span class="tooltip-container"></span> def nullValue: Celsius = null
+</span><span line-number="9" class=""><span class="tooltip-container"></span>}
+</span></code></pre>
+               <div class="buttons"></div>
+              </div>
+              <p>Derived codecs use implicit codecs from the scope for nested types.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Supertypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <div>
+                 trait <span data-unresolved-link="" t="n">Serializable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Object</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Matchable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Any</span>
+                </div>
+                <span></span>
+               </div>
+              </dd>
+              <dt class="body-small">Known subtypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block subtypes">
+                <div>
+                 trait <a href="core/JsonCodec.html" t="n">JsonCodec</a>[<span t="t">A</span>]
+                </div>
+                <span></span>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">object </span></span><a href="core/JsonWriter$.html" t="n" class="documentableName ">JsonWriter</a>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Checks for chars that can be written without escaping and encoding.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Checks for chars that can be written without escaping and encoding.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Companion</dt>
+              <dd class="body-medium">
+               <a href="core/JsonWriter.html">class</a>
+              </dd>
+              <dt class="body-small">Supertypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <div>
+                 class <span data-unresolved-link="" t="n">Object</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Matchable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Any</span>
+                </div>
+                <span></span>
+               </div>
+              </dd>
+              <dt class="body-small">Self type</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <span></span>
+                <div>
+                 <a href="core/JsonWriter$.html" t="n">JsonWriter</a>.<span t="k">type</span>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" data-f-keywords="final">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"><span t="k">final </span></span><span class="kind"><span t="k">class </span></span><a href="core/JsonWriter.html" t="n" class="documentableName ">JsonWriter</a>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>A writer of JSON output for custom codecs. Generated codecs use it too.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>A writer of JSON output for custom codecs. Generated codecs use it too.</p>
+              <p>Routines, like <code>writeToArray</code>, create it and pass it to <a href="core/JsonValueCodec.html#encodeValue-fffff8d2">JsonValueCodec.encodeValue</a> and <a href="core/JsonKeyCodec.html#encodeKey-fffff8d2">JsonKeyCodec.encodeKey</a>. Commas, colons, and indentation are added automatically:</p>
+              <div class="snippet mono-small-block">
+               <pre><code class="language-"><span line-number="1" class=""><span class="tooltip-container"></span>// writes {"id":1,"tags":["a","b"]}
+</span><span line-number="2" class=""><span class="tooltip-container"></span>out.writeObjectStart()
+</span><span line-number="3" class=""><span class="tooltip-container"></span>out.writeKey("id")
+</span><span line-number="4" class=""><span class="tooltip-container"></span>out.writeVal(1)
+</span><span line-number="5" class=""><span class="tooltip-container"></span>out.writeKey("tags")
+</span><span line-number="6" class=""><span class="tooltip-container"></span>out.writeArrayStart()
+</span><span line-number="7" class=""><span class="tooltip-container"></span>out.writeVal("a")
+</span><span line-number="8" class=""><span class="tooltip-container"></span>out.writeVal("b")
+</span><span line-number="9" class=""><span class="tooltip-container"></span>out.writeArrayEnd()
+</span><span line-number="10" class=""><span class="tooltip-container"></span>out.writeObjectEnd()
+</span></code></pre>
+               <div class="buttons"></div>
+              </div>
+              <p>Call <code>encodeError</code> to report values that can't be written. Don't keep references to the writer, because it is reused for other outputs.</p>
+             </div>
+             <h2 class="h200">Value parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">bbuf</dt>
+              <dd class="body-medium">
+               <p>the byte buffer for JSON output</p>
+              </dd>
+              <dt class="body-small">buf</dt>
+              <dd class="body-medium">
+               <p>the internal buffer for JSON output</p>
+              </dd>
+              <dt class="body-small">comma</dt>
+              <dd class="body-medium">
+               <p><code>true</code> if a comma must precede the next element</p>
+              </dd>
+              <dt class="body-small">config</dt>
+              <dd class="body-medium">
+               <p>the writer configuration</p>
+              </dd>
+              <dt class="body-small">count</dt>
+              <dd class="body-medium">
+               <p>the write position in the internal buffer</p>
+              </dd>
+              <dt class="body-small">disableBufGrowing</dt>
+              <dd class="body-medium">
+               <p><code>true</code> if growing of the internal buffer is turned off</p>
+              </dd>
+              <dt class="body-small">indention</dt>
+              <dd class="body-medium">
+               <p>the current indentation level</p>
+              </dd>
+              <dt class="body-small">limit</dt>
+              <dd class="body-medium">
+               <p>the end position (exclusive) of the internal buffer</p>
+              </dd>
+              <dt class="body-small">out</dt>
+              <dd class="body-medium">
+               <p>the output stream for JSON output</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Companion</dt>
+              <dd class="body-medium">
+               <a href="core/JsonWriter$.html">object</a>
+              </dd>
+              <dt class="body-small">Supertypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <div>
+                 class <span data-unresolved-link="" t="n">Object</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Matchable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Any</span>
+                </div>
+                <span></span>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="signature-short"><span class="modifiers"></span><span class="kind"><span t="k">class </span></span><a href="core/JsonWriterException.html" t="n" class="documentableName ">JsonWriterException</a><span t="k"> extends </span><span data-unresolved-link="" t="t">RuntimeException</span></span><span class="signature-long"></span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>A serialization exception, thrown by <a href="core/JsonWriter.html">JsonWriter</a> for values that can't be serialized to JSON.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>A serialization exception, thrown by <a href="core/JsonWriter.html">JsonWriter</a> for values that can't be serialized to JSON.</p>
+              <p>Stack traces are off by default, see <a href="core/WriterConfig.html">WriterConfig</a>.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Supertypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <div>
+                 class <span data-unresolved-link="" t="n">RuntimeException</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Exception</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Throwable</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Serializable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Object</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Matchable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Any</span>
+                </div>
+                <span class="show-all-code show-content text-button h100">Show all</span>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="signature-short"><span class="modifiers"></span><span class="kind"><span t="k">class </span></span><a href="core/ReaderConfig.html" t="n" class="documentableName ">ReaderConfig</a><span t="k"> extends </span><span data-unresolved-link="" t="t">Serializable</span></span><span class="signature-long"></span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Configuration of <a href="core/JsonReader.html">com.github.plokhotnyuk.jsoniter_scala.core.JsonReader</a>: parse exceptions and sizes of internal buffers, which the reader allocates once and reuses.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Configuration of <a href="core/JsonReader.html">com.github.plokhotnyuk.jsoniter_scala.core.JsonReader</a>: parse exceptions and sizes of internal buffers, which the reader allocates once and reuses.</p>
+              <p>The defaults suit most cases. Change them for performance:</p>
+              <ul>
+               <li>
+                <p>turn off stack traces when exceptions are frequent, e.g. under DoS attacks, see <a href="https://shipilev.net/blog/2014/exceptional-performance/">https://shipilev.net/blog/2014/exceptional-performance/</a></p>
+               </li>
+               <li>
+                <p>turn off hex dumps to shorten exception messages</p>
+               </li>
+               <li>
+                <p>increase <code>preferredBufSize</code> to avoid reallocation of the byte buffer when parsing large (&gt;16Kb) numbers, raw values, or ADT instances with the discriminator field not at the start of the JSON object</p>
+               </li>
+               <li>
+                <p>increase <code>preferredCharBufSize</code> to avoid reallocation of the char buffer when parsing large (&gt;4Kb) strings, including Base16 and Base64 encoded ones</p>
+               </li>
+              </ul>
+              <p>The <code>with...</code> methods throw <code>IllegalArgumentException</code> for values outside of the ranges below.</p>
+             </div>
+             <h2 class="h200">Value parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">appendHexDumpToParseException</dt>
+              <dd class="body-medium">
+               <p>turns on the hex dump of the input around the error in parse exceptions (<code>true</code> by default)</p>
+              </dd>
+              <dt class="body-small">checkForEndOfInput</dt>
+              <dd class="body-medium">
+               <p>turns on a parse exception for non-whitespace bytes after the parsed value (<code>true</code> by default)</p>
+              </dd>
+              <dt class="body-small">hexDumpSize</dt>
+              <dd class="body-medium">
+               <p>the number of 16-byte lines in the hex dump before and after the line with the error (2 by default, at least 1)</p>
+              </dd>
+              <dt class="body-small">maxBufSize</dt>
+              <dd class="body-medium">
+               <p>the max size (in bytes) of the byte buffer for parsing from <span data-unresolved-link="">java.io.InputStream</span> or <code>java.nio.DirectByteBuffer</code> (33554432 by default, from <code>preferredBufSize</code> to 2147483645)</p>
+              </dd>
+              <dt class="body-small">maxCharBufSize</dt>
+              <dd class="body-medium">
+               <p>the max size (in chars) of the char buffer for parsing strings, including Base16 and Base64 encoded ones (4194304 by default, from <code>preferredCharBufSize</code> to 2147483645)</p>
+              </dd>
+              <dt class="body-small">preferredBufSize</dt>
+              <dd class="body-medium">
+               <p>the preferred size (in bytes) of the byte buffer for parsing from <span data-unresolved-link="">java.io.InputStream</span> or <code>java.nio.DirectByteBuffer</code> (32768 by default, from 12 to <code>maxBufSize</code>)</p>
+              </dd>
+              <dt class="body-small">preferredCharBufSize</dt>
+              <dd class="body-medium">
+               <p>the preferred size (in chars) of the char buffer for parsing strings (4096 by default, from 0 to <code>maxCharBufSize</code>)</p>
+              </dd>
+              <dt class="body-small">throwReaderExceptionWithStackTrace</dt>
+              <dd class="body-medium">
+               <p>turns on stack traces of parse exceptions for debugging (<code>false</code> by default)</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Companion</dt>
+              <dd class="body-medium">
+               <a href="core/ReaderConfig$.html">object</a>
+              </dd>
+              <dt class="body-small">Supertypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <div>
+                 trait <span data-unresolved-link="" t="n">Serializable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Object</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Matchable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Any</span>
+                </div>
+                <span></span>
+               </div>
+              </dd>
+              <dt class="body-small">Known subtypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block subtypes">
+                <div>
+                 object <a href="core/ReaderConfig$.html" t="n">ReaderConfig</a>
+                </div>
+                <span></span>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="signature-short"><span class="modifiers"></span><span class="kind"><span t="k">object </span></span><a href="core/ReaderConfig$.html" t="n" class="documentableName ">ReaderConfig</a><span t="k"> extends </span><a href="core/ReaderConfig.html" t="t">ReaderConfig</a></span><span class="signature-long"></span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>The default configuration of parsing. Use its <code>with...</code> methods to create other ones.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>The default configuration of parsing. Use its <code>with...</code> methods to create other ones.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Companion</dt>
+              <dd class="body-medium">
+               <a href="core/ReaderConfig.html">class</a>
+              </dd>
+              <dt class="body-small">Supertypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <div>
+                 class <a href="core/ReaderConfig.html" t="n">ReaderConfig</a>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Serializable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Object</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Matchable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Any</span>
+                </div>
+                <span></span>
+               </div>
+              </dd>
+              <dt class="body-small">Self type</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <span></span>
+                <div>
+                 <a href="core/ReaderConfig$.html" t="n">ReaderConfig</a>.<span t="k">type</span>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="signature-short"><span class="modifiers"></span><span class="kind"><span t="k">class </span></span><a href="core/WriterConfig.html" t="n" class="documentableName ">WriterConfig</a><span t="k"> extends </span><span data-unresolved-link="" t="t">Serializable</span></span><span class="signature-long"></span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Configuration of <a href="core/JsonWriter.html">com.github.plokhotnyuk.jsoniter_scala.core.JsonWriter</a>: formatting of JSON output and the size of the internal byte buffer, which the writer allocates once and reuses.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Configuration of <a href="core/JsonWriter.html">com.github.plokhotnyuk.jsoniter_scala.core.JsonWriter</a>: formatting of JSON output and the size of the internal byte buffer, which the writer allocates once and reuses.</p>
+              <p>The defaults suit most cases. Change them to:</p>
+              <ul>
+               <li>
+                <p>turn on pretty printing with an <code>indentionStep</code> greater than 0</p>
+               </li>
+               <li>
+                <p>turn on escaping of non-ASCII chars for ASCII-only output</p>
+               </li>
+               <li>
+                <p>increase <code>preferredBufSize</code> to avoid reallocation of the byte buffer when the output exceeds 32Kb</p>
+               </li>
+              </ul>
+              <p>The <code>with...</code> methods throw <code>IllegalArgumentException</code> for values outside of the ranges below.</p>
+             </div>
+             <h2 class="h200">Value parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">escapeUnicode</dt>
+              <dd class="body-medium">
+               <p>turns on hexadecimal escaping of all non-ASCII chars (<code>false</code> by default)</p>
+              </dd>
+              <dt class="body-small">indentionStep</dt>
+              <dd class="body-medium">
+               <p>the number of spaces per indentation level, or 0 for compact output (0 by default, not negative)</p>
+              </dd>
+              <dt class="body-small">preferredBufSize</dt>
+              <dd class="body-medium">
+               <p>the preferred size (in bytes) of the byte buffer for all outputs except byte arrays and heap byte buffers passed as arguments (32768 by default, at least 1)</p>
+              </dd>
+              <dt class="body-small">throwWriterExceptionWithStackTrace</dt>
+              <dd class="body-medium">
+               <p>turns on stack traces of serialization exceptions for debugging (<code>false</code> by default)</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Companion</dt>
+              <dd class="body-medium">
+               <a href="core/WriterConfig$.html">object</a>
+              </dd>
+              <dt class="body-small">Supertypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <div>
+                 trait <span data-unresolved-link="" t="n">Serializable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Object</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Matchable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Any</span>
+                </div>
+                <span></span>
+               </div>
+              </dd>
+              <dt class="body-small">Known subtypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block subtypes">
+                <div>
+                 object <a href="core/WriterConfig$.html" t="n">WriterConfig</a>
+                </div>
+                <span></span>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="signature-short"><span class="modifiers"></span><span class="kind"><span t="k">object </span></span><a href="core/WriterConfig$.html" t="n" class="documentableName ">WriterConfig</a><span t="k"> extends </span><a href="core/WriterConfig.html" t="t">WriterConfig</a></span><span class="signature-long"></span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>The default configuration of serialization. Use its <code>with...</code> methods to create other ones.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>The default configuration of serialization. Use its <code>with...</code> methods to create other ones.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Companion</dt>
+              <dd class="body-medium">
+               <a href="core/WriterConfig.html">class</a>
+              </dd>
+              <dt class="body-small">Supertypes</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <div>
+                 class <a href="core/WriterConfig.html" t="n">WriterConfig</a>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Serializable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Object</span>
+                </div>
+                <div>
+                 trait <span data-unresolved-link="" t="n">Matchable</span>
+                </div>
+                <div>
+                 class <span data-unresolved-link="" t="n">Any</span>
+                </div>
+                <span></span>
+               </div>
+              </dd>
+              <dt class="body-small">Self type</dt>
+              <dd class="body-medium">
+               <div class="mono-small-block supertypes">
+                <span></span>
+                <div>
+                 <a href="core/WriterConfig$.html" t="n">WriterConfig</a>.<span t="k">type</span>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+       </div>
+      </section>
+     </div>
+    </section>
+    <section id="Value-members">
+     <div data-togglable="Value members" class="tab expand">
+      <div class="member-group-header">
+       <h3 data-togglable="Value members" class="h400">Value members</h3>
+      </div>
+      <section id="Concrete-methods">
+       <div class="documentableList expand">
+        <div class="documentableList-expander">
+         <button class="icon-button show-content expand"></button>
+         <h4 class="groupHeader h200">Concrete methods</h4>
+        </div>
+        <div class="documentableElement" id="readFromArray-c9e">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">def </span></span><a href="core.html#readFromArray-c9e" t="n" class="documentableName ">readFromArray</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">buf</span>: <span data-unresolved-link="" t="t">Array</span>[<span data-unresolved-link="" t="t">Byte</span>], <span t="k"></span><span data-unresolved-link="" t="n">config</span>: <a href="core/ReaderConfig.html" t="t">ReaderConfig</a> = ...)(<span t="k">implicit </span><span t="k"></span><span data-unresolved-link="" t="n">codec</span>: <a href="core/JsonValueCodec.html" t="t">JsonValueCodec</a>[<span data-unresolved-link="" t="t">A</span>]): <span data-unresolved-link="" t="t">A</span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Parses UTF-8 encoded JSON from a byte array into a value of type <code>A</code>.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Parses UTF-8 encoded JSON from a byte array into a value of type <code>A</code>.</p>
+              <p>BEWARE: Nested calls of non-reentrant routines in the same thread fail or give wrong results. Use <code>...Reentrant</code> routines for all but the innermost call.</p>
+             </div>
+             <h2 class="h200">Type parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">A</dt>
+              <dd class="body-medium">
+               <p>the type of the value to parse</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Value parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">buf</dt>
+              <dd class="body-medium">
+               <p>the byte array to parse from</p>
+              </dd>
+              <dt class="body-small">codec</dt>
+              <dd class="body-medium">
+               <p>the JSON value codec</p>
+              </dd>
+              <dt class="body-small">config</dt>
+              <dd class="body-medium">
+               <p>the reader configuration</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Returns</dt>
+              <dd class="body-medium">
+               <p>the parsed value</p>
+              </dd>
+              <dt class="body-small">Throws</dt>
+              <dd class="body-medium">
+               <div>
+                <div>
+                 <a href="core/JsonReaderException.html">JsonReaderException</a>
+                 <p>if the input has malformed UTF-8 bytes or illegal JSON, the JSON doesn't match type <code>A</code>, or the input ends unexpectedly</p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.lang.NullPointerException</span>
+                 <p>if <code>codec</code>, <code>buf</code>, or <code>config</code> is <code>null</code></p>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" id="readFromArrayReentrant-c9e">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">def </span></span><a href="core.html#readFromArrayReentrant-c9e" t="n" class="documentableName ">readFromArrayReentrant</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">buf</span>: <span data-unresolved-link="" t="t">Array</span>[<span data-unresolved-link="" t="t">Byte</span>], <span t="k"></span><span data-unresolved-link="" t="n">config</span>: <a href="core/ReaderConfig.html" t="t">ReaderConfig</a> = ...)(<span t="k">implicit </span><span t="k"></span><span data-unresolved-link="" t="n">codec</span>: <a href="core/JsonValueCodec.html" t="t">JsonValueCodec</a>[<span data-unresolved-link="" t="t">A</span>]): <span data-unresolved-link="" t="t">A</span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Parses UTF-8 encoded JSON from a byte array into a value of type <code>A</code>.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Parses UTF-8 encoded JSON from a byte array into a value of type <code>A</code>.</p>
+              <p>Allocates a new reader, so it is slower than the pooled version but safe to nest in the same thread.</p>
+             </div>
+             <h2 class="h200">Type parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">A</dt>
+              <dd class="body-medium">
+               <p>the type of the value to parse</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Value parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">buf</dt>
+              <dd class="body-medium">
+               <p>the byte array to parse from</p>
+              </dd>
+              <dt class="body-small">codec</dt>
+              <dd class="body-medium">
+               <p>the JSON value codec</p>
+              </dd>
+              <dt class="body-small">config</dt>
+              <dd class="body-medium">
+               <p>the reader configuration</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Returns</dt>
+              <dd class="body-medium">
+               <p>the parsed value</p>
+              </dd>
+              <dt class="body-small">Throws</dt>
+              <dd class="body-medium">
+               <div>
+                <div>
+                 <a href="core/JsonReaderException.html">JsonReaderException</a>
+                 <p>if the input has malformed UTF-8 bytes or illegal JSON, the JSON doesn't match type <code>A</code>, or the input ends unexpectedly</p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.lang.NullPointerException</span>
+                 <p>if <code>codec</code>, <code>buf</code>, or <code>config</code> is <code>null</code></p>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" id="readFromByteBuffer-ad8">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">def </span></span><a href="core.html#readFromByteBuffer-ad8" t="n" class="documentableName ">readFromByteBuffer</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">bbuf</span>: <span data-unresolved-link="" t="t">ByteBuffer</span>, <span t="k"></span><span data-unresolved-link="" t="n">config</span>: <a href="core/ReaderConfig.html" t="t">ReaderConfig</a> = ...)(<span t="k">implicit </span><span t="k"></span><span data-unresolved-link="" t="n">codec</span>: <a href="core/JsonValueCodec.html" t="t">JsonValueCodec</a>[<span data-unresolved-link="" t="t">A</span>]): <span data-unresolved-link="" t="t">A</span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Parses UTF-8 encoded JSON from a byte buffer into a value of type <code>A</code>.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Parses UTF-8 encoded JSON from a byte buffer into a value of type <code>A</code>.</p>
+              <p>Parses from the current position of <code>bbuf</code> until the value ends or the limit is reached, then sets the position after the last read byte.</p>
+              <p>BEWARE: Nested calls of non-reentrant routines in the same thread fail or give wrong results. Use <code>...Reentrant</code> routines for all but the innermost call.</p>
+             </div>
+             <h2 class="h200">Type parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">A</dt>
+              <dd class="body-medium">
+               <p>the type of the value to parse</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Value parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">bbuf</dt>
+              <dd class="body-medium">
+               <p>the byte buffer to parse from</p>
+              </dd>
+              <dt class="body-small">codec</dt>
+              <dd class="body-medium">
+               <p>the JSON value codec</p>
+              </dd>
+              <dt class="body-small">config</dt>
+              <dd class="body-medium">
+               <p>the reader configuration</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Returns</dt>
+              <dd class="body-medium">
+               <p>the parsed value</p>
+              </dd>
+              <dt class="body-small">Throws</dt>
+              <dd class="body-medium">
+               <div>
+                <div>
+                 <a href="core/JsonReaderException.html">JsonReaderException</a>
+                 <p>if the input has malformed UTF-8 bytes or illegal JSON, the JSON doesn't match type <code>A</code>, or the input ends unexpectedly</p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.lang.NullPointerException</span>
+                 <p>if <code>codec</code>, <code>bbuf</code>, or <code>config</code> is <code>null</code></p>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" id="readFromByteBufferReentrant-ad8">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">def </span></span><a href="core.html#readFromByteBufferReentrant-ad8" t="n" class="documentableName ">readFromByteBufferReentrant</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">bbuf</span>: <span data-unresolved-link="" t="t">ByteBuffer</span>, <span t="k"></span><span data-unresolved-link="" t="n">config</span>: <a href="core/ReaderConfig.html" t="t">ReaderConfig</a> = ...)(<span t="k">implicit </span><span t="k"></span><span data-unresolved-link="" t="n">codec</span>: <a href="core/JsonValueCodec.html" t="t">JsonValueCodec</a>[<span data-unresolved-link="" t="t">A</span>]): <span data-unresolved-link="" t="t">A</span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Parses UTF-8 encoded JSON from a byte buffer into a value of type <code>A</code>.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Parses UTF-8 encoded JSON from a byte buffer into a value of type <code>A</code>.</p>
+              <p>Parses from the current position of <code>bbuf</code> until the value ends or the limit is reached, then sets the position after the last read byte.</p>
+              <p>Allocates a new reader, so it is slower than the pooled version but safe to nest in the same thread.</p>
+             </div>
+             <h2 class="h200">Type parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">A</dt>
+              <dd class="body-medium">
+               <p>the type of the value to parse</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Value parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">bbuf</dt>
+              <dd class="body-medium">
+               <p>the byte buffer to parse from</p>
+              </dd>
+              <dt class="body-small">codec</dt>
+              <dd class="body-medium">
+               <p>the JSON value codec</p>
+              </dd>
+              <dt class="body-small">config</dt>
+              <dd class="body-medium">
+               <p>the reader configuration</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Returns</dt>
+              <dd class="body-medium">
+               <p>the parsed value</p>
+              </dd>
+              <dt class="body-small">Throws</dt>
+              <dd class="body-medium">
+               <div>
+                <div>
+                 <a href="core/JsonReaderException.html">JsonReaderException</a>
+                 <p>if the input has malformed UTF-8 bytes or illegal JSON, the JSON doesn't match type <code>A</code>, or the input ends unexpectedly</p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.lang.NullPointerException</span>
+                 <p>if <code>codec</code>, <code>bbuf</code>, or <code>config</code> is <code>null</code></p>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" id="readFromStream-a38">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">def </span></span><a href="core.html#readFromStream-a38" t="n" class="documentableName ">readFromStream</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">in</span>: <span data-unresolved-link="" t="t">InputStream</span>, <span t="k"></span><span data-unresolved-link="" t="n">config</span>: <a href="core/ReaderConfig.html" t="t">ReaderConfig</a> = ...)(<span t="k">implicit </span><span t="k"></span><span data-unresolved-link="" t="n">codec</span>: <a href="core/JsonValueCodec.html" t="t">JsonValueCodec</a>[<span data-unresolved-link="" t="t">A</span>]): <span data-unresolved-link="" t="t">A</span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Parses UTF-8 encoded JSON from an input stream into a value of type <code>A</code>.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Parses UTF-8 encoded JSON from an input stream into a value of type <code>A</code>.</p>
+              <p>BEWARE: Nested calls of non-reentrant routines in the same thread fail or give wrong results. Use <code>...Reentrant</code> routines for all but the innermost call.</p>
+             </div>
+             <h2 class="h200">Type parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">A</dt>
+              <dd class="body-medium">
+               <p>the type of the value to parse</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Value parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">codec</dt>
+              <dd class="body-medium">
+               <p>the JSON value codec</p>
+              </dd>
+              <dt class="body-small">config</dt>
+              <dd class="body-medium">
+               <p>the reader configuration</p>
+              </dd>
+              <dt class="body-small">in</dt>
+              <dd class="body-medium">
+               <p>the input stream to parse from</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Returns</dt>
+              <dd class="body-medium">
+               <p>the parsed value</p>
+              </dd>
+              <dt class="body-small">Throws</dt>
+              <dd class="body-medium">
+               <div>
+                <div>
+                 <a href="core/JsonReaderException.html">JsonReaderException</a>
+                 <p>if the input has malformed UTF-8 bytes or illegal JSON, the JSON doesn't match type <code>A</code>, or the input ends unexpectedly</p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.io.IOException</span>
+                 <p>if reading from <code>in</code> fails</p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.lang.NullPointerException</span>
+                 <p>if <code>codec</code>, <code>in</code>, or <code>config</code> is <code>null</code></p>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" id="readFromStreamReentrant-a38">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">def </span></span><a href="core.html#readFromStreamReentrant-a38" t="n" class="documentableName ">readFromStreamReentrant</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">in</span>: <span data-unresolved-link="" t="t">InputStream</span>, <span t="k"></span><span data-unresolved-link="" t="n">config</span>: <a href="core/ReaderConfig.html" t="t">ReaderConfig</a> = ...)(<span t="k">implicit </span><span t="k"></span><span data-unresolved-link="" t="n">codec</span>: <a href="core/JsonValueCodec.html" t="t">JsonValueCodec</a>[<span data-unresolved-link="" t="t">A</span>]): <span data-unresolved-link="" t="t">A</span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Parses UTF-8 encoded JSON from an input stream into a value of type <code>A</code>.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Parses UTF-8 encoded JSON from an input stream into a value of type <code>A</code>.</p>
+              <p>Allocates a new reader, so it is slower than the pooled version but safe to nest in the same thread.</p>
+             </div>
+             <h2 class="h200">Type parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">A</dt>
+              <dd class="body-medium">
+               <p>the type of the value to parse</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Value parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">codec</dt>
+              <dd class="body-medium">
+               <p>the JSON value codec</p>
+              </dd>
+              <dt class="body-small">config</dt>
+              <dd class="body-medium">
+               <p>the reader configuration</p>
+              </dd>
+              <dt class="body-small">in</dt>
+              <dd class="body-medium">
+               <p>the input stream to parse from</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Returns</dt>
+              <dd class="body-medium">
+               <p>the parsed value</p>
+              </dd>
+              <dt class="body-small">Throws</dt>
+              <dd class="body-medium">
+               <div>
+                <div>
+                 <a href="core/JsonReaderException.html">JsonReaderException</a>
+                 <p>if the input has malformed UTF-8 bytes or illegal JSON, the JSON doesn't match type <code>A</code>, or the input ends unexpectedly</p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.io.IOException</span>
+                 <p>if reading from <code>in</code> fails</p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.lang.NullPointerException</span>
+                 <p>if <code>codec</code>, <code>in</code>, or <code>config</code> is <code>null</code></p>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" id="readFromString-a51">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">def </span></span><a href="core.html#readFromString-a51" t="n" class="documentableName ">readFromString</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">s</span>: <span data-unresolved-link="" t="t">String</span>, <span t="k"></span><span data-unresolved-link="" t="n">config</span>: <a href="core/ReaderConfig.html" t="t">ReaderConfig</a> = ...)(<span t="k">implicit </span><span t="k"></span><span data-unresolved-link="" t="n">codec</span>: <a href="core/JsonValueCodec.html" t="t">JsonValueCodec</a>[<span data-unresolved-link="" t="t">A</span>]): <span data-unresolved-link="" t="t">A</span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Parses JSON from a string into a value of type <code>A</code>.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Parses JSON from a string into a value of type <code>A</code>.</p>
+              <p>BEWARE: Nested calls of non-reentrant routines in the same thread fail or give wrong results. Use <code>...Reentrant</code> routines for all but the innermost call.</p>
+             </div>
+             <h2 class="h200">Type parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">A</dt>
+              <dd class="body-medium">
+               <p>the type of the value to parse</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Value parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">codec</dt>
+              <dd class="body-medium">
+               <p>the JSON value codec</p>
+              </dd>
+              <dt class="body-small">config</dt>
+              <dd class="body-medium">
+               <p>the reader configuration</p>
+              </dd>
+              <dt class="body-small">s</dt>
+              <dd class="body-medium">
+               <p>the string to parse from</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Returns</dt>
+              <dd class="body-medium">
+               <p>the parsed value</p>
+              </dd>
+              <dt class="body-small">Throws</dt>
+              <dd class="body-medium">
+               <div>
+                <div>
+                 <a href="core/JsonReaderException.html">JsonReaderException</a>
+                 <p>if the input has illegal JSON, the JSON doesn't match type <code>A</code>, or the input ends unexpectedly</p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.lang.NullPointerException</span>
+                 <p>if <code>codec</code>, <code>s</code>, or <code>config</code> is <code>null</code></p>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" id="readFromStringReentrant-a51">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">def </span></span><a href="core.html#readFromStringReentrant-a51" t="n" class="documentableName ">readFromStringReentrant</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">s</span>: <span data-unresolved-link="" t="t">String</span>, <span t="k"></span><span data-unresolved-link="" t="n">config</span>: <a href="core/ReaderConfig.html" t="t">ReaderConfig</a> = ...)(<span t="k">implicit </span><span t="k"></span><span data-unresolved-link="" t="n">codec</span>: <a href="core/JsonValueCodec.html" t="t">JsonValueCodec</a>[<span data-unresolved-link="" t="t">A</span>]): <span data-unresolved-link="" t="t">A</span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Parses JSON from a string into a value of type <code>A</code>.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Parses JSON from a string into a value of type <code>A</code>.</p>
+              <p>Allocates a new reader, so it is slower than the pooled version but safe to nest in the same thread.</p>
+             </div>
+             <h2 class="h200">Type parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">A</dt>
+              <dd class="body-medium">
+               <p>the type of the value to parse</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Value parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">codec</dt>
+              <dd class="body-medium">
+               <p>the JSON value codec</p>
+              </dd>
+              <dt class="body-small">config</dt>
+              <dd class="body-medium">
+               <p>the reader configuration</p>
+              </dd>
+              <dt class="body-small">s</dt>
+              <dd class="body-medium">
+               <p>the string to parse from</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Returns</dt>
+              <dd class="body-medium">
+               <p>the parsed value</p>
+              </dd>
+              <dt class="body-small">Throws</dt>
+              <dd class="body-medium">
+               <div>
+                <div>
+                 <a href="core/JsonReaderException.html">JsonReaderException</a>
+                 <p>if the input has illegal JSON, the JSON doesn't match type <code>A</code>, or the input ends unexpectedly</p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.lang.NullPointerException</span>
+                 <p>if <code>codec</code>, <code>s</code>, or <code>config</code> is <code>null</code></p>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" id="readFromSubArray-fffff5be">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">def </span></span><a href="core.html#readFromSubArray-fffff5be" t="n" class="documentableName ">readFromSubArray</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">buf</span>: <span data-unresolved-link="" t="t">Array</span>[<span data-unresolved-link="" t="t">Byte</span>], <span t="k"></span><span data-unresolved-link="" t="n">from</span>: <span data-unresolved-link="" t="t">Int</span>, <span t="k"></span><span data-unresolved-link="" t="n">to</span>: <span data-unresolved-link="" t="t">Int</span>, <span t="k"></span><span data-unresolved-link="" t="n">config</span>: <a href="core/ReaderConfig.html" t="t">ReaderConfig</a> = ...)(<span t="k">implicit </span><span t="k"></span><span data-unresolved-link="" t="n">codec</span>: <a href="core/JsonValueCodec.html" t="t">JsonValueCodec</a>[<span data-unresolved-link="" t="t">A</span>]): <span data-unresolved-link="" t="t">A</span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Parses UTF-8 encoded JSON from a byte array into a value of type <code>A</code>.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Parses UTF-8 encoded JSON from a byte array into a value of type <code>A</code>.</p>
+              <p>BEWARE: Nested calls of non-reentrant routines in the same thread fail or give wrong results. Use <code>...Reentrant</code> routines for all but the innermost call.</p>
+             </div>
+             <h2 class="h200">Type parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">A</dt>
+              <dd class="body-medium">
+               <p>the type of the value to parse</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Value parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">buf</dt>
+              <dd class="body-medium">
+               <p>the byte array to parse from</p>
+              </dd>
+              <dt class="body-small">codec</dt>
+              <dd class="body-medium">
+               <p>the JSON value codec</p>
+              </dd>
+              <dt class="body-small">config</dt>
+              <dd class="body-medium">
+               <p>the reader configuration</p>
+              </dd>
+              <dt class="body-small">from</dt>
+              <dd class="body-medium">
+               <p>the start index in <code>buf</code> (inclusive)</p>
+              </dd>
+              <dt class="body-small">to</dt>
+              <dd class="body-medium">
+               <p>the end index in <code>buf</code> (exclusive)</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Returns</dt>
+              <dd class="body-medium">
+               <p>the parsed value</p>
+              </dd>
+              <dt class="body-small">Throws</dt>
+              <dd class="body-medium">
+               <div>
+                <div>
+                 <a href="core/JsonReaderException.html">JsonReaderException</a>
+                 <p>if the input has malformed UTF-8 bytes or illegal JSON, the JSON doesn't match type <code>A</code>, or the input ends unexpectedly</p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.lang.ArrayIndexOutOfBoundsException</span>
+                 <p>if <code>from</code> or <code>to</code> is outside of <code>buf</code>, or <code>from</code> is greater than <code>to</code></p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.lang.NullPointerException</span>
+                 <p>if <code>codec</code>, <code>buf</code>, or <code>config</code> is <code>null</code></p>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" id="readFromSubArrayReentrant-fffff5be">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">def </span></span><a href="core.html#readFromSubArrayReentrant-fffff5be" t="n" class="documentableName ">readFromSubArrayReentrant</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">buf</span>: <span data-unresolved-link="" t="t">Array</span>[<span data-unresolved-link="" t="t">Byte</span>], <span t="k"></span><span data-unresolved-link="" t="n">from</span>: <span data-unresolved-link="" t="t">Int</span>, <span t="k"></span><span data-unresolved-link="" t="n">to</span>: <span data-unresolved-link="" t="t">Int</span>, <span t="k"></span><span data-unresolved-link="" t="n">config</span>: <a href="core/ReaderConfig.html" t="t">ReaderConfig</a> = ...)(<span t="k">implicit </span><span t="k"></span><span data-unresolved-link="" t="n">codec</span>: <a href="core/JsonValueCodec.html" t="t">JsonValueCodec</a>[<span data-unresolved-link="" t="t">A</span>]): <span data-unresolved-link="" t="t">A</span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Parses UTF-8 encoded JSON from a byte array into a value of type <code>A</code>.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Parses UTF-8 encoded JSON from a byte array into a value of type <code>A</code>.</p>
+              <p>Allocates a new reader, so it is slower than the pooled version but safe to nest in the same thread.</p>
+             </div>
+             <h2 class="h200">Type parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">A</dt>
+              <dd class="body-medium">
+               <p>the type of the value to parse</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Value parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">buf</dt>
+              <dd class="body-medium">
+               <p>the byte array to parse from</p>
+              </dd>
+              <dt class="body-small">codec</dt>
+              <dd class="body-medium">
+               <p>the JSON value codec</p>
+              </dd>
+              <dt class="body-small">config</dt>
+              <dd class="body-medium">
+               <p>the reader configuration</p>
+              </dd>
+              <dt class="body-small">from</dt>
+              <dd class="body-medium">
+               <p>the start index in <code>buf</code> (inclusive)</p>
+              </dd>
+              <dt class="body-small">to</dt>
+              <dd class="body-medium">
+               <p>the end index in <code>buf</code> (exclusive)</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Returns</dt>
+              <dd class="body-medium">
+               <p>the parsed value</p>
+              </dd>
+              <dt class="body-small">Throws</dt>
+              <dd class="body-medium">
+               <div>
+                <div>
+                 <a href="core/JsonReaderException.html">JsonReaderException</a>
+                 <p>if the input has malformed UTF-8 bytes or illegal JSON, the JSON doesn't match type <code>A</code>, or the input ends unexpectedly</p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.lang.ArrayIndexOutOfBoundsException</span>
+                 <p>if <code>from</code> or <code>to</code> is outside of <code>buf</code>, or <code>from</code> is greater than <code>to</code></p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.lang.NullPointerException</span>
+                 <p>if <code>codec</code>, <code>buf</code>, or <code>config</code> is <code>null</code></p>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" id="scanJsonArrayFromStream-fffff8cc">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">def </span></span><a href="core.html#scanJsonArrayFromStream-fffff8cc" t="n" class="documentableName ">scanJsonArrayFromStream</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">in</span>: <span data-unresolved-link="" t="t">InputStream</span>, <span t="k"></span><span data-unresolved-link="" t="n">config</span>: <a href="core/ReaderConfig.html" t="t">ReaderConfig</a> = ...)(<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">f</span>: <span data-unresolved-link="" t="t">A</span> <span t="k">=&gt;</span> <span data-unresolved-link="" t="t">Boolean</span>)(<span t="k">implicit </span><span t="k"></span><span data-unresolved-link="" t="n">codec</span>: <a href="core/JsonValueCodec.html" t="t">JsonValueCodec</a>[<span data-unresolved-link="" t="t">A</span>]): <span data-unresolved-link="" t="t">Unit</span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Parses a UTF-8 encoded JSON array from an input stream into its values of type <code>A</code>.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Parses a UTF-8 encoded JSON array from an input stream into its values of type <code>A</code>.</p>
+              <p>Passes each parsed value to <code>f</code>.</p>
+              <p>BEWARE: Nested calls of non-reentrant routines in the same thread fail or give wrong results. Use <code>...Reentrant</code> routines for all but the innermost call.</p>
+             </div>
+             <h2 class="h200">Type parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">A</dt>
+              <dd class="body-medium">
+               <p>the type of the value to parse</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Value parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">codec</dt>
+              <dd class="body-medium">
+               <p>the JSON value codec</p>
+              </dd>
+              <dt class="body-small">config</dt>
+              <dd class="body-medium">
+               <p>the reader configuration</p>
+              </dd>
+              <dt class="body-small">f</dt>
+              <dd class="body-medium">
+               <p>the function that receives each parsed value and returns <code>false</code> to stop</p>
+              </dd>
+              <dt class="body-small">in</dt>
+              <dd class="body-medium">
+               <p>the input stream to parse from</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Throws</dt>
+              <dd class="body-medium">
+               <div>
+                <div>
+                 <a href="core/JsonReaderException.html">JsonReaderException</a>
+                 <p>if the input has malformed UTF-8 bytes or illegal JSON, the JSON doesn't match type <code>A</code>, or the input ends unexpectedly</p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.io.IOException</span>
+                 <p>if reading from <code>in</code> fails</p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.lang.NullPointerException</span>
+                 <p>if <code>codec</code>, <code>in</code>, <code>config</code>, or <code>f</code> is <code>null</code></p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.lang.Throwable</span>
+                 <p>if <code>f</code> throws it</p>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" id="scanJsonArrayFromStreamReentrant-fffff8cc">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">def </span></span><a href="core.html#scanJsonArrayFromStreamReentrant-fffff8cc" t="n" class="documentableName ">scanJsonArrayFromStreamReentrant</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">in</span>: <span data-unresolved-link="" t="t">InputStream</span>, <span t="k"></span><span data-unresolved-link="" t="n">config</span>: <a href="core/ReaderConfig.html" t="t">ReaderConfig</a> = ...)(<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">f</span>: <span data-unresolved-link="" t="t">A</span> <span t="k">=&gt;</span> <span data-unresolved-link="" t="t">Boolean</span>)(<span t="k">implicit </span><span t="k"></span><span data-unresolved-link="" t="n">codec</span>: <a href="core/JsonValueCodec.html" t="t">JsonValueCodec</a>[<span data-unresolved-link="" t="t">A</span>]): <span data-unresolved-link="" t="t">Unit</span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Parses a UTF-8 encoded JSON array from an input stream into its values of type <code>A</code>.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Parses a UTF-8 encoded JSON array from an input stream into its values of type <code>A</code>.</p>
+              <p>Passes each parsed value to <code>f</code>.</p>
+              <p>Allocates a new reader, so it is slower than the pooled version but safe to nest in the same thread.</p>
+             </div>
+             <h2 class="h200">Type parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">A</dt>
+              <dd class="body-medium">
+               <p>the type of the value to parse</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Value parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">codec</dt>
+              <dd class="body-medium">
+               <p>the JSON value codec</p>
+              </dd>
+              <dt class="body-small">config</dt>
+              <dd class="body-medium">
+               <p>the reader configuration</p>
+              </dd>
+              <dt class="body-small">f</dt>
+              <dd class="body-medium">
+               <p>the function that receives each parsed value and returns <code>false</code> to stop</p>
+              </dd>
+              <dt class="body-small">in</dt>
+              <dd class="body-medium">
+               <p>the input stream to parse from</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Throws</dt>
+              <dd class="body-medium">
+               <div>
+                <div>
+                 <a href="core/JsonReaderException.html">JsonReaderException</a>
+                 <p>if the input has malformed UTF-8 bytes or illegal JSON, the JSON doesn't match type <code>A</code>, or the input ends unexpectedly</p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.io.IOException</span>
+                 <p>if reading from <code>in</code> fails</p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.lang.NullPointerException</span>
+                 <p>if <code>codec</code>, <code>in</code>, <code>config</code>, or <code>f</code> is <code>null</code></p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.lang.Throwable</span>
+                 <p>if <code>f</code> throws it</p>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" id="scanJsonValuesFromStream-fffff8cc">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">def </span></span><a href="core.html#scanJsonValuesFromStream-fffff8cc" t="n" class="documentableName ">scanJsonValuesFromStream</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">in</span>: <span data-unresolved-link="" t="t">InputStream</span>, <span t="k"></span><span data-unresolved-link="" t="n">config</span>: <a href="core/ReaderConfig.html" t="t">ReaderConfig</a> = ...)(<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">f</span>: <span data-unresolved-link="" t="t">A</span> <span t="k">=&gt;</span> <span data-unresolved-link="" t="t">Boolean</span>)(<span t="k">implicit </span><span t="k"></span><span data-unresolved-link="" t="n">codec</span>: <a href="core/JsonValueCodec.html" t="t">JsonValueCodec</a>[<span data-unresolved-link="" t="t">A</span>]): <span data-unresolved-link="" t="t">Unit</span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Parses UTF-8 encoded JSON values separated by whitespace from an input stream into values of type <code>A</code>.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Parses UTF-8 encoded JSON values separated by whitespace from an input stream into values of type <code>A</code>.</p>
+              <p>Passes each parsed value to <code>f</code>.</p>
+              <p>BEWARE: Nested calls of non-reentrant routines in the same thread fail or give wrong results. Use <code>...Reentrant</code> routines for all but the innermost call.</p>
+             </div>
+             <h2 class="h200">Type parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">A</dt>
+              <dd class="body-medium">
+               <p>the type of the value to parse</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Value parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">codec</dt>
+              <dd class="body-medium">
+               <p>the JSON value codec</p>
+              </dd>
+              <dt class="body-small">config</dt>
+              <dd class="body-medium">
+               <p>the reader configuration</p>
+              </dd>
+              <dt class="body-small">f</dt>
+              <dd class="body-medium">
+               <p>the function that receives each parsed value and returns <code>false</code> to stop</p>
+              </dd>
+              <dt class="body-small">in</dt>
+              <dd class="body-medium">
+               <p>the input stream to parse from</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Throws</dt>
+              <dd class="body-medium">
+               <div>
+                <div>
+                 <a href="core/JsonReaderException.html">JsonReaderException</a>
+                 <p>if the input has malformed UTF-8 bytes or illegal JSON, the JSON doesn't match type <code>A</code>, or the input ends unexpectedly</p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.io.IOException</span>
+                 <p>if reading from <code>in</code> fails</p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.lang.NullPointerException</span>
+                 <p>if <code>codec</code>, <code>in</code>, <code>config</code>, or <code>f</code> is <code>null</code></p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.lang.Throwable</span>
+                 <p>if <code>f</code> throws it</p>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" id="scanJsonValuesFromStreamReentrant-fffff8cc">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">def </span></span><a href="core.html#scanJsonValuesFromStreamReentrant-fffff8cc" t="n" class="documentableName ">scanJsonValuesFromStreamReentrant</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">in</span>: <span data-unresolved-link="" t="t">InputStream</span>, <span t="k"></span><span data-unresolved-link="" t="n">config</span>: <a href="core/ReaderConfig.html" t="t">ReaderConfig</a> = ...)(<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">f</span>: <span data-unresolved-link="" t="t">A</span> <span t="k">=&gt;</span> <span data-unresolved-link="" t="t">Boolean</span>)(<span t="k">implicit </span><span t="k"></span><span data-unresolved-link="" t="n">codec</span>: <a href="core/JsonValueCodec.html" t="t">JsonValueCodec</a>[<span data-unresolved-link="" t="t">A</span>]): <span data-unresolved-link="" t="t">Unit</span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Parses UTF-8 encoded JSON values separated by whitespace from an input stream into values of type <code>A</code>.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Parses UTF-8 encoded JSON values separated by whitespace from an input stream into values of type <code>A</code>.</p>
+              <p>Passes each parsed value to <code>f</code>.</p>
+              <p>Allocates a new reader, so it is slower than the pooled version but safe to nest in the same thread.</p>
+             </div>
+             <h2 class="h200">Type parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">A</dt>
+              <dd class="body-medium">
+               <p>the type of the value to parse</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Value parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">codec</dt>
+              <dd class="body-medium">
+               <p>the JSON value codec</p>
+              </dd>
+              <dt class="body-small">config</dt>
+              <dd class="body-medium">
+               <p>the reader configuration</p>
+              </dd>
+              <dt class="body-small">f</dt>
+              <dd class="body-medium">
+               <p>the function that receives each parsed value and returns <code>false</code> to stop</p>
+              </dd>
+              <dt class="body-small">in</dt>
+              <dd class="body-medium">
+               <p>the input stream to parse from</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Throws</dt>
+              <dd class="body-medium">
+               <div>
+                <div>
+                 <a href="core/JsonReaderException.html">JsonReaderException</a>
+                 <p>if the input has malformed UTF-8 bytes or illegal JSON, the JSON doesn't match type <code>A</code>, or the input ends unexpectedly</p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.io.IOException</span>
+                 <p>if reading from <code>in</code> fails</p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.lang.NullPointerException</span>
+                 <p>if <code>codec</code>, <code>in</code>, <code>config</code>, or <code>f</code> is <code>null</code></p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.lang.Throwable</span>
+                 <p>if <code>f</code> throws it</p>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" id="writeToArray-fffff86e">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">def </span></span><a href="core.html#writeToArray-fffff86e" t="n" class="documentableName ">writeToArray</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">x</span>: <span data-unresolved-link="" t="t">A</span>, <span t="k"></span><span data-unresolved-link="" t="n">config</span>: <a href="core/WriterConfig.html" t="t">WriterConfig</a> = ...)(<span t="k">implicit </span><span t="k"></span><span data-unresolved-link="" t="n">codec</span>: <a href="core/JsonValueCodec.html" t="t">JsonValueCodec</a>[<span data-unresolved-link="" t="t">A</span>]): <span data-unresolved-link="" t="t">Array</span>[<span data-unresolved-link="" t="t">Byte</span>]
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Serializes <code>x</code> to a new byte array as UTF-8 encoded JSON.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Serializes <code>x</code> to a new byte array as UTF-8 encoded JSON.</p>
+              <p>BEWARE: Nested calls of non-reentrant routines in the same thread fail or give wrong results. Use <code>...Reentrant</code> routines for all but the innermost call.</p>
+              <p>To avoid reallocation of internal buffers, set the <code>preferredBufSize</code> option of <code>config</code> to the expected output size if it exceeds 32 KB.</p>
+             </div>
+             <h2 class="h200">Type parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">A</dt>
+              <dd class="body-medium">
+               <p>the type of the value to serialize</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Value parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">codec</dt>
+              <dd class="body-medium">
+               <p>the JSON value codec</p>
+              </dd>
+              <dt class="body-small">config</dt>
+              <dd class="body-medium">
+               <p>the writer configuration</p>
+              </dd>
+              <dt class="body-small">x</dt>
+              <dd class="body-medium">
+               <p>the value to serialize</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Returns</dt>
+              <dd class="body-medium">
+               <p>the JSON bytes</p>
+              </dd>
+              <dt class="body-small">Throws</dt>
+              <dd class="body-medium">
+               <div>
+                <div>
+                 <a href="core/JsonWriterException.html">JsonWriterException</a>
+                 <p>if <code>x</code> has strings with illegal surrogate pairs, or non-finite <code>Float</code> or <code>Double</code> values</p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.lang.NullPointerException</span>
+                 <p>if <code>x</code>, <code>codec</code>, or <code>config</code> is <code>null</code></p>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" id="writeToArrayReentrant-fffff86e">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">def </span></span><a href="core.html#writeToArrayReentrant-fffff86e" t="n" class="documentableName ">writeToArrayReentrant</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">x</span>: <span data-unresolved-link="" t="t">A</span>, <span t="k"></span><span data-unresolved-link="" t="n">config</span>: <a href="core/WriterConfig.html" t="t">WriterConfig</a> = ...)(<span t="k">implicit </span><span t="k"></span><span data-unresolved-link="" t="n">codec</span>: <a href="core/JsonValueCodec.html" t="t">JsonValueCodec</a>[<span data-unresolved-link="" t="t">A</span>]): <span data-unresolved-link="" t="t">Array</span>[<span data-unresolved-link="" t="t">Byte</span>]
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Serializes <code>x</code> to a new byte array as UTF-8 encoded JSON.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Serializes <code>x</code> to a new byte array as UTF-8 encoded JSON.</p>
+              <p>Allocates a new writer, so it is slower than the pooled version but safe to nest in the same thread.</p>
+             </div>
+             <h2 class="h200">Type parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">A</dt>
+              <dd class="body-medium">
+               <p>the type of the value to serialize</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Value parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">codec</dt>
+              <dd class="body-medium">
+               <p>the JSON value codec</p>
+              </dd>
+              <dt class="body-small">config</dt>
+              <dd class="body-medium">
+               <p>the writer configuration</p>
+              </dd>
+              <dt class="body-small">x</dt>
+              <dd class="body-medium">
+               <p>the value to serialize</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Returns</dt>
+              <dd class="body-medium">
+               <p>the JSON bytes</p>
+              </dd>
+              <dt class="body-small">Throws</dt>
+              <dd class="body-medium">
+               <div>
+                <div>
+                 <a href="core/JsonWriterException.html">JsonWriterException</a>
+                 <p>if <code>x</code> has strings with illegal surrogate pairs, or non-finite <code>Float</code> or <code>Double</code> values</p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.lang.NullPointerException</span>
+                 <p>if <code>x</code>, <code>codec</code>, or <code>config</code> is <code>null</code></p>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" id="writeToByteBuffer-fffffbee">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">def </span></span><a href="core.html#writeToByteBuffer-fffffbee" t="n" class="documentableName ">writeToByteBuffer</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">x</span>: <span data-unresolved-link="" t="t">A</span>, <span t="k"></span><span data-unresolved-link="" t="n">bbuf</span>: <span data-unresolved-link="" t="t">ByteBuffer</span>, <span t="k"></span><span data-unresolved-link="" t="n">config</span>: <a href="core/WriterConfig.html" t="t">WriterConfig</a> = ...)(<span t="k">implicit </span><span t="k"></span><span data-unresolved-link="" t="n">codec</span>: <a href="core/JsonValueCodec.html" t="t">JsonValueCodec</a>[<span data-unresolved-link="" t="t">A</span>]): <span data-unresolved-link="" t="t">Unit</span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Serializes <code>x</code> to the given byte buffer as UTF-8 encoded JSON.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Serializes <code>x</code> to the given byte buffer as UTF-8 encoded JSON.</p>
+              <p>Serializes from the current position of <code>bbuf</code> up to its limit, then sets the position after the last written byte.</p>
+              <p>Writes heap byte buffers in place, reserving space for the longest possible representation of each value before writing it, so it can fail when the output fits: leave at least max(46, <code>config.indentionStep</code> * the maximum nesting depth + 10) spare bytes after the expected end of the output.</p>
+              <p>BEWARE: Nested calls of non-reentrant routines in the same thread fail or give wrong results. Use <code>...Reentrant</code> routines for all but the innermost call.</p>
+              <p>Uses internal buffers when <code>bbuf</code> is a <code>java.nio.DirectByteBuffer</code>, so set the <code>preferredBufSize</code> option of <code>config</code> to the expected output size if it exceeds 32 KB.</p>
+             </div>
+             <h2 class="h200">Type parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">A</dt>
+              <dd class="body-medium">
+               <p>the type of the value to serialize</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Value parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">bbuf</dt>
+              <dd class="body-medium">
+               <p>the byte buffer to serialize to</p>
+              </dd>
+              <dt class="body-small">codec</dt>
+              <dd class="body-medium">
+               <p>the JSON value codec</p>
+              </dd>
+              <dt class="body-small">config</dt>
+              <dd class="body-medium">
+               <p>the writer configuration</p>
+              </dd>
+              <dt class="body-small">x</dt>
+              <dd class="body-medium">
+               <p>the value to serialize</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Throws</dt>
+              <dd class="body-medium">
+               <div>
+                <div>
+                 <a href="core/JsonWriterException.html">JsonWriterException</a>
+                 <p>if <code>x</code> has strings with illegal surrogate pairs, or non-finite <code>Float</code> or <code>Double</code> values</p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.lang.NullPointerException</span>
+                 <p>if <code>x</code>, <code>codec</code>, <code>bbuf</code>, or <code>config</code> is <code>null</code></p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.nio.BufferOverflowException</span>
+                 <p>if the output doesn't fit in <code>bbuf</code>, or the output with the reserved space doesn't fit in a heap byte buffer</p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.nio.ReadOnlyBufferException</span>
+                 <p>if <code>bbuf</code> is read-only</p>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" id="writeToByteBufferReentrant-fffffbee">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">def </span></span><a href="core.html#writeToByteBufferReentrant-fffffbee" t="n" class="documentableName ">writeToByteBufferReentrant</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">x</span>: <span data-unresolved-link="" t="t">A</span>, <span t="k"></span><span data-unresolved-link="" t="n">bbuf</span>: <span data-unresolved-link="" t="t">ByteBuffer</span>, <span t="k"></span><span data-unresolved-link="" t="n">config</span>: <a href="core/WriterConfig.html" t="t">WriterConfig</a> = ...)(<span t="k">implicit </span><span t="k"></span><span data-unresolved-link="" t="n">codec</span>: <a href="core/JsonValueCodec.html" t="t">JsonValueCodec</a>[<span data-unresolved-link="" t="t">A</span>]): <span data-unresolved-link="" t="t">Unit</span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Serializes <code>x</code> to the given byte buffer as UTF-8 encoded JSON.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Serializes <code>x</code> to the given byte buffer as UTF-8 encoded JSON.</p>
+              <p>Serializes from the current position of <code>bbuf</code> up to its limit, then sets the position after the last written byte.</p>
+              <p>Writes heap byte buffers in place, reserving space for the longest possible representation of each value before writing it, so it can fail when the output fits: leave at least max(46, <code>config.indentionStep</code> * the maximum nesting depth + 10) spare bytes after the expected end of the output.</p>
+              <p>Allocates a new writer, so it is slower than the pooled version but safe to nest in the same thread.</p>
+             </div>
+             <h2 class="h200">Type parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">A</dt>
+              <dd class="body-medium">
+               <p>the type of the value to serialize</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Value parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">bbuf</dt>
+              <dd class="body-medium">
+               <p>the byte buffer to serialize to</p>
+              </dd>
+              <dt class="body-small">codec</dt>
+              <dd class="body-medium">
+               <p>the JSON value codec</p>
+              </dd>
+              <dt class="body-small">config</dt>
+              <dd class="body-medium">
+               <p>the writer configuration</p>
+              </dd>
+              <dt class="body-small">x</dt>
+              <dd class="body-medium">
+               <p>the value to serialize</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Throws</dt>
+              <dd class="body-medium">
+               <div>
+                <div>
+                 <a href="core/JsonWriterException.html">JsonWriterException</a>
+                 <p>if <code>x</code> has strings with illegal surrogate pairs, or non-finite <code>Float</code> or <code>Double</code> values</p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.lang.NullPointerException</span>
+                 <p>if <code>x</code>, <code>codec</code>, <code>bbuf</code>, or <code>config</code> is <code>null</code></p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.nio.BufferOverflowException</span>
+                 <p>if the output doesn't fit in <code>bbuf</code>, or the output with the reserved space doesn't fit in a heap byte buffer</p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.nio.ReadOnlyBufferException</span>
+                 <p>if <code>bbuf</code> is read-only</p>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" id="writeToStream-445">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">def </span></span><a href="core.html#writeToStream-445" t="n" class="documentableName ">writeToStream</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">x</span>: <span data-unresolved-link="" t="t">A</span>, <span t="k"></span><span data-unresolved-link="" t="n">out</span>: <span data-unresolved-link="" t="t">OutputStream</span>, <span t="k"></span><span data-unresolved-link="" t="n">config</span>: <a href="core/WriterConfig.html" t="t">WriterConfig</a> = ...)(<span t="k">implicit </span><span t="k"></span><span data-unresolved-link="" t="n">codec</span>: <a href="core/JsonValueCodec.html" t="t">JsonValueCodec</a>[<span data-unresolved-link="" t="t">A</span>]): <span data-unresolved-link="" t="t">Unit</span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Serializes <code>x</code> to the given output stream as UTF-8 encoded JSON.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Serializes <code>x</code> to the given output stream as UTF-8 encoded JSON.</p>
+              <p>BEWARE: Nested calls of non-reentrant routines in the same thread fail or give wrong results. Use <code>...Reentrant</code> routines for all but the innermost call.</p>
+              <p>Doesn't need a buffered output stream. Tune the size of internal buffers with the <code>preferredBufSize</code> option of <code>config</code>.</p>
+              <p>BEWARE: The output is sent to <code>out</code> in parts when it doesn't fit in the internal buffer, so a part of JSON can be already sent when an exception is thrown. Use <code>writeToArray</code> when that isn't acceptable.</p>
+             </div>
+             <h2 class="h200">Type parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">A</dt>
+              <dd class="body-medium">
+               <p>the type of the value to serialize</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Value parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">codec</dt>
+              <dd class="body-medium">
+               <p>the JSON value codec</p>
+              </dd>
+              <dt class="body-small">config</dt>
+              <dd class="body-medium">
+               <p>the writer configuration</p>
+              </dd>
+              <dt class="body-small">out</dt>
+              <dd class="body-medium">
+               <p>the output stream to serialize to</p>
+              </dd>
+              <dt class="body-small">x</dt>
+              <dd class="body-medium">
+               <p>the value to serialize</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Throws</dt>
+              <dd class="body-medium">
+               <div>
+                <div>
+                 <a href="core/JsonWriterException.html">JsonWriterException</a>
+                 <p>if <code>x</code> has strings with illegal surrogate pairs, or non-finite <code>Float</code> or <code>Double</code> values</p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.io.IOException</span>
+                 <p>if writing to <code>out</code> fails</p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.lang.NullPointerException</span>
+                 <p>if <code>x</code>, <code>codec</code>, <code>out</code>, or <code>config</code> is <code>null</code></p>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" id="writeToStreamReentrant-445">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">def </span></span><a href="core.html#writeToStreamReentrant-445" t="n" class="documentableName ">writeToStreamReentrant</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">x</span>: <span data-unresolved-link="" t="t">A</span>, <span t="k"></span><span data-unresolved-link="" t="n">out</span>: <span data-unresolved-link="" t="t">OutputStream</span>, <span t="k"></span><span data-unresolved-link="" t="n">config</span>: <a href="core/WriterConfig.html" t="t">WriterConfig</a> = ...)(<span t="k">implicit </span><span t="k"></span><span data-unresolved-link="" t="n">codec</span>: <a href="core/JsonValueCodec.html" t="t">JsonValueCodec</a>[<span data-unresolved-link="" t="t">A</span>]): <span data-unresolved-link="" t="t">Unit</span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Serializes <code>x</code> to the given output stream as UTF-8 encoded JSON.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Serializes <code>x</code> to the given output stream as UTF-8 encoded JSON.</p>
+              <p>Allocates a new writer, so it is slower than the pooled version but safe to nest in the same thread.</p>
+              <p>BEWARE: The output is sent to <code>out</code> in parts when it doesn't fit in the internal buffer, so a part of JSON can be already sent when an exception is thrown. Use <code>writeToArrayReentrant</code> when that isn't acceptable.</p>
+             </div>
+             <h2 class="h200">Type parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">A</dt>
+              <dd class="body-medium">
+               <p>the type of the value to serialize</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Value parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">codec</dt>
+              <dd class="body-medium">
+               <p>the JSON value codec</p>
+              </dd>
+              <dt class="body-small">config</dt>
+              <dd class="body-medium">
+               <p>the writer configuration</p>
+              </dd>
+              <dt class="body-small">out</dt>
+              <dd class="body-medium">
+               <p>the output stream to serialize to</p>
+              </dd>
+              <dt class="body-small">x</dt>
+              <dd class="body-medium">
+               <p>the value to serialize</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Throws</dt>
+              <dd class="body-medium">
+               <div>
+                <div>
+                 <a href="core/JsonWriterException.html">JsonWriterException</a>
+                 <p>if <code>x</code> has strings with illegal surrogate pairs, or non-finite <code>Float</code> or <code>Double</code> values</p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.io.IOException</span>
+                 <p>if writing to <code>out</code> fails</p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.lang.NullPointerException</span>
+                 <p>if <code>x</code>, <code>codec</code>, <code>out</code>, or <code>config</code> is <code>null</code></p>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" id="writeToString-fffff8a1">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">def </span></span><a href="core.html#writeToString-fffff8a1" t="n" class="documentableName ">writeToString</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">x</span>: <span data-unresolved-link="" t="t">A</span>, <span t="k"></span><span data-unresolved-link="" t="n">config</span>: <a href="core/WriterConfig.html" t="t">WriterConfig</a> = ...)(<span t="k">implicit </span><span t="k"></span><span data-unresolved-link="" t="n">codec</span>: <a href="core/JsonValueCodec.html" t="t">JsonValueCodec</a>[<span data-unresolved-link="" t="t">A</span>]): <span data-unresolved-link="" t="t">String</span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Serializes <code>x</code> to a JSON string.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Serializes <code>x</code> to a JSON string.</p>
+              <p>BEWARE: Nested calls of non-reentrant routines in the same thread fail or give wrong results. Use <code>...Reentrant</code> routines for all but the innermost call.</p>
+              <p>To avoid reallocation of internal buffers, set the <code>preferredBufSize</code> option of <code>config</code> to the expected output size if it exceeds 32 KB.</p>
+             </div>
+             <h2 class="h200">Type parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">A</dt>
+              <dd class="body-medium">
+               <p>the type of the value to serialize</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Value parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">codec</dt>
+              <dd class="body-medium">
+               <p>the JSON value codec</p>
+              </dd>
+              <dt class="body-small">config</dt>
+              <dd class="body-medium">
+               <p>the writer configuration</p>
+              </dd>
+              <dt class="body-small">x</dt>
+              <dd class="body-medium">
+               <p>the value to serialize</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Returns</dt>
+              <dd class="body-medium">
+               <p>the JSON string</p>
+              </dd>
+              <dt class="body-small">Throws</dt>
+              <dd class="body-medium">
+               <div>
+                <div>
+                 <a href="core/JsonWriterException.html">JsonWriterException</a>
+                 <p>if <code>x</code> has strings with illegal surrogate pairs, or non-finite <code>Float</code> or <code>Double</code> values</p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.lang.NullPointerException</span>
+                 <p>if <code>x</code>, <code>codec</code>, or <code>config</code> is <code>null</code></p>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" id="writeToStringReentrant-fffff8a1">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">def </span></span><a href="core.html#writeToStringReentrant-fffff8a1" t="n" class="documentableName ">writeToStringReentrant</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">x</span>: <span data-unresolved-link="" t="t">A</span>, <span t="k"></span><span data-unresolved-link="" t="n">config</span>: <a href="core/WriterConfig.html" t="t">WriterConfig</a> = ...)(<span t="k">implicit </span><span t="k"></span><span data-unresolved-link="" t="n">codec</span>: <a href="core/JsonValueCodec.html" t="t">JsonValueCodec</a>[<span data-unresolved-link="" t="t">A</span>]): <span data-unresolved-link="" t="t">String</span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Serializes <code>x</code> to a JSON string.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Serializes <code>x</code> to a JSON string.</p>
+              <p>Allocates a new writer, so it is slower than the pooled version but safe to nest in the same thread.</p>
+             </div>
+             <h2 class="h200">Type parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">A</dt>
+              <dd class="body-medium">
+               <p>the type of the value to serialize</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Value parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">codec</dt>
+              <dd class="body-medium">
+               <p>the JSON value codec</p>
+              </dd>
+              <dt class="body-small">config</dt>
+              <dd class="body-medium">
+               <p>the writer configuration</p>
+              </dd>
+              <dt class="body-small">x</dt>
+              <dd class="body-medium">
+               <p>the value to serialize</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Returns</dt>
+              <dd class="body-medium">
+               <p>the JSON string</p>
+              </dd>
+              <dt class="body-small">Throws</dt>
+              <dd class="body-medium">
+               <div>
+                <div>
+                 <a href="core/JsonWriterException.html">JsonWriterException</a>
+                 <p>if <code>x</code> has strings with illegal surrogate pairs, or non-finite <code>Float</code> or <code>Double</code> values</p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.lang.NullPointerException</span>
+                 <p>if <code>x</code>, <code>codec</code>, or <code>config</code> is <code>null</code></p>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" id="writeToSubArray-c19">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">def </span></span><a href="core.html#writeToSubArray-c19" t="n" class="documentableName ">writeToSubArray</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">x</span>: <span data-unresolved-link="" t="t">A</span>, <span t="k"></span><span data-unresolved-link="" t="n">buf</span>: <span data-unresolved-link="" t="t">Array</span>[<span data-unresolved-link="" t="t">Byte</span>], <span t="k"></span><span data-unresolved-link="" t="n">from</span>: <span data-unresolved-link="" t="t">Int</span>, <span t="k"></span><span data-unresolved-link="" t="n">to</span>: <span data-unresolved-link="" t="t">Int</span>, <span t="k"></span><span data-unresolved-link="" t="n">config</span>: <a href="core/WriterConfig.html" t="t">WriterConfig</a> = ...)(<span t="k">implicit </span><span t="k"></span><span data-unresolved-link="" t="n">codec</span>: <a href="core/JsonValueCodec.html" t="t">JsonValueCodec</a>[<span data-unresolved-link="" t="t">A</span>]): <span data-unresolved-link="" t="t">Int</span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Serializes <code>x</code> to the given byte array slice as UTF-8 encoded JSON.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Serializes <code>x</code> to the given byte array slice as UTF-8 encoded JSON.</p>
+              <p>Reserves space for the longest possible representation of each value before writing it, so it can fail when the output fits: leave at least max(46, <code>config.indentionStep</code> * the maximum nesting depth + 10) spare bytes after the expected end of the output.</p>
+              <p>BEWARE: Nested calls of non-reentrant routines in the same thread fail or give wrong results. Use <code>...Reentrant</code> routines for all but the innermost call.</p>
+             </div>
+             <h2 class="h200">Type parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">A</dt>
+              <dd class="body-medium">
+               <p>the type of the value to serialize</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Value parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">buf</dt>
+              <dd class="body-medium">
+               <p>the byte array to serialize to</p>
+              </dd>
+              <dt class="body-small">codec</dt>
+              <dd class="body-medium">
+               <p>the JSON value codec</p>
+              </dd>
+              <dt class="body-small">config</dt>
+              <dd class="body-medium">
+               <p>the writer configuration</p>
+              </dd>
+              <dt class="body-small">from</dt>
+              <dd class="body-medium">
+               <p>the start index in <code>buf</code> (inclusive)</p>
+              </dd>
+              <dt class="body-small">to</dt>
+              <dd class="body-medium">
+               <p>the end index in <code>buf</code> (exclusive)</p>
+              </dd>
+              <dt class="body-small">x</dt>
+              <dd class="body-medium">
+               <p>the value to serialize</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Returns</dt>
+              <dd class="body-medium">
+               <p>the index after the last byte written to <code>buf</code></p>
+              </dd>
+              <dt class="body-small">Throws</dt>
+              <dd class="body-medium">
+               <div>
+                <div>
+                 <a href="core/JsonWriterException.html">JsonWriterException</a>
+                 <p>if <code>x</code> has strings with illegal surrogate pairs, or non-finite <code>Float</code> or <code>Double</code> values</p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.lang.ArrayIndexOutOfBoundsException</span>
+                 <p>if <code>from</code> or <code>to</code> is outside of <code>buf</code>, <code>from</code> is greater than <code>to</code>, or the output with the reserved space doesn't fit before <code>to</code></p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.lang.NullPointerException</span>
+                 <p>if <code>x</code>, <code>codec</code>, <code>buf</code>, or <code>config</code> is <code>null</code></p>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" id="writeToSubArrayReentrant-c19">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">def </span></span><a href="core.html#writeToSubArrayReentrant-c19" t="n" class="documentableName ">writeToSubArrayReentrant</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">x</span>: <span data-unresolved-link="" t="t">A</span>, <span t="k"></span><span data-unresolved-link="" t="n">buf</span>: <span data-unresolved-link="" t="t">Array</span>[<span data-unresolved-link="" t="t">Byte</span>], <span t="k"></span><span data-unresolved-link="" t="n">from</span>: <span data-unresolved-link="" t="t">Int</span>, <span t="k"></span><span data-unresolved-link="" t="n">to</span>: <span data-unresolved-link="" t="t">Int</span>, <span t="k"></span><span data-unresolved-link="" t="n">config</span>: <a href="core/WriterConfig.html" t="t">WriterConfig</a> = ...)(<span t="k">implicit </span><span t="k"></span><span data-unresolved-link="" t="n">codec</span>: <a href="core/JsonValueCodec.html" t="t">JsonValueCodec</a>[<span data-unresolved-link="" t="t">A</span>]): <span data-unresolved-link="" t="t">Int</span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Serializes <code>x</code> to the given byte array slice as UTF-8 encoded JSON.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Serializes <code>x</code> to the given byte array slice as UTF-8 encoded JSON.</p>
+              <p>Reserves space for the longest possible representation of each value before writing it, so it can fail when the output fits: leave at least max(46, <code>config.indentionStep</code> * the maximum nesting depth + 10) spare bytes after the expected end of the output.</p>
+              <p>Allocates a new writer, so it is slower than the pooled version but safe to nest in the same thread.</p>
+             </div>
+             <h2 class="h200">Type parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">A</dt>
+              <dd class="body-medium">
+               <p>the type of the value to serialize</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Value parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">buf</dt>
+              <dd class="body-medium">
+               <p>the byte array to serialize to</p>
+              </dd>
+              <dt class="body-small">codec</dt>
+              <dd class="body-medium">
+               <p>the JSON value codec</p>
+              </dd>
+              <dt class="body-small">config</dt>
+              <dd class="body-medium">
+               <p>the writer configuration</p>
+              </dd>
+              <dt class="body-small">from</dt>
+              <dd class="body-medium">
+               <p>the start index in <code>buf</code> (inclusive)</p>
+              </dd>
+              <dt class="body-small">to</dt>
+              <dd class="body-medium">
+               <p>the end index in <code>buf</code> (exclusive)</p>
+              </dd>
+              <dt class="body-small">x</dt>
+              <dd class="body-medium">
+               <p>the value to serialize</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Returns</dt>
+              <dd class="body-medium">
+               <p>the index after the last byte written to <code>buf</code></p>
+              </dd>
+              <dt class="body-small">Throws</dt>
+              <dd class="body-medium">
+               <div>
+                <div>
+                 <a href="core/JsonWriterException.html">JsonWriterException</a>
+                 <p>if <code>x</code> has strings with illegal surrogate pairs, or non-finite <code>Float</code> or <code>Double</code> values</p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.lang.ArrayIndexOutOfBoundsException</span>
+                 <p>if <code>from</code> or <code>to</code> is outside of <code>buf</code>, <code>from</code> is greater than <code>to</code>, or the output with the reserved space doesn't fit before <code>to</code></p>
+                </div>
+                <div>
+                 <span data-unresolved-link="">java.lang.NullPointerException</span>
+                 <p>if <code>x</code>, <code>codec</code>, <code>buf</code>, or <code>config</code> is <code>null</code></p>
+                </div>
+               </div>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+       </div>
+      </section>
+     </div>
+    </section>
+   </div>
+  </div>
+ </div>
+</section></div><div id="toc" class="body-small"><div id="toc-container"><span class="toc-title h200">In this article</span><nav class="toc-nav"><ul class="toc-list"><li><a href="#attributes">Attributes</a></li><li><a href="#members-list">Members list</a><ul><li><a href="#Type-members">Type members</a><ul><li><a href="#Classlikes">Classlikes</a></li></ul></li><li><a href="#Value-members">Value members</a><ul><li><a href="#Concrete-methods">Concrete methods</a></li></ul></li></ul></li></ul></nav></div></div></div><div id="footer" class="body-small mobile-footer"><div class="left-container">Generated with</div><div class="right-container"><div class="text"></div></div><div class="text-mobile"></div></div></div></div></body></html>

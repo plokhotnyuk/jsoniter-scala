@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculate with Decimal64 - jsoniter-scala</title>
+<meta name="description" content="Calculate an invoice without errors of Double, and without allocations of BigDecimal. Decimal64 is for Scala 3 only.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details open>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../../docs/tutorials/getting-started.html">Getting started</a></li>
+<li><a href="../../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../../docs/tutorials/runtime-configuration.html">Use runtime configuration</a></li>
+<li><a href="../../docs/tutorials/algebraic-data-types.html">Derive codecs for algebraic data types</a></li>
+<li><a href="../../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../../docs/tutorials/decimal64.html" aria-current="page">Calculate with Decimal64</a></li>
+<li><a href="../../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../../docs/how-tos/rename-names.html">Rename fields, classes, and enum values</a></li>
+<li><a href="../../docs/how-tos/adt-representations.html">Choose a representation of ADTs</a></li>
+<li><a href="../../docs/how-tos/default-and-null-values.html">Control default, empty, and null values</a></li>
+<li><a href="../../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../../docs/how-tos/flat-objects.html">Flatten nested objects</a></li>
+<li><a href="../../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../../docs/how-tos/schemaless-json.html">Parse schemaless JSON</a></li>
+<li><a href="../../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../../docs/how-tos/binary-data.html">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
+<li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
+<li><a href="../../docs/how-tos/huge-files.html">Process huge files and streams</a></li>
+<li><a href="../../docs/how-tos/compilation-time.html">Reduce compilation time and size of codecs</a></li>
+<li><a href="../../docs/how-tos/stable-json.html">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../../docs/how-tos/run-benchmarks.html">Run benchmarks</a></li>
+<li><a href="../../docs/how-tos/performance.html">Squeeze more performance</a></li>
+</ul>
+</details>
+<details>
+<summary>Reference</summary>
+<ul>
+<li><a href="../../docs/reference/features.html">Features and limitations</a></li>
+<li><a href="../../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../../docs/reference/supported-types.html">Supported types</a></li>
+<li><a href="../../docs/reference/routines.html">Parsing and serialization routines</a></li>
+<li><a href="../../docs/reference/make-methods.html">Methods for codec derivation</a></li>
+<li><a href="../../docs/reference/codec-options.html">Codec options</a></li>
+<li><a href="../../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../../docs/reference/reader-and-writer.html">JsonReader and JsonWriter</a></li>
+<li><a href="../../docs/reference/decimal64.html">Decimal64</a></li>
+<li><a href="../../docs/reference/opt.html">Opt</a></li>
+<li><a href="../../docs/reference/circe.html">Booster for circe</a></li>
+<li><a href="../../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details>
+<summary>Project</summary>
+<ul>
+<li><a href="../../docs/project/about.html">About the project</a></li>
+<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../../docs/project/known-issues.html">Known issues</a></li>
+<li><a href="../../docs/project/reporting.html">Report an issue</a></li>
+<li><a href="../../docs/project/contributing.html">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="calculate-with-decimal64">Calculate with Decimal64</h1>
+<p>Calculate an invoice without errors of <code>Double</code>, and without allocations of <code>BigDecimal</code>. <code>Decimal64</code> is for Scala 3 only.</p>
+<h2 id="add-dependencies">Add dependencies</h2>
+<p>Add one more module to those from <a href="getting-started.html">Getting started</a>:</p>
+<pre class="code"><code class="language-scala"><span class="c">//&gt; using dep com.github.plokhotnyuk.jsoniter-scala::jsoniter-scala-decimal64::2.46.0</span></code></pre>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.decimal64._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._
+<span class="k">import</span> java.math.<span class="t">RoundingMode</span></code></pre>
+<h2 id="see-the-problem">See the problem</h2>
+<pre class="code"><code class="language-scala">println(<span class="n">0.1</span> + <span class="n">0.2</span>)
+<span class="c">// 0.30000000000000004</span>
+println((<span class="t">Decimal64</span>.fromString(<span class="s">&quot;0.1&quot;</span>) + <span class="t">Decimal64</span>.fromString(<span class="s">&quot;0.2&quot;</span>)).show)
+<span class="c">// 0.3</span></code></pre>
+<p>It isn't only about money. Here <code>Double</code> selects a wrong bucket of a histogram:</p>
+<pre class="code"><code class="language-scala">println((<span class="n">0.3</span> / <span class="n">0.1</span>).toInt)
+<span class="c">// 2</span>
+println((<span class="t">Decimal64</span>.fromString(<span class="s">&quot;0.3&quot;</span>) / <span class="t">Decimal64</span>.fromString(<span class="s">&quot;0.1&quot;</span>)).toInt)
+<span class="c">// 3</span></code></pre>
+<p>Print by <code>show</code>, because <code>Decimal64</code> is stored as <code>Long</code>, and <code>toString</code> prints its bits.</p>
+<h2 id="parse-an-invoice">Parse an invoice</h2>
+<p>Codecs are derived as for other types:</p>
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Line</span>(name: <span class="t">String</span>, price: <span class="t">Decimal64</span>, quantity: <span class="t">Int</span>)
+
+<span class="k">case</span> <span class="k">class</span> <span class="t">Invoice</span>(lines: <span class="t">Array</span>[<span class="t">Line</span>], taxRate: <span class="t">Decimal64</span>)
+
+<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Invoice</span>] = <span class="t">JsonCodecMaker</span>.make
+
+<span class="k">val</span> invoice = readFromString[<span class="t">Invoice</span>](
+  <span class="s">&quot;&quot;&quot;{&quot;lines&quot;:[{&quot;name&quot;:&quot;Mixer&quot;,&quot;price&quot;:299.99,&quot;quantity&quot;:1},{&quot;name&quot;:&quot;Whisk&quot;,&quot;price&quot;:4.55,&quot;quantity&quot;:3}],&quot;taxRate&quot;:0.0825}&quot;&quot;&quot;</span>
+)</code></pre>
+<h2 id="calculate-totals">Calculate totals</h2>
+<pre class="code"><code class="language-scala"><span class="k">def</span> subtotal(x: <span class="t">Invoice</span>): <span class="t">Decimal64</span> = {
+  <span class="k">var</span> sum = <span class="t">Decimal64</span>.<span class="t">Zero</span>
+  x.lines.foreach(line =&gt; sum += line.price * <span class="t">Decimal64</span>.fromInt(line.quantity))
+  sum
+}</code></pre>
+<pre class="code"><code class="language-scala">println(subtotal(invoice).show)
+<span class="c">// 313.64</span></code></pre>
+<p>Numbers from other types are converted explicitly, so no digits can be lost silently.</p>
+<h2 id="round-money">Round money</h2>
+<p>The tax has more than 2 digits after the decimal point. <code>multiply</code> rounds the exact product once, by the mode that your
+rules require:</p>
+<pre class="code"><code class="language-scala"><span class="k">val</span> tax = subtotal(invoice).multiply(invoice.taxRate, <span class="n">2</span>, <span class="t">RoundingMode</span>.<span class="t">HALF_UP</span>)
+<span class="k">val</span> total = subtotal(invoice) + tax</code></pre>
+<pre class="code"><code class="language-scala">println((subtotal(invoice) * invoice.taxRate).show)
+<span class="c">// 25.8753</span>
+println(tax.show)
+<span class="c">// 25.88</span></code></pre>
+<p>Two separate roundings can give a wrong result:</p>
+<pre class="code"><code class="language-scala"><span class="k">val</span> x = <span class="t">Decimal64</span>.fromString(<span class="s">&quot;5.3&quot;</span>)
+<span class="k">val</span> y = <span class="t">Decimal64</span>.fromString(<span class="s">&quot;0.2830188679245283&quot;</span>) <span class="c">// the exact product is 1.49999999999999999</span></code></pre>
+<pre class="code"><code class="language-scala">println((x * y).round(<span class="n">0</span>, <span class="t">RoundingMode</span>.<span class="t">HALF_UP</span>).show)
+<span class="c">// 2</span>
+println(x.multiply(y, <span class="n">0</span>, <span class="t">RoundingMode</span>.<span class="t">HALF_UP</span>).show)
+<span class="c">// 1</span></code></pre>
+<p>Cash in some countries has steps of 0.05. Round to them by <code>roundTo</code>:</p>
+<pre class="code"><code class="language-scala">println(total.roundTo(<span class="t">Decimal64</span>.fromString(<span class="s">&quot;0.05&quot;</span>), <span class="t">RoundingMode</span>.<span class="t">HALF_EVEN</span>).show)
+<span class="c">// 339.5</span></code></pre>
+<h2 id="format-for-people">Format for people</h2>
+<p>The <code>d64</code> interpolator works like <code>f</code>:</p>
+<pre class="code"><code class="language-scala">println(d64<span class="s">&quot;Total: $$$total%,.2f&quot;</span>)
+<span class="c">// Total: $339.52</span></code></pre>
+<p>It uses the default locale of the program.</p>
+<h2 id="prevent-mistakes-by-units">Prevent mistakes by units</h2>
+<p>Nothing stops you from adding a price to a number of shares. Units of measurement do that in compile time, and cost
+nothing in runtime. Declare one product, and the compiler works out types of divisions too:</p>
+<pre class="code"><code class="language-scala"><span class="k">type</span> <span class="t">Price</span> = <span class="t">Decimal64Of</span>[<span class="s">&quot;USD/share&quot;</span>]
+<span class="k">type</span> <span class="t">Shares</span> = <span class="t">Decimal64Of</span>[<span class="s">&quot;share&quot;</span>]
+
+<span class="k">object</span> <span class="t">Units</span> {
+  <span class="k">given</span> cash: <span class="t">UnitProduct</span>[<span class="s">&quot;USD/share&quot;</span>, <span class="s">&quot;share&quot;</span>, <span class="s">&quot;USD&quot;</span>] = <span class="t">UnitProduct</span>.of
+}
+
+<span class="k">import</span> <span class="t">Units</span>.<span class="k">given</span>
+
+<span class="k">case</span> <span class="k">class</span> <span class="t">Trade</span>(price: <span class="t">Price</span>, shares: <span class="t">Shares</span>)
+
+<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Trade</span>]] = <span class="t">JsonCodecMaker</span>.make
+
+<span class="k">def</span> averagePrice(trades: <span class="t">List</span>[<span class="t">Trade</span>]): <span class="t">Price</span> =
+  trades.map(t =&gt; t.price * t.shares).total / trades.map(_.shares).total
+
+<span class="k">val</span> trades = readFromString[<span class="t">List</span>[<span class="t">Trade</span>]](<span class="s">&quot;&quot;&quot;[{&quot;price&quot;:10.5,&quot;shares&quot;:100},{&quot;price&quot;:11,&quot;shares&quot;:300}]&quot;&quot;&quot;</span>)</code></pre>
+<pre class="code"><code class="language-scala">println(averagePrice(trades).show)
+<span class="c">// 10.875</span></code></pre>
+<p>Swap sides of the division, or mix units in a sum, and it isn't compiled:</p>
+<pre class="code"><code class="language-scala">trades.head.price + trades.head.shares
+<span class="c">// error:</span>
+<span class="c">// Found:    (Trade#shares : Shares)</span>
+<span class="c">// Required: com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64.Of[</span>
+<span class="c">//   (&quot;USD/share&quot; : String)]</span>
+<span class="c">// trades.head.price + trades.head.shares</span>
+<span class="c">//                     ^^^^^^^^^^^^^^^^^^</span></code></pre>
+<h2 id="know-the-limits">Know the limits</h2>
+<p>A number has up to 16 digits, others are rounded half to even. If you need more, or trailing zeros should be kept, use
+<code>BigDecimal</code>. <code>fromStringExact</code> throws an exception instead of rounding:</p>
+<pre class="code"><code class="language-scala">println(<span class="t">Decimal64</span>.fromString(<span class="s">&quot;1234567890.123456789&quot;</span>).show)
+<span class="c">// 1.234567890123457E+9</span></code></pre>
+<p>See <a href="../reference/decimal64.html">the reference</a> for all operations.</p>
+<h2 id="challenge">Challenge</h2>
+<ul>
+<li><strong>Warm-up.</strong> Split a bill of $100 between 3 friends, by cents. Who pays the last one?</li>
+<li><strong>Twist.</strong> You save $1000 at 5% per year, and the bank rounds the balance to cents every year. When is it doubled?</li>
+<li><strong>Boss level.</strong> Travel with units: declare a <code>UnitProduct</code> for an exchange rate, and convert the total of trades from USD to
+EUR. What does the compiler say when you multiply by the rate twice?</li>
+</ul>
+<details>
+<summary>Show a solution of the boss level</summary>
+<pre class="code"><code class="language-scala"><span class="k">object</span> <span class="t">Rates</span> {
+  <span class="k">given</span> exchange: <span class="t">UnitProduct</span>[<span class="s">&quot;USD&quot;</span>, <span class="s">&quot;EUR/USD&quot;</span>, <span class="s">&quot;EUR&quot;</span>] = <span class="t">UnitProduct</span>.of
+}
+
+<span class="k">import</span> <span class="t">Rates</span>.<span class="k">given</span>
+
+<span class="k">val</span> rate: <span class="t">Decimal64Of</span>[<span class="s">&quot;EUR/USD&quot;</span>] = <span class="t">Decimal64</span>.fromString(<span class="s">&quot;0.9&quot;</span>).as[<span class="s">&quot;EUR/USD&quot;</span>]
+<span class="k">val</span> euros: <span class="t">Decimal64Of</span>[<span class="s">&quot;EUR&quot;</span>] = trades.map(t =&gt; t.price * t.shares).total * rate</code></pre>
+<pre class="code"><code class="language-scala">println(euros.show)
+<span class="c">// 3915</span></code></pre>
+<pre class="code"><code class="language-scala">euros * rate
+<span class="c">// error:</span>
+<span class="c">// cannot multiply numbers with units (&quot;EUR&quot; : String) and (&quot;EUR/USD&quot; : String), define a given UnitProduct for them.</span>
+<span class="c">// I found:</span>
+<span class="c">// </span>
+<span class="c">//     com.github.plokhotnyuk.jsoniter_scala.decimal64.CanMultiply.swapped[</span>
+<span class="c">//       (&quot;EUR&quot; : String), (&quot;EUR/USD&quot; : String), Any](</span>
+<span class="c">//       /* missing */</span>
+<span class="c">//         summon[</span>
+<span class="c">//           com.github.plokhotnyuk.jsoniter_scala.decimal64.UnitProduct[</span>
+<span class="c">//             (&quot;EUR/USD&quot; : String), (&quot;EUR&quot; : String), Any]</span>
+<span class="c">//         ]</span>
+<span class="c">//       ,</span>
+<span class="c">//     ???, ???)</span>
+<span class="c">// </span>
+<span class="c">// But no implicit values were found that match type com.github.plokhotnyuk.jsoniter_scala.decimal64.UnitProduct[</span>
+<span class="c">//   (&quot;EUR/USD&quot; : String), (&quot;EUR&quot; : String), Any].</span>
+<span class="c">// euros * rate</span>
+<span class="c">//         ^^^^</span></code></pre>
+</details>
+
+<footer>
+<div class="siblings"><a href="../../docs/tutorials/custom-codecs.html"><small>Previous</small>Write custom value and key codecs</a><a href="../../docs/tutorials/opt.html"><small>Next</small>Store optional values with Opt</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/tutorials/decimal64.md">Improve this page</a>
+</footer>
+</main>
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#add-dependencies">Add dependencies</a></li>
+<li><a href="#see-the-problem">See the problem</a></li>
+<li><a href="#parse-an-invoice">Parse an invoice</a></li>
+<li><a href="#calculate-totals">Calculate totals</a></li>
+<li><a href="#round-money">Round money</a></li>
+<li><a href="#format-for-people">Format for people</a></li>
+<li><a href="#prevent-mistakes-by-units">Prevent mistakes by units</a></li>
+<li><a href="#know-the-limits">Know the limits</a></li>
+<li><a href="#challenge">Challenge</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>

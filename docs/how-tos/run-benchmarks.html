@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run benchmarks - jsoniter-scala</title>
+<meta name="description" content="Get numbers for your own hardware and JVM. Commands start from the root of the repository.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../../docs/tutorials/getting-started.html">Getting started</a></li>
+<li><a href="../../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../../docs/tutorials/runtime-configuration.html">Use runtime configuration</a></li>
+<li><a href="../../docs/tutorials/algebraic-data-types.html">Derive codecs for algebraic data types</a></li>
+<li><a href="../../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../../docs/tutorials/decimal64.html">Calculate with Decimal64</a></li>
+<li><a href="../../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details open>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../../docs/how-tos/rename-names.html">Rename fields, classes, and enum values</a></li>
+<li><a href="../../docs/how-tos/adt-representations.html">Choose a representation of ADTs</a></li>
+<li><a href="../../docs/how-tos/default-and-null-values.html">Control default, empty, and null values</a></li>
+<li><a href="../../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../../docs/how-tos/flat-objects.html">Flatten nested objects</a></li>
+<li><a href="../../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../../docs/how-tos/schemaless-json.html">Parse schemaless JSON</a></li>
+<li><a href="../../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../../docs/how-tos/binary-data.html">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
+<li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
+<li><a href="../../docs/how-tos/huge-files.html">Process huge files and streams</a></li>
+<li><a href="../../docs/how-tos/compilation-time.html">Reduce compilation time and size of codecs</a></li>
+<li><a href="../../docs/how-tos/stable-json.html">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../../docs/how-tos/run-benchmarks.html" aria-current="page">Run benchmarks</a></li>
+<li><a href="../../docs/how-tos/performance.html">Squeeze more performance</a></li>
+</ul>
+</details>
+<details>
+<summary>Reference</summary>
+<ul>
+<li><a href="../../docs/reference/features.html">Features and limitations</a></li>
+<li><a href="../../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../../docs/reference/supported-types.html">Supported types</a></li>
+<li><a href="../../docs/reference/routines.html">Parsing and serialization routines</a></li>
+<li><a href="../../docs/reference/make-methods.html">Methods for codec derivation</a></li>
+<li><a href="../../docs/reference/codec-options.html">Codec options</a></li>
+<li><a href="../../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../../docs/reference/reader-and-writer.html">JsonReader and JsonWriter</a></li>
+<li><a href="../../docs/reference/decimal64.html">Decimal64</a></li>
+<li><a href="../../docs/reference/opt.html">Opt</a></li>
+<li><a href="../../docs/reference/circe.html">Booster for circe</a></li>
+<li><a href="../../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details>
+<summary>Project</summary>
+<ul>
+<li><a href="../../docs/project/about.html">About the project</a></li>
+<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../../docs/project/known-issues.html">Known issues</a></li>
+<li><a href="../../docs/project/reporting.html">Report an issue</a></li>
+<li><a href="../../docs/project/contributing.html">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="run-benchmarks">Run benchmarks</h1>
+<p>Get numbers for your own hardware and JVM. Commands start from the root of
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">the repository</a>.</p>
+<h2 id="take-the-first-run">Take the first run</h2>
+<p>Run one benchmark on JVM:</p>
+<pre class="code"><code class="language-sh">sbt 'jsoniter-scala-benchmarkJVM/Jmh/run TwitterAPIReading.jsoniterScala'</code></pre>
+<p>The score is a number of messages per second. The last argument is a regular expression, so <code>.*Reading.*</code> runs all
+benchmarks of parsing.</p>
+<p>Benchmarks are in 3 packages: <code>benchmark.json</code>, <code>benchmark.decimal64</code>, and <code>benchmark.opt</code>. The last 2 are for Scala 3 only,
+so add <code>++3.9.0!</code> before the command.</p>
+<h2 id="prepare-the-machine">Prepare the machine</h2>
+<p>Noise can be larger than a difference that you look for. So stop other programs, and connect a laptop to power. On Linux,
+also turn on the <code>performance</code> mode of CPU:</p>
+<pre class="code"><code class="language-sh">for i in $(ls /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor); do echo performance | sudo tee $i; done</code></pre>
+<p>Check the frequency:</p>
+<pre class="code"><code class="language-sh">cat /proc/cpuinfo | grep -i mhz</code></pre>
+<p>List running services, and clear caches in memory:</p>
+<pre class="code"><code class="language-sh">sudo systemctl list-units --state running
+sync &amp;&amp; echo 3 | sudo tee /proc/sys/vm/drop_caches</code></pre>
+<h2 id="select-data">Select data</h2>
+<p>Many benchmarks have parameters. Set them by <code>-p</code>:</p>
+<pre class="code"><code class="language-sh">sbt 'jsoniter-scala-benchmarkJVM/Jmh/run -p size=1,10,100,1000 ArrayOf.*'</code></pre>
+<ul>
+<li><code>size</code> is a number of values, or of characters</li>
+<li><code>digits</code> is a number of digits in operands of <code>Decimal64</code></li>
+<li><code>emptyPercent</code> is a percent of empty values for <code>Opt</code>, 25 by default</li>
+</ul>
+<p>For <code>Decimal64</code> and <code>Opt</code> use more than 10000 values, because the CPU remembers shorter sequences. Also use 3 forks to see
+differences between runs of JVM. Build a single file for long runs:</p>
+<pre class="code"><code class="language-sh">sbt ++3.9.0! jsoniter-scala-benchmarkJVM/assembly
+java -jar jsoniter-scala-benchmark/jvm/target/scala-3.9.0/benchmarks.jar -f 3 -p size=65536 -p digits=4,8,16 -rf json -rff decimal64.json 'benchmark.decimal64.*'
+java -jar jsoniter-scala-benchmark/jvm/target/scala-3.9.0/benchmarks.jar -f 3 -p size=65536 -prof gc -rf json -rff opt.json 'benchmark.opt.*'</code></pre>
+<p>Scores of <code>Decimal64</code> are arrays per second. Print them as millions of operations per second:</p>
+<pre class="code"><code class="language-sh">jq -r '.[] | .params as $p | [(.benchmark | split(<span class="s">&quot;.&quot;</span>)[-2:] | join(<span class="s">&quot;.&quot;</span>)), $p.digits, (.primaryMetric.score * ($p.size | tonumber) / 1e6 | round)] | @tsv' decimal64.json</code></pre>
+<p>Results in JSON can be plotted by <a href="https://jmh.morethan.io/">JMH Visualizer</a>.</p>
+<h2 id="find-reasons-by-profilers">Find reasons by profilers</h2>
+<table>
+<thead>
+<tr><th>Question</th><th>Profiler</th><th>Where it works</th></tr>
+</thead>
+<tbody>
+<tr><td>How much memory is allocated?</td><td data-label="Profiler"><code>-prof gc</code></td><td data-label="Where it works">Everywhere</td></tr>
+<tr><td>Which methods are slow?</td><td data-label="Profiler"><code>-prof async</code></td><td data-label="Where it works">Linux and macOS, needs <a href="https://github.com/async-profiler/async-profiler">async-profiler</a></td></tr>
+<tr><td>What happened in JVM?</td><td data-label="Profiler"><code>-prof jfr</code></td><td data-label="Where it works">Everywhere</td></tr>
+<tr><td>Does CPU wait for memory, or mispredict branches?</td><td data-label="Profiler"><code>-prof perfnorm</code></td><td data-label="Where it works">Linux</td></tr>
+<tr><td>Which instructions are hot?</td><td data-label="Profiler"><code>-prof perfasm</code></td><td data-label="Where it works">Linux, needs <a href="https://builds.shipilev.net/hsdis/">hsdis</a></td></tr>
+</tbody>
+</table>
+<p>Start from allocations:</p>
+<pre class="code"><code class="language-sh">sbt 'jsoniter-scala-benchmarkJVM/Jmh/run -prof gc .*Reading.*'</code></pre>
+<p>Then get flame graphs. On Linux allow to capture frames of the kernel before that:</p>
+<pre class="code"><code class="language-sh">sudo sysctl kernel.perf_event_paranoid=1
+sudo sysctl kernel.kptr_restrict=0
+sbt 'jsoniter-scala-benchmarkJVM/Jmh/run -prof <span class="s">&quot;async:dir=target/async-reports;output=flamegraph;libPath=/opt/async-profiler/lib/libasyncProfiler.so&quot;</span> -jvmArgsAppend <span class="s">&quot;-XX:+UnlockDiagnosticVMOptions -XX:+DebugNonSafepoints&quot;</span> TwitterAPIReading.jsoniterScala'</code></pre>
+<p>They are in <code>jsoniter-scala-benchmark/jvm/target/async-reports</code>. Use JDK 21 or later, because earlier ones have
+<a href="https://bugs.openjdk.org/browse/JDK-8201516">a bug</a> that breaks reports with <code>DebugNonSafepoints</code>.</p>
+<p>Record events of JVM:</p>
+<pre class="code"><code class="language-sh">sbt 'jsoniter-scala-benchmarkJVM/Jmh/run -prof <span class="s">&quot;jfr:dir=target/jfr-reports&quot;</span> -wi 10 -i 60 TwitterAPIReading.jsoniterScala'</code></pre>
+<p>Count events of CPU per message, and select them from the output of <code>perf list</code> when you need others:</p>
+<pre class="code"><code class="language-sh">sbt 'jsoniter-scala-benchmarkJVM/Jmh/run -prof perfnorm TwitterAPIReading.jsoniterScala'
+sbt 'jsoniter-scala-benchmarkJVM/Jmh/run -t 16 -prof <span class="s">&quot;perfnorm:event=cycles,instructions,cache-misses,cycle_activity.stalls_total,cycle_activity.stalls_mem_any&quot;</span> TwitterAPIReading.jsoniterScala'</code></pre>
+<p>Print machine code of the hottest methods:</p>
+<pre class="code"><code class="language-sh">sbt 'jsoniter-scala-benchmarkJVM/Jmh/run -prof perfasm -wi 10 -i 10 -p size=128 BigIntReading.jsoniterScala'</code></pre>
+<h2 id="learn-more-options">Learn more options</h2>
+<pre class="code"><code class="language-sh">sbt 'jsoniter-scala-benchmarkJVM/Jmh/run -h'
+sbt 'jsoniter-scala-benchmarkJVM/Jmh/run -lprof'
+sbt 'jsoniter-scala-benchmarkJVM/Jmh/run -prof gc:help'
+sbt 'jsoniter-scala-benchmarkJVM/Jmh/run -lrf'</code></pre>
+<p>They print all options, available profilers, options of a profiler, and formats of results. To write your own benchmarks,
+read <a href="https://github.com/openjdk/jmh/tree/master/jmh-samples/src/main/java/org/openjdk/jmh/samples">samples of JMH</a>, and
+blogs of <a href="https://shipilev.net/">Aleksey Shipilёv</a> and
+<a href="https://psy-lob-saw.blogspot.com/p/jmh-related-posts.html">Nitsan Wakart</a>.</p>
+<h2 id="run-in-browsers">Run in browsers</h2>
+<p>Open ready benchmarks for <a href="https://plokhotnyuk.github.io/jsoniter-scala/scala-3-fullopt.html">JS</a>, or for
+<a href="https://plokhotnyuk.github.io/jsoniter-scala/scala-3-fulllink.html">Wasm</a>. The batch mode stores results to a <code>.zip</code> file.</p>
+<p>To build them from sources, use JDK 17 or later:</p>
+<pre class="code"><code class="language-sh">sbt -DassemblyJSBenchmarks ++3.9.0 jsoniter-scala-benchmarkJS/fullOptJS
+sbt -DassemblyWASMBenchmarks ++3.9.0 jsoniter-scala-benchmarkJS/fullLinkJS</code></pre>
+<p>Optimize Wasm by <a href="https://github.com/WebAssembly/binaryen">Binaryen</a>:</p>
+<pre class="code"><code class="language-sh">wasm-opt --all-features --disable-custom-descriptors --disable-compact-imports -O3 main.wasm -o main-o3.wasm</code></pre>
+<p>Publish the page, for example to GitHub Pages, and open it in a browser. Merge unpacked results to one file:</p>
+<pre class="code"><code class="language-sh">jq -s '[.[][]]' firefox/*.json &gt;firefox.json</code></pre>
+<h2 id="run-with-scala-native">Run with Scala Native</h2>
+<p>Benchmarks for Scala 3 are run by <a href="https://github.com/wojciechmazur/scala-microbench-harness">Scala MicroBench Harness</a>.
+It has the same main options as JMH, but no profilers. Test and build them:</p>
+<pre class="code"><code class="language-sh">sbt ++3.9.0! jsoniter-scala-benchmarkNative/test
+sbt ++3.9.0! jsoniter-scala-benchmarkNative/nativeLink</code></pre>
+<p>List them, then run:</p>
+<pre class="code"><code class="language-sh">jsoniter-scala-benchmark/native/target/scala-3.9.0/jsoniter-scala-benchmark -l
+jsoniter-scala-benchmark/native/target/scala-3.9.0/jsoniter-scala-benchmark -f 1 -t 1 -p size=128 -rf json -rff scala-native.json 'TwitterAPIReading|ArrayOfLongsReading'</code></pre>
+<p>Merge results with those of JVM by <code>jq -s '[.[][]]' jvm.json scala-native.json &gt;all.json</code>.</p>
+<p>Compact headers of objects are used on 64-bit platforms. To compare with 16-byte headers, copy the built file, stop the sbt
+server, and build again:</p>
+<pre class="code"><code class="language-sh">sbt -Dscalanative.internal.compactObjectHeaders=false ++3.9.0! jsoniter-scala-benchmarkNative/nativeLink</code></pre>
+<h2 id="measure-compilation-time">Measure compilation time</h2>
+<ul>
+<li><a href="https://github.com/stephennancekivell/circe-argonaut-compile-times">circe-argonaut-compile-times</a> compares deeply
+nested classes with argonaut, circe, and play-json</li>
+<li><a href="https://github.com/pme123/scala3-compile-tests">scala3-compile-tests</a> compares Scala 3 enums with circe</li>
+<li><a href="https://www.youtube.com/watch?v=scWvlO_fb78">A talk of Mateusz Kubuszok</a>, co-author of
+<a href="https://github.com/scalalandio/chimney">Chimney</a>, explains how a trick from jsoniter-scala makes derivation faster</li>
+</ul>
+<p>To make your code compile faster, see <a href="compilation-time.html">the how-to</a>.</p>
+<h2 id="go-further">Go further</h2>
+<ul>
+<li>Apply <a href="performance.html">ways to squeeze more performance</a>, and measure again</li>
+<li>Compare with <a href="../../benchmarks/index.html">our results</a></li>
+<li><a href="../project/contributing.html#add-a-benchmark">Add your own benchmark</a> to the repository</li>
+</ul>
+<h2 id="see-other-comparisons">See other comparisons</h2>
+<ul>
+<li><a href="https://github.com/kostya/benchmarks/tree/master#json">kostya/benchmarks</a>: parsers for many programming languages</li>
+<li><a href="https://github.com/simdjson/simdjson-java/pull/31">simdjson-java</a>: the fastest parsers for Java</li>
+<li><a href="https://github.com/sirthias/borer/pull/30">borer</a>: parsers for Scala, with messages of real APIs</li>
+<li><a href="https://github.com/dkomanov/scala-serialization/pull/8">scala-serialization</a> and
+<a href="https://github.com/saint1991/serialization-benchmark">serialization-benchmark</a>: binary and text formats for Scala</li>
+<li><a href="https://github.com/tkrs/json-bench">json-bench</a>: serializers for Scala, with synthetic messages</li>
+<li><a href="https://github.com/yanns/scala-json-parsers-performance">scala-json-parsers-performance</a>: parsing from strings</li>
+<li><a href="https://github.com/guillaumebort/mison/pull/1">mison</a>: a filter that finds fields without parsing of everything</li>
+</ul>
+
+<footer>
+<div class="siblings"><a href="../../docs/how-tos/platforms.html"><small>Previous</small>Build for Scala.js, Scala Native, and GraalVM native images</a><a href="../../docs/how-tos/performance.html"><small>Next</small>Squeeze more performance</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/how-tos/run-benchmarks.md">Improve this page</a>
+</footer>
+</main>
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#take-the-first-run">Take the first run</a></li>
+<li><a href="#prepare-the-machine">Prepare the machine</a></li>
+<li><a href="#select-data">Select data</a></li>
+<li><a href="#find-reasons-by-profilers">Find reasons by profilers</a></li>
+<li><a href="#learn-more-options">Learn more options</a></li>
+<li><a href="#run-in-browsers">Run in browsers</a></li>
+<li><a href="#run-with-scala-native">Run with Scala Native</a></li>
+<li><a href="#measure-compilation-time">Measure compilation time</a></li>
+<li><a href="#go-further">Go further</a></li>
+<li><a href="#see-other-comparisons">See other comparisons</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>

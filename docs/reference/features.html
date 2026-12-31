@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Features and limitations - jsoniter-scala</title>
+<meta name="description" content="A map of what the library can do, with links to details. See also comparison with other libraries.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../../docs/tutorials/getting-started.html">Getting started</a></li>
+<li><a href="../../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../../docs/tutorials/runtime-configuration.html">Use runtime configuration</a></li>
+<li><a href="../../docs/tutorials/algebraic-data-types.html">Derive codecs for algebraic data types</a></li>
+<li><a href="../../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../../docs/tutorials/decimal64.html">Calculate with Decimal64</a></li>
+<li><a href="../../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../../docs/how-tos/rename-names.html">Rename fields, classes, and enum values</a></li>
+<li><a href="../../docs/how-tos/adt-representations.html">Choose a representation of ADTs</a></li>
+<li><a href="../../docs/how-tos/default-and-null-values.html">Control default, empty, and null values</a></li>
+<li><a href="../../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../../docs/how-tos/flat-objects.html">Flatten nested objects</a></li>
+<li><a href="../../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../../docs/how-tos/schemaless-json.html">Parse schemaless JSON</a></li>
+<li><a href="../../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../../docs/how-tos/binary-data.html">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
+<li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
+<li><a href="../../docs/how-tos/huge-files.html">Process huge files and streams</a></li>
+<li><a href="../../docs/how-tos/compilation-time.html">Reduce compilation time and size of codecs</a></li>
+<li><a href="../../docs/how-tos/stable-json.html">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../../docs/how-tos/run-benchmarks.html">Run benchmarks</a></li>
+<li><a href="../../docs/how-tos/performance.html">Squeeze more performance</a></li>
+</ul>
+</details>
+<details open>
+<summary>Reference</summary>
+<ul>
+<li><a href="../../docs/reference/features.html" aria-current="page">Features and limitations</a></li>
+<li><a href="../../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../../docs/reference/supported-types.html">Supported types</a></li>
+<li><a href="../../docs/reference/routines.html">Parsing and serialization routines</a></li>
+<li><a href="../../docs/reference/make-methods.html">Methods for codec derivation</a></li>
+<li><a href="../../docs/reference/codec-options.html">Codec options</a></li>
+<li><a href="../../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../../docs/reference/reader-and-writer.html">JsonReader and JsonWriter</a></li>
+<li><a href="../../docs/reference/decimal64.html">Decimal64</a></li>
+<li><a href="../../docs/reference/opt.html">Opt</a></li>
+<li><a href="../../docs/reference/circe.html">Booster for circe</a></li>
+<li><a href="../../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details>
+<summary>Project</summary>
+<ul>
+<li><a href="../../docs/project/about.html">About the project</a></li>
+<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../../docs/project/known-issues.html">Known issues</a></li>
+<li><a href="../../docs/project/reporting.html">Report an issue</a></li>
+<li><a href="../../docs/project/contributing.html">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="features-and-limitations">Features and limitations</h1>
+<p>A map of what the library can do, with links to details. See also <a href="../project/comparison.html">comparison with other libraries</a>.</p>
+<h2 id="safety">Safety</h2>
+<ul>
+<li><a href="security.html">Limits</a> for numbers, maps, sets, and buffers protect from DoS attacks by default</li>
+<li>Only classes that were known in compile time are created, so JSON can't run other code</li>
+<li>Parsing stops at the first error, and shows its offset with <a href="runtime-configuration.html">a dump of bytes around it</a></li>
+<li>Duplicated fields are errors, and unknown fields <a href="codec-options.html#parsing-of-fields">can be errors too</a></li>
+<li>Codecs never write or return <code>null</code> by surprise: it is accepted only for optional values, collections, and fields with
+default values that aren't <code>null</code></li>
+</ul>
+<h2 id="correctness">Correctness</h2>
+<ul>
+<li>JSON is parsed and written by the latest standard, RFC 8259</li>
+<li>Illegal characters in strings are errors, and are never replaced silently</li>
+<li><code>Float</code> and <code>Double</code> are written by the shortest text that keeps the exact value</li>
+<li>Numbers that are too long for <code>Float</code> and <code>Double</code> are rounded half-even</li>
+</ul>
+<h2 id="speed">Speed</h2>
+<ul>
+<li>JSON is converted directly between UTF-8 bytes and your types, without trees, reflection, or hash maps of fields</li>
+<li>Primitive values aren't boxed</li>
+<li>Objects are parsed faster when their keys have the same order as fields of the class. Codecs write them in that order</li>
+<li><a href="decimal64.html"><code>Decimal64</code></a> and <a href="opt.html"><code>Opt</code></a> store decimal numbers and optional values without allocations</li>
+<li><a href="circe.html">The booster</a> makes circe faster</li>
+</ul>
+<h2 id="productivity">Productivity</h2>
+<ul>
+<li>One line derives a codec for <a href="supported-types.html">a type with all nested ones</a>, including generic and recursive types</li>
+<li>Your types don't change: macros only add codecs, and annotations are optional</li>
+<li><a href="../tutorials/custom-codecs.html">Custom codecs</a> are used automatically when they are in scope</li>
+<li><a href="make-methods.html">Ready configurations</a> match circe, OpenAPI, and other common styles</li>
+<li><a href="make-methods.html#print-generated-code">Generated code can be printed</a>, to check it or to start your own codec from it</li>
+<li>The same sources give the same generated code, so remote build caches work well</li>
+<li>Generated code has no warnings of WartRemover in Scala 2</li>
+</ul>
+<h2 id="input-and-output">Input and output</h2>
+<ul>
+<li><a href="routines.html">Routines</a> for strings, byte arrays and their parts, byte buffers, and streams</li>
+<li><a href="../tutorials/streams.html">Streams of values and huge arrays</a> are parsed without holding them in memory</li>
+<li><a href="../how-tos/raw-json.html">Raw JSON</a>, <a href="../how-tos/binary-data.html">Base16, and Base64</a> in custom codecs</li>
+<li>Compact or <a href="runtime-configuration.html">indented</a> output, and an option to escape all non-ASCII characters</li>
+</ul>
+<h2 id="platforms">Platforms</h2>
+<ul>
+<li><a href="modules.html#platforms">JVM, GraalVM native images, Scala.js, and Scala Native</a>, with Scala 2.12, 2.13, and 3</li>
+<li>No dependencies in runtime, except the Scala library, and <code>scala-java-time</code> for Scala.js and Scala Native</li>
+<li>Codecs and configurations are <code>java.io.Serializable</code>, so they can be sent to other machines by distributed computing
+libraries</li>
+<li><a href="compatibility.html">Compatibility</a> is checked for each release</li>
+</ul>
+<h2 id="limitations">Limitations</h2>
+<ul>
+<li>Bytes should be in UTF-8. For other encodings use <code>String</code>, that is much slower</li>
+<li>Unions of different types and <a href="supported-types.html#not-supported">some other types</a> need custom codecs</li>
+<li>Graphs of instances with cycles can't be written</li>
+<li><code>null</code> in a field that isn't optional throws <code>NullPointerException</code> when it is written</li>
+<li>Values are compared with default ones by <code>equals</code>, so classes without it should define it to be skipped properly</li>
+<li><a href="../project/known-issues.html">Known issues</a> have workarounds</li>
+</ul>
+
+<footer>
+<div class="siblings"><a href="../../docs/how-tos/performance.html"><small>Previous</small>Squeeze more performance</a><a href="../../docs/reference/modules.html"><small>Next</small>Modules, platforms, and versions</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/reference/features.md">Improve this page</a>
+</footer>
+</main>
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#safety">Safety</a></li>
+<li><a href="#correctness">Correctness</a></li>
+<li><a href="#speed">Speed</a></li>
+<li><a href="#productivity">Productivity</a></li>
+<li><a href="#input-and-output">Input and output</a></li>
+<li><a href="#platforms">Platforms</a></li>
+<li><a href="#limitations">Limitations</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>

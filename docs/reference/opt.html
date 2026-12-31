@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Opt - jsoniter-scala</title>
+<meta name="description" content="Opt[A] is an optional value without wrapping and boxing: a field of Opt[Int] is stored as int. It has methods of Option with the same names. It is for Scala 3 only, from the jsoniter-scala-opt module.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../../docs/tutorials/getting-started.html">Getting started</a></li>
+<li><a href="../../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../../docs/tutorials/runtime-configuration.html">Use runtime configuration</a></li>
+<li><a href="../../docs/tutorials/algebraic-data-types.html">Derive codecs for algebraic data types</a></li>
+<li><a href="../../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../../docs/tutorials/decimal64.html">Calculate with Decimal64</a></li>
+<li><a href="../../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../../docs/how-tos/rename-names.html">Rename fields, classes, and enum values</a></li>
+<li><a href="../../docs/how-tos/adt-representations.html">Choose a representation of ADTs</a></li>
+<li><a href="../../docs/how-tos/default-and-null-values.html">Control default, empty, and null values</a></li>
+<li><a href="../../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../../docs/how-tos/flat-objects.html">Flatten nested objects</a></li>
+<li><a href="../../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../../docs/how-tos/schemaless-json.html">Parse schemaless JSON</a></li>
+<li><a href="../../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../../docs/how-tos/binary-data.html">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
+<li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
+<li><a href="../../docs/how-tos/huge-files.html">Process huge files and streams</a></li>
+<li><a href="../../docs/how-tos/compilation-time.html">Reduce compilation time and size of codecs</a></li>
+<li><a href="../../docs/how-tos/stable-json.html">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../../docs/how-tos/run-benchmarks.html">Run benchmarks</a></li>
+<li><a href="../../docs/how-tos/performance.html">Squeeze more performance</a></li>
+</ul>
+</details>
+<details open>
+<summary>Reference</summary>
+<ul>
+<li><a href="../../docs/reference/features.html">Features and limitations</a></li>
+<li><a href="../../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../../docs/reference/supported-types.html">Supported types</a></li>
+<li><a href="../../docs/reference/routines.html">Parsing and serialization routines</a></li>
+<li><a href="../../docs/reference/make-methods.html">Methods for codec derivation</a></li>
+<li><a href="../../docs/reference/codec-options.html">Codec options</a></li>
+<li><a href="../../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../../docs/reference/reader-and-writer.html">JsonReader and JsonWriter</a></li>
+<li><a href="../../docs/reference/decimal64.html">Decimal64</a></li>
+<li><a href="../../docs/reference/opt.html" aria-current="page">Opt</a></li>
+<li><a href="../../docs/reference/circe.html">Booster for circe</a></li>
+<li><a href="../../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details>
+<summary>Project</summary>
+<ul>
+<li><a href="../../docs/project/about.html">About the project</a></li>
+<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../../docs/project/known-issues.html">Known issues</a></li>
+<li><a href="../../docs/project/reporting.html">Report an issue</a></li>
+<li><a href="../../docs/project/contributing.html">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="opt">Opt</h1>
+<p><code>Opt[A]</code> is an optional value without wrapping and boxing: a field of <code>Opt[Int]</code> is stored as <code>int</code>. It has methods of
+<code>Option</code> with the same names. It is for Scala 3 only, from the <code>jsoniter-scala-opt</code> <a href="modules.html">module</a>.</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.opt._
+
+<span class="k">case</span> <span class="k">class</span> <span class="t">Banner</span>(id: <span class="t">Opt</span>[<span class="t">String</span>] = <span class="t">Opt</span>.empty, w: <span class="t">Opt</span>[<span class="t">Int</span>] = <span class="t">Opt</span>.empty, h: <span class="t">Opt</span>[<span class="t">Int</span>] = <span class="t">Opt</span>.empty)
+
+<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Banner</span>] = <span class="t">JsonCodecMaker</span>.make
+
+<span class="k">def</span> area(x: <span class="t">Banner</span>): <span class="t">Int</span> = x.w.getOrElse(<span class="n">0</span>) * x.h.getOrElse(<span class="n">0</span>)</code></pre>
+<pre class="code"><code class="language-scala">println(area(readFromString[<span class="t">Banner</span>](<span class="s">&quot;&quot;&quot;{&quot;w&quot;:300,&quot;h&quot;:250}&quot;&quot;&quot;</span>)))
+<span class="c">// 75000</span>
+println(writeToString(<span class="t">Banner</span>(id = <span class="t">Opt</span>(<span class="s">&quot;top&quot;</span>))))
+<span class="c">// {&quot;id&quot;:&quot;top&quot;}</span></code></pre>
+<h2 id="reserved-values">Reserved values</h2>
+<p>One value of each type means &quot;empty&quot;, so it can't be stored:</p>
+<table>
+<thead>
+<tr><th>Type</th><th>Reserved value</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Byte</code>, <code>Short</code>, <code>Int</code>, <code>Long</code>, <code>Float</code>, <code>Double</code></td><td><code>MinValue</code></td></tr>
+<tr><td><code>Char</code></td><td><code>MaxValue</code></td></tr>
+<tr><td>Reference types, <code>IArray</code>, and named tuples</td><td><code>null</code></td></tr>
+<tr><td><code>Boolean</code>, <a href="decimal64.html"><code>Decimal64</code></a></td><td>None, all values are supported</td></tr>
+</tbody>
+</table>
+<p><code>Opt(x)</code> throws <code>IllegalArgumentException</code> for reserved values of primitive types, and returns the empty value for
+<code>null</code>. Parsing of reserved values fails with an error.</p>
+<p><code>Opt[Decimal64]</code>, also with units, is stored as one <code>Long</code>, and <code>Array[Opt[Decimal64]]</code> is an array of <code>Long</code> values without
+boxing.</p>
+<p>If you need all values, use a union with <code>Null</code>, like <code>Int | Null</code>. It boxes numbers, but still allocates less than
+<code>Option</code>.</p>
+<h2 id="methods">Methods</h2>
+<table>
+<thead>
+<tr><th>Methods</th><th>Notes</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Opt(x)</code>, <code>Opt.empty</code>, <code>Opt.fromOption</code>, <code>Opt.when</code>, <code>Opt.unless</code></td><td>Create values</td></tr>
+<tr><td><code>Opt.unchecked</code>, <code>unsafeGet</code></td><td>Skip checks, for hot code only</td></tr>
+<tr><td><code>isDefined</code>, <code>isEmpty</code>, <code>nonEmpty</code>, <code>contains</code>, <code>exists</code>, <code>forall</code></td><td>Check values</td></tr>
+<tr><td><code>get</code>, <code>getOrElse</code>, <code>orNull</code>, <code>orElse</code>, <code>fold</code></td><td>Get values</td></tr>
+<tr><td><code>map</code>, <code>flatMap</code>, <code>filter</code>, <code>filterNot</code>, <code>collect</code>, <code>foreach</code>, <code>zip</code>, <code>unzip</code>, <code>unzip3</code></td><td>Transform values</td></tr>
+<tr><td><code>===</code>, <code>=!=</code></td><td>Compare values of the same type</td></tr>
+<tr><td><code>toOption</code>, <code>toList</code>, <code>toRight</code>, <code>toLeft</code>, <code>iterator</code></td><td>Convert values</td></tr>
+</tbody>
+</table>
+<p>All of them are inlined, so functions that you pass aren't allocated. <code>for</code> expressions work too:</p>
+<pre class="code"><code class="language-scala"><span class="k">val</span> total = <span class="k">for</span> {
+  w &lt;- <span class="t">Opt</span>(<span class="n">300</span>)
+  h &lt;- <span class="t">Opt</span>(<span class="n">250</span>)
+} <span class="k">yield</span> w * h</code></pre>
+<pre class="code"><code class="language-scala">println(total.fold(<span class="s">&quot;unknown&quot;</span>)(_.toString))
+<span class="c">// 75000</span></code></pre>
+<h2 id="differences-from-option">Differences from Option</h2>
+<ul>
+<li>There are no <code>Some</code> and <code>None</code> for pattern matching: use <code>fold</code>, <code>isDefined</code>, or <code>collect</code></li>
+<li><code>toString</code> prints the stored value, like <code>-2147483648</code> for the empty <code>Opt[Int]</code>: use <code>x.fold(&quot;none&quot;)(_.toString)</code></li>
+<li><code>map</code> returns the empty value for <code>null</code> results, and throws <code>IllegalArgumentException</code> for reserved values</li>
+<li>Elements of a new array are <code>0</code> or <code>false</code>, not empty: use <code>Array.fill(n)(Opt.empty[Int])</code></li>
+<li>Values are boxed in generic code, like <code>List[Opt[Int]]</code></li>
+<li>The conversion to <code>Iterable</code>, like in <code>List(1) ++ Opt(2)</code>, allocates a list and boxes numbers</li>
+</ul>
+<h2 id="not-supported">Not supported</h2>
+<ul>
+<li><code>Unit</code>, value classes, and nested <code>Opt</code>. <code>Opt</code> with <code>Option</code> in any order has no derived codec</li>
+<li>Tagged types, like <code>Int &amp; Tag</code>. Use opaque types with an upper bound instead: <code>opaque type Id &lt;: Int = Int</code></li>
+<li>Arrays of <code>Opt</code> with <code>IArray</code> or named tuples. Use other collections for them</li>
+</ul>
+<h2 id="json">JSON</h2>
+<p>Empty values are written and read as those of <code>Option</code>: fields are skipped by default, see
+<a href="codec-options.html#output-of-fields"><code>transientNone</code></a>, and <code>null</code> is written in other places.</p>
+
+<footer>
+<div class="siblings"><a href="../../docs/reference/decimal64.html"><small>Previous</small>Decimal64</a><a href="../../docs/reference/circe.html"><small>Next</small>Booster for circe</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/reference/opt.md">Improve this page</a>
+</footer>
+</main>
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#reserved-values">Reserved values</a></li>
+<li><a href="#methods">Methods</a></li>
+<li><a href="#differences-from-option">Differences from Option</a></li>
+<li><a href="#not-supported">Not supported</a></li>
+<li><a href="#json">JSON</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>

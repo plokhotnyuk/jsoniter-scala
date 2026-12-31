@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Methods for codec derivation - jsoniter-scala</title>
+<meta name="description" content="All of them are macros of JsonCodecMaker. They return JsonValueCodec[A], and differ only in configuration.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../../docs/tutorials/getting-started.html">Getting started</a></li>
+<li><a href="../../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../../docs/tutorials/runtime-configuration.html">Use runtime configuration</a></li>
+<li><a href="../../docs/tutorials/algebraic-data-types.html">Derive codecs for algebraic data types</a></li>
+<li><a href="../../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../../docs/tutorials/decimal64.html">Calculate with Decimal64</a></li>
+<li><a href="../../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../../docs/how-tos/rename-names.html">Rename fields, classes, and enum values</a></li>
+<li><a href="../../docs/how-tos/adt-representations.html">Choose a representation of ADTs</a></li>
+<li><a href="../../docs/how-tos/default-and-null-values.html">Control default, empty, and null values</a></li>
+<li><a href="../../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../../docs/how-tos/flat-objects.html">Flatten nested objects</a></li>
+<li><a href="../../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../../docs/how-tos/schemaless-json.html">Parse schemaless JSON</a></li>
+<li><a href="../../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../../docs/how-tos/binary-data.html">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
+<li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
+<li><a href="../../docs/how-tos/huge-files.html">Process huge files and streams</a></li>
+<li><a href="../../docs/how-tos/compilation-time.html">Reduce compilation time and size of codecs</a></li>
+<li><a href="../../docs/how-tos/stable-json.html">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../../docs/how-tos/run-benchmarks.html">Run benchmarks</a></li>
+<li><a href="../../docs/how-tos/performance.html">Squeeze more performance</a></li>
+</ul>
+</details>
+<details open>
+<summary>Reference</summary>
+<ul>
+<li><a href="../../docs/reference/features.html">Features and limitations</a></li>
+<li><a href="../../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../../docs/reference/supported-types.html">Supported types</a></li>
+<li><a href="../../docs/reference/routines.html">Parsing and serialization routines</a></li>
+<li><a href="../../docs/reference/make-methods.html" aria-current="page">Methods for codec derivation</a></li>
+<li><a href="../../docs/reference/codec-options.html">Codec options</a></li>
+<li><a href="../../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../../docs/reference/reader-and-writer.html">JsonReader and JsonWriter</a></li>
+<li><a href="../../docs/reference/decimal64.html">Decimal64</a></li>
+<li><a href="../../docs/reference/opt.html">Opt</a></li>
+<li><a href="../../docs/reference/circe.html">Booster for circe</a></li>
+<li><a href="../../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details>
+<summary>Project</summary>
+<ul>
+<li><a href="../../docs/project/about.html">About the project</a></li>
+<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../../docs/project/known-issues.html">Known issues</a></li>
+<li><a href="../../docs/project/reporting.html">Report an issue</a></li>
+<li><a href="../../docs/project/contributing.html">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="methods-for-codec-derivation">Methods for codec derivation</h1>
+<p>All of them are macros of <code>JsonCodecMaker</code>. They return <code>JsonValueCodec[A]</code>, and differ only in
+<a href="codec-options.html">configuration</a>.</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._</code></pre>
+<h2 id="which-one-to-choose">Which one to choose</h2>
+<table>
+<thead>
+<tr><th>Method</th><th>JSON</th></tr>
+</thead>
+<tbody>
+<tr><td><code>make</code></td><td>Compact: default and empty values are skipped, ADTs have the <code>&quot;type&quot;</code> field</td></tr>
+<tr><td><code>make(config)</code></td><td>As you configure</td></tr>
+<tr><td><code>makeWithoutDiscriminator</code></td><td>As <code>make</code>, but ADTs are strings for objects and wrapper objects for classes</td></tr>
+<tr><td><code>makeWithRequiredCollectionFields</code></td><td>Collections are always written and required</td></tr>
+<tr><td><code>makeWithRequiredCollectionFields<wbr>AndNameAsDiscriminatorFieldName</code></td><td>The same, with the <code>&quot;name&quot;</code> discriminator field</td></tr>
+<tr><td><code>makeWithRequiredDefaultFields</code></td><td>Fields with default values are written and required, except empty collections and <code>None</code></td></tr>
+<tr><td><code>makeWithSkipNestedOptionValues</code></td><td><code>null</code> and missing fields are different values of <code>Option[Option[_]]</code></td></tr>
+<tr><td><code>makeCirceLike</code></td><td>As codecs derived by circe</td></tr>
+<tr><td><code>makeCirceLikeSnakeCased</code></td><td>The same, with names in snake_case</td></tr>
+<tr><td><code>makeOpenapiLike</code></td><td>For OpenAPI: empty and default values are written, recursive types are allowed</td></tr>
+<tr><td><code>makeOpenapiLike(name)</code></td><td>The same, with the given discriminator field in any position</td></tr>
+<tr><td><code>makeOpenapiLike(name, mapper)</code></td><td>The same, with a mapper for names of ADT classes</td></tr>
+<tr><td><code>makeOpenapiLikeWithoutDiscriminator</code></td><td>For OpenAPI, without a discriminator field</td></tr>
+</tbody>
+</table>
+<h2 id="compare-results">Compare results</h2>
+<pre class="code"><code class="language-scala"><span class="k">enum</span> <span class="t">Status</span>:
+  <span class="k">case</span> <span class="t">Active</span>
+  <span class="k">case</span> <span class="t">Blocked</span>(untilYear: <span class="t">Int</span>)
+
+<span class="k">case</span> <span class="k">class</span> <span class="t">Account</span>(userId: <span class="t">Int</span>, status: <span class="t">Status</span>, tags: <span class="t">List</span>[<span class="t">String</span>] = <span class="t">Nil</span>, note: <span class="t">Option</span>[<span class="t">String</span>] = <span class="t">None</span>)
+
+<span class="k">val</span> account = <span class="t">Account</span>(<span class="n">1</span>, <span class="t">Status</span>.<span class="t">Blocked</span>(<span class="n">2027</span>))</code></pre>
+<pre class="code"><code class="language-scala">println(writeToString(account)(<span class="k">using</span> <span class="t">JsonCodecMaker</span>.make))
+<span class="c">// {&quot;userId&quot;:1,&quot;status&quot;:{&quot;type&quot;:&quot;Blocked&quot;,&quot;untilYear&quot;:2027}}</span>
+println(writeToString(account)(<span class="k">using</span> <span class="t">JsonCodecMaker</span>.makeWithoutDiscriminator))
+<span class="c">// {&quot;userId&quot;:1,&quot;status&quot;:{&quot;Blocked&quot;:{&quot;untilYear&quot;:2027}}}</span>
+println(writeToString(account)(<span class="k">using</span> <span class="t">JsonCodecMaker</span>.makeWithRequiredDefaultFields))
+<span class="c">// {&quot;userId&quot;:1,&quot;status&quot;:{&quot;type&quot;:&quot;Blocked&quot;,&quot;untilYear&quot;:2027}}</span>
+println(writeToString(account)(<span class="k">using</span> <span class="t">JsonCodecMaker</span>.makeCirceLike))
+<span class="c">// {&quot;userId&quot;:1,&quot;status&quot;:{&quot;Blocked&quot;:{&quot;untilYear&quot;:2027}},&quot;tags&quot;:[],&quot;note&quot;:null}</span>
+println(writeToString(account)(<span class="k">using</span> <span class="t">JsonCodecMaker</span>.makeCirceLikeSnakeCased))
+<span class="c">// {&quot;user_id&quot;:1,&quot;status&quot;:{&quot;blocked&quot;:{&quot;until_year&quot;:2027}},&quot;tags&quot;:[],&quot;note&quot;:null}</span>
+println(writeToString(account)(<span class="k">using</span> <span class="t">JsonCodecMaker</span>.makeOpenapiLike(<span class="s">&quot;kind&quot;</span>)))
+<span class="c">// {&quot;userId&quot;:1,&quot;status&quot;:{&quot;kind&quot;:&quot;Blocked&quot;,&quot;untilYear&quot;:2027},&quot;tags&quot;:[]}</span></code></pre>
+<h2 id="things-to-know">Things to know</h2>
+<ul>
+<li><code>makeCirceLike</code> accepts integers as <code>1.0</code>, <code>1e0</code>, or <code>&quot;1&quot;</code>, as circe does, so it parses them slower than <code>make</code>. Value
+classes are written as their values, not as objects.</li>
+<li><code>makeOpenapiLike</code> methods allow recursive types, so untrusted input can cause a stack overflow for them. The ones with
+a discriminator name accept it in any position, that can overuse CPU for deeply nested objects.</li>
+</ul>
+<h2 id="the-derives-keyword">The derives keyword</h2>
+<p><code>ConfiguredJsonValueCodec</code> derives codecs in definitions of Scala 3 types: <code>case class A(x: Int) derives ConfiguredJsonValueCodec</code>. Its configuration is an <code>inline given CodecMakerConfig</code> from the scope. It needs the macros
+module in runtime, see <a href="../tutorials/derives-keyword.html">the tutorial</a>.</p>
+<h2 id="print-generated-code">Print generated code</h2>
+<p>Add this line before the <code>make</code> call, and the compiler prints the code of the codec:</p>
+<pre class="code"><code class="language-scala"><span class="k">given</span> <span class="t">CodecMakerConfig</span>.<span class="t">PrintCodec</span> <span class="k">with</span> {}</code></pre>
+
+<footer>
+<div class="siblings"><a href="../../docs/reference/routines.html"><small>Previous</small>Parsing and serialization routines</a><a href="../../docs/reference/codec-options.html"><small>Next</small>Codec options</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/reference/make-methods.md">Improve this page</a>
+</footer>
+</main>
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#which-one-to-choose">Which one to choose</a></li>
+<li><a href="#compare-results">Compare results</a></li>
+<li><a href="#things-to-know">Things to know</a></li>
+<li><a href="#the-derives-keyword">The derives keyword</a></li>
+<li><a href="#print-generated-code">Print generated code</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>

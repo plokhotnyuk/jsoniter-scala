@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Report errors to API clients - jsoniter-scala</title>
+<meta name="description" content="Return a clear response with the 400 status, without private data and names of your classes.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../../docs/tutorials/getting-started.html">Getting started</a></li>
+<li><a href="../../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../../docs/tutorials/runtime-configuration.html">Use runtime configuration</a></li>
+<li><a href="../../docs/tutorials/algebraic-data-types.html">Derive codecs for algebraic data types</a></li>
+<li><a href="../../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../../docs/tutorials/decimal64.html">Calculate with Decimal64</a></li>
+<li><a href="../../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details open>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../../docs/how-tos/rename-names.html">Rename fields, classes, and enum values</a></li>
+<li><a href="../../docs/how-tos/adt-representations.html">Choose a representation of ADTs</a></li>
+<li><a href="../../docs/how-tos/default-and-null-values.html">Control default, empty, and null values</a></li>
+<li><a href="../../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../../docs/how-tos/flat-objects.html">Flatten nested objects</a></li>
+<li><a href="../../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../../docs/how-tos/schemaless-json.html">Parse schemaless JSON</a></li>
+<li><a href="../../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../../docs/how-tos/binary-data.html">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
+<li><a href="../../docs/how-tos/errors-for-clients.html" aria-current="page">Report errors to API clients</a></li>
+<li><a href="../../docs/how-tos/huge-files.html">Process huge files and streams</a></li>
+<li><a href="../../docs/how-tos/compilation-time.html">Reduce compilation time and size of codecs</a></li>
+<li><a href="../../docs/how-tos/stable-json.html">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../../docs/how-tos/run-benchmarks.html">Run benchmarks</a></li>
+<li><a href="../../docs/how-tos/performance.html">Squeeze more performance</a></li>
+</ul>
+</details>
+<details>
+<summary>Reference</summary>
+<ul>
+<li><a href="../../docs/reference/features.html">Features and limitations</a></li>
+<li><a href="../../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../../docs/reference/supported-types.html">Supported types</a></li>
+<li><a href="../../docs/reference/routines.html">Parsing and serialization routines</a></li>
+<li><a href="../../docs/reference/make-methods.html">Methods for codec derivation</a></li>
+<li><a href="../../docs/reference/codec-options.html">Codec options</a></li>
+<li><a href="../../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../../docs/reference/reader-and-writer.html">JsonReader and JsonWriter</a></li>
+<li><a href="../../docs/reference/decimal64.html">Decimal64</a></li>
+<li><a href="../../docs/reference/opt.html">Opt</a></li>
+<li><a href="../../docs/reference/circe.html">Booster for circe</a></li>
+<li><a href="../../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details>
+<summary>Project</summary>
+<ul>
+<li><a href="../../docs/project/about.html">About the project</a></li>
+<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../../docs/project/known-issues.html">Known issues</a></li>
+<li><a href="../../docs/project/reporting.html">Report an issue</a></li>
+<li><a href="../../docs/project/contributing.html">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="report-errors-to-api-clients">Report errors to API clients</h1>
+<p>Return a clear response with the 400 status, without private data and names of your classes.</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._</code></pre>
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Address</span>(city: <span class="t">String</span>, zip: <span class="t">Int</span>)
+
+<span class="k">case</span> <span class="k">class</span> <span class="t">User</span>(name: <span class="t">String</span>, address: <span class="t">Address</span>)
+
+<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">User</span>] = <span class="t">JsonCodecMaker</span>.make
+
+<span class="k">val</span> config = <span class="t">ReaderConfig</span>.withAppendHexDumpToParseException(<span class="k">false</span>)</code></pre>
+<h2 id="return-the-reason-and-offset">Return the reason and offset</h2>
+<pre class="code"><code class="language-scala"><span class="k">def</span> parse(body: <span class="t">Array</span>[<span class="t">Byte</span>]): <span class="t">Either</span>[<span class="t">String</span>, <span class="t">User</span>] =
+  <span class="k">try</span> <span class="t">Right</span>(readFromArray[<span class="t">User</span>](body, config))
+  <span class="k">catch</span> { <span class="k">case</span> ex: <span class="t">JsonReaderException</span> =&gt; <span class="t">Left</span>(ex.getMessage) }</code></pre>
+<pre class="code"><code class="language-scala">println(parse(<span class="s">&quot;&quot;&quot;{&quot;name&quot;:&quot;Ann&quot;,&quot;address&quot;:{&quot;city&quot;:&quot;Lviv&quot;,&quot;zip&quot;:&quot;x&quot;}}&quot;&quot;&quot;</span>.getBytes))
+<span class="c">// Left(illegal number, offset: 0x0000002d)</span>
+println(parse(<span class="s">&quot;&quot;&quot;{&quot;name&quot;:&quot;Ann&quot;}&quot;&quot;&quot;</span>.getBytes))
+<span class="c">// Left(missing required field &quot;address&quot;, offset: 0x0000000d)</span>
+println(parse(<span class="t">Array</span>.emptyByteArray))
+<span class="c">// Left(unexpected end of input, offset: 0x00000000)</span></code></pre>
+<p>Messages can have names of JSON fields and illegal values of enums, but not names of types or classes. Other values from the
+input are only in the hex dump, that is turned off here. <code>unexpected end of input</code> with the zero offset means an empty body.</p>
+<p>Catch only <code>JsonReaderException</code>. Others, like <code>IOException</code>, aren't faults of the client.</p>
+<h2 id="tell-the-line-and-column">Tell the line and column</h2>
+<p>The offset is the position of a byte from 0, in hexadecimal. Editors show lines, so convert it for people who write JSON by
+hand:</p>
+<pre class="code"><code class="language-scala"><span class="k">def</span> position(body: <span class="t">Array</span>[<span class="t">Byte</span>], message: <span class="t">String</span>): <span class="t">Option</span>[(<span class="t">Int</span>, <span class="t">Int</span>)] =
+  <span class="s">&quot;offset: 0x([0-9a-f]+)&quot;</span>.r.findFirstMatchIn(message).map { m =&gt;
+    <span class="k">val</span> before = <span class="k">new</span> <span class="t">String</span>(body, <span class="n">0</span>, <span class="t">Math</span>.min(<span class="t">Integer</span>.parseInt(m.group(<span class="n">1</span>), <span class="n">16</span>), body.length), <span class="s">&quot;UTF-8&quot;</span>)
+    (before.count(_ == <span class="s">'\n'</span>) + <span class="n">1</span>, before.length - before.lastIndexOf(<span class="s">'\n'</span>))
+  }
+
+<span class="k">val</span> body = <span class="s">&quot;{\n  \&quot;name\&quot;: \&quot;Ann\&quot;,\n  \&quot;address\&quot;: 1\n}&quot;</span>.getBytes</code></pre>
+<pre class="code"><code class="language-scala">println(parse(body).left.toOption.flatMap(position(body, _)))
+<span class="c">// Some((3,14))</span></code></pre>
+<h2 id="show-all-errors-with-paths">Show all errors with paths</h2>
+<p>jsoniter-scala stops at the first error, and has no path to the field, because collecting it would slow down parsing of
+valid messages. When clients need that, parse the same body again by circe, only after an error:</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.circe.<span class="t">JsoniterScalaCodec</span>._
+<span class="k">import</span> io.circe._
+
+<span class="k">given</span> <span class="t">Decoder</span>[<span class="t">Address</span>] = <span class="t">Decoder</span>.derived
+<span class="k">given</span> <span class="t">Decoder</span>[<span class="t">User</span>] = <span class="t">Decoder</span>.derived
+
+<span class="k">def</span> illegalFields(body: <span class="t">Array</span>[<span class="t">Byte</span>]): <span class="t">List</span>[<span class="t">String</span>] =
+  <span class="k">try</span> {
+    <span class="k">val</span> json = readFromArray[<span class="t">Json</span>](body, config)
+    <span class="t">Decoder</span>[<span class="t">User</span>].decodeAccumulating(json.hcursor)
+      .fold(_.toList.map(_.pathToRootString.getOrElse(<span class="s">&quot;&quot;</span>)), _ =&gt; <span class="t">Nil</span>)
+  } <span class="k">catch</span> { <span class="k">case</span> _: <span class="t">JsonReaderException</span> =&gt; <span class="t">Nil</span> }</code></pre>
+<pre class="code"><code class="language-scala">println(illegalFields(<span class="s">&quot;&quot;&quot;{&quot;name&quot;:1,&quot;address&quot;:{&quot;city&quot;:&quot;Lviv&quot;,&quot;zip&quot;:&quot;x&quot;}}&quot;&quot;&quot;</span>.getBytes))
+<span class="c">// List(.name, .address.zip)</span></code></pre>
+<p>Return only paths, because messages of circe can have names of your types. If the list is empty, then return the first
+error. Such parsing is slower, so limit the rate of illegal requests.</p>
+<h2 id="find-a-problem-in-development">Find a problem in development</h2>
+<p>Keep the hex dump, and increase it by <code>withHexDumpSize</code>. To see which code called the parser, turn on
+<code>withThrowReaderExceptionWithStackTrace(true)</code>.</p>
+
+<footer>
+<div class="siblings"><a href="../../docs/how-tos/untrusted-input.html"><small>Previous</small>Parse untrusted input safely</a><a href="../../docs/how-tos/huge-files.html"><small>Next</small>Process huge files and streams</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/how-tos/errors-for-clients.md">Improve this page</a>
+</footer>
+</main>
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#return-the-reason-and-offset">Return the reason and offset</a></li>
+<li><a href="#tell-the-line-and-column">Tell the line and column</a></li>
+<li><a href="#show-all-errors-with-paths">Show all errors with paths</a></li>
+<li><a href="#find-a-problem-in-development">Find a problem in development</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>

@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Replace Double where decimals matter - jsoniter-scala</title>
+<meta name="description" content="Most numbers that people and devices write are decimal, and Double only approximates them. Decimal64 keeps up to 16 digits exactly.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../../docs/tutorials/getting-started.html">Getting started</a></li>
+<li><a href="../../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../../docs/tutorials/runtime-configuration.html">Use runtime configuration</a></li>
+<li><a href="../../docs/tutorials/algebraic-data-types.html">Derive codecs for algebraic data types</a></li>
+<li><a href="../../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../../docs/tutorials/decimal64.html">Calculate with Decimal64</a></li>
+<li><a href="../../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details open>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../../docs/how-tos/rename-names.html">Rename fields, classes, and enum values</a></li>
+<li><a href="../../docs/how-tos/adt-representations.html">Choose a representation of ADTs</a></li>
+<li><a href="../../docs/how-tos/default-and-null-values.html">Control default, empty, and null values</a></li>
+<li><a href="../../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../../docs/how-tos/flat-objects.html">Flatten nested objects</a></li>
+<li><a href="../../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../../docs/how-tos/schemaless-json.html">Parse schemaless JSON</a></li>
+<li><a href="../../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../../docs/how-tos/binary-data.html">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../../docs/how-tos/replace-double.html" aria-current="page">Replace Double where decimals matter</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
+<li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
+<li><a href="../../docs/how-tos/huge-files.html">Process huge files and streams</a></li>
+<li><a href="../../docs/how-tos/compilation-time.html">Reduce compilation time and size of codecs</a></li>
+<li><a href="../../docs/how-tos/stable-json.html">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../../docs/how-tos/run-benchmarks.html">Run benchmarks</a></li>
+<li><a href="../../docs/how-tos/performance.html">Squeeze more performance</a></li>
+</ul>
+</details>
+<details>
+<summary>Reference</summary>
+<ul>
+<li><a href="../../docs/reference/features.html">Features and limitations</a></li>
+<li><a href="../../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../../docs/reference/supported-types.html">Supported types</a></li>
+<li><a href="../../docs/reference/routines.html">Parsing and serialization routines</a></li>
+<li><a href="../../docs/reference/make-methods.html">Methods for codec derivation</a></li>
+<li><a href="../../docs/reference/codec-options.html">Codec options</a></li>
+<li><a href="../../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../../docs/reference/reader-and-writer.html">JsonReader and JsonWriter</a></li>
+<li><a href="../../docs/reference/decimal64.html">Decimal64</a></li>
+<li><a href="../../docs/reference/opt.html">Opt</a></li>
+<li><a href="../../docs/reference/circe.html">Booster for circe</a></li>
+<li><a href="../../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details>
+<summary>Project</summary>
+<ul>
+<li><a href="../../docs/project/about.html">About the project</a></li>
+<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../../docs/project/known-issues.html">Known issues</a></li>
+<li><a href="../../docs/project/reporting.html">Report an issue</a></li>
+<li><a href="../../docs/project/contributing.html">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="replace-double-where-decimals-matter">Replace Double where decimals matter</h1>
+<p>Most numbers that people and devices write are decimal, and <code>Double</code> only approximates them. <code>Decimal64</code> keeps up to 16
+digits exactly.</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.decimal64._
+<span class="k">import</span> java.math.<span class="t">RoundingMode</span>._
+
+<span class="k">def</span> d(s: <span class="t">String</span>): <span class="t">Decimal64</span> = <span class="t">Decimal64</span>.fromString(s)</code></pre>
+<h2 id="choose-a-type">Choose a type</h2>
+<table>
+<thead>
+<tr><th>Your numbers</th><th>Type</th></tr>
+</thead>
+<tbody>
+<tr><td>Money, rates, measurements, thresholds: up to 16 digits</td><td><code>Decimal64</code></td></tr>
+<tr><td>More digits, or trailing zeros matter</td><td><code>BigDecimal</code></td></tr>
+<tr><td>Trigonometry, logarithms, heavy number crunching</td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+<h2 id="compare-with-thresholds">Compare with thresholds</h2>
+<pre class="code"><code class="language-scala">println(<span class="n">0.1</span> + <span class="n">0.2</span> &lt;= <span class="n">0.3</span>)
+<span class="c">// false</span>
+println(d(<span class="s">&quot;0.1&quot;</span>) + d(<span class="s">&quot;0.2&quot;</span>) &lt;= d(<span class="s">&quot;0.3&quot;</span>))
+<span class="c">// true</span></code></pre>
+<h2 id="step-through-a-range">Step through a range</h2>
+<pre class="code"><code class="language-scala">println((<span class="n">1</span> to <span class="n">10</span>).foldLeft(<span class="n">0.0</span>)((sum, _) =&gt; sum + <span class="n">0.1</span>))
+<span class="c">// 0.9999999999999999</span>
+println((<span class="n">1</span> to <span class="n">10</span>).foldLeft(<span class="t">Decimal64</span>.<span class="t">Zero</span>)((sum, _) =&gt; sum + d(<span class="s">&quot;0.1&quot;</span>)).show)
+<span class="c">// 1</span></code></pre>
+<h2 id="get-the-same-total-in-any-order">Get the same total in any order</h2>
+<p><code>Double</code> totals depend on the order, so shards and threads give different results. <code>Decimal64</code> totals are exact while they
+fit in 16 digits:</p>
+<pre class="code"><code class="language-scala"><span class="k">val</span> xs = <span class="t">List</span>(<span class="s">&quot;0.1&quot;</span>, <span class="s">&quot;0.2&quot;</span>, <span class="s">&quot;0.3&quot;</span>)</code></pre>
+<pre class="code"><code class="language-scala">println(xs.map(_.toDouble).sum == xs.reverse.map(_.toDouble).sum)
+<span class="c">// false</span>
+println(xs.map(d).total == xs.reverse.map(d).total)
+<span class="c">// true</span></code></pre>
+<h2 id="use-as-keys">Use as keys</h2>
+<p>Equal numbers have the same bits, so they work in sets, as keys of maps, and for hashes of JSON. Round coordinates to get
+a cell of a grid:</p>
+<pre class="code"><code class="language-scala"><span class="k">def</span> cell(lat: <span class="t">String</span>, lon: <span class="t">String</span>): (<span class="t">Decimal64</span>, <span class="t">Decimal64</span>) = (d(lat).round(<span class="n">2</span>, <span class="t">HALF_EVEN</span>), d(lon).round(<span class="n">2</span>, <span class="t">HALF_EVEN</span>))</code></pre>
+<pre class="code"><code class="language-scala">println(<span class="t">Set</span>(d(<span class="s">&quot;1.5&quot;</span>), d(<span class="s">&quot;1.50&quot;</span>), d(<span class="s">&quot;15e-1&quot;</span>)).size)
+<span class="c">// 1</span>
+println(cell(<span class="s">&quot;50.0614&quot;</span>, <span class="s">&quot;19.9372&quot;</span>) == cell(<span class="s">&quot;50.0601&quot;</span>, <span class="s">&quot;19.9401&quot;</span>))
+<span class="c">// true</span></code></pre>
+<h2 id="subtract-timestamps">Subtract timestamps</h2>
+<p>Seconds since 1970 with microseconds take exactly 16 digits:</p>
+<pre class="code"><code class="language-scala">println(<span class="n">1798720245.123456</span> - <span class="n">1798720245.1</span>)
+<span class="c">// 0.023456096649169922</span>
+println((d(<span class="s">&quot;1798720245.123456&quot;</span>) - d(<span class="s">&quot;1798720245.1&quot;</span>)).show)
+<span class="c">// 0.023456</span></code></pre>
+<h2 id="get-numbers-from-an-api-with-double">Get numbers from an API with Double</h2>
+<p><code>fromDoubleLiteral</code> restores the decimal number, while <code>fromDouble</code> converts the exact binary value:</p>
+<pre class="code"><code class="language-scala">println(<span class="t">Decimal64</span>.fromDoubleLiteral(<span class="n">0.1</span> + <span class="n">0.2</span>).show)
+<span class="c">// 0.3</span>
+println(<span class="t">Decimal64</span>.fromDouble(<span class="n">9.95</span>).show)
+<span class="c">// 9.949999999999999</span></code></pre>
+<p>If numbers come from JSON, then parse them to <code>Decimal64</code> directly, without <code>Double</code> between.</p>
+
+<footer>
+<div class="siblings"><a href="../../docs/how-tos/timestamps.html"><small>Previous</small>Read and write timestamps, durations, and special numbers</a><a href="../../docs/how-tos/round-decimals.html"><small>Next</small>Round prices and amounts</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/how-tos/replace-double.md">Improve this page</a>
+</footer>
+</main>
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#choose-a-type">Choose a type</a></li>
+<li><a href="#compare-with-thresholds">Compare with thresholds</a></li>
+<li><a href="#step-through-a-range">Step through a range</a></li>
+<li><a href="#get-the-same-total-in-any-order">Get the same total in any order</a></li>
+<li><a href="#use-as-keys">Use as keys</a></li>
+<li><a href="#subtract-timestamps">Subtract timestamps</a></li>
+<li><a href="#get-numbers-from-an-api-with-double">Get numbers from an API with Double</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>

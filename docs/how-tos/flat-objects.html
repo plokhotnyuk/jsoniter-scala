@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flatten nested objects - jsoniter-scala</title>
+<meta name="description" content="JSON of the API is flat, but your classes are nested. There is no option for that, so choose one of two ways.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../../docs/tutorials/getting-started.html">Getting started</a></li>
+<li><a href="../../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../../docs/tutorials/runtime-configuration.html">Use runtime configuration</a></li>
+<li><a href="../../docs/tutorials/algebraic-data-types.html">Derive codecs for algebraic data types</a></li>
+<li><a href="../../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../../docs/tutorials/decimal64.html">Calculate with Decimal64</a></li>
+<li><a href="../../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details open>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../../docs/how-tos/rename-names.html">Rename fields, classes, and enum values</a></li>
+<li><a href="../../docs/how-tos/adt-representations.html">Choose a representation of ADTs</a></li>
+<li><a href="../../docs/how-tos/default-and-null-values.html">Control default, empty, and null values</a></li>
+<li><a href="../../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../../docs/how-tos/flat-objects.html" aria-current="page">Flatten nested objects</a></li>
+<li><a href="../../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../../docs/how-tos/schemaless-json.html">Parse schemaless JSON</a></li>
+<li><a href="../../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../../docs/how-tos/binary-data.html">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
+<li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
+<li><a href="../../docs/how-tos/huge-files.html">Process huge files and streams</a></li>
+<li><a href="../../docs/how-tos/compilation-time.html">Reduce compilation time and size of codecs</a></li>
+<li><a href="../../docs/how-tos/stable-json.html">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../../docs/how-tos/run-benchmarks.html">Run benchmarks</a></li>
+<li><a href="../../docs/how-tos/performance.html">Squeeze more performance</a></li>
+</ul>
+</details>
+<details>
+<summary>Reference</summary>
+<ul>
+<li><a href="../../docs/reference/features.html">Features and limitations</a></li>
+<li><a href="../../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../../docs/reference/supported-types.html">Supported types</a></li>
+<li><a href="../../docs/reference/routines.html">Parsing and serialization routines</a></li>
+<li><a href="../../docs/reference/make-methods.html">Methods for codec derivation</a></li>
+<li><a href="../../docs/reference/codec-options.html">Codec options</a></li>
+<li><a href="../../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../../docs/reference/reader-and-writer.html">JsonReader and JsonWriter</a></li>
+<li><a href="../../docs/reference/decimal64.html">Decimal64</a></li>
+<li><a href="../../docs/reference/opt.html">Opt</a></li>
+<li><a href="../../docs/reference/circe.html">Booster for circe</a></li>
+<li><a href="../../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details>
+<summary>Project</summary>
+<ul>
+<li><a href="../../docs/project/about.html">About the project</a></li>
+<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../../docs/project/known-issues.html">Known issues</a></li>
+<li><a href="../../docs/project/reporting.html">Report an issue</a></li>
+<li><a href="../../docs/project/contributing.html">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="flatten-nested-objects">Flatten nested objects</h1>
+<p>JSON of the API is flat, but your classes are nested. There is no option for that, so choose one of two ways.</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._</code></pre>
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Name</span>(first: <span class="t">String</span>, last: <span class="t">String</span>)
+
+<span class="k">case</span> <span class="k">class</span> <span class="t">Contact</span>(email: <span class="t">String</span>, name: <span class="t">Name</span>)</code></pre>
+<h2 id="use-a-class-for-json">Use a class for JSON</h2>
+<p>Define a class with the same fields as JSON, and convert it. The codec is derived, so all options work, and new fields are
+easy to add:</p>
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">ContactJson</span>(email: <span class="t">String</span>, first: <span class="t">String</span>, last: <span class="t">String</span>)
+
+<span class="k">object</span> <span class="t">ContactJson</span> {
+  <span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">ContactJson</span>] = <span class="t">JsonCodecMaker</span>.make
+
+  <span class="k">def</span> from(x: <span class="t">Contact</span>): <span class="t">ContactJson</span> = <span class="t">ContactJson</span>(x.email, x.name.first, x.name.last)
+
+  <span class="k">extension</span> (x: <span class="t">ContactJson</span>) <span class="k">def</span> toContact: <span class="t">Contact</span> = <span class="t">Contact</span>(x.email, <span class="t">Name</span>(x.first, x.last))
+}
+
+<span class="k">import</span> <span class="t">ContactJson</span>.toContact</code></pre>
+<pre class="code"><code class="language-scala">println(writeToString(<span class="t">ContactJson</span>.from(<span class="t">Contact</span>(<span class="s">&quot;ann@example.com&quot;</span>, <span class="t">Name</span>(<span class="s">&quot;Ann&quot;</span>, <span class="s">&quot;Lee&quot;</span>)))))
+<span class="c">// {&quot;email&quot;:&quot;ann@example.com&quot;,&quot;first&quot;:&quot;Ann&quot;,&quot;last&quot;:&quot;Lee&quot;}</span>
+println(readFromString[<span class="t">ContactJson</span>](<span class="s">&quot;&quot;&quot;{&quot;email&quot;:&quot;ann@example.com&quot;,&quot;first&quot;:&quot;Ann&quot;,&quot;last&quot;:&quot;Lee&quot;}&quot;&quot;&quot;</span>).toContact)
+<span class="c">// Contact(ann@example.com,Name(Ann,Lee))</span></code></pre>
+<p>For large classes <a href="https://github.com/scalalandio/chimney">chimney</a> or
+<a href="https://github.com/arainko/ducktape">ducktape</a> can write conversions for you.</p>
+<h2 id="hide-the-conversion-in-a-codec">Hide the conversion in a codec</h2>
+<p>It allows to use <code>Contact</code> directly, and in other classes:</p>
+<pre class="code"><code class="language-scala"><span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Contact</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Contact</span>] {
+  <span class="k">private</span> <span class="k">val</span> codec = summon[<span class="t">JsonValueCodec</span>[<span class="t">ContactJson</span>]]
+
+  <span class="k">def</span> decodeValue(in: <span class="t">JsonReader</span>, default: <span class="t">Contact</span>): <span class="t">Contact</span> =
+    <span class="k">if</span> (in.isNextToken(<span class="s">'{'</span>)) {
+      in.rollbackToken()
+      codec.decodeValue(in, <span class="k">null</span>).toContact
+    } <span class="k">else</span> in.readNullOrTokenError(default, <span class="s">'{'</span>)
+
+  <span class="k">def</span> encodeValue(x: <span class="t">Contact</span>, out: <span class="t">JsonWriter</span>): <span class="t">Unit</span> = codec.encodeValue(<span class="t">ContactJson</span>.from(x), out)
+
+  <span class="k">def</span> nullValue: <span class="t">Contact</span> = <span class="k">null</span>
+}
+
+<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Contact</span>]] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<pre class="code"><code class="language-scala">println(writeToString(<span class="t">List</span>(<span class="t">Contact</span>(<span class="s">&quot;ann@example.com&quot;</span>, <span class="t">Name</span>(<span class="s">&quot;Ann&quot;</span>, <span class="s">&quot;Lee&quot;</span>)))))
+<span class="c">// [{&quot;email&quot;:&quot;ann@example.com&quot;,&quot;first&quot;:&quot;Ann&quot;,&quot;last&quot;:&quot;Lee&quot;}]</span></code></pre>
+<h2 id="unwrap-classes-with-one-field">Unwrap classes with one field</h2>
+<p>Classes that extend <code>AnyVal</code> and opaque types are always written as their values. For other classes with one field turn on
+<code>withInlineOneValueClasses(true)</code>:</p>
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Email</span>(value: <span class="t">String</span>)
+
+<span class="k">val</span> emailsCodec: <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Email</span>]] = <span class="t">JsonCodecMaker</span>.make(<span class="t">CodecMakerConfig</span>.withInlineOneValueClasses(<span class="k">true</span>))</code></pre>
+<pre class="code"><code class="language-scala">println(writeToString(<span class="t">List</span>(<span class="t">Email</span>(<span class="s">&quot;ann@example.com&quot;</span>)))(<span class="k">using</span> emailsCodec))
+<span class="c">// [&quot;ann@example.com&quot;]</span></code></pre>
+
+<footer>
+<div class="siblings"><a href="../../docs/how-tos/numbers-as-strings.html"><small>Previous</small>Read and write numbers as strings</a><a href="../../docs/how-tos/raw-json.html"><small>Next</small>Pass raw JSON through</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/how-tos/flat-objects.md">Improve this page</a>
+</footer>
+</main>
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#use-a-class-for-json">Use a class for JSON</a></li>
+<li><a href="#hide-the-conversion-in-a-codec">Hide the conversion in a codec</a></li>
+<li><a href="#unwrap-classes-with-one-field">Unwrap classes with one field</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>

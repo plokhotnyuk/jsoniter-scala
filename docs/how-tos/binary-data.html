@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Use Base16 and Base64 for bytes - jsoniter-scala</title>
+<meta name="description" content="By default, an array of bytes is written as an array of numbers. Text is up to 3 times shorter.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../../docs/tutorials/getting-started.html">Getting started</a></li>
+<li><a href="../../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../../docs/tutorials/runtime-configuration.html">Use runtime configuration</a></li>
+<li><a href="../../docs/tutorials/algebraic-data-types.html">Derive codecs for algebraic data types</a></li>
+<li><a href="../../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../../docs/tutorials/decimal64.html">Calculate with Decimal64</a></li>
+<li><a href="../../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details open>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../../docs/how-tos/rename-names.html">Rename fields, classes, and enum values</a></li>
+<li><a href="../../docs/how-tos/adt-representations.html">Choose a representation of ADTs</a></li>
+<li><a href="../../docs/how-tos/default-and-null-values.html">Control default, empty, and null values</a></li>
+<li><a href="../../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../../docs/how-tos/flat-objects.html">Flatten nested objects</a></li>
+<li><a href="../../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../../docs/how-tos/schemaless-json.html">Parse schemaless JSON</a></li>
+<li><a href="../../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../../docs/how-tos/binary-data.html" aria-current="page">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
+<li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
+<li><a href="../../docs/how-tos/huge-files.html">Process huge files and streams</a></li>
+<li><a href="../../docs/how-tos/compilation-time.html">Reduce compilation time and size of codecs</a></li>
+<li><a href="../../docs/how-tos/stable-json.html">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../../docs/how-tos/run-benchmarks.html">Run benchmarks</a></li>
+<li><a href="../../docs/how-tos/performance.html">Squeeze more performance</a></li>
+</ul>
+</details>
+<details>
+<summary>Reference</summary>
+<ul>
+<li><a href="../../docs/reference/features.html">Features and limitations</a></li>
+<li><a href="../../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../../docs/reference/supported-types.html">Supported types</a></li>
+<li><a href="../../docs/reference/routines.html">Parsing and serialization routines</a></li>
+<li><a href="../../docs/reference/make-methods.html">Methods for codec derivation</a></li>
+<li><a href="../../docs/reference/codec-options.html">Codec options</a></li>
+<li><a href="../../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../../docs/reference/reader-and-writer.html">JsonReader and JsonWriter</a></li>
+<li><a href="../../docs/reference/decimal64.html">Decimal64</a></li>
+<li><a href="../../docs/reference/opt.html">Opt</a></li>
+<li><a href="../../docs/reference/circe.html">Booster for circe</a></li>
+<li><a href="../../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details>
+<summary>Project</summary>
+<ul>
+<li><a href="../../docs/project/about.html">About the project</a></li>
+<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../../docs/project/known-issues.html">Known issues</a></li>
+<li><a href="../../docs/project/reporting.html">Report an issue</a></li>
+<li><a href="../../docs/project/contributing.html">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="use-base16-and-base64-for-bytes">Use Base16 and Base64 for bytes</h1>
+<p>By default, an array of bytes is written as an array of numbers. Text is up to 3 times shorter.</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._</code></pre>
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Bytes</span>(value: <span class="t">Array</span>[<span class="t">Byte</span>])
+
+<span class="k">def</span> bytesCodec(read: (<span class="t">JsonReader</span>, <span class="t">Array</span>[<span class="t">Byte</span>]) =&gt; <span class="t">Array</span>[<span class="t">Byte</span>], write: (<span class="t">JsonWriter</span>, <span class="t">Array</span>[<span class="t">Byte</span>]) =&gt; <span class="t">Unit</span>) =
+  <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Bytes</span>] {
+    <span class="k">def</span> decodeValue(in: <span class="t">JsonReader</span>, default: <span class="t">Bytes</span>): <span class="t">Bytes</span> = <span class="t">Bytes</span>(read(in, <span class="k">null</span>))
+
+    <span class="k">def</span> encodeValue(x: <span class="t">Bytes</span>, out: <span class="t">JsonWriter</span>): <span class="t">Unit</span> = write(out, x.value)
+
+    <span class="k">def</span> nullValue: <span class="t">Bytes</span> = <span class="k">null</span>
+  }
+
+<span class="k">val</span> base64 = bytesCodec(_.readBase64AsBytes(_), _.writeBase64Val(_, doPadding = <span class="k">true</span>))
+<span class="k">val</span> base64Url = bytesCodec(_.readBase64UrlAsBytes(_), _.writeBase64UrlVal(_, doPadding = <span class="k">false</span>))
+<span class="k">val</span> base16 = bytesCodec(_.readBase16AsBytes(_), _.writeBase16Val(_, lowerCase = <span class="k">true</span>))
+
+<span class="k">val</span> bytes = <span class="t">Bytes</span>(<span class="t">Array</span>(<span class="n">1</span>, -<span class="n">1</span>, -<span class="n">2</span>, <span class="n">62</span>))</code></pre>
+<pre class="code"><code class="language-scala">println(writeToString(bytes.value)(<span class="k">using</span> <span class="t">JsonCodecMaker</span>.make))
+<span class="c">// [1,-1,-2,62]</span>
+println(writeToString(bytes)(<span class="k">using</span> base64))
+<span class="c">// &quot;Af/+Pg==&quot;</span>
+println(writeToString(bytes)(<span class="k">using</span> base64Url))
+<span class="c">// &quot;Af_-Pg&quot;</span>
+println(writeToString(bytes)(<span class="k">using</span> base16))
+<span class="c">// &quot;01fffe3e&quot;</span></code></pre>
+<table>
+<thead>
+<tr><th>Encoding</th><th>Use it for</th></tr>
+</thead>
+<tbody>
+<tr><td>Base64</td><td>Files, images, and other large data</td></tr>
+<tr><td>Base64 URL</td><td>Tokens and identifiers that are also used in URLs</td></tr>
+<tr><td>Base16</td><td>Hashes and short binary values that people read</td></tr>
+</tbody>
+</table>
+<p>For all arrays of bytes in your classes, define an implicit codec for <code>Array[Byte]</code>, as in
+<a href="../tutorials/custom-codecs.html#replace-the-representation-of-a-type">the tutorial</a>. To convert only some fields, wrap them
+by a class like <code>Bytes</code>.</p>
+<p>Illegal digits are errors:</p>
+<pre class="code"><code class="language-scala">readFromString(<span class="s">&quot;\&quot;0g\&quot;&quot;</span>, <span class="t">ReaderConfig</span>.withAppendHexDumpToParseException(<span class="k">false</span>))(<span class="k">using</span> base16)
+<span class="c">// JsonReaderException: expected hex digit, offset: 0x00000002</span></code></pre>
+<p>Escaped characters, like <code>\/</code> in Base64, <a href="../project/known-issues.html#escaped-characters-arent-parsed-for-some-types">aren't supported</a>.</p>
+
+<footer>
+<div class="siblings"><a href="../../docs/how-tos/validate-json.html"><small>Previous</small>Validate JSON</a><a href="../../docs/how-tos/unions-and-refined-types.html"><small>Next</small>Define codecs for unions, opaque, and refined types</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/how-tos/binary-data.md">Improve this page</a>
+</footer>
+</main>
+
+</div>
+</body>
+</html>

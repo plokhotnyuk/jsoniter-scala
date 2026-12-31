@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keep JSON stable - jsoniter-scala</title>
+<meta name="description" content="Renaming of a field or a changed option can break clients without errors of the compiler. Tests find that early.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../../docs/tutorials/getting-started.html">Getting started</a></li>
+<li><a href="../../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../../docs/tutorials/runtime-configuration.html">Use runtime configuration</a></li>
+<li><a href="../../docs/tutorials/algebraic-data-types.html">Derive codecs for algebraic data types</a></li>
+<li><a href="../../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../../docs/tutorials/decimal64.html">Calculate with Decimal64</a></li>
+<li><a href="../../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details open>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../../docs/how-tos/rename-names.html">Rename fields, classes, and enum values</a></li>
+<li><a href="../../docs/how-tos/adt-representations.html">Choose a representation of ADTs</a></li>
+<li><a href="../../docs/how-tos/default-and-null-values.html">Control default, empty, and null values</a></li>
+<li><a href="../../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../../docs/how-tos/flat-objects.html">Flatten nested objects</a></li>
+<li><a href="../../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../../docs/how-tos/schemaless-json.html">Parse schemaless JSON</a></li>
+<li><a href="../../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../../docs/how-tos/binary-data.html">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
+<li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
+<li><a href="../../docs/how-tos/huge-files.html">Process huge files and streams</a></li>
+<li><a href="../../docs/how-tos/compilation-time.html">Reduce compilation time and size of codecs</a></li>
+<li><a href="../../docs/how-tos/stable-json.html" aria-current="page">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../../docs/how-tos/run-benchmarks.html">Run benchmarks</a></li>
+<li><a href="../../docs/how-tos/performance.html">Squeeze more performance</a></li>
+</ul>
+</details>
+<details>
+<summary>Reference</summary>
+<ul>
+<li><a href="../../docs/reference/features.html">Features and limitations</a></li>
+<li><a href="../../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../../docs/reference/supported-types.html">Supported types</a></li>
+<li><a href="../../docs/reference/routines.html">Parsing and serialization routines</a></li>
+<li><a href="../../docs/reference/make-methods.html">Methods for codec derivation</a></li>
+<li><a href="../../docs/reference/codec-options.html">Codec options</a></li>
+<li><a href="../../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../../docs/reference/reader-and-writer.html">JsonReader and JsonWriter</a></li>
+<li><a href="../../docs/reference/decimal64.html">Decimal64</a></li>
+<li><a href="../../docs/reference/opt.html">Opt</a></li>
+<li><a href="../../docs/reference/circe.html">Booster for circe</a></li>
+<li><a href="../../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details>
+<summary>Project</summary>
+<ul>
+<li><a href="../../docs/project/about.html">About the project</a></li>
+<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../../docs/project/known-issues.html">Known issues</a></li>
+<li><a href="../../docs/project/reporting.html">Report an issue</a></li>
+<li><a href="../../docs/project/contributing.html">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="keep-json-stable">Keep JSON stable</h1>
+<p>Renaming of a field or a changed option can break clients without errors of the compiler. Tests find that early.</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._</code></pre>
+<h2 id="separate-classes-for-json-from-the-model">Separate classes for JSON from the model</h2>
+<p>Classes of messages should look like JSON, and change only with the API. Convert them to your domain model by hand, or by
+<a href="https://github.com/scalalandio/chimney">chimney</a> or <a href="https://github.com/arainko/ducktape">ducktape</a>. Then codecs are
+derived without tricks, and refactoring of the model is safe.</p>
+<h2 id="test-both-directions">Test both directions</h2>
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Order</span>(id: <span class="t">Int</span>, items: <span class="t">List</span>[<span class="t">String</span>] = <span class="t">Nil</span>, note: <span class="t">Option</span>[<span class="t">String</span>] = <span class="t">None</span>)
+
+<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Order</span>] = <span class="t">JsonCodecMaker</span>.make
+
+<span class="k">def</span> check(x: <span class="t">Order</span>, json: <span class="t">String</span>): <span class="t">Unit</span> = {
+  assert(writeToString(x) == json)
+  assert(readFromString[<span class="t">Order</span>](json) == x)
+}</code></pre>
+<pre class="code"><code class="language-scala">check(<span class="t">Order</span>(<span class="n">1</span>, <span class="t">List</span>(<span class="s">&quot;Mixer&quot;</span>), <span class="t">Some</span>(<span class="s">&quot;gift&quot;</span>)), <span class="s">&quot;&quot;&quot;{&quot;id&quot;:1,&quot;items&quot;:[&quot;Mixer&quot;],&quot;note&quot;:&quot;gift&quot;}&quot;&quot;&quot;</span>)
+check(<span class="t">Order</span>(<span class="n">1</span>), <span class="s">&quot;&quot;&quot;{&quot;id&quot;:1}&quot;&quot;&quot;</span>)</code></pre>
+<p>Write JSON in tests as text, because a round trip alone doesn't notice renamed fields. Cover:</p>
+<ul>
+<li>All fields filled, and all optional ones empty</li>
+<li>Each case of ADTs</li>
+<li>Old messages without new fields</li>
+</ul>
+<h2 id="change-classes-without-breaking-clients">Change classes without breaking clients</h2>
+<table>
+<thead>
+<tr><th>Change</th><th>Old JSON is parsed</th></tr>
+</thead>
+<tbody>
+<tr><td>Add a field with a default value, an option, or a collection</td><td>Yes</td></tr>
+<tr><td>Add a required field</td><td>No</td></tr>
+<tr><td>Remove a field</td><td>Yes, unless unknown fields are errors</td></tr>
+<tr><td>Rename a field</td><td>Only with <code>@named</code> for the old name</td></tr>
+<tr><td>Add a case of an ADT</td><td>Yes, but <a href="adt-representations.html#accept-unknown-cases">old clients can't read it</a></td></tr>
+</tbody>
+</table>
+<p>For new releases of the library see <a href="../reference/compatibility.html">the compatibility policy</a>.</p>
+
+<footer>
+<div class="siblings"><a href="../../docs/how-tos/compilation-time.html"><small>Previous</small>Reduce compilation time and size of codecs</a><a href="../../docs/how-tos/web-frameworks.html"><small>Next</small>Use with web frameworks and HTTP clients</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/how-tos/stable-json.md">Improve this page</a>
+</footer>
+</main>
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#separate-classes-for-json-from-the-model">Separate classes for JSON from the model</a></li>
+<li><a href="#test-both-directions">Test both directions</a></li>
+<li><a href="#change-classes-without-breaking-clients">Change classes without breaking clients</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>

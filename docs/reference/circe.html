@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Booster for circe - jsoniter-scala</title>
+<meta name="description" content="The jsoniter-scala-circe module makes circe faster in 2 steps:">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../../docs/tutorials/getting-started.html">Getting started</a></li>
+<li><a href="../../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../../docs/tutorials/runtime-configuration.html">Use runtime configuration</a></li>
+<li><a href="../../docs/tutorials/algebraic-data-types.html">Derive codecs for algebraic data types</a></li>
+<li><a href="../../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../../docs/tutorials/decimal64.html">Calculate with Decimal64</a></li>
+<li><a href="../../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../../docs/how-tos/rename-names.html">Rename fields, classes, and enum values</a></li>
+<li><a href="../../docs/how-tos/adt-representations.html">Choose a representation of ADTs</a></li>
+<li><a href="../../docs/how-tos/default-and-null-values.html">Control default, empty, and null values</a></li>
+<li><a href="../../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../../docs/how-tos/flat-objects.html">Flatten nested objects</a></li>
+<li><a href="../../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../../docs/how-tos/schemaless-json.html">Parse schemaless JSON</a></li>
+<li><a href="../../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../../docs/how-tos/binary-data.html">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
+<li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
+<li><a href="../../docs/how-tos/huge-files.html">Process huge files and streams</a></li>
+<li><a href="../../docs/how-tos/compilation-time.html">Reduce compilation time and size of codecs</a></li>
+<li><a href="../../docs/how-tos/stable-json.html">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../../docs/how-tos/run-benchmarks.html">Run benchmarks</a></li>
+<li><a href="../../docs/how-tos/performance.html">Squeeze more performance</a></li>
+</ul>
+</details>
+<details open>
+<summary>Reference</summary>
+<ul>
+<li><a href="../../docs/reference/features.html">Features and limitations</a></li>
+<li><a href="../../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../../docs/reference/supported-types.html">Supported types</a></li>
+<li><a href="../../docs/reference/routines.html">Parsing and serialization routines</a></li>
+<li><a href="../../docs/reference/make-methods.html">Methods for codec derivation</a></li>
+<li><a href="../../docs/reference/codec-options.html">Codec options</a></li>
+<li><a href="../../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../../docs/reference/reader-and-writer.html">JsonReader and JsonWriter</a></li>
+<li><a href="../../docs/reference/decimal64.html">Decimal64</a></li>
+<li><a href="../../docs/reference/opt.html">Opt</a></li>
+<li><a href="../../docs/reference/circe.html" aria-current="page">Booster for circe</a></li>
+<li><a href="../../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details>
+<summary>Project</summary>
+<ul>
+<li><a href="../../docs/project/about.html">About the project</a></li>
+<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../../docs/project/known-issues.html">Known issues</a></li>
+<li><a href="../../docs/project/reporting.html">Report an issue</a></li>
+<li><a href="../../docs/project/contributing.html">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="booster-for-circe">Booster for circe</h1>
+<p>The <code>jsoniter-scala-circe</code> module makes <a href="https://circe.github.io/circe/">circe</a> faster in 2 steps:</p>
+<ol>
+<li><a href="#replace-the-parser-and-printer">Replace the parser and printer</a> of JSON trees. Your codecs stay the same</li>
+<li><a href="#import-faster-codecs">Import faster codecs</a> of numbers and <code>java.time</code> types</li>
+</ol>
+<p>Together they are 1.1-2.2 times faster than circe, 1.6 times on average, in parsing and serialization of the 5 real-world
+messages from <a href="../../index.html">the main page</a>, on Oracle GraalVM 25.</p>
+<p><code>circe-parser</code> and <code>circe-jawn</code> aren't needed.</p>
+<pre class="code"><code class="language-scala">libraryDependencies += <span class="s">&quot;com.github.plokhotnyuk.jsoniter-scala&quot;</span> %% <span class="s">&quot;jsoniter-scala-circe&quot;</span> % <span class="s">&quot;2.46.0&quot;</span></code></pre>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.circe.<span class="t">JsoniterScalaCodec</span>._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
+<span class="k">import</span> io.circe._
+<span class="k">import</span> io.circe.syntax._
+
+<span class="k">case</span> <span class="k">class</span> <span class="t">Device</span>(id: <span class="t">Int</span>, model: <span class="t">String</span>, note: <span class="t">Option</span>[<span class="t">String</span>] = <span class="t">None</span>) <span class="k">derives</span> <span class="t">Codec</span>.<span class="t">AsObject</span></code></pre>
+<h2 id="replace-the-parser-and-printer">Replace the parser and printer</h2>
+<table>
+<thead>
+<tr><th>circe</th><th>With the booster</th></tr>
+</thead>
+<tbody>
+<tr><td><code>parser.parse(s)</code></td><td><code>readFromString[Json](s)</code></td></tr>
+<tr><td><code>parser.decode[A](s)</code></td><td><code>readFromString[Json](s).as[A]</code></td></tr>
+<tr><td><code>x.asJson.noSpaces</code></td><td><code>writeToString(x.asJson)</code></td></tr>
+<tr><td><code>x.asJson.deepDropNullValues.noSpaces</code></td><td><code>writeToString(x.asJson)(using jsonCodec(doSerialize = _ ne Json.Null))</code></td></tr>
+<tr><td><code>x.asJson.noSpacesSortKeys</code></td><td><code>writeToString(x.asJson)(using jsonCodec(sortKeys = true))</code></td></tr>
+</tbody>
+</table>
+<pre class="code"><code class="language-scala">println(readFromString[<span class="t">Json</span>](<span class="s">&quot;&quot;&quot;{&quot;id&quot;:1,&quot;model&quot;:&quot;HTC One X&quot;}&quot;&quot;&quot;</span>).as[<span class="t">Device</span>])
+<span class="c">// Right(Device(1,HTC One X,None))</span>
+println(writeToString(<span class="t">Device</span>(<span class="n">2</span>, <span class="s">&quot;iPhone X&quot;</span>).asJson))
+<span class="c">// {&quot;id&quot;:2,&quot;model&quot;:&quot;iPhone X&quot;,&quot;note&quot;:null}</span></code></pre>
+<p>Use byte arrays, byte buffers, or streams instead of strings by <a href="routines.html">other routines</a>, for more speed.</p>
+<p>Illegal JSON throws <code>JsonReaderException</code> instead of returning <code>Left(ParsingFailure)</code>.</p>
+<h2 id="options-of-the-parser-and-printer">Options of the parser and printer</h2>
+<p><code>JsoniterScalaCodec.jsonCodec</code> creates a codec with other settings:</p>
+<table>
+<thead>
+<tr><th>Parameter</th><th>Default</th><th>Effect</th></tr>
+</thead>
+<tbody>
+<tr><td><code>maxDepth</code></td><td data-label="Default">128</td><td>Maximum depth of nested arrays and objects, for parsing and printing</td></tr>
+<tr><td><code>initialSize</code></td><td data-label="Default">8</td><td>Initial size of maps for fields of objects</td></tr>
+<tr><td><code>doSerialize</code></td><td data-label="Default"><code>_ =&gt; true</code></td><td>Skips fields of objects when it returns <code>false</code> for their values</td></tr>
+<tr><td><code>numberParser</code></td><td data-label="Default"><code>defaultNumberParser</code></td><td>Parses numbers. The default one keeps them exact</td></tr>
+<tr><td><code>numberSerializer</code></td><td data-label="Default"><code>defaultNumberSerializer</code></td><td>Prints numbers</td></tr>
+<tr><td><code>sortKeys</code></td><td data-label="Default"><code>false</code></td><td>Sorts keys of objects</td></tr>
+</tbody>
+</table>
+<pre class="code"><code class="language-scala"><span class="k">val</span> customCodec = jsonCodec(doSerialize = _ ne <span class="t">Json</span>.<span class="t">Null</span>, sortKeys = <span class="k">true</span>)</code></pre>
+<pre class="code"><code class="language-scala">println(writeToString(<span class="t">Device</span>(<span class="n">1</span>, <span class="s">&quot;HTC One X&quot;</span>).asJson))
+<span class="c">// {&quot;id&quot;:1,&quot;model&quot;:&quot;HTC One X&quot;,&quot;note&quot;:null}</span>
+println(writeToString(<span class="t">Device</span>(<span class="n">1</span>, <span class="s">&quot;HTC One X&quot;</span>).asJson)(<span class="k">using</span> customCodec))
+<span class="c">// {&quot;id&quot;:1,&quot;model&quot;:&quot;HTC One X&quot;}</span></code></pre>
+<p>Other parsers and serializers of numbers are in <code>io.circe.JsoniterScalaCodec</code>:</p>
+<ul>
+<li><code>numberParser(mc, scaleLimit, digitsLimit)</code> rounds numbers, or changes their limits</li>
+<li><code>jsCompatibleNumberSerializer</code> prints numbers as strings when JavaScript can lose their digits:</li>
+</ul>
+<pre class="code"><code class="language-scala"><span class="k">val</span> jsCodec = jsonCodec(numberSerializer = io.circe.<span class="t">JsoniterScalaCodec</span>.jsCompatibleNumberSerializer)</code></pre>
+<pre class="code"><code class="language-scala">println(writeToString(<span class="t">Json</span>.obj(<span class="s">&quot;id&quot;</span> -&gt; <span class="n">9007199254740993L.asJson</span>))(<span class="k">using</span> jsCodec))
+<span class="c">// {&quot;id&quot;:&quot;9007199254740993&quot;}</span></code></pre>
+<h2 id="json-of-circe-in-derived-codecs">JSON of circe in derived codecs</h2>
+<p>The implicit codec from <code>JsoniterScalaCodec</code> is also used by <code>JsonCodecMaker</code>, so a field can hold any JSON:</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._
+
+<span class="k">case</span> <span class="k">class</span> <span class="t">Event</span>(id: <span class="t">Long</span>, payload: <span class="t">Json</span>)
+
+<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Event</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<pre class="code"><code class="language-scala">println(readFromString[<span class="t">Event</span>](<span class="s">&quot;&quot;&quot;{&quot;id&quot;:1,&quot;payload&quot;:{&quot;tags&quot;:[&quot;a&quot;,&quot;b&quot;]}}&quot;&quot;&quot;</span>))
+<span class="c">// Event(1,{</span>
+<span class="c">//   &quot;tags&quot; : [</span>
+<span class="c">//     &quot;a&quot;,</span>
+<span class="c">//     &quot;b&quot;</span>
+<span class="c">//   ]</span>
+<span class="c">// })</span></code></pre>
+<h2 id="import-faster-codecs">Import faster codecs</h2>
+<p><code>CirceCodecs</code> has implicit codecs that replace the standard ones of circe. Import them where circe codecs are derived,
+because already derived ones aren't changed:</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.circe.<span class="t">CirceCodecs</span>._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.circe.<span class="t">JsoniterScalaCodec</span>._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
+<span class="k">import</span> io.circe._
+<span class="k">import</span> io.circe.syntax._
+<span class="k">import</span> java.time._
+
+<span class="k">case</span> <span class="k">class</span> <span class="t">Payment</span>(id: <span class="t">Long</span>, amount: <span class="t">BigDecimal</span>, date: <span class="t">LocalDate</span>) <span class="k">derives</span> <span class="t">Codec</span>.<span class="t">AsObject</span></code></pre>
+<pre class="code"><code class="language-scala">println(writeToString(<span class="t">Payment</span>(<span class="n">1</span>, <span class="t">BigDecimal</span>(<span class="s">&quot;19.99&quot;</span>), <span class="t">LocalDate</span>.of(<span class="n">2026</span>, <span class="n">12</span>, <span class="n">31</span>)).asJson))
+<span class="c">// {&quot;id&quot;:1,&quot;amount&quot;:19.99,&quot;date&quot;:&quot;2026-12-31&quot;}</span>
+println(readFromString[<span class="t">Json</span>](<span class="s">&quot;&quot;&quot;{&quot;id&quot;:1,&quot;amount&quot;:19.99,&quot;date&quot;:&quot;2026-12-31&quot;}&quot;&quot;&quot;</span>).as[<span class="t">Payment</span>])
+<span class="c">// Right(Payment(1,19.99,2026-12-31))</span></code></pre>
+<table>
+<thead>
+<tr><th>Types</th><th>JSON</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Byte</code>, <code>Short</code>, <code>Int</code>, <code>Long</code></td><td>Number. Whole numbers like <code>1.0</code> or <code>1e2</code>, and strings with them, are also decoded</td></tr>
+<tr><td><code>Float</code>, <code>Double</code></td><td>Number, or <code>null</code> for <code>NaN</code> and infinity. <code>null</code> is decoded to <code>NaN</code></td></tr>
+<tr><td><code>BigInt</code>, <code>BigDecimal</code></td><td>Number. Strings are also decoded</td></tr>
+<tr><td><code>Duration</code>, <code>Instant</code>, <code>LocalDate</code>, <code>LocalDateTime</code>, <code>LocalTime</code>, <code>MonthDay</code>, <code>OffsetDateTime</code>, <code>OffsetTime</code>, <code>Period</code>, <code>Year</code>, <code>YearMonth</code>, <code>ZonedDateTime</code></td><td>String in the ISO-8601 format</td></tr>
+</tbody>
+</table>
+<p><code>ZoneId</code> and <code>ZoneOffset</code> are handled by codecs of circe.</p>
+<h2 id="differences-from-circe">Differences from circe</h2>
+<h3 id="parser">Parser</h3>
+<table>
+<thead>
+<tr><th>Input</th><th>circe</th><th>Booster</th></tr>
+</thead>
+<tbody>
+<tr><td>Numbers with 308 digits or more</td><td data-label="circe">Parsed</td><td data-label="Booster">Error, see <code>digitsLimit</code></td></tr>
+<tr><td>Numbers with the absolute scale of 6178 or more, like <code>1e7000</code></td><td data-label="circe">Parsed</td><td data-label="Booster">Error, see <code>scaleLimit</code></td></tr>
+<tr><td>More than 128 nested levels</td><td data-label="circe">Parsed</td><td data-label="Booster">Error, see <code>maxDepth</code></td></tr>
+<tr><td>Strings with broken surrogate pairs, like <code>&quot;\ud800&quot;</code></td><td data-label="circe">Parsed</td><td data-label="Booster">Error</td></tr>
+</tbody>
+</table>
+<p>These limits protect from <a href="security.html">untrusted input</a>. The number of fields in objects isn't limited, so limit the
+length of input.</p>
+<h3 id="codecs">Codecs</h3>
+<p>JSON of values is the same, but decoding is stricter:</p>
+<table>
+<thead>
+<tr><th>Input</th><th>circe</th><th>Booster</th></tr>
+</thead>
+<tbody>
+<tr><td><code>BigDecimal</code> with more than 34 digits</td><td data-label="circe">Exact</td><td data-label="Booster">Rounded to 34 digits</td></tr>
+<tr><td><code>BigInt</code> with 308 digits or more, like <code>1e400</code></td><td data-label="circe">Decoded</td><td data-label="Booster">Error</td></tr>
+<tr><td><code>Year</code> in other formats than <code>&quot;2026&quot;</code> or <code>&quot;+12026&quot;</code>, like <code>&quot;1&quot;</code> or <code>&quot;12026&quot;</code></td><td data-label="circe">Decoded</td><td data-label="Booster">Error</td></tr>
+<tr><td><code>Duration</code> and <code>Period</code> in lower case, like <code>&quot;p1d&quot;</code></td><td data-label="circe">Decoded</td><td data-label="Booster">Error</td></tr>
+<tr><td><code>Instant</code> with 24 hours, like <code>&quot;2026-12-31T24:00:00Z&quot;</code></td><td data-label="circe">Decoded as the next day</td><td data-label="Booster">Error</td></tr>
+</tbody>
+</table>
+<p>Messages of errors have only the name of the type, without the reason:</p>
+<pre class="code"><code class="language-scala">println(readFromString[<span class="t">Json</span>](<span class="s">&quot;&quot;&quot;{&quot;id&quot;:1,&quot;amount&quot;:19.99,&quot;date&quot;:&quot;2026-13-31&quot;}&quot;&quot;&quot;</span>).as[<span class="t">Payment</span>])
+<span class="c">// Left(DecodingFailure at .date: LocalDate)</span></code></pre>
+<p>To accept longer <code>BigInt</code> values, define a codec with your limit by <code>io.circe.JsoniterScalaCodec.bigIntCodec</code>.</p>
+
+<footer>
+<div class="siblings"><a href="../../docs/reference/opt.html"><small>Previous</small>Opt</a><a href="../../docs/reference/security.html"><small>Next</small>Security limits and defaults</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/reference/circe.md">Improve this page</a>
+</footer>
+</main>
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#replace-the-parser-and-printer">Replace the parser and printer</a></li>
+<li><a href="#options-of-the-parser-and-printer">Options of the parser and printer</a></li>
+<li><a href="#json-of-circe-in-derived-codecs">JSON of circe in derived codecs</a></li>
+<li><a href="#import-faster-codecs">Import faster codecs</a></li>
+<li><a href="#differences-from-circe">Differences from circe</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rename fields, classes, and enum values - jsoniter-scala</title>
+<meta name="description" content="Keep names in Scala idiomatic when JSON uses other ones.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../../docs/tutorials/getting-started.html">Getting started</a></li>
+<li><a href="../../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../../docs/tutorials/runtime-configuration.html">Use runtime configuration</a></li>
+<li><a href="../../docs/tutorials/algebraic-data-types.html">Derive codecs for algebraic data types</a></li>
+<li><a href="../../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../../docs/tutorials/decimal64.html">Calculate with Decimal64</a></li>
+<li><a href="../../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details open>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../../docs/how-tos/rename-names.html" aria-current="page">Rename fields, classes, and enum values</a></li>
+<li><a href="../../docs/how-tos/adt-representations.html">Choose a representation of ADTs</a></li>
+<li><a href="../../docs/how-tos/default-and-null-values.html">Control default, empty, and null values</a></li>
+<li><a href="../../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../../docs/how-tos/flat-objects.html">Flatten nested objects</a></li>
+<li><a href="../../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../../docs/how-tos/schemaless-json.html">Parse schemaless JSON</a></li>
+<li><a href="../../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../../docs/how-tos/binary-data.html">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
+<li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
+<li><a href="../../docs/how-tos/huge-files.html">Process huge files and streams</a></li>
+<li><a href="../../docs/how-tos/compilation-time.html">Reduce compilation time and size of codecs</a></li>
+<li><a href="../../docs/how-tos/stable-json.html">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../../docs/how-tos/run-benchmarks.html">Run benchmarks</a></li>
+<li><a href="../../docs/how-tos/performance.html">Squeeze more performance</a></li>
+</ul>
+</details>
+<details>
+<summary>Reference</summary>
+<ul>
+<li><a href="../../docs/reference/features.html">Features and limitations</a></li>
+<li><a href="../../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../../docs/reference/supported-types.html">Supported types</a></li>
+<li><a href="../../docs/reference/routines.html">Parsing and serialization routines</a></li>
+<li><a href="../../docs/reference/make-methods.html">Methods for codec derivation</a></li>
+<li><a href="../../docs/reference/codec-options.html">Codec options</a></li>
+<li><a href="../../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../../docs/reference/reader-and-writer.html">JsonReader and JsonWriter</a></li>
+<li><a href="../../docs/reference/decimal64.html">Decimal64</a></li>
+<li><a href="../../docs/reference/opt.html">Opt</a></li>
+<li><a href="../../docs/reference/circe.html">Booster for circe</a></li>
+<li><a href="../../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details>
+<summary>Project</summary>
+<ul>
+<li><a href="../../docs/project/about.html">About the project</a></li>
+<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../../docs/project/known-issues.html">Known issues</a></li>
+<li><a href="../../docs/project/reporting.html">Report an issue</a></li>
+<li><a href="../../docs/project/contributing.html">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="rename-fields-classes-and-enum-values">Rename fields, classes, and enum values</h1>
+<p>Keep names in Scala idiomatic when JSON uses other ones.</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._</code></pre>
+<h2 id="rename-all-fields">Rename all fields</h2>
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Device</span>(deviceId: <span class="t">Int</span>, osVersion: <span class="t">String</span>)
+
+<span class="k">val</span> snakeCaseCodec: <span class="t">JsonValueCodec</span>[<span class="t">Device</span>] =
+  <span class="t">JsonCodecMaker</span>.make(<span class="t">CodecMakerConfig</span>.withFieldNameMapper(<span class="t">JsonCodecMaker</span>.enforce_snake_case))</code></pre>
+<pre class="code"><code class="language-scala">println(writeToString(<span class="t">Device</span>(<span class="n">1</span>, <span class="s">&quot;17&quot;</span>))(<span class="k">using</span> snakeCaseCodec))
+<span class="c">// {&quot;device_id&quot;:1,&quot;os_version&quot;:&quot;17&quot;}</span></code></pre>
+<p>There are also <code>enforceCamelCase</code>, <code>EnforcePascalCase</code>, and <code>enforce-kebab-case</code> mappers, see
+<a href="../reference/codec-options.html#names">results for different names</a>.</p>
+<h2 id="rename-some-fields">Rename some fields</h2>
+<p>Use the <code>@named</code> annotation. If you can't change the class, then map names in the configuration:</p>
+<pre class="code"><code class="language-scala"><span class="k">val</span> customCodec: <span class="t">JsonValueCodec</span>[<span class="t">Device</span>] = <span class="t">JsonCodecMaker</span>.make(<span class="t">CodecMakerConfig</span>.withFieldNameMapper {
+  <span class="k">case</span> <span class="s">&quot;deviceId&quot;</span> =&gt; <span class="s">&quot;id&quot;</span>
+  <span class="k">case</span> x =&gt; <span class="t">JsonCodecMaker</span>.enforce_snake_case(x)
+})</code></pre>
+<pre class="code"><code class="language-scala">println(writeToString(<span class="t">Device</span>(<span class="n">1</span>, <span class="s">&quot;17&quot;</span>))(<span class="k">using</span> customCodec))
+<span class="c">// {&quot;id&quot;:1,&quot;os_version&quot;:&quot;17&quot;}</span></code></pre>
+<p>The mapper is applied to fields of nested classes too. To avoid that for one of them, define its own implicit codec.</p>
+<h2 id="rename-classes-in-the-discriminator">Rename classes in the discriminator</h2>
+<p>The mapper gets full names, so shorten them by <code>simpleClassName</code> first:</p>
+<pre class="code"><code class="language-scala"><span class="k">enum</span> <span class="t">Event</span>:
+  <span class="k">case</span> <span class="t">UserCreated</span>(id: <span class="t">Int</span>)
+  @named(<span class="s">&quot;removed&quot;</span>) <span class="k">case</span> <span class="t">UserDeleted</span>(id: <span class="t">Int</span>)
+
+<span class="k">val</span> eventCodec: <span class="t">JsonValueCodec</span>[<span class="t">Event</span>] = <span class="t">JsonCodecMaker</span>.make(<span class="t">CodecMakerConfig</span>
+  .withAdtLeafClassNameMapper(x =&gt; <span class="t">JsonCodecMaker</span>.enforce_snake_case(<span class="t">JsonCodecMaker</span>.simpleClassName(x))))</code></pre>
+<pre class="code"><code class="language-scala">println(writeToString(<span class="t">Event</span>.<span class="t">UserCreated</span>(<span class="n">1</span>))(<span class="k">using</span> eventCodec))
+<span class="c">// {&quot;type&quot;:&quot;user_created&quot;,&quot;id&quot;:1}</span>
+println(writeToString(<span class="t">Event</span>.<span class="t">UserDeleted</span>(<span class="n">1</span>))(<span class="k">using</span> eventCodec))
+<span class="c">// {&quot;type&quot;:&quot;removed&quot;,&quot;id&quot;:1}</span></code></pre>
+<h2 id="rename-values-of-enums">Rename values of enums</h2>
+<p>Enums that are strings in JSON have their own mapper:</p>
+<pre class="code"><code class="language-scala"><span class="k">enum</span> <span class="t">Level</span> <span class="k">extends</span> java.lang.<span class="t">Enum</span>[<span class="t">Level</span>]:
+  <span class="k">case</span> <span class="t">High</span>, <span class="t">Low</span>
+
+<span class="k">val</span> levelsCodec: <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Level</span>]] =
+  <span class="t">JsonCodecMaker</span>.make(<span class="t">CodecMakerConfig</span>.withJavaEnumValueNameMapper(<span class="t">JsonCodecMaker</span>.enforce_snake_case))</code></pre>
+<pre class="code"><code class="language-scala">println(writeToString(<span class="t">List</span>(<span class="t">Level</span>.<span class="t">High</span>, <span class="t">Level</span>.<span class="t">Low</span>))(<span class="k">using</span> levelsCodec))
+<span class="c">// [&quot;high&quot;,&quot;low&quot;]</span></code></pre>
+<p><code>@named</code> works for cases of such enums too. Names are case-sensitive when parsed.</p>
+<h2 id="use-the-same-rules-everywhere">Use the same rules everywhere</h2>
+<p>Put the configuration in an <code>inline def</code>, as in <a href="../tutorials/compile-time-configuration.html#share-a-configuration">the tutorial</a>.
+There are no global settings.</p>
+
+<footer>
+<div class="siblings"><a href="../../docs/how-tos/index.html"><small>Previous</small>How-tos</a><a href="../../docs/how-tos/adt-representations.html"><small>Next</small>Choose a representation of ADTs</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/how-tos/rename-names.md">Improve this page</a>
+</footer>
+</main>
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#rename-all-fields">Rename all fields</a></li>
+<li><a href="#rename-some-fields">Rename some fields</a></li>
+<li><a href="#rename-classes-in-the-discriminator">Rename classes in the discriminator</a></li>
+<li><a href="#rename-values-of-enums">Rename values of enums</a></li>
+<li><a href="#use-the-same-rules-everywhere">Use the same rules everywhere</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>
