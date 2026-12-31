@@ -16,7 +16,8 @@ We don't retell what docs promise. Each time when this page is built, all librar
 shows what they did:
 
 - **Error** means that the library refused the message. For wrong messages and attacks it is the safe answer
-- **Accepted** for nested arrays is safe too: they were skipped, and the stack didn't overflow
+- **Skipped safely** means that the library ignored the unknown field without overflow of the stack
+- **Accepted** means that the message was parsed. For wrong messages and attacks it is a risk
 - A value, like `User(Ann,2)`, is what your code would get
 - **Needs extra code** means that there is no codec by default, so you write or configure it
 

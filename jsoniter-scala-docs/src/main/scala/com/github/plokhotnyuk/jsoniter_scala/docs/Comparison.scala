@@ -135,8 +135,9 @@ object Comparison {
       Row("Huge exponent for <code>BigInt</code>", code("""{"n":1e1000000}"""), f => accepts {
         amount(f.library, "1e1000000")
       }),
-      Row("100,000 nested arrays in an unknown field", "", f => accepts {
+      Row("100,000 nested arrays in an unknown field", "", f => outcome {
         f.library.user(s"""{"name":"Ann","x":${"[" * 100000}${"]" * 100000},"age":1}""".getBytes(UTF_8))
+        "Skipped safely"
       })
     ),
     "JSON by default" -> Seq(
