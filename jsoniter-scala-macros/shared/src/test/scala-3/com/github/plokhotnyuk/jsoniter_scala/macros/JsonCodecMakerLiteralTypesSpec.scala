@@ -147,6 +147,10 @@ class JsonCodecMakerLiteralTypesSpec extends VerifyingSpec {
       verifySerDeser(make[Map[Hue, Int]], Map[Hue, Int]("red" -> 1, "blue" -> 2), "{\"red\":1,\"blue\":2}")
       verifySerDeser(make[Map[Digit, Int]], Map[Digit, Int](1 -> 1, 9 -> 2), "{\"1\":1,\"9\":2}")
       verifySerDeser(make[Map[true | false, Int]], Map[true | false, Int](true -> 1, false -> 2), "{\"true\":1,\"false\":2}")
+      verifySerDeser(make[Map['1' | '2', Int]], Map['1' | '2', Int]('2' -> 1), "{\"2\":1}")
+      verifySerDeser(make[Map[3L | 4L, Int]], Map[3L | 4L, Int](4L -> 1), "{\"4\":1}")
+      verifySerDeser(make[Map[4.5f | 5.5f, Int]], Map[4.5f | 5.5f, Int](5.5f -> 1), "{\"5.5\":1}")
+      verifySerDeser(make[Map[5.5 | 6.5, Int]], Map[5.5 | 6.5, Int](6.5 -> 1), "{\"6.5\":1}")
     }
     "throw parse exception with expected key in case of illegal input" in {
       verifyDeserError(make[Map["VVV", Int]], "{\"XXX\":0}", "expected key: \"VVV\", offset: 0x00000006")
@@ -163,6 +167,8 @@ class JsonCodecMakerLiteralTypesSpec extends VerifyingSpec {
       verifyDeserError(make[Map[5.0, Int]], "{\"0.0\":0}", "expected key: \"5.0\", offset: 0x00000006")
       verifyDeserError(make[Map[Hue, Int]], "{\"pink\":0}", "illegal enum value \"pink\", offset: 0x00000007")
       verifyDeserError(make[Map[1 | 2, Int]], "{\"3\":0}", "illegal enum value \"3\", offset: 0x00000004")
+      verifyDeserError(make[Map['1' | '2', Int]], "{\"3\":0}", "illegal enum value \"3\", offset: 0x00000004")
+      verifyDeserError(make[Map[5.5 | 6.5, Int]], "{\"7.5\":0}", "illegal enum value \"7.5\", offset: 0x00000006")
     }
   }
 }

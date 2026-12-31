@@ -166,6 +166,12 @@ case class NullableArrayDefaults(a: Array[Int] | Null = Array(1, 2), ia: IArray[
                                  as: Array[Int | Null] = Array[Int | Null](1, null),
                                  aa: Array[Array[Int] | Null] = Array[Array[Int] | Null](Array(1), null))
 
+case class NullableBoxedPrimitives(i: java.lang.Integer | Null, z: java.lang.Boolean | Null = java.lang.Boolean.TRUE)
+
+case class NullableCollections(m: Map[String, Int] | Null = null, s: Set[Int] | Null = null, v: Vector[Int] | Null = null)
+
+case class NullableItemDefault(x: NullableItem | Null = NullableItem("VVV"))
+
 case class NullableOption(x: Option[Int] | Null)
 
 case class OptionOfNullable(x: Option[Int | Null])
@@ -1301,6 +1307,17 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
       verifySerDeser(make[NullableDefaults], NullableDefaults("VVV", 1, List(1)), "{}")
       verifySerDeser(make[NullableDependentDefaults], new NullableDependentDefaults("a")(null, null), """{"a":"a","b":null,"c":null}""")
       verifySerDeser(make[NullableDependentDefaults], new NullableDependentDefaults("a")(), """{"a":"a"}""")
+      verifySerDeser(make[NullableBoxedPrimitives], NullableBoxedPrimitives(null, null), """{"i":null,"z":null}""")
+      verifySerDeser(make[NullableBoxedPrimitives], NullableBoxedPrimitives(1), """{"i":1}""")
+      verifyDeser(make[NullableBoxedPrimitives], NullableBoxedPrimitives(null), "{}")
+      verifySerDeser(make[NullableBoxedPrimitives](CodecMakerConfig.withTransientNull(true)),
+        NullableBoxedPrimitives(null, java.lang.Boolean.FALSE), """{"z":false}""")
+      verifySerDeser(make[NullableCollections], NullableCollections(Map.empty, Set.empty, Vector.empty), """{"m":{},"s":[],"v":[]}""")
+      verifySerDeser(make[NullableCollections], NullableCollections(), "{}")
+      verifySerDeser({
+        given JsonValueCodec[NullableItem] = NullableCodecs.namesCodec(ItemNames)
+        make[List[NullableItemDefault]]
+      }, List(NullableItemDefault(null), NullableItemDefault(NullableItem("WWW")), NullableItemDefault()), """[{"x":null},{"x":"WWW"},{}]""")
       verifySerDeser(make[List[String | Null]], List("VVV", null), """["VVV",null]""")
       verifySerDeser(make[Map[String, Int | Null]], Map("a" -> 1, "b" -> null), """{"a":1,"b":null}""")
       verifyDeser(make[Int | Null], null, "null")
@@ -1595,6 +1612,8 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
       }, List(RedundantUnion("VVV")), """[{"x":"custom:VVV"}]""")
       verifySer(make[List[OptionValue | Null]](CodecMakerConfig.withEncodingOnly(true)),
         List(new OptionValue(Some(1)), new OptionValue(None), null), """[1,null,null]""")
+      verifySer(make[List[Option[Int | Null]]](CodecMakerConfig.withEncodingOnly(true)), List(Some(1), Some(null), None), "[1,null,null]")
+      verifySer(make[List[Option[Int] | Null]](CodecMakerConfig.withEncodingOnly(true)), List(Some(1), None, null), "[1,null,null]")
       verifySer(make[List[Option[Int] | Null]](CodecMakerConfig.withEncodingOnly(true)), List(Some(1), None, null),
         """[1,null,null]""")
       verifySerDeser({

@@ -219,6 +219,12 @@ class JsonCodecMakerNewEnumSpec extends VerifyingSpec {
       verifySerDeser(make[Array[GEnum[?]]],
         Array(GEnum.Exists("WWW"), GEnum.ReadBytes("QQQ"), GEnum.CopyOver(ArraySeq.unsafeWrapArray("AAA".getBytes(UTF_8)), "OOO")),
         """[{"type":"Exists","path":"WWW"},{"type":"ReadBytes","path":"QQQ"},{"type":"CopyOver","src":[65,65,65],"path":"OOO"}]""")
+
+      sealed trait Wrapped[A]
+
+      case class Items[A](x: A) extends Wrapped[List[A]] // the type argument is resolved from the nested one
+
+      verifySerDeser(make[List[Wrapped[List[Int]]]], List[Wrapped[List[Int]]](Items(1)), """[{"type":"Items","x":1}]""")
     }
     "serialize and deserialize enum ADTs with self-recursive (aka F-bounded) types" in {
       val oneFruit: FruitEnumBasket[FruitEnum.Apple] = FruitEnumBasket(List(FruitEnum.Apple("golden")))

@@ -2416,6 +2416,7 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
 
       checkError("", "unexpected end of input, offset: 0x00000000")
       checkError("200", "unexpected end of input, offset: 0x00000003")
+      checkError("+200", "unexpected end of input, offset: 0x00000004")
       checkError("+2008", "expected digit, offset: 0x00000005")
       checkError("-0000", "illegal year, offset: 0x00000004")
       forAll(genISO8859Char, minSuccessful(100)) { ch =>
@@ -4027,6 +4028,8 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
       checkError("$", "illegal number, offset: 0x00000000", "illegal number, offset: 0x00000001")
       checkError("NaN", "illegal number, offset: 0x00000000", "illegal number, offset: 0x00000001")
       checkError("1. ", "illegal number, offset: 0x00000002", "illegal number, offset: 0x00000003")
+      checkError("1e", "unexpected end of input, offset: 0x00000002", "illegal number, offset: 0x00000003")
+      checkError("1e+", "unexpected end of input, offset: 0x00000003", "illegal number, offset: 0x00000004")
       checkError("1e+ ", "illegal number, offset: 0x00000003", "illegal number, offset: 0x00000004")
       assert(intercept[JsonReaderException](reader("01").readDecimal64()).getMessage.startsWith("illegal number with leading zero, offset: 0x00000000"))
     }

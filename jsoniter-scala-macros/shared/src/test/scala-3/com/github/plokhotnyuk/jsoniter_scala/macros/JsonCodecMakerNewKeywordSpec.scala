@@ -313,6 +313,16 @@ class JsonCodecMakerNewKeywordSpec extends VerifyingSpec {
       }).getMessage.contains {
         "Please consider moving it to a method of an object that is compiled in a separated submodule of the project."
       })
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class B(i: Int)
+          |
+          |JsonCodecMaker.make[B](CodecMakerConfig.withFieldNameMapper { case s => s.substring(2) })""".stripMargin
+      }).getMessage.contains("Call of 'java.lang.String.substring' failed: java.lang.StringIndexOutOfBoundsException"))
+      assert(intercept[TestFailedException](assertCompiles {
+        """case class B(i: Int)
+          |
+          |JsonCodecMaker.make[B](CodecMakerConfig.withFieldNameMapper { case s => (s.length match { case 2 => "x" }) + s })""".stripMargin
+      }).getMessage.contains("None of cases matches 1"))
     }
     "serialize and deserialize an generic ADT defined with bounded leaf classes using a custom codec" in {
       sealed trait TypeBase[T]

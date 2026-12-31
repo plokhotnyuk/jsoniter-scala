@@ -787,6 +787,10 @@ class JsonWriterSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
         check("1234567890123456".take(n).toDouble)
         check(-"9876543210987654".take(n).toDouble)
       }
+      forAll(Gen.choose(1, 17), Gen.choose(1L, 99999999999999999L), Gen.choose(-340, 290), minSuccessful(10000)) { (n, m, e) =>
+        check(s"${m.toString.take(n)}e$e".toDouble) // decimal fractions with different number of digits
+        check(s"${m.toString.take(n)}e-${n - 1}".toDouble)
+      }
       forAll(arbitrary[Long], minSuccessful(10000))(n => check(n.toDouble))
       forAll(arbitrary[Long], minSuccessful(10000)) { n =>
         val x = java.lang.Double.longBitsToDouble(n)

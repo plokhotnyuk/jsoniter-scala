@@ -82,6 +82,17 @@ class JsonCodecMakerExplicitNullsSpec extends VerifyingSpec {
       verifySerDeser(make[NullableDefaults], NullableDefaults("VVV", 1, List(1)), "{}")
       verifySerDeser(make[NullableDependentDefaults], new NullableDependentDefaults("a")(null, null), """{"a":"a","b":null,"c":null}""")
       verifySerDeser(make[NullableDependentDefaults], new NullableDependentDefaults("a")(), """{"a":"a"}""")
+      verifySerDeser(make[NullableBoxedPrimitives], NullableBoxedPrimitives(null, null), """{"i":null,"z":null}""")
+      verifySerDeser(make[NullableBoxedPrimitives], NullableBoxedPrimitives(1), """{"i":1}""")
+      verifyDeser(make[NullableBoxedPrimitives], NullableBoxedPrimitives(null), "{}")
+      verifySerDeser(make[NullableBoxedPrimitives](CodecMakerConfig.withTransientNull(true)),
+        NullableBoxedPrimitives(null, java.lang.Boolean.FALSE), """{"z":false}""")
+      verifySerDeser(make[NullableCollections], NullableCollections(Map.empty, Set.empty, Vector.empty), """{"m":{},"s":[],"v":[]}""")
+      verifySerDeser(make[NullableCollections], NullableCollections(), "{}")
+      verifySerDeser({
+        given JsonValueCodec[NullableItem] = NullableCodecs.namesCodec(ItemNames)
+        make[List[NullableItemDefault]]
+      }, List(NullableItemDefault(null), NullableItemDefault(NullableItem("WWW")), NullableItemDefault()), """[{"x":null},{"x":"WWW"},{}]""")
       verifySerDeser(make[List[String | Null]], List("VVV", null), """["VVV",null]""")
       verifySerDeser(make[Map[String, Int | Null]], Map("a" -> 1, "b" -> null), """{"a":1,"b":null}""")
       verifyDeser(make[Int | Null], null, "null")

@@ -242,6 +242,8 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
         intercept[NumberFormatException](Decimal64.fromStringExact(s)).getStackTrace shouldBe empty
         intercept[NumberFormatException](Decimal64.fromString(s, RoundingMode.FLOOR)).getStackTrace shouldBe empty
       }
+      // a multiple of a power of 2, but not of the same power of 10
+      intercept[ArithmeticException](Decimal64.fromBigDecimalExact(new BigDecimal(BigInteger.ONE.shiftLeft(200)))).getStackTrace shouldBe empty
       Seq(("+1", toBits(0L, 1L, 0)), ("-0.00", toBits(0x8000000000000000L, 0L, 2)), ("-0." + "0" * 30, toBits(0x8000000000000000L, 0L, 30)), (".5", toBits(0L, 5L, 1)), ("5.", toBits(0L, 5L, 0)),
         ("9007199254740991", toBits(0L, 9007199254740991L, 0)), ("-9007199254740.993", toBits(0x8000000000000000L, 9007199254740993L, 3)),
         ("9999999999999999", toBits(0L, 9999999999999999L, 0)), ("123456789.", toBits(0L, 123456789L, 0)), ("000000000000000000001.0", toBits(0L, 10L, 1)),
@@ -361,6 +363,12 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
       (-330 to 308).foreach { n => // near to powers of 10
         val bits = java.lang.Double.doubleToRawLongBits(s"1e$n".toDouble)
         (Math.max(bits - 3L, 0L) to bits + 3L).foreach(x => checkDouble(java.lang.Double.longBitsToDouble(x)))
+      }
+      for (k <- 18 to 24; r <- -50L to 50L) { // products by 10^k differ from integers by `r / 2^n` only
+        val n = (217706 * (k - 15) >>> 16) + 52 - k
+        val pow2 = BigInteger.ONE.shiftLeft(n)
+        val m = BigInteger.valueOf(5L).pow(k).modInverse(pow2).multiply(BigInteger.valueOf(r)).mod(pow2).longValue
+        if (n <= 52 || m >>> 52 == 1L) checkDouble((1L << 52 | m).toDouble / Math.pow(2.0, n + k))
       }
       Seq(0.0, 0.1, 0.3, 0.5, 1.0, 1e16, 9007199254740991.0, 9007199254740992.0, 9007199254740994.0, 9.007199254740992e+30, Double.MinPositiveValue, Double.MaxValue).foreach(checkDouble)
       Decimal64.fromDouble(0.1).toBigDecimal shouldBe new BigDecimal("0.1")
@@ -630,6 +638,10 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
       forAll(genOperandSignificand, genOperandSignificand, Gen.choose(0, 8), Gen.choose(0, 8), Gen.choose(-1, 8), minSuccessful(100000)) { (m1, m2, scale1, scale2, scale) =>
         checkScaled(toBits(0x8000000000000000L, m1, scale1), toBits(0L, m2, scale2), scale)
       }
+      forAll(Gen.choose(1000000000000000L, maxSignificand), Gen.choose(1L, 10L), Gen.choose(14, 17), minSuccessful(10000)) { (m, d, scale) =>
+        checkScaled(toBits(0L, m - d, 0), toBits(0L, m, 0), scale) // quotients are slightly less than 1
+      }
+      checkScaled(toBits(0L, 1999999999999999L, 0), toBits(0L, 2L, 0), 0) // the exact quotient is 999999999999999.5
       (Decimal64.One.divide(Decimal64.fromInt(3), 2, RoundingMode.HALF_UP) == Decimal64.fromString("0.33")) shouldBe true
       (Decimal64.fromInt(2).divide(Decimal64.fromInt(-3), 0, RoundingMode.UP) == Decimal64.MinusOne) shouldBe true
     }
@@ -989,6 +1001,7 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
       d64"$x%,012.1f|$x%(.1f|$hundred%+.3e" shouldBe String.format("%,012.1f|%(.1f|%+.3e", new BigDecimal("-1234.565"), new BigDecimal("-1234.565"), new BigDecimal("100"))
       d64"$inf%.2f ${Decimal64.NaN}%5.1f $inf $x%% \t" shouldBe "Infinity   NaN Infinity -1234.565% \t"
       d64"${1.5}%.2f" shouldBe f"${1.5}%.2f"
+      d64"${7}" shouldBe "7"
       d64"no arguments" shouldBe "no arguments"
       d64"" shouldBe ""
       d64"$x" shouldBe "-1234.565"
@@ -1088,6 +1101,11 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
       typeCheckErrors("""StringContext("a").d64(x)""").head.message should include("too many arguments for interpolated string")
       typeCheckErrors("""StringContext().d64()""").head.message should include("too many arguments for interpolated string")
       typeCheckErrors("""d64"${summon[Ordering[Decimal64]]}"""").head.message should include("bits of Decimal64 can be printed for")
+      typeCheckErrors("""d64"${1L}%tY"""") shouldBe empty
+      typeCheckErrors("""d64"$x%tY"""").head.message should include("unsupported conversion for Decimal64: '%tY', use one of: s, f, e, g")
+      typeCheckErrors("""d64"\q"""").head.message should include("invalid escape")
+      typeCheckErrors("""val sc = StringContext("a"); sc.d64()""").head.message should include("only string literals are supported")
+      typeCheckErrors("""val xs = List(1); StringContext("a ", "").d64(xs*)""").head.message should include("only a list of arguments is supported")
       val wildcards: List[? <: Decimal64] = List(x)
       val nested: Map[String, List[? <: Decimal64]] = Map("a" -> wildcards)
       val collection = new Decimal64Spec.Prices
@@ -1113,6 +1131,15 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
         d64"${m.price} ${m.price}%.2f"
       }
 
+      def tagged[T](t: Decimal64Spec.Price & T): String = d64"$t ${t}%.2f"
+
+      def nestedInOtherTypes(a: Serializable & List[Decimal64], b: String | List[Decimal64], c: List[Decimal64] { def size: Int },
+                             d: List[Decimal64] @unchecked): Unit =
+        Seq(typeCheckErrors("""d64"$a""""), typeCheckErrors("""d64"$b""""), typeCheckErrors("""d64"$c""""), typeCheckErrors("""d64"$d""""))
+          .foreach(_.head.message should include("bits of Decimal64 can be printed for"))
+
+      nestedInOtherTypes(Nil, "", Nil, Nil)
+
       def unrelated[T <: Comparable[T], F[_]](t: T, ts: F[Int]): String = d64"$t $ts"
 
       assertTypeError("""d64"${Option(money)}"""")
@@ -1120,6 +1147,7 @@ class Decimal64Spec extends AnyWordSpec with Matchers with ScalaCheckPropertyChe
       assertTypeError("""d64"${Decimal64Spec.PriceList(opaque)}"""")
       Seq(d64"$opaque ${opaque}%.2f", d64"$quantity ${quantity}%.2f", d64"$amount ${amount}%.2f", d64"$money ${money}%.2f",
         d64"${Decimal64Spec.Total(opaque)} ${Decimal64Spec.Total(opaque)}%.2f", bounded(quantity), boundedByOpaque(opaque),
+        tagged[Any](opaque),
         d64"$length ${length}%.2f",
         member(new Decimal64Spec.Module {
           type P = Decimal64Spec.Price

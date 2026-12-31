@@ -2277,6 +2277,15 @@ class JsonCodecMakerSpec extends VerifyingSpec {
       verifySer(codecOfArrayOfArray, arrayOfArray, json)
       val parsedObj = readFromArray(json.getBytes(UTF_8))(codecOfArrayOfArray)
       parsedObj shouldBe arrayOfArray
+      List(16, 18).foreach { n => // arrays of primitives grow and are trimmed
+        verifySerDeser(make[Array[_root_.scala.Boolean]], _root_.scala.Array.fill(n)(true), List.fill(n)("true").mkString("[", ",", "]"))
+        verifySerDeser(make[Array[_root_.scala.Byte]], _root_.scala.Array.fill(n)(1.toByte), List.fill(n)("1").mkString("[", ",", "]"))
+        verifySerDeser(make[Array[_root_.scala.Short]], _root_.scala.Array.fill(n)(1.toShort), List.fill(n)("1").mkString("[", ",", "]"))
+        verifySerDeser(make[Array[_root_.scala.Long]], _root_.scala.Array.fill(n)(1L), List.fill(n)("1").mkString("[", ",", "]"))
+        verifySerDeser(make[Array[_root_.scala.Float]], _root_.scala.Array.fill(n)(1.5f), List.fill(n)("1.5").mkString("[", ",", "]"))
+        verifySerDeser(make[Array[_root_.scala.Double]], _root_.scala.Array.fill(n)(1.5), List.fill(n)("1.5").mkString("[", ",", "]"))
+        verifySerDeser(make[Array[_root_.scala.Char]], _root_.scala.Array.fill(n)('1'), List.fill(n)(""""1"""").mkString("[", ",", "]"))
+      }
     }
     "serialize and deserialize stringified top-level arrays" in {
       val json = """[["1","2","3"],["4","5","6"]]"""
@@ -2468,6 +2477,8 @@ class JsonCodecMakerSpec extends VerifyingSpec {
     "serialize and deserialize top-level Iterables" in {
       verifySerDeser(make[_root_.scala.collection.mutable.Set[List[BigDecimal]]],
         _root_.scala.collection.mutable.Set(List[BigDecimal](1.1, 2.2)), """[[1.1,2.2]]""")
+      verifySerDeser(make[_root_.scala.collection.immutable.Set[Int]](CodecMakerConfig.withSetMaxInsertNumber(Int.MaxValue)),
+        _root_.scala.collection.immutable.Set(1, 2), "[1,2]")
     }
     "serialize and deserialize stringified top-level Iterables" in {
       verifySerDeser(make[_root_.scala.collection.mutable.Set[List[BigDecimal]]](CodecMakerConfig.withIsStringified(true)),
@@ -2532,6 +2543,8 @@ class JsonCodecMakerSpec extends VerifyingSpec {
       verifySerDeser(make[_root_.scala.collection.mutable.LinkedHashMap[Int, Map[Char, _root_.scala.Boolean]]],
         _root_.scala.collection.mutable.LinkedHashMap(1 -> Map('V' -> true), 2 -> Map.empty[Char, _root_.scala.Boolean]),
         """{"1":{"V":true},"2":{}}""")
+      verifySerDeser(make[_root_.scala.collection.immutable.Map[Int, Int]](CodecMakerConfig.withMapMaxInsertNumber(Int.MaxValue)),
+        _root_.scala.collection.immutable.Map(1 -> 2, 3 -> 4), """{"1":2,"3":4}""")
     }
     "serialize and deserialize stringified top-level maps" in {
       verifySerDeser(make[_root_.scala.collection.mutable.LinkedHashMap[Int, Map[Char, _root_.scala.Boolean]]](CodecMakerConfig.withIsStringified(true)),
@@ -2781,6 +2794,16 @@ class JsonCodecMakerSpec extends VerifyingSpec {
         case s if s.indexOf("-") >= 0 => s.replace('-', '.')
       }), CamelPascalSnakeKebabCases(1, 2, 3, 4, 5, 6, 7, 8),
         """{"camel":1,"PascalCase":2,"snake_":3,"kebab.case":4,"camel1":5,"Pascal1":6,"snake_1":7,"kebab.1":8}""")
+      verifySerDeser(make[CamelPascalSnakeKebabCases](CodecMakerConfig.withFieldNameMapper {
+        case s if s.length < 7 => (s.charAt(0).toInt + 1).toChar.toString + s.length * 3 / 2 % 7
+        case s if s.length <= 7 && -s.length < -6 => s.substring(0, 1) + s.length.toLong * 2L
+      }), CamelPascalSnakeKebabCases(1, 2, 3, 4, 5, 6, 7, 8),
+        """{"camelCase":1,"PascalCase":2,"snake_case":3,"kebab-case":4,"d2":5,"P14":6,"s14":7,"k14":8}""")
+      verifySerDeser(make[CamelPascalSnakeKebabCases](CodecMakerConfig.withFieldNameMapper {
+        case s: String if s.length > 9 => _root_.java.lang.Character.toUpperCase(s.charAt(0)).toString + s.length
+        case s if s.length == 7 => _root_.java.lang.String.join("_", s.substring(0, 1), "x")
+      }), CamelPascalSnakeKebabCases(1, 2, 3, 4, 5, 6, 7, 8),
+        """{"camelCase":1,"P10":2,"S10":3,"K10":4,"camel1":5,"P_x":6,"s_x":7,"k_x":8}""")
     }
     "serialize and deserialize with keys renamed using methods of Scala strings, interpolators, lambdas, and maps" in {
       val obj = CamelPascalSnakeKebabCases(1, 2, 3, 4, 5, 6, 7, 8)
@@ -2795,6 +2818,9 @@ class JsonCodecMakerSpec extends VerifyingSpec {
       verifySerDeser(make[CamelPascalSnakeKebabCases](CodecMakerConfig.withFieldNameMapper {
         case s => s.map(c => if (c.isUpper || c == '-') '_' else c).split('_').mkString(".")
       }), obj, """{"camel.ase":1,".ascal.ase":2,"snake.case":3,"kebab.case":4,"camel1":5,".ascal1":6,"snake.1":7,"kebab.1":8}""")
+      verifySerDeser(make[CamelPascalSnakeKebabCases](CodecMakerConfig.withFieldNameMapper {
+        case s => s.foldLeft(raw"_")((acc, c) => s"$c$acc")
+      }), obj, """{"esaClemac_":1,"esaClacsaP_":2,"esac_ekans_":3,"esac-babek_":4,"1lemac_":5,"1lacsaP_":6,"1_ekans_":7,"1-babek_":8}""")
       verifySerDeser(make[CamelPascalSnakeKebabCases](CodecMakerConfig.withFieldNameMapper(
         Map("camelCase" -> "a", ("PascalCase", "b")))),
         obj, """{"a":1,"b":2,"snake_case":3,"kebab-case":4,"camel1":5,"Pascal1":6,"snake_1":7,"kebab-1":8}""")
@@ -4371,6 +4397,12 @@ class JsonCodecMakerSpec extends VerifyingSpec {
       verifySerDeser(make[Array[GADT2[?]]],
         _root_.scala.Array[GADT2[_]](GADT2.Exists("WWW"), GADT2.ReadBytes("QQQ"), GADT2.CopyOver("AAA".getBytes.toSeq, "OOO")),
         """[{"type":"Exists","path":"WWW"},{"type":"ReadBytes","path":"QQQ"},{"type":"CopyOver","src":[65,65,65],"path":"OOO"}]""")
+
+      sealed trait Pair[A, B]
+
+      case class Same[A](a: A) extends Pair[A, A]
+
+      verifySerDeser(make[Array[Pair[Int, Int]]], _root_.scala.Array[Pair[Int, Int]](Same(1)), """[{"type":"Same","a":1}]""")
     }
     "serialize and deserialize ADTs with leaf classes and objects defined in companions nested in classes" in {
       val nested = new NestedGADTs
