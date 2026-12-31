@@ -171,7 +171,8 @@ final class JsonReader private[jsoniter_scala](
   def setMark(): Unit = mark = head
 
   /**
-    * Skips fields of the current JSON object until it finds a key with the given name.
+    * Skips fields of the current JSON object until it finds a key with the given name. Values of the skipped fields
+    * aren't validated, see `skip()`.
     *
     * @param key the JSON key to find
     * @return `true` if the key is found, `false` if the JSON object ends
@@ -1277,10 +1278,12 @@ final class JsonReader private[jsoniter_scala](
   }
 
   /**
-    * Reads a raw JSON value into an `Array[Byte]` instance without parsing.
+    * Reads a raw JSON value into an `Array[Byte]` instance without parsing and validation. The returned bytes can have
+    * an illegal format or encoding, see `skip()`, so check them before passing to other systems if the input
+    * is untrusted.
     *
     * @return the raw bytes of the JSON value
-    * @throws JsonReaderException if the JSON value has an illegal format or the input ends unexpectedly
+    * @throws JsonReaderException if the value starts with an illegal character or the input ends unexpectedly
     */
   def readRawValAsBytes(): Array[Byte] = {
     var from = head
@@ -1998,9 +2001,10 @@ final class JsonReader private[jsoniter_scala](
   }
 
   /**
-    * Skips the next JSON value.
+    * Skips the next JSON value without validation. It only finds the end of the value, so values with an illegal format
+    * or encoding can be skipped without errors.
     *
-    * @throws JsonReaderException if the input ends unexpectedly
+    * @throws JsonReaderException if the value starts with an illegal character or the input ends unexpectedly
     */
   @noinline
   def skip(): Unit = {
