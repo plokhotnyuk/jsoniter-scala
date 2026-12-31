@@ -54,16 +54,16 @@ type Decimal64 = Decimal64.Of[NoUnit]
 
 /**
   * A [[Decimal64]] number with the unit of measurement `U`, that exists in compile time only. Any type can be used as a unit,
-  * for example, a string literal: `type Price = Decimal64Of["price"]`.
+  * for example, a string literal: `type Price = Decimal64Of["USD/item"]`.
   *
   * Only numbers with the same unit can be added, subtracted, or compared. Multiplication and division by [[Decimal64]] keep the
   * unit, division by a number with the same unit returns [[Decimal64]]. Other combinations of units need [[UnitProduct]].
   *
-  * Use `Decimal64.fromString("19.99").as["price"]` to add the unit, and `toDecimal64` to remove it.
+  * Use `Decimal64.fromString("19.99").as["USD/item"]` to add the unit, and `toDecimal64` to remove it.
   *
   * Use `xs.total` for sums of collections and arrays, because `xs.sum` isn't compiled for numbers with units.
   *
-  * Units don't exist in runtime, so matching by types, like `case x: Decimal64Of["price"]`, isn't compiled. The exception is
+  * Units don't exist in runtime, so matching by types, like `case x: Decimal64Of["USD/item"]`, isn't compiled. The exception is
   * `inline x match`, that silently skips such cases and selects `case _`, so use `inline erasedValue[U] match` instead.
   *
   * Pass `Decimal64.Of` instead of this alias as an argument for `F[_]`, because the alias crashes compilers of Scala 3.9+.

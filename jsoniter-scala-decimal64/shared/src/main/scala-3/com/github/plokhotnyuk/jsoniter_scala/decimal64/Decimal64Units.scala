@@ -33,7 +33,7 @@ sealed trait NoUnit
 /**
   * Declares that `A * B = C` for units of measurement. Allows `A * B`, `B * A`, `C / A`, and `C / B` for [[Decimal64Of]]:
   * {{{
-  * given total: UnitProduct["price", "quantity", "amount"] = UnitProduct.of
+  * given amount: UnitProduct["USD/item", "item", "USD"] = UnitProduct.of
   * }}}
   *
   * Declare each product once, without the swapped one, and without [[NoUnit]] as a factor. If declarations from the same scope
@@ -47,15 +47,15 @@ sealed trait NoUnit
   *
   * **How the compiler computes units of products:** no macros are used, only the search of implicit values. For
   * `price * quantity`:
-  *  1. Units of operands are known: `A = "price"`, `B = "quantity"`. The unit `C` of the result is unknown, or is taken from the
+  *  1. Units of operands are known: `A = "USD/item"`, `B = "item"`. The unit `C` of the result is unknown, or is taken from the
   *     expected type, or from the last argument of `fma`.
-  *  1. The operator requires evidence of `CanMultiply["price", "quantity", C]`, and its companion has 2 ways to get it: from
-  *     `UnitProduct["price", "quantity", C]` or from the swapped `UnitProduct["quantity", "price", C]`.
-  *  1. The compiler searches for both. The only found declaration sets `C = "amount"`, so the result is `Decimal64Of["amount"]`. If
+  *  1. The operator requires evidence of `CanMultiply["USD/item", "item", C]`, and its companion has 2 ways to get it: from
+  *     `UnitProduct["USD/item", "item", C]` or from the swapped `UnitProduct["item", "USD/item", C]`.
+  *  1. The compiler searches for both. The only found declaration sets `C = "USD"`, so the result is `Decimal64Of["USD"]`. If
   *     both are found with different units, or none of them, then the operation isn't compiled.
   *  1. The operator is inlined to a call of the same operation for [[Decimal64]], and the evidence is dropped.
   *
-  * Division works in the same way: `amount / price` requires `CanDivide["amount", "price", B]`, that is found by units of the
+  * Division works in the same way: `amount / price` requires `CanDivide["USD", "USD/item", B]`, that is found by units of the
   * product and any of its factors. Generic declarations, like
   * `given [C, M]: UnitProduct[("price", C, M), ("quantity", M), ("amount", C)]`, work for all currencies and measures, because the
   * compiler infers `C` and `M` from units of operands.
