@@ -13,7 +13,7 @@ import com.github.plokhotnyuk.jsoniter_scala.docs.Speed
 - **Memory** is kilobytes that the operation on the left allocates for one message. Less is better
 - A dash means that there is no such benchmark for the library
 
-Libraries are sorted by the speed of parsing.
+Libraries are sorted by the speed of parsing. Tables show the top 5, and the button below each one shows all of them.
 
 ## Results
 

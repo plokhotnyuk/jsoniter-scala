@@ -98,7 +98,7 @@ object Speed {
       val cssClass = if (library == "jsoniterScala") " class=\"own\"" else ""
       s"<tr$cssClass><th scope=\"row\">$title</th>${cells("Reading", library)}${cells("Writing", library)}</tr>"
     }.mkString(
-      s"<table class=\"numbers\">\n<caption>${sample.title}</caption>\n<tr><th scope=\"col\">Library</th>" +
+      s"<table class=\"numbers expandable\">\n<caption>${sample.title}</caption>\n<tr><th scope=\"col\">Library</th>" +
         "<th scope=\"col\">Parse</th><th scope=\"col\">Memory</th><th scope=\"col\">Serialize</th>" +
         "<th scope=\"col\">Memory</th></tr>\n",
       "\n", "\n</table>")
