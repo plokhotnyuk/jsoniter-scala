@@ -30,8 +30,9 @@ That's all. Nested types are covered too, without annotations, reflection, or in
   [parsing and serialization of 5 real-world messages](https://plokhotnyuk.github.io/jsoniter-scala/benchmarks/index.html)
 - **Safe.** Default limits [protect your server from malicious messages](https://plokhotnyuk.github.io/jsoniter-scala/docs/reference/security.html),
   and errors show the exact place of the problem
-- **Flexible.** [Options](https://plokhotnyuk.github.io/jsoniter-scala/docs/reference/codec-options.html) and
-  [custom codecs](https://plokhotnyuk.github.io/jsoniter-scala/docs/tutorials/custom-codecs.html) match JSON of almost any API
+- **Flexible.** [Runtime](https://plokhotnyuk.github.io/jsoniter-scala/docs/reference/runtime-configuration.html) and
+  [compile-time](https://plokhotnyuk.github.io/jsoniter-scala/docs/reference/codec-options.html) configuration, and
+  [custom codecs](https://plokhotnyuk.github.io/jsoniter-scala/docs/tutorials/custom-codecs.html), match JSON of almost any API
 - **Everywhere.** JVM, GraalVM native images, Scala.js, and Scala Native, for Scala 2.12, 2.13, and 3
 - **More than JSON.** Exact, safe, and efficient
   [`Decimal64`](https://plokhotnyuk.github.io/jsoniter-scala/docs/tutorials/decimal64.html) instead of `BigDecimal`, and
