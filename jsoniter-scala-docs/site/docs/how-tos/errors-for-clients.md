@@ -8,7 +8,7 @@ import com.github.plokhotnyuk.jsoniter_scala.macros._
 ```
 
 ```scala mdoc:silent
-case class Address(city: String, zip: Int)
+case class Address(city: String, house: Int)
 
 case class User(name: String, address: Address)
 
@@ -26,7 +26,7 @@ def parse(body: Array[Byte]): Either[String, User] =
 ```
 
 ```scala mdoc
-println(parse("""{"name":"Ann","address":{"city":"Lviv","zip":"x"}}""".getBytes))
+println(parse("""{"name":"Ann","address":{"city":"Lviv","house":"x"}}""".getBytes))
 println(parse("""{"name":"Ann"}""".getBytes))
 println(parse(Array.emptyByteArray))
 ```
@@ -76,7 +76,7 @@ def illegalFields(body: Array[Byte]): List[String] =
 ```
 
 ```scala mdoc
-println(illegalFields("""{"name":1,"address":{"city":"Lviv","zip":"x"}}""".getBytes))
+println(illegalFields("""{"name":1,"address":{"city":"Lviv","house":"x"}}""".getBytes))
 ```
 
 Return only paths, because messages of circe can have names of your types. If the list is empty, then return the first

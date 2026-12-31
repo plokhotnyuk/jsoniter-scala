@@ -17,7 +17,7 @@ One declaration gives a multiplication and both divisions:
 ```scala mdoc:silent
 object Units {
   given cost: UnitProduct["USD/1000 views", "1000 views", "USD"] = UnitProduct.of
-  given views: UnitProduct["1000 views", "views/1000 views", "view"] = UnitProduct.of
+  given views: UnitProduct["1000 views", "views/1000 views", "views"] = UnitProduct.of
   given rate: UnitProduct["USD", "EUR/USD", "EUR"] = UnitProduct.of
 }
 
@@ -33,7 +33,7 @@ multiply where you should divide:
 
 ```scala mdoc:silent
 val bid = d("2.5").as["USD/1000 views"]
-val views = Decimal64.fromInt(120000).as["view"]
+val views = Decimal64.fromInt(120000).as["views"]
 val cost = bid * (views / thousand)
 ```
 

@@ -124,7 +124,7 @@ sealed abstract class Version(val value: String)
 object Version {
   @named("8.10") case object `8.10` extends Version("8.10")
 
-  @named("8.09") case object `8.09` extends Version("8.9")
+  @named("8.09") case object `8.09` extends Version("8.09")
 }
 
 given JsonValueCodec[Version] = JsonCodecMaker.makeWithoutDiscriminator
@@ -247,8 +247,8 @@ given JsonKeyCodec[Int :| Positive] = new JsonKeyCodec[Int :| Positive] {
 ```scala mdoc:reset-object:silent
 import com.github.plokhotnyuk.jsoniter_scala.decimal64._
 
-type Price = Decimal64Of["price"]
-type Quantity = Decimal64Of["quantity"]
+type Price = Decimal64Of["USD/item"]
+type Quantity = Decimal64Of["item"]
 ```
 
 ### Conflicting products in different scopes aren't reported
@@ -267,15 +267,15 @@ declare types of results.
 trait Label[U] { def apply(x: Decimal64Of[U]): String }
 
 object Label {
-  given price: Label["price"] with { def apply(x: Price): String = "$" + x.show }
-  given quantity: Label["quantity"] with { def apply(x: Quantity): String = x.show + " pcs" }
+  given price: Label["USD/item"] with { def apply(x: Price): String = "$" + x.show + " per item" }
+  given quantity: Label["item"] with { def apply(x: Quantity): String = x.show + " pcs" }
 }
 
 extension [U](x: Decimal64Of[U]) def label(using l: Label[U]): String = l(x)
 ```
 
 ```scala mdoc
-println(Decimal64.fromInt(5).as["quantity"].label)
+println(Decimal64.fromInt(5).as["item"].label)
 ```
 
 - Keep one tag for many numbers with the same unit, or wrap each number by a class when units are mixed, see
@@ -287,14 +287,14 @@ They need `Numeric`, that would allow multiplication of amounts by amounts. Use 
 doesn't box sums:
 
 ```scala mdoc:silent
-val prices = List("19.99", "0.01").map(x => Decimal64.fromString(x).as["price"])
+val amounts = List("19.99", "0.01").map(x => Decimal64.fromString(x).as["USD"])
 ```
 
 ```scala mdoc
-println(prices.total.show)
+println(amounts.total.show)
 ```
 
-Don't call `prices.toArray.total`, because the conversion allocates more. Store numbers in arrays from the beginning.
+Don't call `amounts.toArray.total`, because the conversion allocates more. Store numbers in arrays from the beginning.
 
 ### The compiler crashes for the alias as a type argument
 

@@ -68,8 +68,14 @@ object Store {
     def apply(x: Long): Cents = x
 
     given JsonValueCodec[Cents] = new JsonValueCodec[Cents] {
-      def decodeValue(in: JsonReader, default: Cents): Cents = (in.readBigDecimal(null) * 100).toLongExact
+      def decodeValue(in: JsonReader, default: Cents): Cents = {
+        val x = in.readBigDecimal(null) * 100
+        if (!x.isValidLong) in.decodeError("expected a price in whole cents")
+        x.toLong
+      }
+
       def encodeValue(x: Cents, out: JsonWriter): Unit = out.writeVal(BigDecimal(x, 2))
+
       def nullValue: Cents = 0L
     }
   }

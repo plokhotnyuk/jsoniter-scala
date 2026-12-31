@@ -100,17 +100,21 @@ Use `scanJsonArrayFromStream` with the codec for one element. `readFromStream` w
 
 ```scala mdoc:silent
 val sums = new Array[Double](10)
+val counts = new Array[Int](10)
 
 Using.resource(Files.newInputStream(array)) { in =>
   scanJsonArrayFromStream[Reading](in) { x =>
     sums(x.sensorId) += x.value
+    counts(x.sensorId) += 1
     true
   }
 }
 ```
 
+Print averages of the first 3 sensors:
+
 ```scala mdoc
-println(sums.take(3).toList)
+println(sums.zip(counts).take(3).map((sum, count) => sum / count).toList)
 ```
 
 ## Handle errors
@@ -138,10 +142,10 @@ Files.delete(array)
 
 ## Challenge
 
-- **Warm-up.** Find the hottest reading of your lucky sensor from 0 to 9
+- **Warm-up.** Find the highest reading of your lucky sensor from 0 to 9
 - **Twist.** Collect the first 3 readings above 5000, and don't parse a single value after them
-- **Boss level.** Beat the memory: write 10 million readings (about 600 MB on disk), and sum them up with a tiny heap of 64 MB.
-  Add `//> using javaOpt -Xmx64m` to the script. Then try the same by `readFromStream` with the codec for `List[Reading]`
+- **Boss level.** Beat the memory: write 10 million readings (about 300 MB on disk), and find their average with a tiny heap
+  of 64 MB. Add `//> using javaOpt -Xmx64m` to the script. Then try the same by `readFromStream` with the codec for `List[Reading]`
 
 <details>
 <summary>Show a solution of the twist</summary>
@@ -149,12 +153,12 @@ Files.delete(array)
 ```scala mdoc:silent
 val source = new ByteArrayInputStream(readings.map(writeToString(_)).mkString("\n").getBytes)
 
-val hot = List.newBuilder[Reading]
+val high = List.newBuilder[Reading]
 var left = 3
 
 scanJsonValuesFromStream[Reading](source) { x =>
   if (x.value > 5000) {
-    hot += x
+    high += x
     left -= 1
   }
   left > 0
@@ -162,7 +166,7 @@ scanJsonValuesFromStream[Reading](source) { x =>
 ```
 
 ```scala mdoc
-println(hot.result())
+println(high.result())
 ```
 
 </details>

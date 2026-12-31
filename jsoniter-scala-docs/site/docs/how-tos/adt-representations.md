@@ -108,7 +108,7 @@ Some APIs return different objects for success and failure. Select the codec by 
 
 ```scala mdoc:silent
 enum Response:
-  case Order(id: Long, price: BigDecimal)
+  case Order(id: Long, total: BigDecimal)
   case Error(status: String, reason: String)
 
 given JsonValueCodec[Response] = new JsonValueCodec[Response] {
@@ -138,7 +138,7 @@ given JsonValueCodec[Response] = new JsonValueCodec[Response] {
 ```
 
 ```scala mdoc
-println(readFromString[Response]("""{"id":1,"price":9.95}"""))
+println(readFromString[Response]("""{"id":1,"total":9.95}"""))
 println(readFromString[Response]("""{"status":"error","reason":"No money"}"""))
 println(writeToString[Response](Response.Order(1, 9.95)))
 ```

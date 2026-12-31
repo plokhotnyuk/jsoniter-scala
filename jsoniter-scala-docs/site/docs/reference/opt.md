@@ -55,14 +55,14 @@ If you need all values, use a union with `Null`, like `Int | Null`. It boxes num
 All of them are inlined, so functions that you pass aren't allocated. `for` expressions work too:
 
 ```scala mdoc:silent
-val total = for {
+val pixels = for {
   w <- Opt(300)
   h <- Opt(250)
 } yield w * h
 ```
 
 ```scala mdoc
-println(total.fold("unknown")(_.toString))
+println(pixels.fold("unknown")(_.toString))
 ```
 
 ## Differences from Option

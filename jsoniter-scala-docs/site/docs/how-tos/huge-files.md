@@ -27,16 +27,16 @@ val compressed = {
   bytes.toByteArray
 }
 
-var sum = 0
+var count = 0
 
-scanJsonValuesFromStream[Event](new GZIPInputStream(new ByteArrayInputStream(compressed))) { x =>
-  sum += x.id
+scanJsonValuesFromStream[Event](new GZIPInputStream(new ByteArrayInputStream(compressed))) { _ =>
+  count += 1
   true
 }
 ```
 
 ```scala mdoc
-println(sum)
+println(count)
 ```
 
 Values can follow each other without new lines.

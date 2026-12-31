@@ -17,12 +17,12 @@ came from the network, and don't create a `String` between.
 `writeToArray` allocates an array for each result. If your server gives a buffer, then write to it:
 
 ```scala mdoc:silent
-case class Quote(symbol: String, bid: Double, ask: Double)
+case class Location(city: String, lat: Double, lon: Double)
 
-given JsonValueCodec[Quote] = JsonCodecMaker.make
+given JsonValueCodec[Location] = JsonCodecMaker.make
 
 val buffer = new Array[Byte](4096)
-val end = writeToSubArray(Quote("ABC", 1.5, 1.6), buffer, 0, buffer.length)
+val end = writeToSubArray(Location("Lviv", 49.84, 24.03), buffer, 0, buffer.length)
 ```
 
 ```scala mdoc

@@ -100,7 +100,7 @@ The last 2 examples use `config` that turns off hex dumps, for shorter errors.
 <div>
 
 ```scala mdoc:silent
-case class Transfer(to: String, amount: Int)
+case class Transfer(to: String, amount: BigDecimal)
 
 given JsonValueCodec[Transfer] = JsonCodecMaker.make
 ```

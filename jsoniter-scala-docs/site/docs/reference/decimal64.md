@@ -90,16 +90,17 @@ println(Decimal64.fromDouble(9.95).show)
 ```scala mdoc:silent
 val price = Decimal64.fromString("19.99")
 val rate = Decimal64.fromString("0.0825")
+val tax = price.multiply(rate, 2, RoundingMode.HALF_UP)
 val tick = Decimal64.fromString("0.05")
 ```
 
 ```scala mdoc
-println(price.multiply(rate, 2, RoundingMode.HALF_UP).show)
+println(tax.show)
 println(price.roundTo(tick, RoundingMode.DOWN).show)
-println(List(price, rate, tick).total.show)
+println(List(price, tax).total.show)
 ```
 
-- Pass a rounding mode as the last argument: `price.+(rate, RoundingMode.UP)`. `RoundingMode.UNNECESSARY` and `...Exact` methods
+- Pass a rounding mode as the last argument: `price.*(rate, RoundingMode.UP)`. `RoundingMode.UNNECESSARY` and `...Exact` methods
   throw `ArithmeticException` when rounding is required
 - Without a rounding mode operations don't throw: division by zero returns infinity, and `0 / 0` returns `NaN`
 - Generic code and methods of collections, like `xs.sorted`, use an implicit `Fractional[Decimal64]`, that boxes values
@@ -134,18 +135,18 @@ Numbers are read with rounding to 16 digits, and written as `show` does. `NaN` a
 can be a unit, for example a string literal:
 
 ```scala mdoc:silent
-type Price = Decimal64Of["price"]
-type Quantity = Decimal64Of["quantity"]
-type Amount = Decimal64Of["amount"]
+type Price = Decimal64Of["USD/item"]
+type Quantity = Decimal64Of["item"]
+type Amount = Decimal64Of["USD"]
 
 object Units {
-  given amount: UnitProduct["price", "quantity", "amount"] = UnitProduct.of
+  given amount: UnitProduct["USD/item", "item", "USD"] = UnitProduct.of
 }
 
 import Units.given
 
-val unitPrice: Price = Decimal64.fromString("19.99").as["price"]
-val quantity: Quantity = Decimal64.fromInt(3).as["quantity"]
+val unitPrice: Price = Decimal64.fromString("19.99").as["USD/item"]
+val quantity: Quantity = Decimal64.fromInt(3).as["item"]
 val amount: Amount = unitPrice * quantity
 ```
 
