@@ -1,3 +1,5 @@
+const siteRoot = new URL('..', document.currentScript.src)
+
 document.querySelectorAll('pre.code').forEach(pre => {
   const button = document.createElement('button')
   button.type = 'button'
@@ -91,6 +93,24 @@ if (comparisons.length > 0) {
   label.className = 'differences'
   label.append(checkbox, ' Show only differences')
   comparisons[0].before(label)
+  // Sections are opened and closed in all tables together, to stay the same when other library is selected
+  const titles = [...comparisons[0].querySelectorAll('.section th')].map(th => th.textContent)
+  const opened = new Set(titles.slice(0, 1))
+  const showSections = () => comparisons.forEach(table => [...table.tBodies].forEach((body, i) => {
+    body.classList.toggle('closed', !opened.has(titles[i]))
+    body.querySelector('button').setAttribute('aria-expanded', opened.has(titles[i]))
+  }))
+  comparisons.forEach(table => table.querySelectorAll('.section th').forEach((th, i) => {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.textContent = titles[i]
+    button.addEventListener('click', () => {
+      if (!opened.delete(titles[i])) opened.add(titles[i])
+      showSections()
+    })
+    th.replaceChildren(button)
+  }))
+  showSections()
   const show = () => comparisons.forEach(table => {
     table.hidden = table.id !== select.value
     table.classList.toggle('only-differences', checkbox.checked)
@@ -110,4 +130,143 @@ if (comparisons.length > 0) {
   addEventListener('hashchange', showByAddress)
   select.value = 'circe'
   showByAddress()
+}
+
+// Search by texts of all pages. It is opened by the button or the `/` key, and its index is loaded only then
+{
+  const maxResults = 20
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'search-button'
+  button.setAttribute('aria-label', 'Search')
+  button.title = 'Search ( / )'
+  button.innerHTML = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/>' +
+    '<path d="M13 13l5 5"/></svg><span>Search</span>'
+  const dialog = document.createElement('dialog')
+  dialog.className = 'search'
+  dialog.setAttribute('aria-label', 'Search in docs')
+  dialog.innerHTML = '<form method="dialog"><input type="search" placeholder="Search in docs" aria-label="Search in docs" ' +
+    'autocomplete="off" autocapitalize="off" spellcheck="false"><button>Close</button></form><p role="status"></p><ul></ul>'
+  const input = dialog.querySelector('input')
+  const status = dialog.querySelector('p')
+  const list = dialog.querySelector('ul')
+
+  const load = () => {
+    if (window.searchIndex || document.getElementById('search-index')) return
+    const script = document.createElement('script')
+    script.id = 'search-index'
+    script.src = new URL('assets/search.js', siteRoot)
+    script.addEventListener('load', search)
+    script.addEventListener('error', () => {
+      script.remove() // to try again when the search is opened next time
+      status.textContent = 'Failed to load the index, check your connection'
+    })
+    document.head.append(script)
+  }
+
+  // Words in headers are the most valuable, then beginnings of words, and then texts that repeat them
+  const score = (entry, words) => {
+    const page = entry.page.toLowerCase(), header = (entry.header || '').toLowerCase(), text = (entry.text || '').toLowerCase()
+    let sum = 0
+    for (const word of words) {
+      const rate = (where, weight) => {
+        const i = where.indexOf(word)
+        return i < 0 ? 0 : i === 0 || !/[a-z0-9]/.test(where[i - 1]) ? weight * 2 : weight
+      }
+      const value = rate(header, header.length < 40 ? 12 : 10) + rate(page, header ? 4 : 12) + rate(text, 1) +
+        Math.min(text.split(word).length - 1, 10) / 3
+      if (value === 0) return 0
+      sum += value
+    }
+    return text.includes(words.join(' ')) ? sum + 2 : sum
+  }
+
+  const highlighted = (text, words) => {
+    const parts = document.createDocumentFragment()
+    const lower = text.toLowerCase()
+    for (let i = 0; i < text.length;) {
+      let start = text.length, length = 0
+      for (const word of words) {
+        const j = lower.indexOf(word, i)
+        if (j >= 0 && (j < start || (j === start && word.length > length))) {
+          start = j
+          length = word.length
+        }
+      }
+      parts.append(text.slice(i, start))
+      if (length > 0) {
+        const mark = document.createElement('mark')
+        mark.textContent = text.slice(start, start + length)
+        parts.append(mark)
+      }
+      i = start + length
+    }
+    return parts
+  }
+
+  const excerpt = (text, words) => {
+    const lower = text.toLowerCase()
+    const phrase = lower.indexOf(words.join(' '))
+    const found = words.map(word => lower.indexOf(word)).filter(i => i >= 0)
+    const place = phrase >= 0 ? phrase : found.length > 0 ? Math.min(...found) : 0
+    const start = place < 50 ? 0 : text.indexOf(' ', place - 50) + 1
+    return (start > 0 ? '… ' : '') + text.slice(start, start + 150) + (start + 150 < text.length ? ' …' : '')
+  }
+
+  const search = () => {
+    const words = [...new Set(input.value.toLowerCase().split(/\s+/).filter(word => word))]
+    list.replaceChildren()
+    if (words.length === 0) status.textContent = ''
+    else if (!window.searchIndex) status.textContent = 'Loading…'
+    else {
+      const results = searchIndex.map(entry => [score(entry, words), entry]).filter(x => x[0] > 0)
+        .sort((x, y) => y[0] - x[0]) // the order of the menu is kept for equal scores
+      status.textContent = results.length === 0 ? 'Nothing found. Try fewer or shorter words' :
+        results.length > maxResults ? 'Best ' + maxResults + ' of ' + results.length + ' results' :
+          results.length === 1 ? '1 result' : results.length + ' results'
+      list.append(...results.slice(0, maxResults).map(([, entry]) => {
+        const link = document.createElement('a')
+        link.href = new URL(entry.url, siteRoot)
+        const title = document.createElement('strong')
+        title.append(highlighted(entry.header || entry.page, words))
+        const text = document.createElement('small')
+        text.append(highlighted(excerpt(entry.text || '', words), words))
+        link.append(title, entry.header ? ' ' + entry.page : '', text)
+        const item = document.createElement('li')
+        item.append(link)
+        return item
+      }))
+    }
+  }
+
+  const open = () => {
+    if (dialog.open) return
+    load()
+    dialog.showModal()
+    input.select()
+  }
+  button.addEventListener('click', open)
+  addEventListener('keydown', e => {
+    if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest?.('input, select, textarea')) {
+      e.preventDefault()
+      open()
+    }
+  })
+  input.addEventListener('input', search)
+  dialog.addEventListener('click', e => {
+    // The click out of the content, or on the link to other place of the same page
+    if (e.target === dialog || e.target.closest('a')) dialog.close()
+  })
+  dialog.addEventListener('keydown', e => {
+    const links = [...list.querySelectorAll('a')]
+    const i = links.indexOf(document.activeElement)
+    if (e.key === 'ArrowDown' && i + 1 < links.length) links[i + 1].focus()
+    else if (e.key === 'ArrowUp' && i >= 0) (links[i - 1] || input).focus()
+    else if (e.key === 'Enter' && document.activeElement === input) {
+      if (links.length > 0) links[0].click()
+    } else return
+    e.preventDefault()
+  })
+  document.querySelector('header nav').prepend(button)
+  document.body.append(dialog)
 }

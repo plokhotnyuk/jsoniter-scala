@@ -33,7 +33,7 @@ libraryDependencies ++= Seq(
 - Use `%%%` instead of `%%` for Scala.js and Scala Native
 - Macros aren't needed in runtime, except [the `derives` keyword](make-methods.md#the-derives-keyword). Use the "provided" scope if your build tool doesn't support "compile-internal"
 - Use the same version for all modules. Different versions on the classpath cause
-  [compilation errors](known-issues.md#configuration-cannot-be-evaluated)
+  [compilation errors](../project/known-issues.md#configuration-cannot-be-evaluated)
 
 ## Platforms
 

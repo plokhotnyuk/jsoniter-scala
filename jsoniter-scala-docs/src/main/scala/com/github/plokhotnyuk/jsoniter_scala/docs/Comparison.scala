@@ -35,7 +35,7 @@ object Comparison {
   /** Facts that can't be found by calling of the library. Texts are in HTML. */
   private final case class Facts(id: String, title: String, url: String, library: ComparedLibrary, platforms: String,
                                  scala: String, codecs: String, tree: String, arrays: String, formats: String,
-                                 chooseFor: String)
+                                 chooseFor: String, options: ComparedOptions)
 
   private val all = "JVM, Scala.js, Scala Native"
   private val allScala = "2.12, 2.13, 3"
@@ -44,63 +44,81 @@ object Comparison {
   private val own = Facts("jsoniter-scala", "jsoniter-scala", "", JsoniterScalaLibrary, all, allScala, byMacros,
     direct + ". Use trees of circe or play-json if you need them",
     "Yes, with <a href=\"../tutorials/streams.html\">scan routines</a>", "No",
-    "Speed, strict parsing, and safe defaults")
+    "Speed, strict parsing, and safe defaults",
+    ComparedOptions.jsoniterScala)
   private val others = Seq(
     Facts("borer", "borer", "https://github.com/sirthias/borer", BorerLibrary,
       "JVM, Scala.js. Scala Native in release candidates", "3. Older versions for 2.12 and 2.13", byMacros, "Optional",
       "Yes", "CBOR",
-      "The same codecs for CBOR and JSON"),
+      "The same codecs for CBOR and JSON",
+      ComparedOptions.borer),
     Facts("circe", "circe", "https://github.com/circe/circe", CirceLibrary, all, allScala, byMacros,
       "Always", "With <a href=\"https://github.com/circe/circe-fs2\">circe-fs2</a>",
       "YAML, with <a href=\"https://github.com/circe/circe-yaml\">circe-yaml</a>",
-      "Editing of JSON trees, and a lot of integrations in the Typelevel ecosystem"),
+      "Editing of JSON trees, and a lot of integrations in the Typelevel ecosystem",
+      ComparedOptions.circe),
     Facts("circe-jsoniter", "circe with jsoniter-scala", "../how-tos/circe.html", CirceJsoniterLibrary, all, allScala,
       "Derived in compile time by circe", "Always", "Yes, each element as a tree", "The same as for circe",
-      "Existing code with circe, that should be faster and safer after a small change"),
+      "Existing code with circe, that should be faster and safer after a small change",
+      ComparedOptions.circeJsoniter),
     Facts("fory-json-scala", "fory-json-scala", "https://fory.apache.org/docs/next/json/scala", ForyLibrary, "JVM",
       "2.13, 3", "Generated at runtime. In compile time for enums and sealed traits", direct, "Not documented", "No",
-      "Projects that share data types with Java"),
+      "Projects that share data types with Java",
+      ComparedOptions.foryJson),
     Facts("jackson-module-scala", "jackson-module-scala", "https://github.com/FasterXML/jackson-module-scala",
       JacksonLibrary, "JVM", allScala, "Reflection at runtime", "Optional", "Yes",
       "YAML, XML, CBOR, CSV, Avro, Protobuf, and more",
-      "Java projects, a lot of formats, and types that are known only at runtime"),
+      "Java projects, a lot of formats, and types that are known only at runtime",
+      ComparedOptions.jackson),
     Facts("json4s-jackson", "json4s-jackson", "https://github.com/json4s/json4s", Json4sJacksonLibrary, "JVM", allScala,
       "Reflection at runtime", "Always", "Not documented", "XML",
-      "Older projects, and types that are known only at runtime"),
+      "Older projects, and types that are known only at runtime",
+      ComparedOptions.json4sJackson),
     Facts("json4s-native", "json4s-native", "https://github.com/json4s/json4s", Json4sNativeLibrary, "JVM", allScala,
       "Reflection at runtime", "Always", "With a low-level pull parser", "XML",
-      "Older projects, and types that are known only at runtime"),
+      "Older projects, and types that are known only at runtime",
+      ComparedOptions.json4sNative),
     Facts("play-json", "play-json", "https://github.com/playframework/play-json", PlayJsonLibrary,
       "JVM, Scala.js. Scala Native in milestones", allScala, byMacros, "Always", "Not documented", "No",
-      "Play applications, and editing of JSON trees"),
+      "Play applications, and editing of JSON trees",
+      ComparedOptions.playJson),
     Facts("play-json-jsoniter", "play-json with jsoniter-scala", "https://github.com/evolution-gaming/play-json-tools",
       PlayJsonJsoniterLibrary, "JVM, Scala.js", "2.13, 3", "Derived in compile time by play-json", "Always",
-      "Yes, each element as a tree", "No", "Existing code with play-json, that should be faster after a small change"),
+      "Yes, each element as a tree", "No", "Existing code with play-json, that should be faster after a small change",
+      ComparedOptions.playJsonJsoniter),
     Facts("smithy4s-json", "smithy4s-json", "https://github.com/disneystreaming/smithy4s", Smithy4sLibrary,
       "JVM, Scala.js. Scala Native for Scala 3", allScala, "Generated from Smithy models with data types", direct,
       "Its codecs work with routines of jsoniter-scala", "XML, Protobuf, and URL-encoded forms",
-      "APIs that are described by Smithy. It uses jsoniter-scala inside"),
+      "APIs that are described by Smithy. It uses jsoniter-scala inside",
+      ComparedOptions.smithy4s),
     Facts("spray-json", "spray-json", "https://github.com/spray/spray-json", SprayJsonLibrary, "JVM", allScala,
       "A line of code for each class, like <code>jsonFormat2(User.apply)</code>", "Always", "Not documented", "No",
-      "Existing Akka HTTP applications"),
+      "Existing Akka HTTP applications",
+      ComparedOptions.sprayJson),
     Facts("upickle", "uPickle", "https://github.com/com-lihaoyi/upickle", UPickleLibrary, all, allScala, byMacros,
-      "Optional", "Not documented", "MessagePack", "Scripts, and other libraries of its author"),
+      "Optional", "Not documented", "MessagePack", "Scripts, and other libraries of its author",
+      ComparedOptions.uPickle),
     Facts("weepickle", "weePickle", "https://github.com/rallyhealth/weePickle", WeePickleLibrary, "JVM", allScala,
       byMacros, "Optional", "Not documented", "YAML, XML, CBOR, MessagePack, and more",
-      "Conversion between formats without trees"),
+      "Conversion between formats without trees",
+      ComparedOptions.weePickle),
     Facts("zio-blocks", "zio-blocks", "https://github.com/zio/zio-blocks", ZioBlocksLibrary, "JVM, Scala.js", "2.13, 3",
       byMacros, "Optional", "Not documented", "Avro, BSON, CSV, MessagePack, Thrift, XML, YAML, and more",
-      "One schema for many formats"),
+      "One schema for many formats",
+      ComparedOptions.zioBlocks),
     Facts("zio-json", "zio-json", "https://github.com/zio/zio-json", ZioJsonLibrary, all, allScala, byMacros,
-      "Optional", "Yes, with ZIO streams on JVM", "YAML", "ZIO applications"),
+      "Optional", "Yes, with ZIO streams on JVM", "YAML", "ZIO applications",
+      ComparedOptions.zioJson),
     Facts("zio-schema-json", "zio-schema-json", "https://github.com/zio/zio-schema", ZioSchemaJsonLibrary, all,
       allScala, byMacros, "Optional", "Yes, with ZIO streams", "Avro, BSON, MessagePack, Protobuf, Thrift",
-      "One schema for many formats in ZIO applications")
+      "One schema for many formats in ZIO applications",
+      ComparedOptions.zioSchemaJson)
   )
 
   private final case class Row(title: String, sample: String, cell: Facts => String)
 
   private val digits = "9" * 200000
+  private val nestedArrays = s"""{"name":"Ann","x":${"[" * 100000}${"]" * 100000},"age":1}""".getBytes(UTF_8)
   private val sections: Seq[(String, Seq[Row])] = Seq(
     "Basics" -> Seq(
       Row("Choose it for", "", _.chooseFor),
@@ -136,7 +154,7 @@ object Comparison {
         amount(f.library, "1e1000000")
       }),
       Row("100,000 nested arrays in an unknown field", "", f => outcome {
-        f.library.user(s"""{"name":"Ann","x":${"[" * 100000}${"]" * 100000},"age":1}""".getBytes(UTF_8))
+        f.library.user(nestedArrays)
         "Skipped safely"
       })
     ),
@@ -151,6 +169,25 @@ object Comparison {
         Event(Instant.parse("2026-12-31T12:30:45Z"))
       }),
       Row("Not a number", code("Ratio(Double.NaN)"), f => written(f.library.ratio(Ratio(Double.NaN))))
+    ),
+    "Compile-time configuration" -> Seq(
+      option("Where codecs are configured", _.codecs),
+      option("Names of all fields", _.names),
+      option("Name of one field", _.name),
+      option("Discriminator of sealed traits", _.discriminator),
+      strictness("Errors for unknown fields", """{"name":"Ann","age":1,"x":2}""", _.unknown),
+      strictness("Errors for duplicated fields", """{"name":"Ann","age":1,"age":2}""", _.duplicated),
+      option("Writing of default and empty values", _.output),
+      limit("Limits for big numbers", _.digits, library => amount(library, "9" * 20000))
+    ),
+    "Runtime configuration" -> Seq(
+      option("Indentation", _.indentation),
+      option("Escaping of non-ASCII characters", _.ascii),
+      strictness("Errors for text after JSON", """{"name":"Ann","age":1} oops""", _.tail),
+      limit("Depth of nested values", _.depth, _.user(nestedArrays)),
+      option("Length of strings", _.strings),
+      option("Sizes of buffers", _.buffers),
+      option("Details of errors", _.errors)
     )
   )
 
@@ -190,6 +227,33 @@ object Comparison {
     ).zipWithIndex.collect { case (false, i) => i }
     if (problems.nonEmpty) sys.error(s"${facts.title} can't parse valid messages: ${problems.mkString(", ")}")
   }
+
+  private def option(title: String, text: ComparedOptions => String): Row = Row(title, "", f => text(f.options) match {
+    case "" => "Not found"
+    case x => ComparedOptions.html(x)
+  })
+
+  /** Finds limits that can't be changed, because there are no options for them. */
+  private def limit(title: String, text: ComparedOptions => String, call: ComparedLibrary => Any): Row = {
+    val row = option(title, text)
+    row.copy(cell = f =>
+      if (text(f.options).isEmpty && accepts(call(f.library)) == "Error") "Fixed limit"
+      else row.cell(f))
+  }
+
+  /** Shows what happens by default, and the option to change it. */
+  private def strictness(title: String, json: String, text: ComparedOptions => String): Row = Row(title, "", f => {
+    val isStrict = outcome {
+      f.library.user(json.getBytes(UTF_8))
+      ""
+    }.nonEmpty
+    (isStrict, ComparedOptions.html(text(f.options))) match {
+      case (true, "") => "Always"
+      case (true, x) => s"Yes by default. Option: $x"
+      case (false, "") => "Not found"
+      case (false, x) => s"No by default. Option: $x"
+    }
+  })
 
   private def user(title: String, json: String): Row =
     Row(title, code(json), f => shown(f.library.user(json.getBytes(UTF_8))))

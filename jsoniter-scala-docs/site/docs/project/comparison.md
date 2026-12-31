@@ -19,12 +19,19 @@ shows what they did:
 - **Skipped safely** means that the library ignored the unknown field without overflow of the stack
 - **Accepted** means that the message was parsed. For wrong messages and attacks it is a risk
 - A value, like `User(Ann,2)`, is what your code would get
+- **Not found** in tables with configuration means that we found no such option in the API of the library, but you can often write
+  a custom codec instead
+- **Fixed limit** means that the library refused a huge value, and we found no option to change the limit
 - **Needs extra code** means that there is no codec by default, so you write or configure it
+
+Configuration is grouped as in jsoniter-scala: options of [codecs](../reference/codec-options.md) that are set in compile time, and
+[options of routines](../reference/runtime-configuration.md) that can be changed for each call. Other libraries can set them in
+other places, see "Where codecs are configured". The build checks that all these options exist in the compared versions.
 
 "Basics" are taken from docs of libraries and Maven repositories on December 31, 2026.
 
-Libraries have default settings, and codecs are made in the simplest way from their docs. A lot of them can be configured to be
-stricter, or to write other JSON. jsoniter-scala can be [configured](../reference/codec-options.md) too.
+Libraries have default settings, and codecs are made in the simplest way from their docs. A lot of them can be
+configured to be stricter, or to write other JSON.
 
 Versions are the same as in [benchmarks](../../benchmarks/index.md): [the code](https://github.com/plokhotnyuk/jsoniter-scala/blob/master/jsoniter-scala-docs/src/main/scala/com/github/plokhotnyuk/jsoniter_scala/docs/ComparedLibraries.scala)
 runs with Scala 3 on JVM.

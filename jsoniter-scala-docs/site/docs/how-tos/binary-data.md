@@ -49,4 +49,4 @@ Illegal digits are errors:
 readFromString("\"0g\"", ReaderConfig.withAppendHexDumpToParseException(false))(using base16)
 ```
 
-Escaped characters, like `\/` in Base64, [aren't supported](../reference/known-issues.md#escaped-characters-arent-parsed-for-some-types).
+Escaped characters, like `\/` in Base64, [aren't supported](../project/known-issues.md#escaped-characters-arent-parsed-for-some-types).

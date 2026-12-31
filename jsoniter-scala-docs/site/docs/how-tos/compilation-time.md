@@ -12,7 +12,7 @@ import com.github.plokhotnyuk.jsoniter_scala.macros._
 - Derive codecs for top-level types only, nested ones are included
 - Keep a codec in a `given` constant, and don't call `make` in methods or for each request
 - Don't use `inline given` and `implicit def` with `make`: they
-  [generate a new codec](../reference/known-issues.md#methods-that-generate-codecs-duplicate-them) for each usage
+  [generate a new codec](../project/known-issues.md#methods-that-generate-codecs-duplicate-them) for each usage
 
 ## Share codecs of large nested types
 

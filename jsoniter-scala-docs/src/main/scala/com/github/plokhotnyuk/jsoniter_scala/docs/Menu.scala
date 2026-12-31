@@ -83,7 +83,6 @@ object Menu {
       "docs/reference/opt.md",
       "docs/reference/circe.md",
       "docs/reference/security.md",
-      "docs/reference/known-issues.md",
       "docs/reference/compatibility.md"
     )),
     Section("API reference", None, Seq(
@@ -97,6 +96,7 @@ object Menu {
       "docs/project/about.md",
       "benchmarks/index.md",
       "docs/project/comparison.md",
+      "docs/project/known-issues.md",
       "docs/project/reporting.md",
       "docs/project/contributing.md"
     ))

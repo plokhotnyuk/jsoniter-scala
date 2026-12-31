@@ -60,7 +60,7 @@ instead of `given`.
 
 ## Known issues
 
-[The list with workarounds](https://plokhotnyuk.github.io/jsoniter-scala/docs/reference/known-issues.html) is short and worth reading before you start.
+[The list with workarounds](https://plokhotnyuk.github.io/jsoniter-scala/docs/project/known-issues.html) is short and worth reading before you start.
 
 ## Join us
 

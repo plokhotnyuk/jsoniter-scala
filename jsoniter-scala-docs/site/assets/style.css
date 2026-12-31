@@ -19,9 +19,28 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 1rem;
   height: 3.5rem; padding: 0 1.5rem; background: var(--bg); border-bottom: 1px solid var(--line); }
 header a { color: var(--text); text-decoration: none; }
-header nav { display: flex; gap: 1.5rem; }
+header nav { display: flex; align-items: center; gap: 1.5rem; }
 header nav a:hover, header nav a[aria-current] { color: var(--accent); }
 .menu-link { display: none; }
+.search-button { display: flex; align-items: center; gap: .4rem; min-height: 2rem; padding: 0; font: inherit; color: var(--text); background: none;
+  border: 0; cursor: pointer; }
+.search-button:hover { color: var(--accent); }
+.search-button svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.search { width: min(42rem, calc(100vw - 1.5rem)); max-height: min(40rem, calc(100dvh - 4rem)); margin: 2rem auto auto; padding: 1rem; overflow: auto;
+  color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; }
+.search::backdrop { background: rgb(0 0 0 / .45); }
+.search form { position: sticky; top: -1rem; display: flex; gap: .75rem; margin: -1rem -1rem 0; padding: 1rem 1rem .5rem; background: var(--bg); }
+.search input { flex: 1; min-width: 0; min-height: 2.75rem; padding: 0 .8rem; font: inherit; font-size: 1rem; color: inherit; background: var(--code-bg);
+  border: 1px solid var(--line); border-radius: 6px; }
+.search form button { min-height: 2.75rem; padding: 0 .3rem; font: inherit; color: var(--accent); background: none; border: 0; cursor: pointer; }
+.search p { margin: .3rem 0; font-size: .85rem; color: var(--dim); }
+.search ul { margin: 0; padding: 0; list-style: none; }
+.search li { margin: 0; border-top: 1px solid var(--line); }
+.search li a { display: block; padding: .6rem .4rem; color: var(--dim); font-size: .85rem; text-decoration: none; }
+.search li a:hover, .search li a:focus { background: var(--code-bg); }
+.search strong { margin-right: .4rem; font-size: 1rem; color: var(--accent); }
+.search small { display: block; font-size: .9rem; color: var(--text); overflow-wrap: anywhere; }
+.search mark { color: inherit; background: none; font-weight: 700; text-decoration: underline; }
 .logo { font: 600 1.05rem var(--mono); white-space: nowrap; }
 .logo span { color: var(--accent); }
 .columns { display: grid; grid-template-columns: 17rem minmax(0, 46rem) 13rem; gap: 3rem; justify-content: center; padding: 0 1.5rem; }
@@ -115,9 +134,12 @@ footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--line
   .menu-link { display: block; }
 }
 @media (max-width: 50rem) {
-  header { padding: 0 1rem; }
+  header { gap: .5rem; padding: 0 1rem; }
   header nav { gap: .9rem; font-size: .95rem; }
   header nav a { padding: .4rem 0; }
+  .search-button { min-width: 2.2rem; justify-content: center; }
+  .search-button span, header nav:has(.menu-link) a:nth-of-type(1) { display: none; } /* the menu has all docs */
+  .search { margin-top: .75rem; }
   .columns, .single { padding: 0 1rem; }
   .hero { padding-top: 1rem; }
   pre.code { padding: .75rem; }
@@ -144,6 +166,12 @@ main details[open] summary { margin-bottom: .8rem; }
 .versus th { width: 36%; font-weight: 400; }
 .versus thead th { position: sticky; top: 3.5rem; background: var(--bg); font-weight: 600; }
 .versus .section th { padding-top: 1.75rem; font-size: 1.1rem; font-weight: 600; }
+.versus .section:has(button) th { padding: 0; }
+.versus .section button { width: 100%; min-height: 2.75rem; padding: 0; font: inherit; text-align: left; color: inherit; background: none; border: 0;
+  cursor: pointer; }
+.versus .section button::before { content: "\25B8"; display: inline-block; width: 1.2em; color: var(--accent); }
+.versus .section button[aria-expanded="true"]::before { content: "\25BE"; }
+.versus .closed tr:not(.section) { display: none; }
 .versus small { display: block; color: var(--dim); }
 .versus code { overflow-wrap: anywhere; }
 .versus select { max-width: 100%; min-height: 2.2rem; padding: 0 .4rem; font: inherit; color: var(--accent); background: var(--bg);

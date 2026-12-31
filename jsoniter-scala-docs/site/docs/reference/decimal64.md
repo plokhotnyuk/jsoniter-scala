@@ -167,4 +167,4 @@ unitPrice + quantity
 - Units are labels: the compiler doesn't know that `"m^2"` is a product of `"m"` and `"m"` until you declare it
 - `sqrt` isn't compiled for numbers with units: call `toDecimal64` first
 - `import x._` doesn't import instances, use `import x.given`
-- See [known issues](known-issues.md#units-of-decimal64of) for matching by units, and conflicts between products
+- See [known issues](../project/known-issues.md#units-of-decimal64of) for matching by units, and conflicts between products

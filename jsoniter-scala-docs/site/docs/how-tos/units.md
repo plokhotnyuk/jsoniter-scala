@@ -87,6 +87,6 @@ println(d("1.005").as["USD"].rounded.show)
 
 - Units aren't written to JSON. If a message has a field with the currency, check it before you call `as`
 - Declare types of results, and keep all products in one object, see
-  [known issues](../reference/known-issues.md#units-of-decimal64of)
+  [known issues](../project/known-issues.md#units-of-decimal64of)
 - It isn't a physics library: units aren't simplified. For that see [Soundness](https://github.com/propensive/soundness),
   that inspired units of `Decimal64Of`

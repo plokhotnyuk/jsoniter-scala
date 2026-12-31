@@ -6,7 +6,7 @@ Every report helps. Pick the right place, and add details that let us reproduce 
 
 | What you have | Where to go |
 |---|---|
-| A question | [The chat](https://gitter.im/plokhotnyuk/jsoniter-scala). Look at [how-tos](../how-tos/index.md) and [known issues](../reference/known-issues.md) before |
+| A question | [The chat](https://gitter.im/plokhotnyuk/jsoniter-scala). Look at [how-tos](../how-tos/index.md) and [known issues](known-issues.md) before |
 | A bug, like wrong JSON or an error of compilation | [A new issue](https://github.com/plokhotnyuk/jsoniter-scala/issues/new) |
 | **A vulnerability** | [A private report](https://github.com/plokhotnyuk/jsoniter-scala/security/advisories/new), never a public issue. See [below](#report-a-vulnerability) |
 | Slow parsing, serialization, or compilation | [A new issue](https://github.com/plokhotnyuk/jsoniter-scala/issues/new) with [numbers](#report-slow-code) |

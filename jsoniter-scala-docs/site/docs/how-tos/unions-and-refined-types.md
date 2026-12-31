@@ -126,10 +126,10 @@ given serverCodec: JsonValueCodec[Server] = JsonCodecMaker.make
 readFromString[Server]("""{"host":"localhost","port":70000}""", shortErrors)
 ```
 
-Derive codecs of classes with such fields [outside of that object](../reference/known-issues.md#codecs-of-opaque-types-arent-used-in-their-scope).
+Derive codecs of classes with such fields [outside of that object](../project/known-issues.md#codecs-of-opaque-types-arent-used-in-their-scope).
 
 ## Libraries of refined types
 
 - [iron](https://github.com/Iltotore/iron) has the `iron-jsoniter` module. Import its codecs, because without them
-  [checks are skipped](../reference/known-issues.md#constraints-of-opaque-types-arent-checked)
+  [checks are skipped](../project/known-issues.md#constraints-of-opaque-types-arent-checked)
 - [neotype](https://github.com/kitlangton/neotype) has the `neotype-jsoniter` module

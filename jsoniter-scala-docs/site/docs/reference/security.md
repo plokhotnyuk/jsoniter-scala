@@ -17,7 +17,7 @@ import com.github.plokhotnyuk.jsoniter_scala.macros._
 | Small numbers that allocate huge bit sets | Values below 1024 | [`bitSetValueLimit`](codec-options.md#limits-for-untrusted-input) |
 | Long strings | Up to 4194304 chars | [`maxCharBufSize`](runtime-configuration.md) |
 | Values that should be held in the input buffer, like raw ones | Up to 32 MB | [`maxBufSize`](runtime-configuration.md) |
-| Stack overflow by nested values | Recursive types aren't compiled, except [codecs that refer to each other](known-issues.md#codecs-that-refer-to-each-other-can-overflow-the-stack). Unknown values are skipped without recursion | [`allowRecursiveTypes`](codec-options.md#limits-for-untrusted-input) |
+| Stack overflow by nested values | Recursive types aren't compiled, except [codecs that refer to each other](../project/known-issues.md#codecs-that-refer-to-each-other-can-overflow-the-stack). Unknown values are skipped without recursion | [`allowRecursiveTypes`](codec-options.md#limits-for-untrusted-input) |
 | Scans for the discriminator | It should be the first field | [`requireDiscriminatorFirst`](codec-options.md#adts) |
 | Smuggling by duplicated fields | They are errors | [`checkFieldDuplication`](codec-options.md#parsing-of-fields) |
 | Smuggling by illegal encoding | Malformed UTF-8 is an error in parsed strings, but not in [skipped values](#skipped-values-arent-validated) | Can't be turned off |
@@ -104,7 +104,7 @@ readFromString[List[Int]]("[1,2,secret]", config)
 ## Options that need care
 
 - `withAllowRecursiveTypes(true)`: deeply nested input can cause a stack overflow. The same is for
-  [codecs that refer to each other](known-issues.md#codecs-that-refer-to-each-other-can-overflow-the-stack), even without this option
+  [codecs that refer to each other](../project/known-issues.md#codecs-that-refer-to-each-other-can-overflow-the-stack), even without this option
 - `withRequireDiscriminatorFirst(false)`: nested objects with the discriminator at the end can overuse CPU
 - Higher limits of numbers, maps, and sets
 - `makeCirceLike` and `makeOpenapiLike` methods [change some of these defaults](make-methods.md#things-to-know)

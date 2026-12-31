@@ -58,4 +58,4 @@ A map of what the library can do, with links to details. See also [comparison wi
 - Graphs of instances with cycles can't be written
 - `null` in a field that isn't optional throws `NullPointerException` when it is written
 - Values are compared with default ones by `equals`, so classes without it should define it to be skipped properly
-- [Known issues](known-issues.md) have workarounds
+- [Known issues](../project/known-issues.md) have workarounds

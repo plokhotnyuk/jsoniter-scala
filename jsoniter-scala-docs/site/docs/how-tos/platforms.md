@@ -27,7 +27,7 @@ Versions of plugins are in [the reference](../reference/modules.md#platforms).
 | Topic | Scala.js | Scala Native |
 |---|---|---|
 | Time zones except `UTC` | Add `scala-java-time-tzdb` | Add `scala-java-time-tzdb` |
-| Enums from Java sources | [Define them in Scala](../reference/known-issues.md#java-enums-on-scalajs) | [Define them in Scala](../reference/known-issues.md#java-enums-on-scalajs) |
+| Enums from Java sources | [Define them in Scala](../project/known-issues.md#java-enums-on-scalajs) | [Define them in Scala](../project/known-issues.md#java-enums-on-scalajs) |
 
 ```scala mdoc:silent
 libraryDependencies += "io.github.cquiroz" %%% "scala-java-time-tzdb" % "2.7.0"

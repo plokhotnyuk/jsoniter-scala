@@ -72,6 +72,7 @@ object SiteGenerator {
     Files.createDirectories(out)
     relativePaths(out).foreach(path => Files.delete(out.resolve(path)))
     pages.values.foreach(page => write(out.resolve(page.url), Layout.render(page, pages)))
+    write(out.resolve("assets/search.js"), SearchIndex.render(markdown.map(pages)))
     other.foreach { path =>
       val target = out.resolve(path)
       Files.createDirectories(target.getParent)
