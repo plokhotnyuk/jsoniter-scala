@@ -34,7 +34,15 @@ import com.github.plokhotnyuk.jsoniter_scala.core._
  */
 trait ConfiguredJsonValueCodec[A] extends JsonValueCodec[A]
 
+/** Is used by the compiler for definitions like `case class User(name: String) derives ConfiguredJsonValueCodec`. */
 object ConfiguredJsonValueCodec:
+  /**
+    * Derives a codec for type `A`, is called by the compiler for the `derives` clause.
+    *
+    * @param config the derivation configuration, the default one if no `inline given CodecMakerConfig` is found
+    * @tparam A the type to encode and decode
+    * @return the derived codec
+    */
   inline def derived[A](using inline config: CodecMakerConfig = CodecMakerConfig): ConfiguredJsonValueCodec[A] =
     new ConfiguredJsonValueCodecWrapper(JsonCodecMaker.make[A](config))
 

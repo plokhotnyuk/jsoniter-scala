@@ -43,17 +43,29 @@ package com.github.plokhotnyuk.jsoniter_scala.core
   */
 class WriterConfig private (val indentionStep: Int, val preferredBufSize: Int, val escapeUnicode: Boolean,
                             val throwWriterExceptionWithStackTrace: Boolean) extends Serializable {
+  /** Turns on stack traces of serialization exceptions (`false` by default). */
   def withThrowWriterExceptionWithStackTrace(throwWriterExceptionWithStackTrace: Boolean): WriterConfig =
     copy(throwWriterExceptionWithStackTrace = throwWriterExceptionWithStackTrace)
 
+  /**
+    * Sets the number of spaces per indentation level, or 0 for compact output (0 by default).
+    *
+    * @throws java.lang.IllegalArgumentException if the value is negative
+    */
   def withIndentionStep(indentionStep: Int): WriterConfig = {
     if (indentionStep < 0) throw new IllegalArgumentException("'indentionStep' should be not less than 0")
     copy(indentionStep = indentionStep)
   }
 
+  /** Turns on hexadecimal escaping of all non-ASCII chars (`false` by default). */
   def withEscapeUnicode(escapeUnicode: Boolean): WriterConfig =
     copy(escapeUnicode = escapeUnicode)
 
+  /**
+    * Sets the preferred size (in bytes) of the internal byte buffer (32768 by default).
+    *
+    * @throws java.lang.IllegalArgumentException if the value is less than 1
+    */
   def withPreferredBufSize(preferredBufSize: Int): WriterConfig = {
     if (preferredBufSize <= 0) throw new IllegalArgumentException("'preferredBufSize' should be not less than 1")
     copy(preferredBufSize = preferredBufSize)
@@ -69,5 +81,6 @@ class WriterConfig private (val indentionStep: Int, val preferredBufSize: Int, v
       throwWriterExceptionWithStackTrace = throwWriterExceptionWithStackTrace)
 }
 
+/** The default configuration of serialization. Use its `with...` methods to create other ones. */
 object WriterConfig extends WriterConfig(indentionStep = 0, preferredBufSize = 32768, escapeUnicode = false,
   throwWriterExceptionWithStackTrace = false)

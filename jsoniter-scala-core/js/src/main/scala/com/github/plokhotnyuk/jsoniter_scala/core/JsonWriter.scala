@@ -31,7 +31,24 @@ import scala.annotation.tailrec
 import scala.{specialized => sp}
 
 /**
- * A writer that serializes JSON keys and values iteratively.
+ * A writer of JSON output for custom codecs. Generated codecs use it too.
+ *
+ * Routines, like `writeToArray`, create it and pass it to [[JsonValueCodec.encodeValue]] and
+ * [[JsonKeyCodec.encodeKey]]. Commas, colons, and indentation are added automatically:
+ * {{{
+ * // writes {"id":1,"tags":["a","b"]}
+ * out.writeObjectStart()
+ * out.writeKey("id")
+ * out.writeVal(1)
+ * out.writeKey("tags")
+ * out.writeArrayStart()
+ * out.writeVal("a")
+ * out.writeVal("b")
+ * out.writeArrayEnd()
+ * out.writeObjectEnd()
+ * }}}
+ * Call `encodeError` to report values that can't be written. Don't keep references to the writer, because it is reused
+ * for other outputs.
  *
  * @param buf the internal buffer for JSON output
  * @param count the write position in the internal buffer
@@ -169,7 +186,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a timestamp value as a JSON key.
+   * Writes a timestamp as a JSON key with the number of seconds since the epoch, like `"1798720245.5"`.
    *
    * @param epochSecond the epoch second of the timestamp to write
    * @param nano the nanoseconds of the timestamp to write
@@ -313,7 +330,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.Duration]] value as a JSON key.
+   * Writes a [[java.time.Duration]] value as a JSON key, like `"PT1H30M"`.
    *
    * @param x the [[java.time.Duration]] value to write
    */
@@ -325,7 +342,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.Instant]] value as a JSON key.
+   * Writes a [[java.time.Instant]] value as a JSON key, like `"2026-12-31T12:30:45Z"`.
    *
    * @param x the [[java.time.Instant]] value to write
    */
@@ -337,7 +354,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.LocalDate]] value as a JSON key.
+   * Writes a [[java.time.LocalDate]] value as a JSON key, like `"2026-12-31"`.
    *
    * @param x the [[java.time.LocalDate]] value to write
    */
@@ -349,7 +366,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.LocalDateTime]] value as a JSON key.
+   * Writes a [[java.time.LocalDateTime]] value as a JSON key, like `"2026-12-31T12:30:45"`.
    *
    * @param x the [[java.time.LocalDateTime]] value to write
    */
@@ -361,7 +378,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.LocalTime]] value as a JSON key.
+   * Writes a [[java.time.LocalTime]] value as a JSON key, like `"12:30:45"`.
    *
    * @param x the [[java.time.LocalTime]] value to write
    */
@@ -373,7 +390,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.MonthDay]] value as a JSON key.
+   * Writes a [[java.time.MonthDay]] value as a JSON key, like `"--12-31"`.
    *
    * @param x the [[java.time.MonthDay]] value to write
    */
@@ -385,7 +402,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.OffsetDateTime]] value as a JSON key.
+   * Writes a [[java.time.OffsetDateTime]] value as a JSON key, like `"2026-12-31T12:30:45+02:00"`.
    *
    * @param x the [[java.time.OffsetDateTime]] value to write
    */
@@ -397,7 +414,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.OffsetTime]] value as a JSON key.
+   * Writes a [[java.time.OffsetTime]] value as a JSON key, like `"12:30:45+02:00"`.
    *
    * @param x the [[java.time.OffsetTime]] value to write
    */
@@ -409,7 +426,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.Period]] value as a JSON key.
+   * Writes a [[java.time.Period]] value as a JSON key, like `"P1Y2M3D"`.
    *
    * @param x the [[java.time.Period]] value to write
    */
@@ -421,7 +438,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.Year]] value as a JSON key.
+   * Writes a [[java.time.Year]] value as a JSON key, like `"2026"`.
    *
    * @param x the [[java.time.Year]] value to write
    */
@@ -433,7 +450,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.YearMonth]] value as a JSON key.
+   * Writes a [[java.time.YearMonth]] value as a JSON key, like `"2026-12"`.
    *
    * @param x the [[java.time.YearMonth]] value to write
    */
@@ -445,7 +462,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.ZonedDateTime]] value as a JSON key.
+   * Writes a [[java.time.ZonedDateTime]] value as a JSON key, like `"2026-12-31T12:30:45+02:00[Europe/Kyiv]"`.
    *
    * @param x the [[java.time.ZonedDateTime]] value to write
    */
@@ -457,7 +474,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.ZoneId]] value as a JSON key.
+   * Writes a [[java.time.ZoneId]] value as a JSON key, like `"Europe/Kyiv"`.
    *
    * @param x the [[java.time.ZoneId]] value to write
    */
@@ -469,7 +486,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.ZoneOffset]] value as a JSON key.
+   * Writes a [[java.time.ZoneOffset]] value as a JSON key, like `"+02:00"`.
    *
    * @param x the [[java.time.ZoneOffset]] value to write
    */
@@ -491,7 +508,7 @@ final class JsonWriter private[jsoniter_scala](
     throw new JsonWriterException(msg, null, config.throwWriterExceptionWithStackTrace)
 
   /**
-   * Writes a `BigDecimal` value as a JSON value.
+   * Writes a `BigDecimal` value as a JSON number.
    *
    * @param x the `BigDecimal` value to write
    */
@@ -502,7 +519,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a `BigInt` value as a JSON value.
+   * Writes a `BigInt` value as a JSON number.
    *
    * @param x the `BigInt` value to write
    */
@@ -514,7 +531,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.util.UUID]] value as a JSON value.
+   * Writes a [[java.util.UUID]] value as a JSON string.
    *
    * @param x the [[java.util.UUID]] value to write
    */
@@ -525,7 +542,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a `String` value as a JSON value.
+   * Writes a `String` value as a JSON string, escaping chars when needed.
    *
    * @param x the `String` value to write
    * @throws JsonWriterException if the string has an illegal surrogate pair
@@ -581,7 +598,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.Duration]] value as a JSON value.
+   * Writes a [[java.time.Duration]] value as a JSON string, like `"PT1H30M"`.
    *
    * @param x the [[java.time.Duration]] value to write
    */
@@ -592,7 +609,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.Instant]] value as a JSON value.
+   * Writes a [[java.time.Instant]] value as a JSON string, like `"2026-12-31T12:30:45Z"`.
    *
    * @param x the [[java.time.Instant]] value to write
    */
@@ -603,7 +620,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.LocalDate]] value as a JSON value.
+   * Writes a [[java.time.LocalDate]] value as a JSON string, like `"2026-12-31"`.
    *
    * @param x the [[java.time.LocalDate]] value to write
    */
@@ -614,7 +631,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.LocalDateTime]] value as a JSON value.
+   * Writes a [[java.time.LocalDateTime]] value as a JSON string, like `"2026-12-31T12:30:45"`.
    *
    * @param x the [[java.time.LocalDateTime]] value to write
    */
@@ -625,7 +642,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.LocalTime]] value as a JSON value.
+   * Writes a [[java.time.LocalTime]] value as a JSON string, like `"12:30:45"`.
    *
    * @param x the [[java.time.LocalTime]] value to write
    */
@@ -636,7 +653,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.MonthDay]] value as a JSON value.
+   * Writes a [[java.time.MonthDay]] value as a JSON string, like `"--12-31"`.
    *
    * @param x the [[java.time.MonthDay]] value to write
    */
@@ -647,7 +664,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.OffsetDateTime]] value as a JSON value.
+   * Writes a [[java.time.OffsetDateTime]] value as a JSON string, like `"2026-12-31T12:30:45+02:00"`.
    *
    * @param x the [[java.time.OffsetDateTime]] value to write
    */
@@ -658,7 +675,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.OffsetTime]] value as a JSON value.
+   * Writes a [[java.time.OffsetTime]] value as a JSON string, like `"12:30:45+02:00"`.
    *
    * @param x the [[java.time.OffsetTime]] value to write
    */
@@ -669,7 +686,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.Period]] value as a JSON value.
+   * Writes a [[java.time.Period]] value as a JSON string, like `"P1Y2M3D"`.
    *
    * @param x the [[java.time.Period]] value to write
    */
@@ -680,7 +697,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.Year]] value as a JSON value.
+   * Writes a [[java.time.Year]] value as a JSON string, like `"2026"`.
    *
    * @param x the [[java.time.Year]] value to write
    */
@@ -691,7 +708,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.YearMonth]] value as a JSON value.
+   * Writes a [[java.time.YearMonth]] value as a JSON string, like `"2026-12"`.
    *
    * @param x the [[java.time.YearMonth]] value to write
    */
@@ -702,7 +719,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.ZonedDateTime]] value as a JSON value.
+   * Writes a [[java.time.ZonedDateTime]] value as a JSON string, like `"2026-12-31T12:30:45+02:00[Europe/Kyiv]"`.
    *
    * @param x the [[java.time.ZonedDateTime]] value to write
    */
@@ -713,7 +730,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.ZoneId]] value as a JSON value.
+   * Writes a [[java.time.ZoneId]] value as a JSON string, like `"Europe/Kyiv"`.
    *
    * @param x the [[java.time.ZoneId]] value to write
    */
@@ -724,7 +741,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.ZoneOffset]] value as a JSON value.
+   * Writes a [[java.time.ZoneOffset]] value as a JSON string, like `"+02:00"`.
    *
    * @param x the [[java.time.ZoneOffset]] value to write
    */
@@ -735,7 +752,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a `Boolean` value as a JSON value.
+   * Writes a `Boolean` value as JSON `true` or `false`.
    *
    * @param x the `Boolean` value to write
    */
@@ -745,7 +762,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a `Byte` value as a JSON value.
+   * Writes a `Byte` value as a JSON number.
    *
    * @param x the `Byte` value to write
    */
@@ -755,7 +772,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a `Short` value as a JSON value.
+   * Writes a `Short` value as a JSON number.
    *
    * @param x the `Short` value to write
    */
@@ -765,7 +782,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a `Char` value as a JSON value.
+   * Writes a `Char` value as a JSON string with one char.
    *
    * @param x the `Char` value to write
    * @throws JsonWriterException if the `Char` value is a part of a surrogate pair
@@ -776,7 +793,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes an `Int` value as a JSON value.
+   * Writes an `Int` value as a JSON number.
    *
    * @param x the `Int` value to write
    */
@@ -786,7 +803,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a `Long` value as a JSON value.
+   * Writes a `Long` value as a JSON number.
    *
    * @param x the `Long` value to write
    */
@@ -796,7 +813,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a `Float` value as a JSON value.
+   * Writes a `Float` value as a JSON number.
    *
    * @param x the `Float` value to write
    * @throws JsonWriterException if the value is non-finite
@@ -807,7 +824,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a `Double` value as a JSON value.
+   * Writes a `Double` value as a JSON number.
    *
    * @param x the `Double` value to write
    * @throws JsonWriterException if the value is non-finite
@@ -831,7 +848,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a timestamp value as a JSON value.
+   * Writes a timestamp as a JSON number of seconds since the epoch, like `1798720245.5`.
    *
    * @param epochSecond the epoch second of the timestamp to write
    * @param nano the nanoseconds of the timestamp to write
@@ -990,7 +1007,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a timestamp value as a JSON string value.
+   * Writes a timestamp as a JSON string with the number of seconds since the epoch, like `"1798720245.5"`.
    *
    * @param epochSecond the epoch second of the timestamp to write
    * @param nano the nanoseconds of the timestamp to write
@@ -1064,7 +1081,8 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a byte array as a raw JSON value, without escaping or validation.
+   * Writes a byte array as a raw JSON value, without escaping or validation. The output is broken if bytes aren't a
+   * valid JSON value.
    *
    * @param bs the byte array to write
    */
@@ -1075,7 +1093,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.Duration]] value as unquoted bytes.
+   * Writes a [[java.time.Duration]] value as unquoted bytes, like `PT1H30M`.
    *
    * @param x the [[java.time.Duration]] value to write
    */
@@ -1169,7 +1187,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.Instant]] value as unquoted bytes.
+   * Writes a [[java.time.Instant]] value as unquoted bytes, like `2026-12-31T12:30:45Z`.
    *
    * @param x the [[java.time.Instant]] value to write
    */
@@ -1259,7 +1277,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.LocalDate]] value as unquoted bytes.
+   * Writes a [[java.time.LocalDate]] value as unquoted bytes, like `2026-12-31`.
    *
    * @param x the [[java.time.LocalDate]] value to write
    */
@@ -1270,7 +1288,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.LocalDateTime]] value as unquoted bytes.
+   * Writes a [[java.time.LocalDateTime]] value as unquoted bytes, like `2026-12-31T12:30:45`.
    *
    * @param x the [[java.time.LocalDateTime]] value to write
    */
@@ -1285,7 +1303,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.LocalTime]] value as unquoted bytes.
+   * Writes a [[java.time.LocalTime]] value as unquoted bytes, like `12:30:45`.
    *
    * @param x the [[java.time.LocalTime]] value to write
    */
@@ -1296,7 +1314,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.MonthDay]] value as unquoted bytes.
+   * Writes a [[java.time.MonthDay]] value as unquoted bytes, like `--12-31`.
    *
    * @param x the [[java.time.MonthDay]] value to write
    */
@@ -1318,7 +1336,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.OffsetDateTime]] value as unquoted bytes.
+   * Writes a [[java.time.OffsetDateTime]] value as unquoted bytes, like `2026-12-31T12:30:45+02:00`.
    *
    * @param x the [[java.time.OffsetDateTime]] value to write
    */
@@ -1333,7 +1351,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.OffsetTime]] value as unquoted bytes.
+   * Writes a [[java.time.OffsetTime]] value as unquoted bytes, like `12:30:45+02:00`.
    *
    * @param x the [[java.time.OffsetTime]] value to write
    */
@@ -1346,7 +1364,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.Period]] value as unquoted bytes.
+   * Writes a [[java.time.Period]] value as unquoted bytes, like `P1Y2M3D`.
    *
    * @param x the [[java.time.Period]] value to write
    */
@@ -1399,7 +1417,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.Year]] value as unquoted bytes.
+   * Writes a [[java.time.Year]] value as unquoted bytes, like `2026`.
    *
    * @param x the [[java.time.Year]] value to write
    */
@@ -1409,7 +1427,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.YearMonth]] value as unquoted bytes.
+   * Writes a [[java.time.YearMonth]] value as unquoted bytes, like `2026-12`.
    *
    * @param x the [[java.time.YearMonth]] value to write
    */
@@ -1427,7 +1445,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.ZonedDateTime]] value as unquoted bytes.
+   * Writes a [[java.time.ZonedDateTime]] value as unquoted bytes, like `2026-12-31T12:30:45+02:00[Europe/Kyiv]`.
    *
    * @param x the [[java.time.ZonedDateTime]] value to write
    */
@@ -1463,7 +1481,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.ZoneId]] value as unquoted bytes.
+   * Writes a [[java.time.ZoneId]] value as unquoted bytes, like `Europe/Kyiv`.
    *
    * @param x the [[java.time.ZoneId]] value to write
    */
@@ -1483,7 +1501,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   /**
-   * Writes a [[java.time.ZoneOffset]] value as unquoted bytes.
+   * Writes a [[java.time.ZoneOffset]] value as unquoted bytes, like `+02:00`.
    *
    * @param x the [[java.time.ZoneOffset]] value to write
    */
@@ -3529,6 +3547,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 }
 
+/** Checks for chars that can be written without escaping and encoding. */
 object JsonWriter {
   private final val escapedChars: Array[Byte] = Array(
     -1, -1, -1, -1, -1, -1, -1, -1, 98, 116, 110, -1, 102, 114, -1, -1,

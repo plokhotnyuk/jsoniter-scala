@@ -44,11 +44,13 @@ extension (inline sc: StringContext)
     */
   inline def d64(inline args: Any*): String = ${ Decimal64Interpolator.format('sc, 'args) }
 
+/** Is called by the compiler for `d64"..."` literals, use them instead. */
 object Decimal64Interpolator {
   // The exclusive limit of widths and precisions. Numbers with up to 16 digits before the decimal point that are printed by `%f`
   // have less than 308 digits, so can be parsed to `BigDecimal` with the default limit of `JsonReader`
   private val sizeLimit = Decimal64Formatter.SizeLimit
 
+  /** Generates code that formats arguments, and reports unsupported format specifiers as compilation errors. */
   def format(sc: Expr[StringContext], args: Expr[Seq[Any]])(using Quotes): Expr[String] = {
     import quotes.reflect._
 

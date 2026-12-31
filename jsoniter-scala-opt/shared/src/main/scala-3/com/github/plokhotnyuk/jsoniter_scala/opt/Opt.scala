@@ -83,6 +83,7 @@ type OptRepr[A] = A match
   */
 opaque type Opt[A] = OptRepr[A]
 
+/** Constructors, conversions, and other methods of [[Opt]]. */
 object Opt extends OptOps {
   /**
     * Allows using of an opaque type of `Long` in `Opt`. Define a transparent inline given instance of it in the companion of the

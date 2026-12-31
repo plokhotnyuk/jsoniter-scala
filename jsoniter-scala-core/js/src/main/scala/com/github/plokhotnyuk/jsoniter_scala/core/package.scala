@@ -25,6 +25,15 @@ import java.io.{InputStream, OutputStream}
 import java.nio.ByteBuffer
 import scala.{specialized => sp}
 
+/**
+  * Routines that parse and serialize JSON. They need an implicit [[JsonValueCodec]] for the type of the value:
+  * {{{
+  * val user = readFromArray[User](bytes)
+  * val json = writeToString(user)
+  * }}}
+  * Prefer routines for bytes, because they are faster than ones for strings. Use [[ReaderConfig]] and [[WriterConfig]]
+  * to change settings of a call, like `writeToString(user, WriterConfig.withIndentionStep(2))`.
+  */
 package object core {
   private[this] final val readerPool: ThreadLocal[JsonReader] = new ThreadLocal[JsonReader] {
     override def initialValue(): JsonReader = new JsonReader
@@ -37,8 +46,8 @@ package object core {
   /**
     * Parses UTF-8 encoded JSON from an input stream into a value of type `A`.
     *
-    * BEWARE: Nested calls of non-reentrant routines in the same thread fail. Use `...Reentrant` routines for all but
-    * the innermost call.
+    * BEWARE: Nested calls of non-reentrant routines in the same thread fail or give wrong results. Use `...Reentrant`
+    * routines for all but the innermost call.
     *
     * @tparam A the type of the value to parse
     * @param in the input stream to parse from
@@ -83,8 +92,8 @@ package object core {
     *
     * Passes each parsed value to `f`.
     *
-    * BEWARE: Nested calls of non-reentrant routines in the same thread fail. Use `...Reentrant` routines for all but
-    * the innermost call.
+    * BEWARE: Nested calls of non-reentrant routines in the same thread fail or give wrong results. Use `...Reentrant`
+    * routines for all but the innermost call.
     *
     * @tparam A the type of the value to parse
     * @param in the input stream to parse from
@@ -133,6 +142,9 @@ package object core {
     *
     * Passes each parsed value to `f`.
     *
+    * BEWARE: Nested calls of non-reentrant routines in the same thread fail or give wrong results. Use `...Reentrant`
+    * routines for all but the innermost call.
+    *
     * @tparam A the type of the value to parse
     * @param in the input stream to parse from
     * @param config the reader configuration
@@ -178,6 +190,9 @@ package object core {
   /**
     * Parses UTF-8 encoded JSON from a byte array into a value of type `A`.
     *
+    * BEWARE: Nested calls of non-reentrant routines in the same thread fail or give wrong results. Use `...Reentrant`
+    * routines for all but the innermost call.
+    *
     * @tparam A the type of the value to parse
     * @param buf the byte array to parse from
     * @param config the reader configuration
@@ -216,6 +231,9 @@ package object core {
 
   /**
     * Parses UTF-8 encoded JSON from a byte array into a value of type `A`.
+    *
+    * BEWARE: Nested calls of non-reentrant routines in the same thread fail or give wrong results. Use `...Reentrant`
+    * routines for all but the innermost call.
     *
     * @tparam A the type of the value to parse
     * @param buf the byte array to parse from
@@ -275,6 +293,9 @@ package object core {
     * Parses from the current position of `bbuf` until the value ends or the limit is reached, then sets the position
     * after the last read byte.
     *
+    * BEWARE: Nested calls of non-reentrant routines in the same thread fail or give wrong results. Use `...Reentrant`
+    * routines for all but the innermost call.
+    *
     * @tparam A the type of the value to parse
     * @param bbuf the byte buffer to parse from
     * @param config the reader configuration
@@ -317,6 +338,9 @@ package object core {
   /**
     * Parses JSON from a string into a value of type `A`.
     *
+    * BEWARE: Nested calls of non-reentrant routines in the same thread fail or give wrong results. Use `...Reentrant`
+    * routines for all but the innermost call.
+    *
     * @tparam A the type of the value to parse
     * @param s the string to parse from
     * @param config the reader configuration
@@ -354,11 +378,14 @@ package object core {
   /**
     * Serializes `x` to the given output stream as UTF-8 encoded JSON.
     *
-    * BEWARE: Nested calls of non-reentrant routines in the same thread fail. Use `...Reentrant` routines for all but
-    * the innermost call.
+    * BEWARE: Nested calls of non-reentrant routines in the same thread fail or give wrong results. Use `...Reentrant`
+    * routines for all but the innermost call.
     *
     * Doesn't need a buffered output stream. Tune the size of internal buffers with the `preferredBufSize` option of
     * `config`.
+    *
+    * BEWARE: The output is sent to `out` in parts when it doesn't fit in the internal buffer, so a part of JSON can be
+    * already sent when an exception is thrown. Use `writeToArray` when that isn't acceptable.
     *
     * @tparam A the type of the value to serialize
     * @param x the value to serialize
@@ -381,6 +408,9 @@ package object core {
     *
     * Allocates a new writer, so it is slower than the pooled version but safe to nest in the same thread.
     *
+    * BEWARE: The output is sent to `out` in parts when it doesn't fit in the internal buffer, so a part of JSON can be
+    * already sent when an exception is thrown. Use `writeToArrayReentrant` when that isn't acceptable.
+    *
     * @tparam A the type of the value to serialize
     * @param x the value to serialize
     * @param out the output stream to serialize to
@@ -400,8 +430,8 @@ package object core {
   /**
     * Serializes `x` to a new byte array as UTF-8 encoded JSON.
     *
-    * BEWARE: Nested calls of non-reentrant routines in the same thread fail. Use `...Reentrant` routines for all but
-    * the innermost call.
+    * BEWARE: Nested calls of non-reentrant routines in the same thread fail or give wrong results. Use `...Reentrant`
+    * routines for all but the innermost call.
     *
     * To avoid reallocation of internal buffers, set the `preferredBufSize` option of `config` to the expected output
     * size if it exceeds 32 KB.
@@ -448,8 +478,8 @@ package object core {
     * output fits: leave at least max(46, `config.indentionStep` * the maximum nesting depth + 10) spare bytes after the
     * expected end of the output.
     *
-    * BEWARE: Nested calls of non-reentrant routines in the same thread fail. Use `...Reentrant` routines for all but
-    * the innermost call.
+    * BEWARE: Nested calls of non-reentrant routines in the same thread fail or give wrong results. Use `...Reentrant`
+    * routines for all but the innermost call.
     *
     * @tparam A the type of the value to serialize
     * @param x the value to serialize
@@ -520,10 +550,10 @@ package object core {
     * writing it, so it can fail when the output fits: leave at least max(46, `config.indentionStep` * the maximum
     * nesting depth + 10) spare bytes after the expected end of the output.
     *
-    * BEWARE: Nested calls of non-reentrant routines in the same thread fail. Use `...Reentrant` routines for all but
-    * the innermost call.
+    * BEWARE: Nested calls of non-reentrant routines in the same thread fail or give wrong results. Use `...Reentrant`
+    * routines for all but the innermost call.
     *
-    * Uses internal buffers when `bbuf` is a [[java.nio.DirectByteBuffer]], so set the `preferredBufSize` option of
+    * Uses internal buffers when `bbuf` is a `java.nio.DirectByteBuffer`, so set the `preferredBufSize` option of
     * `config` to the expected output size if it exceeds 32 KB.
     *
     * @tparam A the type of the value to serialize
@@ -577,8 +607,8 @@ package object core {
   /**
     * Serializes `x` to a JSON string.
     *
-    * BEWARE: Nested calls of non-reentrant routines in the same thread fail. Use `...Reentrant` routines for all but
-    * the innermost call.
+    * BEWARE: Nested calls of non-reentrant routines in the same thread fail or give wrong results. Use `...Reentrant`
+    * routines for all but the innermost call.
     *
     * To avoid reallocation of internal buffers, set the `preferredBufSize` option of `config` to the expected output
     * size if it exceeds 32 KB.

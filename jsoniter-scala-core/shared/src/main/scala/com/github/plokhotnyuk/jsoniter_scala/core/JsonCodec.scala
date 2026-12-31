@@ -38,7 +38,20 @@ import scala.{specialized => sp}
 trait JsonCodec[@sp A] extends JsonValueCodec[A] with JsonKeyCodec[A]
 
 /**
-  * A codec that decodes and encodes JSON values of type `A`.
+  * A codec that decodes and encodes JSON values of type `A`. Usually it is derived by `JsonCodecMaker.make`. Define
+  * your own when JSON has a form that can't be derived:
+  * {{{
+  * case class Celsius(degrees: Double)
+  *
+  * implicit val celsiusCodec: JsonValueCodec[Celsius] = new JsonValueCodec[Celsius] {
+  *   def decodeValue(in: JsonReader, default: Celsius): Celsius = Celsius(in.readDouble())
+  *
+  *   def encodeValue(x: Celsius, out: JsonWriter): Unit = out.writeVal(x.degrees)
+  *
+  *   def nullValue: Celsius = null
+  * }
+  * }}}
+  * Derived codecs use implicit codecs from the scope for nested types.
   */
 trait JsonValueCodec[@sp A] extends Serializable {
   /**
@@ -60,16 +73,17 @@ trait JsonValueCodec[@sp A] extends Serializable {
   def encodeValue(x: A, out: JsonWriter): Unit
 
   /**
-    * Returns the placeholder value that generated codecs use to initialize local variables of fields that have an
-    * injected implicit codec.
+    * Returns the initial value of variables for fields of type `A` in generated codecs. It is passed to `decodeValue`
+    * as `default`.
     *
-    * See the `jsoniter-scala-macros` sources and tests for usages of `.nullValue` calls.
+    * Return `null` for reference types, and `0` or `false` for primitive types.
     */
   def nullValue: A
 }
 
 /**
-  * A codec that decodes and encodes JSON keys of type `A`.
+  * A codec that decodes and encodes JSON keys of type `A`. It is needed only for keys of maps that can't be derived,
+  * like tuples.
   */
 trait JsonKeyCodec[@sp A] extends Serializable {
   /**

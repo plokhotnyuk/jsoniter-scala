@@ -39,12 +39,25 @@ import scala.language.implicitConversions
 import scala.quoted._
 import scala.reflect.ClassTag
 
+/**
+  * Sets the JSON name of a field, an ADT leaf class or object, or an enum value. Has priority over name mappers of
+  * [[CodecMakerConfig]].
+  *
+  * @param name the name in JSON
+  */
 @field
 final class named(val name: String) extends StaticAnnotation
 
+/**
+  * Skips the field in both parsing and serialization. The field must have a default value.
+  *
+  * Don't confuse it with `scala.transient`, that is ignored unless `CodecMakerConfig.withScalaTransientSupport(true)`
+  * is used.
+  */
 @field
 final class transient extends StaticAnnotation
 
+/** Reads and writes numbers and booleans of the field as JSON strings, including ones in collections and options. */
 @field
 final class stringified extends StaticAnnotation
 
@@ -59,6 +72,8 @@ final class stringified extends StaticAnnotation
   * `s => JsonCodecMaker.enforce_snake_case(JsonCodecMaker.simpleClassName(s))`.
   *
   * Limits of parsed values protect from untrusted input, so increase them with care.
+  *
+  * Each option has a `with...` method that returns a changed copy. Details of options are below.
   *
   * @param fieldNameMapper        maps names of case class fields to JSON keys (an identity function by default)
   * @param javaEnumValueNameMapper maps names of Java enum values to JSON strings (an identity function by default)
@@ -177,104 +192,164 @@ class CodecMakerConfig private[macros] (
     val allowDecimalNotationForIntegers: Boolean,
     val distinguishNullAndMissingNestedOptions: Boolean,
     val deriveNestedClasses: Boolean) {
+  /** Sets the mapper of field names to JSON keys (an identity function by default). */
   def withFieldNameMapper(fieldNameMapper: PartialFunction[String, String]): CodecMakerConfig =
     copy(fieldNameMapper = fieldNameMapper)
 
+  /** Sets the mapper of Java enum value names to JSON strings (an identity function by default). */
   def withJavaEnumValueNameMapper(javaEnumValueNameMapper: PartialFunction[String, String]): CodecMakerConfig =
     copy(javaEnumValueNameMapper = javaEnumValueNameMapper)
 
+  /**
+    * Sets the mapper of full names of ADT leaf classes and objects to discriminator values
+    * (`JsonCodecMaker.simpleClassName` by default).
+    */
   def withAdtLeafClassNameMapper(adtLeafClassNameMapper: String => String): CodecMakerConfig =
     copy(adtLeafClassNameMapper = adtLeafClassNameMapper)
 
+  /** Sets the name of the discriminator field, or `None` for ADTs without it (`Some("type")` by default). */
   def withDiscriminatorFieldName(discriminatorFieldName: Option[String]): CodecMakerConfig =
     copy(discriminatorFieldName = discriminatorFieldName)
 
+  /** Turns on serialization of the discriminator field by codecs of ADT leaf classes (`false` by default). */
   def withAlwaysEmitDiscriminator(alwaysEmitDiscriminator: Boolean): CodecMakerConfig =
     copy(alwaysEmitDiscriminator = alwaysEmitDiscriminator)
 
+  /**
+    * Turns on stringification of numbers and booleans in collections, options, and value classes (`false` by default).
+    */
   def withIsStringified(isStringified: Boolean): CodecMakerConfig = copy(isStringified = isStringified)
 
+  /** Turns on representation of maps as JSON arrays of key-value pairs (`false` by default). */
   def withMapAsArray(mapAsArray: Boolean): CodecMakerConfig = copy(mapAsArray = mapAsArray)
 
+  /** Turns on skipping of unexpected fields, otherwise they cause a parse exception (`true` by default). */
   def withSkipUnexpectedFields(skipUnexpectedFields: Boolean): CodecMakerConfig =
     copy(skipUnexpectedFields = skipUnexpectedFields)
 
+  /** Turns on skipping serialization of fields with default values (`true` by default). */
   def withTransientDefault(transientDefault: Boolean): CodecMakerConfig = copy(transientDefault = transientDefault)
 
+  /** Turns on skipping serialization of fields with empty arrays or collections (`true` by default). */
   def withTransientEmpty(transientEmpty: Boolean): CodecMakerConfig = copy(transientEmpty = transientEmpty)
 
+  /** Turns on skipping serialization of fields with empty options (`true` by default). */
   def withTransientNone(transientNone: Boolean): CodecMakerConfig = copy(transientNone = transientNone)
 
+  /**
+    * Turns on checking of presence of collection fields when parsing (`false` by default). Requires `transientEmpty` to
+    * be turned off.
+    */
   def withRequireCollectionFields(requireCollectionFields: Boolean): CodecMakerConfig =
     copy(requireCollectionFields = requireCollectionFields)
 
+  /** Sets the precision of parsed `BigDecimal` values (34 by default). */
   def withBigDecimalPrecision(bigDecimalPrecision: Int): CodecMakerConfig =
     copy(bigDecimalPrecision = bigDecimalPrecision)
 
+  /** Sets the exclusive limit of the absolute scale of parsed `BigDecimal` values (6178 by default). */
   def withBigDecimalScaleLimit(bigDecimalScaleLimit: Int): CodecMakerConfig =
     copy(bigDecimalScaleLimit = bigDecimalScaleLimit)
 
+  /** Sets the exclusive limit of mantissa digits in parsed `BigDecimal` values before rounding (308 by default). */
   def withBigDecimalDigitsLimit(bigDecimalDigitsLimit: Int): CodecMakerConfig =
     copy(bigDecimalDigitsLimit = bigDecimalDigitsLimit)
 
+  /** Sets the exclusive limit of decimal digits in parsed `BigInt` values (308 by default). */
   def withBigIntDigitsLimit(bigIntDigitsLimit: Int): CodecMakerConfig = copy(bigIntDigitsLimit = bigIntDigitsLimit)
 
+  /** Sets the exclusive limit of values in parsed bit sets (1024 by default). */
   def withBitSetValueLimit(bitSetValueLimit: Int): CodecMakerConfig = copy(bitSetValueLimit = bitSetValueLimit)
 
+  /** Sets the max number of inserts into parsed maps (1024 by default). */
   def withMapMaxInsertNumber(mapMaxInsertNumber: Int): CodecMakerConfig = copy(mapMaxInsertNumber = mapMaxInsertNumber)
 
+  /** Sets the max number of inserts into parsed sets, except bit sets (1024 by default). */
   def withSetMaxInsertNumber(setMaxInsertNumber: Int): CodecMakerConfig = copy(setMaxInsertNumber = setMaxInsertNumber)
 
+  /**
+    * Turns on support of recursive types (`false` by default). Untrusted input can cause stack overflow errors for
+    * them.
+    */
   def withAllowRecursiveTypes(allowRecursiveTypes: Boolean): CodecMakerConfig =
     copy(allowRecursiveTypes = allowRecursiveTypes)
 
+  /** Requires the discriminator field to be the first field of JSON objects (`true` by default). */
   def withRequireDiscriminatorFirst(requireDiscriminatorFirst: Boolean): CodecMakerConfig =
     copy(requireDiscriminatorFirst = requireDiscriminatorFirst)
 
+  /** Turns on representation of Scala enumeration values by their ids (`false` by default). */
   def withUseScalaEnumValueId(useScalaEnumValueId: Boolean): CodecMakerConfig =
     copy(useScalaEnumValueId = useScalaEnumValueId)
 
+  /** Turns on distinguishing of `null` and missing fields with nested options (`false` by default). */
   def withSkipNestedOptionValues(skipNestedOptionValues: Boolean): CodecMakerConfig =
     copy(skipNestedOptionValues = skipNestedOptionValues)
 
+  /**
+    * Turns on representation of Scala objects like `{"EnumValue":{}}` (`false` by default). Requires
+    * `discriminatorFieldName` to be `None`.
+    */
   def withCirceLikeObjectEncoding(circeLikeObjectEncoding: Boolean): CodecMakerConfig =
     copy(circeLikeObjectEncoding = circeLikeObjectEncoding)
 
+  /** Turns on generation of the decoding implementation only (`false` by default). */
   def withDecodingOnly(decodingOnly: Boolean): CodecMakerConfig =
     copy(decodingOnly = decodingOnly)
 
+  /** Turns on generation of the encoding implementation only (`false` by default). */
   def withEncodingOnly(encodingOnly: Boolean): CodecMakerConfig =
     copy(encodingOnly = encodingOnly)
 
+  /**
+    * Turns on checking of presence of fields with default values when parsing (`false` by default). Requires
+    * `transientDefault` to be turned off.
+    */
   def withRequireDefaultFields(requireDefaultFields: Boolean): CodecMakerConfig =
     copy(requireDefaultFields = requireDefaultFields)
 
+  /** Turns on checking of duplicated fields when parsing classes (`true` by default). */
   def withCheckFieldDuplication(checkFieldDuplication: Boolean): CodecMakerConfig =
     copy(checkFieldDuplication = checkFieldDuplication)
 
+  /** Turns on support of `scala.transient` (`false` by default). */
   def withScalaTransientSupport(scalaTransientSupport: Boolean): CodecMakerConfig =
     copy(scalaTransientSupport = scalaTransientSupport)
 
+  /** Turns on inlined codecs for non-value classes with one constructor argument (`false` by default). */
   def withInlineOneValueClasses(inlineOneValueClasses: Boolean): CodecMakerConfig =
     copy(inlineOneValueClasses = inlineOneValueClasses)
 
+  /** Turns on skipping serialization of fields with `null` values (`false` by default). */
   def withTransientNull(transientNull: Boolean): CodecMakerConfig = copy(transientNull = transientNull)
 
+  /**
+    * Turns on parsing of `null` options, and `null` or empty collections, as default values of their fields (`true` by
+    * default).
+    */
   def withUseDefaultForNullOrEmpty(useDefaultForNullOrEmpty: Boolean): CodecMakerConfig =
     copy(useDefaultForNullOrEmpty = useDefaultForNullOrEmpty)
 
+  /** Turns on parsing of JSON `null` values as empty collections, arrays, and maps (`true` by default). */
   def withAllowNullForCollections(allowNullForCollections: Boolean): CodecMakerConfig =
     copy(allowNullForCollections = allowNullForCollections)
 
+  /** Turns on parsing of numbers from both JSON numbers and JSON strings (`false` by default). */
   def withAllowStringifiedNumbers(allowStringifiedNumbers: Boolean): CodecMakerConfig =
     copy(allowStringifiedNumbers = allowStringifiedNumbers)
 
+  /** Turns on parsing of integers from whole JSON numbers like `1.0` or `1e0` (`false` by default). */
   def withAllowDecimalNotationForIntegers(allowDecimalNotationForIntegers: Boolean): CodecMakerConfig =
     copy(allowDecimalNotationForIntegers = allowDecimalNotationForIntegers)
 
+  /**
+    * Turns on parsing of JSON `null` as `Some(None)` for nested options when `skipNestedOptionValues` is turned on
+    * (`true` by default).
+    */
   def withDistinguishNullAndMissingNestedOptions(distinguishNullAndMissingNestedOptions: Boolean): CodecMakerConfig =
     copy(distinguishNullAndMissingNestedOptions = distinguishNullAndMissingNestedOptions)
 
+  /** Turns on derivation of codecs for nested classes, otherwise they require implicit codecs (`true` by default). */
   def withDeriveNestedClasses(deriveNestedClasses: Boolean): CodecMakerConfig =
     copy(deriveNestedClasses = deriveNestedClasses)
 
@@ -355,6 +430,7 @@ class CodecMakerConfig private[macros] (
       deriveNestedClasses = deriveNestedClasses)
 }
 
+/** The default configuration of codec derivation. Use its `with...` methods to create other ones. */
 object CodecMakerConfig extends CodecMakerConfig(
   fieldNameMapper = JsonCodecMaker.partialIdentity,
   javaEnumValueNameMapper = JsonCodecMaker.partialIdentity,
@@ -453,30 +529,41 @@ object CodecMakerConfig extends CodecMakerConfig(
   }
 }
 
+/**
+  * Macros that derive codecs in compile time, and mappers of names for [[CodecMakerConfig]]:
+  * {{{
+  * case class Device(id: Int, model: String)
+  *
+  * case class User(name: String, devices: Seq[Device])
+  *
+  * given codec: JsonValueCodec[User] = JsonCodecMaker.make
+  * }}}
+  * Only the type that is passed to parsing and serialization routines needs a codec, nested types are derived with it.
+  */
 object JsonCodecMaker {
   /**
-    * A partial function that is total and returns its argument.
+    * Keeps names as is. It is the default mapper of field names and Java enum values.
     *
     * @return the given string
     */
   val partialIdentity: PartialFunction[String, String] = { case s => s }
 
   /**
-    * Maps field or class names to camelCase.
+    * Maps names to camelCase: `item_name` to `itemName`, and `URLPath` to `urlPath`.
     *
     * @return the transformed name
     */
   val enforceCamelCase: PartialFunction[String, String] = { case s => enforceCamelOrPascalCase(s, toPascal = false) }
 
   /**
-    * Maps field or class names to PascalCase.
+    * Maps names to PascalCase: `itemName` to `ItemName`, and `URLPath` to `UrlPath`.
     *
     * @return the transformed name
     */
   val EnforcePascalCase: PartialFunction[String, String] = { case s => enforceCamelOrPascalCase(s, toPascal = true) }
 
   /**
-    * Maps field or class names to snake_case, separating non-alphabetic characters.
+    * Maps names to snake_case, separating digits: `itemName` to `item_name`, and `item2Name` to `item_2_name`.
     *
     * @return the transformed name
     */
@@ -484,7 +571,8 @@ object JsonCodecMaker {
     { case s => enforceSnakeOrKebabCaseWithSeparatedNonAlphabetic(s, '_') }
 
   /**
-    * Maps field or class names to snake_case, joining non-alphabetic characters.
+    * Maps names to snake_case, without separation of digits: `itemName` to `item_name`, and `item2Name` to
+    * `item2_name`.
     *
     * @return the transformed name
     */
@@ -492,7 +580,7 @@ object JsonCodecMaker {
     { case s => enforceSnakeOrKebabCaseWithJoinedNonAphabetic(s, '_') }
 
   /**
-    * Maps field or class names to kebab-case, separating non-alphabetic characters.
+    * Maps names to kebab-case, separating digits: `itemName` to `item-name`, and `item2Name` to `item-2-name`.
     *
     * @return the transformed name
     */
@@ -500,7 +588,8 @@ object JsonCodecMaker {
     { case s => enforceSnakeOrKebabCaseWithSeparatedNonAlphabetic(s, '-') }
 
   /**
-    * Maps field or class names to kebab-case, joining non-alphabetic characters.
+    * Maps names to kebab-case, without separation of digits: `itemName` to `item-name`, and `item2Name` to
+    * `item2-name`.
     *
     * @return the transformed name
     */
@@ -599,7 +688,7 @@ object JsonCodecMaker {
   }
 
   /**
-    * Maps full class names to simple class names, without the package prefix.
+    * Maps full class names to simple ones, like `com.acme.Payment.Card` to `Card`.
     *
     * @param fullClassName the name to transform
     * @return the transformed name
