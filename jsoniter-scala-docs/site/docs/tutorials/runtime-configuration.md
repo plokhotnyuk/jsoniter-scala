@@ -93,5 +93,23 @@ See [the reference](../reference/runtime-configuration.md) for all options and t
 
 ## Challenge
 
-Write a server with the `"café"` description by `writeToString`, convert it to bytes by `getBytes("ISO-8859-1")`, and parse
-them by `readFromArray`. Is the error helpful?
+- **Warm-up.** Launch a server with the `"🚀"` description, and escape it. Why are there 2 codes for one rocket?
+- **Twist.** Play a detective: break one byte of JSON, turn off the hex dump, and find the byte only by the offset
+- **Boss level.** An old program sends `"café"` in the ISO-8859-1 encoding. Reproduce that by `getBytes("ISO-8859-1")` and
+  `readFromArray`. Which byte is guilty?
+
+<details>
+<summary>Show a solution of the boss level</summary>
+
+```scala mdoc:silent
+val cafe = """{"host":"café","ports":[]}""".getBytes("ISO-8859-1")
+```
+
+```scala mdoc:crash
+readFromArray[Server](cafe)
+```
+
+It is `e9`, that is `é` in ISO-8859-1. In UTF-8, such a byte starts a character of 3 bytes, but the next one is a usual
+quote. The reader reports that instead of showing a broken name to your users.
+
+</details>

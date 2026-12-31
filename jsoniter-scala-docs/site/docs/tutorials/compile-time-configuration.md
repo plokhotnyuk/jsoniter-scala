@@ -123,5 +123,24 @@ have configurations for common cases, like for circe or OpenAPI.
 
 ## Challenge
 
-Turn on `withRequireCollectionFields(true)` without other options. What does the compiler report, and why can't these
-options work together?
+- **Warm-up.** Another partner likes `kebab-case`. Find a mapper for it, and serve the customer
+- **Twist.** The next one sends `zip` instead of `zipCode`, and all other names are in snake_case. Write one mapper for both
+  rules
+- **Boss level.** The last partner is a spy, so names are secret: `zipCode` is `edoCpiz`. Teach the codec to read them
+
+<details>
+<summary>Show a solution of the boss level</summary>
+
+A mapper is a function that is run by the compiler, so it can call methods of strings:
+
+```scala mdoc:silent
+val spyCodec: JsonValueCodec[Customer] =
+  JsonCodecMaker.make(CodecMakerConfig.withFieldNameMapper { case s => s.reverse })
+```
+
+```scala mdoc
+println(writeToString(customer)(using spyCodec))
+println(readFromString(writeToString(customer)(using spyCodec))(using spyCodec) == customer)
+```
+
+</details>

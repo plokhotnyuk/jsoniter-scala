@@ -114,5 +114,27 @@ arrays, `readFromStream` and `writeToStream` for streams, or `readFromByteBuffer
 
 ## Challenge
 
-Replace `List` by other collections, and try to find a type from the standard Scala library that isn't supported.
-What does the compiler report for it?
+- **Warm-up.** Add `giftWrap: Boolean = false` to `Order`, and wrap your order. How does JSON of other orders change?
+- **Twist.** Remove `name` from a product in JSON, and guess the error before you run it. Then do the same with `quantity`
+- **Boss level.** Save the recipe of your favorite dish: ingredients with amounts in a map, and cooking time as
+  `java.time.Duration`. Then parse it back, and check that nothing is lost
+
+<details>
+<summary>Show a solution of the boss level</summary>
+
+```scala mdoc:silent
+import java.time.Duration
+
+case class Recipe(dish: String, ingredients: Map[String, BigDecimal], time: Duration)
+
+given recipeCodec: JsonValueCodec[Recipe] = JsonCodecMaker.make
+
+val pancakes = Recipe("Pancakes", Map("eggs" -> 2, "milk, l" -> BigDecimal("0.5")), Duration.ofMinutes(20))
+```
+
+```scala mdoc
+println(writeToString(pancakes))
+println(readFromString[Recipe](writeToString(pancakes)) == pancakes)
+```
+
+</details>

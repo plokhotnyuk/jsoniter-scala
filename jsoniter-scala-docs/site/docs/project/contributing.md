@@ -1,7 +1,21 @@
 # Contribute
 
-Improvements of docs, code, and tests are welcome. Ask questions in [the chat](https://gitter.im/plokhotnyuk/jsoniter-scala),
-[open an issue](https://github.com/plokhotnyuk/jsoniter-scala/issues), or send a pull request.
+Improvements of docs, code, and tests are welcome. Found a problem, but don't want to fix it? [Report it](reporting.md).
+
+## Send a pull request
+
+1. For a new feature or a big change, [open an issue](https://github.com/plokhotnyuk/jsoniter-scala/issues) first, to agree on it before you
+   spend time. Start from [good first issues](https://github.com/plokhotnyuk/jsoniter-scala/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) if you
+   look for a task
+2. [Fork](https://github.com/plokhotnyuk/jsoniter-scala/fork) the repository, and create a branch from `master`
+3. Add a test that fails, then fix it. Change both versions of macros, for Scala 2 and Scala 3, and all platforms when they
+   have the same code
+4. [Run tests](#run-tests), and [measure](#measure-performance) if you touched hot code
+5. Open a pull request that solves one problem. Write "Fixes #123" in its description to close the issue automatically
+
+GitHub Actions run tests for all platforms on JDK 17 and 25.
+
+Did AI write a part of your code? Check it as your own, because you answer questions in the review.
 
 ## Get sources
 

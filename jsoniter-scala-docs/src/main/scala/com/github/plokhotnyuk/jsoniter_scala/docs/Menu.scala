@@ -97,6 +97,7 @@ object Menu {
     Section("Project", None, Seq(
       "docs/project/about.md",
       "benchmarks/index.md",
+      "docs/project/reporting.md",
       "docs/project/contributing.md"
     ))
   )

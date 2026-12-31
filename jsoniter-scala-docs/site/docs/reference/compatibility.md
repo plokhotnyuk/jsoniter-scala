@@ -19,9 +19,9 @@ in compile time, or a later one with the same major version.
 
 ## Compatibility of JSON
 
-A minor release can change JSON of rare cases, or reject input that was accepted by mistake. Such changes are listed in
-[release notes](https://github.com/plokhotnyuk/jsoniter-scala/releases), so read them before updating. Keep tests with
-examples of JSON for data that you store or share.
+A minor release can change JSON of rare cases, or reject input that was accepted by mistake. Starting from 2.46.0, all such
+changes are listed in [release notes](https://github.com/plokhotnyuk/jsoniter-scala/releases), so read them before
+updating. Keep tests with examples of JSON for data that you store or share.
 
 ## Get updates
 

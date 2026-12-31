@@ -162,6 +162,37 @@ See [the reference](../reference/reader-and-writer.md) for all methods, codecs o
 
 ## Challenge
 
-Write a codec for `Long` that writes values above 2^53 as strings, and others as numbers, to keep them exact in JavaScript.
-It should read both forms. Then compare it with
-[this one](../how-tos/numbers-as-strings.md#keep-large-numbers-exact-in-javascript).
+- **Warm-up.** Write a codec for `Boolean` that speaks like people: `"yes"` and `"no"`
+- **Twist.** Write a codec for `Long` that writes values above 2^53 as strings, and others as numbers, to keep them exact in
+  JavaScript. It should read both forms. Then compare it with
+  [this one](../how-tos/numbers-as-strings.md#keep-large-numbers-exact-in-javascript)
+- **Boss level.** Set up a chess board: keys should look like `"e4"`, and `"z9"` should be an error
+
+<details>
+<summary>Show a solution of the boss level</summary>
+
+```scala mdoc:silent
+case class Square(file: Char, rank: Int)
+
+given squareCodec: JsonKeyCodec[Square] = new JsonKeyCodec[Square] {
+  def decodeKey(in: JsonReader): Square = {
+    val s = in.readKeyAsString()
+    if (s.length != 2 || s(0) < 'a' || s(0) > 'h' || s(1) < '1' || s(1) > '8') in.decodeError("expected a square from a1 to h8")
+    Square(s(0), s(1) - '0')
+  }
+
+  def encodeKey(x: Square, out: JsonWriter): Unit = out.writeKey(s"${x.file}${x.rank}")
+}
+
+given chessCodec: JsonValueCodec[Map[Square, String]] = JsonCodecMaker.make
+```
+
+```scala mdoc
+println(writeToString(Map(Square('e', 1) -> "♔", Square('d', 8) -> "♛")))
+```
+
+```scala mdoc:crash
+readFromString[Map[Square, String]]("""{"z9":"♞"}""", shortErrors)
+```
+
+</details>

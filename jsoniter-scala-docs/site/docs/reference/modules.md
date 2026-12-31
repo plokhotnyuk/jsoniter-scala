@@ -41,12 +41,12 @@ libraryDependencies ++= Seq(
 |---|---|
 | JVM | Java 11 or later |
 | GraalVM native image | Supported |
-| Scala.js | 1.x, to JS or Wasm with a JS host |
+| Scala.js | 1.23.0 or later, to JS or Wasm with a JS host |
 | Scala Native | 0.5.14 or later |
 | Scala | 2.12, 2.13, and 3.3 (LTS) or later |
 
-Releases are built with Scala.js 1.23.0 and Scala Native 0.5.14. Use the same or later versions of their plugins, because
-linkers can reject artifacts of newer versions.
+Releases are built with Scala.js 1.23.0 and Scala Native 0.5.14. Use the same or later versions of their plugins. For
+example, Scala.js 1.22.0 fails to link with "You may need to upgrade the Scala.js sbt plugin to version 1.23 or later".
 
 The core module has no dependencies on JVM except the Scala library. For Scala.js and Scala Native it brings
 `scala-java-time`, a replacement of `java.time`. To use time zones other than `UTC` there, add their database:

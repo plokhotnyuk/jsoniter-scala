@@ -65,7 +65,7 @@ instead of `given`.
 ## Join us
 
 Ask in [the chat](https://gitter.im/plokhotnyuk/jsoniter-scala), open
-[an issue](https://github.com/plokhotnyuk/jsoniter-scala/issues), or
+[an issue](https://plokhotnyuk.github.io/jsoniter-scala/docs/project/reporting.html), or
 [send a pull request](https://plokhotnyuk.github.io/jsoniter-scala/docs/project/contributing.html). Fixes of docs are welcome too.
 
 [![GitHub contributors](https://contrib.rocks/image?repo=plokhotnyuk/jsoniter-scala)](https://github.com/plokhotnyuk/jsoniter-scala/graphs/contributors)

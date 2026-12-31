@@ -117,5 +117,35 @@ See [how to choose a representation](../how-tos/adt-representations.md) for unkn
 
 ## Challenge
 
-Remove `withAllowRecursiveTypes(true)`, and read the error. Then annotate 2 cases of `Payment` by the same `@named` value.
-Does the compiler find that?
+- **Warm-up.** Add `case Crypto(wallet: String)` to `Payment`, and make its type `"to-the-moon"` in JSON
+- **Twist.** Give the same `@named` value to 2 cases. Who finds that first: you, your users, or the compiler?
+- **Boss level.** Turn `Expr` into a calculator: add multiplication, parse `(2 + 3) * 4` from JSON, and calculate it
+
+<details>
+<summary>Show a solution of the boss level</summary>
+
+```scala mdoc:silent
+enum Calc:
+  case Num(value: Int)
+  case Add(left: Calc, right: Calc)
+  case Mul(left: Calc, right: Calc)
+
+  def result: Int = this match
+    case Num(x) => x
+    case Add(x, y) => x.result + y.result
+    case Mul(x, y) => x.result * y.result
+
+val calcCodec: JsonValueCodec[Calc] = JsonCodecMaker.make(CodecMakerConfig.withAllowRecursiveTypes(true))
+
+val task = """{
+  "type": "Mul",
+  "left": {"type": "Add", "left": {"type": "Num", "value": 2}, "right": {"type": "Num", "value": 3}},
+  "right": {"type": "Num", "value": 4}
+}"""
+```
+
+```scala mdoc
+println(readFromString(task)(using calcCodec).result)
+```
+
+</details>

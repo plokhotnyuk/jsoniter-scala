@@ -138,4 +138,31 @@ Files.delete(array)
 
 ## Challenge
 
-Increase the number of values to 10 million (it takes about 600 MB on disk), and run the script with 64 MB of heap: add `//> using javaOpt -Xmx64m`.
+- **Warm-up.** Find the hottest reading of your lucky sensor from 0 to 9
+- **Twist.** Collect the first 3 readings above 5000, and don't parse a single value after them
+- **Boss level.** Beat the memory: write 10 million readings (about 600 MB on disk), and sum them up with a tiny heap of 64 MB.
+  Add `//> using javaOpt -Xmx64m` to the script. Then try the same by `readFromStream` with the codec for `List[Reading]`
+
+<details>
+<summary>Show a solution of the twist</summary>
+
+```scala mdoc:silent
+val source = new ByteArrayInputStream(readings.map(writeToString(_)).mkString("\n").getBytes)
+
+val hot = List.newBuilder[Reading]
+var left = 3
+
+scanJsonValuesFromStream[Reading](source) { x =>
+  if (x.value > 5000) {
+    hot += x
+    left -= 1
+  }
+  left > 0
+}
+```
+
+```scala mdoc
+println(hot.result())
+```
+
+</details>

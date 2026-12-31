@@ -100,4 +100,35 @@ See [the reference](../reference/opt.md) for all methods and unsupported types.
 
 ## Challenge
 
-Create `new Array[Opt[Int]](3)`, and check its elements by `isEmpty`. How to create an array of empty values?
+- **Warm-up.** Add `depth: Opt[Int]` to the parcel, and calculate its volume. What is the volume when only the width is known?
+- **Twist.** Create `new Array[Opt[Int]](3)`, and check its elements by `isEmpty`. Surprised? Find how to create an array of
+  empty values
+- **Boss level.** The parcel is updated on its way: merge an update into it, so that new values win, and missing ones stay
+
+<details>
+<summary>Show a solution of the boss level</summary>
+
+```scala mdoc:silent
+def merge(old: Parcel, update: Parcel): Parcel = Parcel(
+  id = old.id,
+  width = update.width.orElse(old.width),
+  height = update.height.orElse(old.height),
+  fragile = update.fragile.orElse(old.fragile),
+  note = update.note.orElse(old.note)
+)
+
+val update = readFromString[Parcel]("""{"id":"a1","height":27,"fragile":true}""")
+```
+
+```scala mdoc
+println(writeToString(merge(parcel, update)))
+```
+
+For the twist: new arrays are filled by zeros, and `0` is a defined value. Use `Array.fill(3)(Opt.empty[Int])`:
+
+```scala mdoc
+println(new Array[Opt[Int]](3).map(_.isEmpty).toList)
+println(Array.fill(3)(Opt.empty[Int]).map(_.isEmpty).toList)
+```
+
+</details>

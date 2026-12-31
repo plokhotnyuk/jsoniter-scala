@@ -160,5 +160,31 @@ See [the reference](../reference/decimal64.md) for all operations.
 
 ## Challenge
 
-Declare a `UnitProduct` for an exchange rate, to convert the total of trades from USD to EUR. What does the compiler report
-when you multiply by the rate twice?
+- **Warm-up.** Split a bill of $100 between 3 friends, by cents. Who pays the last one?
+- **Twist.** You save $1000 at 5% per year, and the bank rounds the balance to cents every year. When is it doubled?
+- **Boss level.** Travel with units: declare a `UnitProduct` for an exchange rate, and convert the total of trades from USD to
+  EUR. What does the compiler say when you multiply by the rate twice?
+
+<details>
+<summary>Show a solution of the boss level</summary>
+
+```scala mdoc:silent
+object Rates {
+  given exchange: UnitProduct["USD", "EUR/USD", "EUR"] = UnitProduct.of
+}
+
+import Rates.given
+
+val rate: Decimal64Of["EUR/USD"] = Decimal64.fromString("0.9").as["EUR/USD"]
+val euros: Decimal64Of["EUR"] = trades.map(t => t.price * t.shares).total * rate
+```
+
+```scala mdoc
+println(euros.show)
+```
+
+```scala mdoc:fail
+euros * rate
+```
+
+</details>

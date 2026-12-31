@@ -98,4 +98,34 @@ codec of `Cents` isn't used.
 
 ## Challenge
 
-Move `inline given CodecMakerConfig` below `enum Shape`, and check if JSON changes.
+- **Warm-up.** Add a mood to the playlist: `enum Mood { case Happy, Sleepy }`. Do you need `derives` for it?
+- **Twist.** Move `inline given CodecMakerConfig` below `enum Shape`. Guess what happens with JSON, then check
+- **Boss level.** Rate songs by stars, and show them in JSON as `"★★★★"` instead of `4`
+
+<details>
+<summary>Show a solution of the boss level</summary>
+
+```scala mdoc:silent
+case class Stars(count: Int)
+
+object Stars {
+  given JsonValueCodec[Stars] = new JsonValueCodec[Stars] {
+    def decodeValue(in: JsonReader, default: Stars): Stars = {
+      val s = in.readString(null)
+      if (s.isEmpty || s.length > 5 || s.exists(_ != '★')) in.decodeError("expected from 1 to 5 stars")
+      Stars(s.length)
+    }
+    def encodeValue(x: Stars, out: JsonWriter): Unit = out.writeVal("★" * x.count)
+    def nullValue: Stars = null
+  }
+}
+
+case class RatedSong(title: String, stars: Stars) derives ConfiguredJsonValueCodec
+```
+
+```scala mdoc
+println(writeToString(RatedSong("Intro", Stars(4))))
+println(readFromString[RatedSong]("""{"title":"Outro","stars":"★★"}"""))
+```
+
+</details>
