@@ -416,6 +416,31 @@ lazy val `jsoniter-scala-circeJS` = `jsoniter-scala-circe`.js
 lazy val `jsoniter-scala-circeNative` = `jsoniter-scala-circe`.native
   .settings(nativeSettings)
 
+lazy val makeSite = taskKey[File]("Runs snippets of the site by mdoc and generates its HTML pages")
+
+// Isn't aggregated by the root project, use `sbt ++3.9.0! jsoniter-scala-docs/makeSite` to build the site
+lazy val `jsoniter-scala-docs` = project
+  .dependsOn(`jsoniter-scala-macrosJVM`, `jsoniter-scala-circeJVM`)
+  .enablePlugins(MdocPlugin)
+  .settings(commonSettings)
+  .settings(noPublishSettings)
+  .settings(
+    crossScalaVersions := Seq("3.9.0"),
+    scalacOptions --= Seq("-explain", "-Xcheck-macros"), // keep compilation errors in docs the same as users see
+    mdocIn := baseDirectory.value / "site",
+    mdocVariables := Map("VERSION" -> version.value.stripSuffix("-SNAPSHOT")),
+    mdocExtraArguments := Seq("--check-link-hygiene"),
+    makeSite / target := target.value / "site",
+    makeSite := Def.taskDyn {
+      val siteDir = (makeSite / target).value
+      Def.sequential(
+        mdoc.toTask(""),
+        (Compile / runMain).toTask(s" com.github.plokhotnyuk.jsoniter_scala.docs.SiteGenerator ${mdocOut.value} $siteDir"),
+        Def.task(siteDir)
+      )
+    }.value
+  )
+
 lazy val `jsoniter-scala-benchmark` = crossProject(JVMPlatform, JSPlatform, NativePlatform)
   .crossType(CrossType.Full)
   .dependsOn(`jsoniter-scala-macros`, `jsoniter-scala-circe`)

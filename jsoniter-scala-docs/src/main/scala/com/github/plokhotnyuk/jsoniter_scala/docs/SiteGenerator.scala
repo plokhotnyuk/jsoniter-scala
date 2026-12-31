@@ -1,0 +1,114 @@
+/*
+ * Copyright (c) 2017-2026 Andriy Plokhotnyuk, and respective contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to
+ * use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+ * the Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+ * IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+ * CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+
+package com.github.plokhotnyuk.jsoniter_scala.docs
+
+import com.vladsch.flexmark.ast.{FencedCodeBlock, Heading, Link, Paragraph}
+import com.vladsch.flexmark.ext.tables.TablesExtension
+import com.vladsch.flexmark.html.HtmlRenderer
+import com.vladsch.flexmark.html.renderer.{NodeRenderer, NodeRendererFactory, NodeRenderingHandler}
+import com.vladsch.flexmark.parser.Parser
+import com.vladsch.flexmark.util.ast.{Document, Node, TextCollectingVisitor}
+import com.vladsch.flexmark.util.data.{DataHolder, MutableDataSet}
+import com.vladsch.flexmark.util.sequence.BasedSequence
+import java.nio.charset.StandardCharsets.UTF_8
+import java.nio.file.{Files, Path, StandardCopyOption}
+import scala.jdk.CollectionConverters._
+
+final case class Header(level: Int, id: String, text: String)
+
+final case class Page(path: String, title: String, description: String, headers: Seq[Header], content: String) {
+  val url: String = path.stripSuffix(".md") + ".html"
+  val root: String = "../" * path.count(_ == '/')
+}
+
+/**
+  * Generates HTML pages from the Markdown output of mdoc, and copies all other files as is.
+  */
+object SiteGenerator {
+  private val options = new MutableDataSet()
+    .set(Parser.EXTENSIONS, java.util.List.of(TablesExtension.create()))
+    .set(HtmlRenderer.GENERATE_HEADER_ID, java.lang.Boolean.TRUE)
+    .set(HtmlRenderer.RENDER_HEADER_ID, java.lang.Boolean.TRUE)
+    .toImmutable
+  private val parser = Parser.builder(options).build
+  private val renderer = HtmlRenderer.builder(options).nodeRendererFactory(new CodeRendererFactory).build
+
+  def main(args: Array[String]): Unit = {
+    val in = Path.of(args(0))
+    val out = Path.of(args(1))
+    val (markdown, other) = relativePaths(in).partition(_.endsWith(".md"))
+    val pages = markdown.map(path => path -> parse(path, Files.readString(in.resolve(path)))).toMap
+    Menu.sections.foreach(_.paths.foreach { path =>
+      if (!pages.contains(path)) throw new IllegalArgumentException(s"Missing page of the menu: $path")
+    })
+    Files.createDirectories(out)
+    relativePaths(out).foreach(path => Files.delete(out.resolve(path)))
+    pages.values.foreach(page => write(out.resolve(page.url), Layout.render(page, pages)))
+    other.foreach { path =>
+      val target = out.resolve(path)
+      Files.createDirectories(target.getParent)
+      Files.copy(in.resolve(path), target, StandardCopyOption.REPLACE_EXISTING)
+    }
+    println(s"Generated ${pages.size} pages in $out")
+  }
+
+  private def parse(path: String, markdown: String): Page = {
+    val document = parser.parse(markdown)
+    val nodes = document.getDescendants.asScala.toSeq
+    nodes.foreach {
+      case link: Link => link.setUrl(BasedSequence.of(toHtmlLink(link.getUrl.toString)))
+      case _ =>
+    }
+    val content = renderer.render(document) // sets ids of headers
+    val headers = nodes.collect { case h: Heading => Header(h.getLevel, h.getAnchorRefId, textOf(h)) }
+    val title = headers.find(_.level == 1).fold(throw new IllegalArgumentException(s"Missing title of $path"))(_.text)
+    Page(path, title, nodes.collectFirst { case p: Paragraph => textOf(p).replace('\n', ' ') }.getOrElse(title),
+      headers, content)
+  }
+
+  private def textOf(node: Node): String = new TextCollectingVisitor().collectAndGetText(node).trim
+
+  private def toHtmlLink(url: String): String =
+    if (url.contains("://")) url
+    else url.replaceFirst("\\.md(?=#|$)", ".html")
+
+  private def relativePaths(dir: Path): Seq[String] = {
+    val files = Files.walk(dir)
+    try files.iterator.asScala.filter(Files.isRegularFile(_)).map(dir.relativize(_).toString.replace('\\', '/')).toList
+    finally files.close()
+  }
+
+  private def write(path: Path, content: String): Unit = {
+    Files.createDirectories(path.getParent)
+    Files.write(path, content.getBytes(UTF_8))
+  }
+}
+
+private final class CodeRendererFactory extends NodeRendererFactory {
+  def apply(options: DataHolder): NodeRenderer = () => java.util.Set.of(
+    new NodeRenderingHandler[FencedCodeBlock](classOf[FencedCodeBlock], (node, _, html) => {
+      val language = node.getInfo.toString.takeWhile(_ != ' ')
+      val code = Highlighter.highlight(node.getContentChars.toString.stripTrailing, language)
+      html.line().rawPre(s"""<pre class="code"><code class="language-$language">$code</code></pre>""").line()
+    })
+  )
+}

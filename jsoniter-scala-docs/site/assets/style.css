@@ -1,0 +1,57 @@
+:root {
+  --bg: #fff; --text: #1d2329; --dim: #5b6670; --line: #dfe3e7; --code-bg: #f5f6f8; --accent: #b8291c;
+  --keyword: #8a2b8f; --string: #1e6f3c; --number: #1454a8; --type: #0b6a78; --comment: #5b6670;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14181c; --text: #dfe4e8; --dim: #98a4af; --line: #2d343b; --code-bg: #1c2227; --accent: #ff8272;
+    --keyword: #d79ae0; --string: #8fd0a0; --number: #8dbcf5; --type: #7fcbd6; --comment: #98a4af;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 4.5rem; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+a { color: var(--accent); text-underline-offset: .2em; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.skip { position: absolute; left: -99rem; }
+.skip:focus { left: 1rem; top: .5rem; z-index: 2; background: var(--bg); padding: .5rem; }
+header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  height: 3.5rem; padding: 0 1.5rem; background: var(--bg); border-bottom: 1px solid var(--line); }
+header a { color: var(--text); text-decoration: none; }
+header nav { display: flex; gap: 1.5rem; }
+header nav a:hover, header nav a[aria-current] { color: var(--accent); }
+.logo { font: 600 1.05rem var(--mono); }
+.logo span { color: var(--accent); }
+.columns { display: grid; grid-template-columns: 15rem minmax(0, 46rem) 13rem; gap: 3rem; justify-content: center; padding: 0 1.5rem; }
+.single { max-width: 60rem; margin: 0 auto; padding: 0 1.5rem; }
+main { padding: 1.5rem 0 4rem; min-width: 0; }
+h1 { font-size: 2.1rem; line-height: 1.2; margin: .5rem 0 1rem; text-wrap: balance; }
+main h2 { font-size: 1.4rem; line-height: 1.3; margin: 2.5rem 0 .75rem; }
+main h3 { font-size: 1.1rem; margin: 2rem 0 .5rem; }
+code { font: .875em var(--mono); background: var(--code-bg); padding: .15em .35em; border-radius: 4px; overflow-wrap: anywhere; }
+.code-box { position: relative; margin: 1rem 0; }
+pre.code { margin: 0; padding: 1rem; overflow-x: auto; background: var(--code-bg); border: 1px solid var(--line); border-radius: 6px; line-height: 1.5; }
+pre.code code { padding: 0; background: none; font-size: .84rem; overflow-wrap: normal; }
+.code-box button { position: absolute; top: .5rem; right: .5rem; padding: .2rem .6rem; font: .75rem system-ui, sans-serif;
+  color: var(--dim); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; opacity: 0; }
+.code-box:hover button, .code-box button:focus-visible { opacity: 1; }
+@media (hover: none) { .code-box button { opacity: 1; } }
+.c { color: var(--comment); } .s { color: var(--string); } .n { color: var(--number); } .k { color: var(--keyword); } .t { color: var(--type); }
+table { display: block; overflow-x: auto; border-collapse: collapse; }
+th, td { padding: .4rem .8rem; text-align: left; border-bottom: 1px solid var(--line); }
+.menu, .contents { position: sticky; top: 3.5rem; align-self: start; max-height: calc(100vh - 3.5rem); overflow-y: auto; padding: 1.5rem 0; font-size: .9rem; }
+.menu h2, .contents h2 { margin: 0 0 .5rem; font-size: .85rem; color: var(--dim); }
+.menu ul, .contents ul { list-style: none; margin: 0 0 1.5rem; padding: 0; }
+.menu a, .contents a { display: block; padding: .2rem 0; color: var(--text); text-decoration: none; }
+.menu a:hover, .contents a:hover, .menu a[aria-current] { color: var(--accent); }
+.menu a[aria-current] { font-weight: 600; }
+footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--line); font-size: .9rem; }
+.siblings { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.siblings small { display: block; color: var(--dim); }
+@media (max-width: 75rem) { .columns { grid-template-columns: 14rem minmax(0, 46rem); } .contents { display: none; } }
+@media (max-width: 50rem) {
+  .columns { display: flex; flex-direction: column-reverse; gap: 0; }
+  .menu { position: static; max-height: none; border-top: 1px solid var(--line); }
+  h1 { font-size: 1.7rem; }
+}
