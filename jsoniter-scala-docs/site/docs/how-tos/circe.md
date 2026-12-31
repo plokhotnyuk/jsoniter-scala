@@ -26,16 +26,16 @@ println(new String(encode(Device(1, "HTC One X"))))
 println(decode(encode(Device(1, "HTC One X"))))
 ```
 
-See [all replacements](../reference/circe-parser.md#replace-the-parser-and-printer), and
-[differences for some inputs](../reference/circe-parser.md#differences-from-circe). Nothing is replaced automatically: calls of
+See [all replacements](../reference/circe.md#replace-the-parser-and-printer), and
+[differences for some inputs](../reference/circe.md#differences-from-circe). Nothing is replaced automatically: calls of
 `io.circe.parser` and `noSpaces` that you leave work as before.
 
 ## Step 2: replace codecs of numbers and dates
 
-Import `CirceCodecs._` where codecs are derived, see [the reference](../reference/circe-codecs.md).
+Import `CirceCodecs._` where codecs are derived, see [the reference](../reference/circe.md#import-faster-codecs).
 
 After 2 steps it is 1.6 times faster on average in
-[our real-world benchmarks](../reference/circe-parser.md). The AST is still created for each message.
+[our real-world benchmarks](../reference/circe.md). The AST is still created for each message.
 
 ## Step 3: derive codecs for hot messages
 

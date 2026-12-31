@@ -1,0 +1,41 @@
+# Feature comparison
+
+Choose a library, and compare it with jsoniter-scala side by side.
+
+```scala mdoc:reset-object:invisible
+import com.github.plokhotnyuk.jsoniter_scala.docs.Comparison
+```
+
+```scala mdoc:passthrough
+println(Comparison.tables)
+```
+
+## How it was compared
+
+We don't retell what docs promise. Each time when this page is built, all libraries get the same messages, and the table
+shows what they did:
+
+- **Error** means that the library refused the message. For wrong messages and attacks it is the safe answer
+- **Accepted** for nested arrays is safe too: they were skipped, and the stack didn't overflow
+- A value, like `User(Ann,2)`, is what your code would get
+- **Needs extra code** means that there is no codec by default, so you write or configure it
+
+"Basics" are taken from docs of libraries and Maven repositories on December 31, 2026.
+
+Libraries have default settings, and codecs are made in the simplest way from their docs. A lot of them can be configured to be
+stricter, or to write other JSON. jsoniter-scala can be [configured](../reference/codec-options.md) too.
+
+Versions are the same as in [benchmarks](../../benchmarks/index.md): [the code](https://github.com/plokhotnyuk/jsoniter-scala/blob/master/jsoniter-scala-docs/src/main/scala/com/github/plokhotnyuk/jsoniter_scala/docs/ComparedLibraries.scala)
+runs with Scala 3 on JVM.
+
+Is something wrong or unfair? [Tell us](reporting.md), and we will fix it.
+
+## When to choose another library
+
+- You edit JSON without knowing its structure: take circe or play-json, and [make them faster](../how-tos/circe.md) with
+  jsoniter-scala
+- You need the same codecs for binary formats: look at borer, zio-blocks, or Jackson
+- Types are known only at runtime: Jackson finds them by reflection
+- Your API is described by Smithy: smithy4s generates all the code, and uses jsoniter-scala for JSON
+- You show users which field is wrong: several libraries report a path to it, while jsoniter-scala reports a position. See
+  [how to report errors](../how-tos/errors-for-clients.md)

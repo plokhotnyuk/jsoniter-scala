@@ -29,7 +29,7 @@ println(error(Array('"', 0xFF, '"').map(_.toByte)))
 It needs the `jsoniter-scala-circe` [module](../reference/modules.md). Two things are different from the JSON standard:
 
 - Duplicated keys are accepted, and the last value wins
-- Very long numbers and deep nesting are errors, see [limits](../reference/circe-parser.md#differences-from-circe)
+- Very long numbers and deep nesting are errors, see [limits](../reference/circe.md#differences-from-circe)
 
 ## Don't use skip
 

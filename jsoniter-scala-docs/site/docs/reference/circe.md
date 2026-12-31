@@ -1,10 +1,14 @@
-# circe booster: parser and printer
+# Booster for circe
 
-The `jsoniter-scala-circe` module parses and prints the JSON AST of [circe](https://circe.github.io/circe/) by
-jsoniter-scala. Your circe codecs stay the same. It works without `circe-parser` and `circe-jawn`.
+The `jsoniter-scala-circe` module makes [circe](https://circe.github.io/circe/) faster in 2 steps:
 
-Together with [codecs of the booster](circe-codecs.md) it is 1.1-2.2 times faster than circe, 1.6 times on average, in
-parsing and serialization of the 5 real-world messages from [the main page](../../index.md), on Oracle GraalVM 25.
+1. [Replace the parser and printer](#replace-the-parser-and-printer) of JSON trees. Your codecs stay the same
+2. [Import faster codecs](#import-faster-codecs) of numbers and `java.time` types
+
+Together they are 1.1-2.2 times faster than circe, 1.6 times on average, in parsing and serialization of the 5 real-world
+messages from [the main page](../../index.md), on Oracle GraalVM 25.
+
+`circe-parser` and `circe-jawn` aren't needed.
 
 ```scala mdoc:invisible
 import com.github.plokhotnyuk.jsoniter_scala.docs.SbtSyntax._
@@ -42,7 +46,7 @@ Use byte arrays, byte buffers, or streams instead of strings by [other routines]
 
 Illegal JSON throws `JsonReaderException` instead of returning `Left(ParsingFailure)`.
 
-## Options
+## Options of the parser and printer
 
 `JsoniterScalaCodec.jsonCodec` creates a codec with other settings:
 
@@ -77,18 +81,6 @@ val jsCodec = jsonCodec(numberSerializer = io.circe.JsoniterScalaCodec.jsCompati
 println(writeToString(Json.obj("id" -> 9007199254740993L.asJson))(using jsCodec))
 ```
 
-## Differences from circe
-
-| Input | circe | Booster |
-|---|---|---|
-| Numbers with 308 digits or more | Parsed | Error, see `digitsLimit` |
-| Numbers with the absolute scale of 6178 or more, like `1e7000` | Parsed | Error, see `scaleLimit` |
-| More than 128 nested levels | Parsed | Error, see `maxDepth` |
-| Strings with broken surrogate pairs, like `"\ud800"` | Parsed | Error |
-
-These limits protect from [untrusted input](security.md). The number of fields in objects isn't limited, so limit the
-length of input.
-
 ## JSON of circe in derived codecs
 
 The implicit codec from `JsoniterScalaCodec` is also used by `JsonCodecMaker`, so a field can hold any JSON:
@@ -104,3 +96,67 @@ given JsonValueCodec[Event] = JsonCodecMaker.make
 ```scala mdoc
 println(readFromString[Event]("""{"id":1,"payload":{"tags":["a","b"]}}"""))
 ```
+
+## Import faster codecs
+
+`CirceCodecs` has implicit codecs that replace the standard ones of circe. Import them where circe codecs are derived,
+because already derived ones aren't changed:
+
+```scala mdoc:reset-object:silent
+import com.github.plokhotnyuk.jsoniter_scala.circe.CirceCodecs._
+import com.github.plokhotnyuk.jsoniter_scala.circe.JsoniterScalaCodec._
+import com.github.plokhotnyuk.jsoniter_scala.core._
+import io.circe._
+import io.circe.syntax._
+import java.time._
+
+case class Payment(id: Long, amount: BigDecimal, date: LocalDate) derives Codec.AsObject
+```
+
+```scala mdoc
+println(writeToString(Payment(1, BigDecimal("19.99"), LocalDate.of(2026, 12, 31)).asJson))
+println(readFromString[Json]("""{"id":1,"amount":19.99,"date":"2026-12-31"}""").as[Payment])
+```
+
+| Types | JSON |
+|---|---|
+| `Byte`, `Short`, `Int`, `Long` | Number. Whole numbers like `1.0` or `1e2`, and strings with them, are also decoded |
+| `Float`, `Double` | Number, or `null` for `NaN` and infinity. `null` is decoded to `NaN` |
+| `BigInt`, `BigDecimal` | Number. Strings are also decoded |
+| `Duration`, `Instant`, `LocalDate`, `LocalDateTime`, `LocalTime`, `MonthDay`, `OffsetDateTime`, `OffsetTime`, `Period`, `Year`, `YearMonth`, `ZonedDateTime` | String in the ISO-8601 format |
+
+`ZoneId` and `ZoneOffset` are handled by codecs of circe.
+
+## Differences from circe
+
+### Parser
+
+| Input | circe | Booster |
+|---|---|---|
+| Numbers with 308 digits or more | Parsed | Error, see `digitsLimit` |
+| Numbers with the absolute scale of 6178 or more, like `1e7000` | Parsed | Error, see `scaleLimit` |
+| More than 128 nested levels | Parsed | Error, see `maxDepth` |
+| Strings with broken surrogate pairs, like `"\ud800"` | Parsed | Error |
+
+These limits protect from [untrusted input](security.md). The number of fields in objects isn't limited, so limit the
+length of input.
+
+### Codecs
+
+JSON of values is the same, but decoding is stricter:
+
+| Input | circe | Booster |
+|---|---|---|
+| `BigDecimal` with more than 34 digits | Exact | Rounded to 34 digits |
+| `BigInt` with 308 digits or more, like `1e400` | Decoded | Error |
+| `Year` in other formats than `"2026"` or `"+12026"`, like `"1"` or `"12026"` | Decoded | Error |
+| `Duration` and `Period` in lower case, like `"p1d"` | Decoded | Error |
+| `Instant` with 24 hours, like `"2026-12-31T24:00:00Z"` | Decoded as the next day | Error |
+
+Messages of errors have only the name of the type, without the reason:
+
+```scala mdoc
+println(readFromString[Json]("""{"id":1,"amount":19.99,"date":"2026-13-31"}""").as[Payment])
+```
+
+To accept longer `BigInt` values, define a codec with your limit by `io.circe.JsoniterScalaCodec.bigIntCodec`.

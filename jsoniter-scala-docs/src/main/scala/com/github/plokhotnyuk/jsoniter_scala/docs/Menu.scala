@@ -81,8 +81,7 @@ object Menu {
       "docs/reference/reader-and-writer.md",
       "docs/reference/decimal64.md",
       "docs/reference/opt.md",
-      "docs/reference/circe-parser.md",
-      "docs/reference/circe-codecs.md",
+      "docs/reference/circe.md",
       "docs/reference/security.md",
       "docs/reference/known-issues.md",
       "docs/reference/compatibility.md"
@@ -97,6 +96,7 @@ object Menu {
     Section("Project", None, Seq(
       "docs/project/about.md",
       "benchmarks/index.md",
+      "docs/project/comparison.md",
       "docs/project/reporting.md",
       "docs/project/contributing.md"
     ))

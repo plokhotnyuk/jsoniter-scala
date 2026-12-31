@@ -427,7 +427,27 @@ lazy val `jsoniter-scala-docs` = project
   .settings(
     crossScalaVersions := Seq("3.9.0"),
     scalacOptions --= Seq("-explain", "-Xcheck-macros"), // keep compilation errors in docs the same as users see
-    libraryDependencies += "io.github.iltotore" %% "iron-jsoniter" % "3.4.1", // for a sample in known issues
+    libraryDependencies ++= Seq(
+      "io.github.iltotore" %% "iron-jsoniter" % "3.4.1", // for a sample in known issues
+      // for the comparison of features, use the same versions as in benchmarks
+      "com.disneystreaming.smithy4s" %% "smithy4s-json" % "0.19.14",
+      "com.evolutiongaming" %% "play-json-jsoniter" % "0.10.3" intransitive(),
+      "com.lihaoyi" %% "upickle" % "4.4.3",
+      "com.rallyhealth" %% "weepickle-v1" % "1.9.1",
+      "dev.zio" %% "zio-blocks-schema" % "0.0.56",
+      "dev.zio" %% "zio-json" % "1.1.3",
+      "dev.zio" %% "zio-schema-derivation" % "1.9.2",
+      "dev.zio" %% "zio-schema-json" % "1.9.2",
+      "io.bullet" %% "borer-derivation" % "1.19.0",
+      "io.circe" %% "circe-generic" % "0.14.17",
+      "io.circe" %% "circe-jawn" % "0.14.17",
+      "io.github.json4s" %% "json4s-jackson" % "4.1.1",
+      "io.github.json4s" %% "json4s-native" % "4.1.1",
+      "io.spray" %% "spray-json" % "1.3.6",
+      "org.apache.fory" %% "fory-json-scala" % "1.7.8",
+      "org.playframework" %% "play-json" % "3.0.6",
+      "tools.jackson.module" %% "jackson-module-scala" % "3.3.1"
+    ),
     mdocIn := baseDirectory.value / "site",
     mdocVariables := Map("VERSION" -> version.value.stripSuffix("-SNAPSHOT")),
     mdocExtraArguments := Seq("--check-link-hygiene"),

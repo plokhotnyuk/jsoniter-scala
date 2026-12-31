@@ -1,0 +1,236 @@
+/*
+ * Copyright (c) 2017-2026 Andriy Plokhotnyuk, and respective contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to
+ * use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+ * the Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+ * IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+ * CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+
+package com.github.plokhotnyuk.jsoniter_scala.docs
+
+import com.github.plokhotnyuk.jsoniter_scala.docs.Highlighter.escape
+import java.nio.charset.StandardCharsets.UTF_8
+import java.time.Instant
+import scala.util.control.NonFatal
+
+/**
+  * Tables that compare jsoniter-scala with each of other libraries. Behavior is found by calling of libraries during
+  * the build, so the page can't be outdated after updates of them. Other facts are from their docs and Maven
+  * repositories.
+  */
+object Comparison {
+  /** Facts that can't be found by calling of the library. Texts are in HTML. */
+  private final case class Facts(id: String, title: String, url: String, library: ComparedLibrary, platforms: String,
+                                 scala: String, codecs: String, tree: String, arrays: String, formats: String,
+                                 chooseFor: String)
+
+  private val all = "JVM, Scala.js, Scala Native"
+  private val allScala = "2.12, 2.13, 3"
+  private val direct = "No, JSON is converted directly"
+  private val byMacros = "Derived in compile time"
+  private val own = Facts("jsoniter-scala", "jsoniter-scala", "", JsoniterScalaLibrary, all, allScala, byMacros,
+    direct + ". Use trees of circe or play-json if you need them",
+    "Yes, with <a href=\"../tutorials/streams.html\">scan routines</a>", "No",
+    "Speed, strict parsing, and safe defaults")
+  private val others = Seq(
+    Facts("borer", "borer", "https://github.com/sirthias/borer", BorerLibrary,
+      "JVM, Scala.js. Scala Native in release candidates", "3. Older versions for 2.12 and 2.13", byMacros, "Optional",
+      "Yes", "CBOR",
+      "The same codecs for CBOR and JSON"),
+    Facts("circe", "circe", "https://github.com/circe/circe", CirceLibrary, all, allScala, byMacros,
+      "Always", "With <a href=\"https://github.com/circe/circe-fs2\">circe-fs2</a>",
+      "YAML, with <a href=\"https://github.com/circe/circe-yaml\">circe-yaml</a>",
+      "Editing of JSON trees, and a lot of integrations in the Typelevel ecosystem"),
+    Facts("circe-jsoniter", "circe with jsoniter-scala", "../how-tos/circe.html", CirceJsoniterLibrary, all, allScala,
+      "Derived in compile time by circe", "Always", "Yes, each element as a tree", "The same as for circe",
+      "Existing code with circe, that should be faster and safer after a small change"),
+    Facts("fory-json-scala", "fory-json-scala", "https://fory.apache.org/docs/next/json/scala", ForyLibrary, "JVM",
+      "2.13, 3", "Generated at runtime. In compile time for enums and sealed traits", direct, "Not documented", "No",
+      "Projects that share data types with Java"),
+    Facts("jackson-module-scala", "jackson-module-scala", "https://github.com/FasterXML/jackson-module-scala",
+      JacksonLibrary, "JVM", allScala, "Reflection at runtime", "Optional", "Yes",
+      "YAML, XML, CBOR, CSV, Avro, Protobuf, and more",
+      "Java projects, a lot of formats, and types that are known only at runtime"),
+    Facts("json4s-jackson", "json4s-jackson", "https://github.com/json4s/json4s", Json4sJacksonLibrary, "JVM", allScala,
+      "Reflection at runtime", "Always", "Not documented", "XML",
+      "Older projects, and types that are known only at runtime"),
+    Facts("json4s-native", "json4s-native", "https://github.com/json4s/json4s", Json4sNativeLibrary, "JVM", allScala,
+      "Reflection at runtime", "Always", "With a low-level pull parser", "XML",
+      "Older projects, and types that are known only at runtime"),
+    Facts("play-json", "play-json", "https://github.com/playframework/play-json", PlayJsonLibrary,
+      "JVM, Scala.js. Scala Native in milestones", allScala, byMacros, "Always", "Not documented", "No",
+      "Play applications, and editing of JSON trees"),
+    Facts("play-json-jsoniter", "play-json with jsoniter-scala", "https://github.com/evolution-gaming/play-json-tools",
+      PlayJsonJsoniterLibrary, "JVM, Scala.js", "2.13, 3", "Derived in compile time by play-json", "Always",
+      "Yes, each element as a tree", "No", "Existing code with play-json, that should be faster after a small change"),
+    Facts("smithy4s-json", "smithy4s-json", "https://github.com/disneystreaming/smithy4s", Smithy4sLibrary,
+      "JVM, Scala.js. Scala Native for Scala 3", allScala, "Generated from Smithy models with data types", direct,
+      "Its codecs work with routines of jsoniter-scala", "XML, Protobuf, and URL-encoded forms",
+      "APIs that are described by Smithy. It uses jsoniter-scala inside"),
+    Facts("spray-json", "spray-json", "https://github.com/spray/spray-json", SprayJsonLibrary, "JVM", allScala,
+      "A line of code for each class, like <code>jsonFormat2(User.apply)</code>", "Always", "Not documented", "No",
+      "Existing Akka HTTP applications"),
+    Facts("upickle", "uPickle", "https://github.com/com-lihaoyi/upickle", UPickleLibrary, all, allScala, byMacros,
+      "Optional", "Not documented", "MessagePack", "Scripts, and other libraries of its author"),
+    Facts("weepickle", "weePickle", "https://github.com/rallyhealth/weePickle", WeePickleLibrary, "JVM", allScala,
+      byMacros, "Optional", "Not documented", "YAML, XML, CBOR, MessagePack, and more",
+      "Conversion between formats without trees"),
+    Facts("zio-blocks", "zio-blocks", "https://github.com/zio/zio-blocks", ZioBlocksLibrary, "JVM, Scala.js", "2.13, 3",
+      byMacros, "Optional", "Not documented", "Avro, BSON, CSV, MessagePack, Thrift, XML, YAML, and more",
+      "One schema for many formats"),
+    Facts("zio-json", "zio-json", "https://github.com/zio/zio-json", ZioJsonLibrary, all, allScala, byMacros,
+      "Optional", "Yes, with ZIO streams on JVM", "YAML", "ZIO applications"),
+    Facts("zio-schema-json", "zio-schema-json", "https://github.com/zio/zio-schema", ZioSchemaJsonLibrary, all,
+      allScala, byMacros, "Optional", "Yes, with ZIO streams", "Avro, BSON, MessagePack, Protobuf, Thrift",
+      "One schema for many formats in ZIO applications")
+  )
+
+  private final case class Row(title: String, sample: String, cell: Facts => String)
+
+  private val digits = "9" * 200000
+  private val sections: Seq[(String, Seq[Row])] = Seq(
+    "Basics" -> Seq(
+      Row("Choose it for", "", _.chooseFor),
+      Row("Platforms", "", _.platforms),
+      Row("Scala versions", "", _.scala),
+      Row("Codecs", "", _.codecs),
+      Row("Trees of JSON values", "", _.tree),
+      Row("Huge arrays, element by element", "", _.arrays),
+      Row("Other formats", "", _.formats)
+    ),
+    "Wrong messages" -> Seq(
+      user("Duplicated field", """{"name":"Ann","age":1,"age":2}"""),
+      user("Missing field", """{"name":"Ann"}"""),
+      user("<code>null</code> for a string", """{"name":null,"age":1}"""),
+      user("Too big for <code>Int</code>", """{"name":"Ann","age":3000000000}"""),
+      user("Fraction for <code>Int</code>", """{"name":"Ann","age":1.9}"""),
+      user("String for <code>Int</code>", """{"name":"Ann","age":"1"}"""),
+      user("Text after JSON", """{"name":"Ann","age":1} oops"""),
+      Row("Line break in a string", "", f => accepts(f.library.user("{\"name\":\"A\nnn\",\"age\":1}".getBytes(UTF_8)))),
+      Row("Broken UTF-8", "Byte <code>0xFF</code> in a string", f => accepts {
+        f.library.user("""{"name":"A?n","age":1}""".getBytes(UTF_8).map(b => if (b == '?') 0xFF.toByte else b))
+      }),
+      Row("Half of a surrogate pair", code("""{"name":"\ud800","age":1}"""), f => accepts {
+        f.library.user("{\"name\":\"\\ud800\",\"age\":1}".getBytes(UTF_8))
+      }),
+      Row("What errors show", "For " + code("""{"name":"Ann","age":[]}"""), f => errorDetails {
+        f.library.user("""{"name":"Ann","age":[]}""".getBytes(UTF_8))
+      })
+    ),
+    "Attacks" -> Seq(
+      Row("200,000 digits for <code>BigInt</code>", "", f => accepts(amount(f.library, digits))),
+      Row("Huge exponent for <code>BigInt</code>", code("""{"n":1e1000000}"""), f => accepts {
+        amount(f.library, "1e1000000")
+      }),
+      Row("100,000 nested arrays in an unknown field", "", f => accepts {
+        f.library.user(s"""{"name":"Ann","x":${"[" * 100000}${"]" * 100000},"age":1}""".getBytes(UTF_8))
+      })
+    ),
+    "JSON by default" -> Seq(
+      Row("Missing field with a default value", code("""{"name":"Ann"}""") + " for " +
+        code("""Settings(name: String, theme: String = "dark")"""), f => shown {
+        f.library.settings("""{"name":"Ann"}""".getBytes(UTF_8))
+      }),
+      Row("Empty values", code("Order(1, None, Nil)"), f => written(f.library.order(Order(1, None, Nil)))),
+      Row("Sealed trait", code("""Card("42"): Payment"""), f => derived(f.library.payment)(Card("42"))),
+      Row("Date and time", code("Event(Instant)"), f => derived(f.library.event) {
+        Event(Instant.parse("2026-12-31T12:30:45Z"))
+      }),
+      Row("Not a number", code("Ratio(Double.NaN)"), f => written(f.library.ratio(Ratio(Double.NaN))))
+    )
+  )
+
+  /** Tables for each library. Scripts show one of them, that is selected by a list in its header. */
+  def tables: String = {
+    warmUp()
+    val ownCells = cells(own)
+    others.map { other =>
+      val rows = sections.zip(ownCells).zip(cells(other)).map { case (((title, rows), left), right) =>
+        rows.indices.map { i =>
+          val same = if (left(i) == right(i)) " class=\"same\"" else ""
+          val sample = if (rows(i).sample.isEmpty) "" else s"<small>${rows(i).sample}</small>"
+          s"""<tr$same><th scope="row">${rows(i).title}$sample</th><td>${left(i)}</td><td>${right(i)}</td></tr>"""
+        }.mkString(
+          s"<tbody>\n<tr class=\"section\"><th colspan=\"3\" scope=\"rowgroup\">$title</th></tr>\n",
+          "\n", "\n</tbody>")
+      }
+      s"""<table class="versus" id="${other.id}" data-title="${other.title}">
+         |<caption>jsoniter-scala and <a href="${other.url}">${other.title}</a></caption>
+         |<thead><tr><th scope="col">Feature</th><th scope="col">jsoniter-scala</th>
+         |<th scope="col">${other.title}</th></tr></thead>
+         |${rows.mkString("\n")}
+         |</table>""".stripMargin
+    }.mkString("\n\n")
+  }
+
+  private def cells(facts: Facts): Seq[Seq[String]] = sections.map(_._2.map(_.cell(facts)))
+
+  // Libraries should parse valid messages, otherwise errors for wrong ones prove nothing
+  private def warmUp(): Unit = (own +: others).foreach { facts =>
+    val library = facts.library
+    val problems = Seq(
+      library.user("""{"name":"Ann","age":1}""".getBytes(UTF_8)) == User("Ann", 1),
+      library.user("""{"name":"Ann","x":[[1]],"age":1}""".getBytes(UTF_8)) == User("Ann", 1),
+      library.settings("""{"name":"Ann","theme":"light"}""".getBytes(UTF_8)) == Settings("Ann", "light"),
+      amount(library, "12") == Amount(12)
+    ).zipWithIndex.collect { case (false, i) => i }
+    if (problems.nonEmpty) sys.error(s"${facts.title} can't parse valid messages: ${problems.mkString(", ")}")
+  }
+
+  private def user(title: String, json: String): Row =
+    Row(title, code(json), f => shown(f.library.user(json.getBytes(UTF_8))))
+
+  /** By default, uPickle keeps big numbers in strings. */
+  private def amount(library: ComparedLibrary, number: String): Amount = {
+    val value = if (library == UPickleLibrary) "\"" + number + "\"" else number
+    library.amount(s"""{"n":$value}""".getBytes(UTF_8))
+  }
+
+  private def shown(f: => Any): String = outcome(code(f.toString))
+
+  private def written(f: => String): String = outcome(code(f))
+
+  private def accepts(f: => Any): String = outcome {
+    f
+    "Accepted"
+  }
+
+  private def derived[A](write: Option[A => String])(x: A): String = write.fold("Needs extra code")(f => written(f(x)))
+
+  private def outcome(f: => String): String =
+    try f
+    catch {
+      case _: StackOverflowError => code("StackOverflowError")
+      case NonFatal(_) => "Error"
+    }
+
+  private def errorDetails(f: => Any): String =
+    try {
+      f
+      "No error"
+    } catch {
+      case NonFatal(e) =>
+        val message = String.valueOf(e.getMessage)
+        val path = "\\bage\\b".r.findFirstIn(message).map(_ => "path to the field")
+        val place = "(?i)(offset: |position |index=|column: )".r.findFirstIn(message).map(_ => "position in JSON")
+        (path ++ place).mkString(" and ") match {
+          case "" => "Expected type"
+          case x => x.capitalize
+        }
+    }
+
+  private def code(s: String): String = s"<code>${escape(s)}</code>"
+}

@@ -46,5 +46,5 @@ println(readFromString[Event]("""{"id":1,"data":[1,null],"labels":{"x":true}}"""
 ```
 
 - Numbers are exact: `1.10` keeps its zero, and long numbers aren't rounded
-- Too long numbers and too deep nesting are errors, see [limits](../reference/circe-parser.md#differences-from-circe)
+- Too long numbers and too deep nesting are errors, see [limits](../reference/circe.md#differences-from-circe)
 - If you don't look into the unknown part, [keep it raw](raw-json.md)

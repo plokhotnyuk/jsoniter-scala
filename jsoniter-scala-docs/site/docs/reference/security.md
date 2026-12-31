@@ -108,4 +108,4 @@ readFromString[List[Int]]("[1,2,secret]", config)
 - Higher limits of numbers, maps, and sets
 - `makeCirceLike` and `makeOpenapiLike` methods [change some of these defaults](make-methods.md#things-to-know)
 - Custom codecs should have [own limits](reader-and-writer.md#rules-for-safe-codecs)
-- The [codec for JSON of circe](circe-parser.md#options) accepts up to 128 nested levels
+- The [codec for JSON of circe](circe.md#options-of-the-parser-and-printer) accepts up to 128 nested levels

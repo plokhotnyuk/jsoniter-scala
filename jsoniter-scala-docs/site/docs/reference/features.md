@@ -1,6 +1,6 @@
 # Features and limitations
 
-A map of what the library can do, with links to details.
+A map of what the library can do, with links to details. See also [comparison with other libraries](../project/comparison.md).
 
 ## Safety
 
@@ -24,7 +24,7 @@ A map of what the library can do, with links to details.
 - Primitive values aren't boxed
 - Objects are parsed faster when their keys have the same order as fields of the class. Codecs write them in that order
 - [`Decimal64`](decimal64.md) and [`Opt`](opt.md) store decimal numbers and optional values without allocations
-- [Codecs](circe-codecs.md) and [a parser](circe-parser.md) make circe faster
+- [The booster](circe.md) makes circe faster
 
 ## Productivity
 

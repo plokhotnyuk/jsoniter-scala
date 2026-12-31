@@ -127,10 +127,10 @@ footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--line
   .code-box button { min-height: 2.1rem; padding: 0 .7rem; }
   .bars th, .numbers th, .numbers td { font-size: .82rem; }
   /* Rows of reference tables are cards, because 3 columns are too narrow */
-  table:not(.numbers, .bars), table:not(.numbers, .bars) tbody, table:not(.numbers, .bars) tr, table:not(.numbers, .bars) td { display: block; }
-  table:not(.numbers, .bars) thead { display: none; }
-  table:not(.numbers, .bars) tr { padding: .7rem 0; border-bottom: 1px solid var(--line); }
-  table:not(.numbers, .bars) td { padding: .1rem 0; border: 0; }
+  table:not(.numbers, .bars, .versus), table:not(.numbers, .bars, .versus) tbody, table:not(.numbers, .bars, .versus) tr, table:not(.numbers, .bars, .versus) td { display: block; }
+  table:not(.numbers, .bars, .versus) thead { display: none; }
+  table:not(.numbers, .bars, .versus) tr { padding: .7rem 0; border-bottom: 1px solid var(--line); }
+  table:not(.numbers, .bars, .versus) td { padding: .1rem 0; border: 0; }
   td[data-label]:not(:empty)::before { content: attr(data-label) ": "; color: var(--dim); font-size: .85rem; }
   .hero, .feature, .pair { grid-template-columns: minmax(0, 1fr); }
   .bars th { width: 45%; }
@@ -139,3 +139,24 @@ footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--line
 main details { margin: 1.25rem 0; padding: .7rem 1rem; border: 1px solid var(--line); border-radius: 6px; }
 main summary { cursor: pointer; font-weight: 600; }
 main details[open] summary { margin-bottom: .8rem; }
+.versus { table-layout: fixed; scroll-margin-top: 8rem; }
+.versus + .versus { margin-top: 2.5rem; }
+.versus th { width: 36%; font-weight: 400; }
+.versus thead th { position: sticky; top: 3.5rem; background: var(--bg); font-weight: 600; }
+.versus .section th { padding-top: 1.75rem; font-size: 1.1rem; font-weight: 600; }
+.versus small { display: block; color: var(--dim); }
+.versus code { overflow-wrap: anywhere; }
+.versus select { max-width: 100%; min-height: 2.2rem; padding: 0 .4rem; font: inherit; color: var(--accent); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+.versus.only-differences .same, table[hidden] { display: none; }
+.differences { display: block; padding: .4rem 0; margin-bottom: .75rem; cursor: pointer; }
+@media (max-width: 50rem) {
+  .versus, .versus caption, .versus thead, .versus tbody { display: block; }
+  .versus tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 .8rem; padding: .6rem 0; border-bottom: 1px solid var(--line); }
+  .versus th, .versus td { width: auto; padding: .1rem 0; border: 0; }
+  .versus tbody th { grid-column: 1 / -1; font-weight: 600; }
+  .versus thead { position: sticky; top: 3.5rem; background: var(--bg); }
+  .versus thead th { position: static; align-self: center; }
+  .versus thead th:first-child { display: none; }
+  .versus small { font-weight: 400; }
+}

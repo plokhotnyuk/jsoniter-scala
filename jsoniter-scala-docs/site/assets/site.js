@@ -78,3 +78,36 @@ if (frame && frame.offsetParent) {
     } catch (e) {}
   })
 }
+
+// Shows one of tables with comparison, it is selected by a list in the header or by the address
+const comparisons = [...document.querySelectorAll('table.versus')]
+if (comparisons.length > 0) {
+  const select = document.createElement('select')
+  select.setAttribute('aria-label', 'Library to compare with')
+  comparisons.forEach(table => select.add(new Option(table.dataset.title, table.id)))
+  const checkbox = document.createElement('input')
+  checkbox.type = 'checkbox'
+  const label = document.createElement('label')
+  label.className = 'differences'
+  label.append(checkbox, ' Show only differences')
+  comparisons[0].before(label)
+  const show = () => comparisons.forEach(table => {
+    table.hidden = table.id !== select.value
+    table.classList.toggle('only-differences', checkbox.checked)
+    if (!table.hidden) table.tHead.rows[0].cells[2].replaceChildren(select)
+  })
+  const showByAddress = () => {
+    const id = location.hash.slice(1)
+    if (comparisons.some(table => table.id === id)) select.value = id
+    show()
+  }
+  select.addEventListener('change', () => {
+    history.replaceState(null, '', '#' + select.value) // to share the address
+    show()
+    select.focus() // it was moved to other table
+  })
+  checkbox.addEventListener('change', show)
+  addEventListener('hashchange', showByAddress)
+  select.value = 'circe'
+  showByAddress()
+}

@@ -64,7 +64,7 @@ println(Speed.throughput)
 Oracle GraalVM 25, Intel Core Ultra 9 285K. The chart shows geometric means of 10 benchmarks, or of those that a library
 supports.
 
-[See results of all libraries](benchmarks/index.md) · [Squeeze more performance](docs/how-tos/performance.md)
+[See results of all libraries](benchmarks/index.md) · [Compare features](docs/project/comparison.md) · [Squeeze more performance](docs/how-tos/performance.md)
 
 </div>
 <div>
