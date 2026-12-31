@@ -24,7 +24,7 @@ header nav a:hover, header nav a[aria-current] { color: var(--accent); }
 .menu-link { display: none; }
 .logo { font: 600 1.05rem var(--mono); white-space: nowrap; }
 .logo span { color: var(--accent); }
-.columns { display: grid; grid-template-columns: 15rem minmax(0, 46rem) 13rem; gap: 3rem; justify-content: center; padding: 0 1.5rem; }
+.columns { display: grid; grid-template-columns: 17rem minmax(0, 46rem) 13rem; gap: 3rem; justify-content: center; padding: 0 1.5rem; }
 .single { max-width: 76rem; margin: 0 auto; padding: 0 1.5rem; }
 .hero, .feature { display: grid; gap: 1rem 3rem; align-items: start; }
 .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 2rem 0 3rem; }
@@ -75,25 +75,40 @@ table.numbers + table.numbers, .single main table.numbers + h2, .expand + table.
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 td code { overflow-wrap: normal; }
 .menu, .contents { position: sticky; top: 3.5rem; align-self: start; max-height: calc(100vh - 3.5rem); overflow-y: auto; padding: 1.5rem 0; font-size: .9rem; }
-.menu h2, .contents h2 { margin: 0 0 .5rem; font-size: .85rem; color: var(--dim); }
+.contents h2 { margin: 0 0 .5rem; font-size: .85rem; color: var(--dim); }
 .menu ul, .contents ul { list-style: none; margin: 0 0 1.5rem; padding: 0; }
 .menu a, .contents a { display: block; padding: .2rem 0; color: var(--text); text-decoration: none; }
 .menu a:hover, .contents a:hover, .menu a[aria-current] { color: var(--accent); }
 .menu a[aria-current] { font-weight: 600; }
-.menu a.section { font-weight: 600; }
-.menu .section + h2 { margin-top: 1.5rem; }
+.menu { padding-right: .75rem; border-right: 1px solid var(--line); height: calc(100vh - 3.5rem); overscroll-behavior: contain; scrollbar-width: thin; }
+.menu summary { padding: .45rem .6rem; font-size: .95rem; font-weight: 600; border-radius: 6px; cursor: pointer; }
+.menu summary:hover, .menu li a:hover { background: var(--code-bg); }
+.menu summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.menu details ul { margin: .15rem 0 1rem .9rem; border-left: 1px solid var(--line); }
+.menu li a { margin-left: -1px; padding: .3rem .6rem .3rem .8rem; border-left: 2px solid transparent; line-height: 1.4; border-radius: 0 6px 6px 0; }
+.menu li a[aria-current] { border-left-color: var(--accent); background: var(--code-bg); }
+.menu .group { padding: .8rem .6rem .2rem .8rem; font-size: .8rem; color: var(--dim); }
+.menu .close { display: none; }
 .list ul, .list ol { margin: 0; padding: 0; list-style: none; }
 .list li { padding: .6rem 0; border-bottom: 1px solid var(--line); }
 .list a { font-weight: 600; }
 footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--line); font-size: .9rem; }
 .siblings { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
 .siblings small { display: block; color: var(--dim); }
-@media (max-width: 75rem) { .columns { grid-template-columns: 14rem minmax(0, 46rem); } .contents { display: none; } }
-@media (max-width: 50rem) {
-  .columns { display: flex; flex-direction: column-reverse; gap: 0; }
-  .menu { position: static; max-height: none; border-top: 1px solid var(--line); scroll-margin-top: 3.5rem; }
-  .menu a { padding: .45rem 0; }
+@media (max-width: 75rem) { .columns { grid-template-columns: 16rem minmax(0, 46rem); } .contents { display: none; } }
+@media (max-width: 60rem) {
+  /* The menu is hidden until it is opened by the link in the header */
+  .columns { grid-template-columns: minmax(0, 46rem); }
+  .menu { display: none; }
+  .menu:target { display: block; position: fixed; inset: 3.5rem 0 0; align-self: stretch; z-index: 1; height: auto; max-height: none; padding: 1rem;
+    border: 0; background: var(--bg); font-size: 1rem; }
+  html:has(.menu:target) { overflow: hidden; }
+  .menu li a { padding-top: .5rem; padding-bottom: .5rem; }
+  .menu summary { padding-top: .7rem; padding-bottom: .7rem; font-size: 1.05rem; }
+  .menu .close { display: block; float: right; position: sticky; top: 0; z-index: 1; background: var(--bg); padding: .7rem .6rem; color: var(--accent); }
   .menu-link { display: block; }
+}
+@media (max-width: 50rem) {
   header { padding: 0 1rem; }
   header nav { gap: .9rem; font-size: .95rem; }
   header nav a { padding: .4rem 0; }

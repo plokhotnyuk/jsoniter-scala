@@ -22,8 +22,8 @@
 package com.github.plokhotnyuk.jsoniter_scala.docs
 
 /**
-  * Sections of the documentation with paths of their pages in the reading order. The menu shows a link to the page with
-  * the list of a section, or all pages of the section if there is no such page.
+  * Sections of the documentation with paths of their pages in the reading order. A section can have a page
+  * with the list of its pages, and headers of groups on it are shown in the menu too.
   */
 object Menu {
   final case class Section(title: String, list: Option[String], pages: Seq[String]) {

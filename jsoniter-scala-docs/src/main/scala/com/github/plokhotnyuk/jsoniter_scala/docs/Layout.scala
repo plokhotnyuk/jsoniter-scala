@@ -69,17 +69,25 @@ object Layout {
 
   private def current(isCurrent: Boolean): String = if (isCurrent) " aria-current=\"page\"" else ""
 
+  /** Sections are collapsed except the current one. Works without scripts, on small screens it is opened by its anchor. */
   private def menu(page: Page, pages: Map[String, Page]): String = Menu.sections.map { section =>
-    section.list.fold {
-      section.pages.map { path =>
-        val linked = pages(path)
-        s"""<li><a href="${page.root}${linked.url}"${current(path == page.path)}>${escape(linked.title)}</a></li>"""
-      }.mkString(s"<h2>${escape(section.title)}</h2>\n<ul>\n", "\n", "\n</ul>")
-    } { path =>
-      val isParent = if (section.pages.contains(page.path)) " aria-current=\"true\"" else current(path == page.path)
-      s"""<a class="section" href="${page.root}${pages(path).url}"$isParent>${escape(section.title)}</a>"""
+    def item(path: String, title: String): String =
+      s"""<li><a href="${page.root}${pages(path).url}"${current(path == page.path)}>${escape(title)}</a></li>"""
+
+    val groups = section.list.fold(Map.empty[String, String])(path => groupsByFirstPage(pages(path)))
+    val items = section.list.map(path => item(path, s"All ${section.title.toLowerCase}")).toSeq ++ section.pages.map { path =>
+      val url = pages(path).url
+      groups.get(url.substring(url.lastIndexOf('/') + 1)).fold("")(group => s"""<li class="group">$group</li>\n""") +
+        item(path, pages(path).title)
     }
-  }.mkString("<nav class=\"menu\" id=\"menu\" aria-label=\"Documentation\">\n", "\n", "\n</nav>")
+    val open = if (section.paths.contains(page.path)) " open" else ""
+    items.mkString(s"<details$open>\n<summary>${escape(section.title)}</summary>\n<ul>\n", "\n", "\n</ul>\n</details>")
+  }.mkString("<nav class=\"menu\" id=\"menu\" aria-label=\"Documentation\">\n<a class=\"close\" href=\"#content\">Close</a>\n", "\n",
+    "\n</nav>")
+
+  /** Headers of groups in the page with the list of a section, by the first page of each group. */
+  private def groupsByFirstPage(list: Page): Map[String, String] =
+    "(?s)<h2[^>]*>(.*?)</h2>.*?<a href=\"([^\"/]+)\"".r.findAllMatchIn(list.content).map(m => m.group(2) -> m.group(1)).toMap
 
   private def contents(page: Page): String = {
     val links = page.headers.collect { case h if h.level == 2 =>

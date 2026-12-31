@@ -36,3 +36,22 @@ document.querySelectorAll('table.expandable').forEach(table => {
   show(false)
   table.after(button)
 })
+
+const menu = document.getElementById('menu')
+if (menu) {
+  // Scrolls only the menu, not the page, to show the link to the current page
+  const showCurrent = () => {
+    const link = menu.querySelector('li a[aria-current]')
+    if (link) menu.scrollTop = link.offsetTop - menu.clientHeight / 2
+  }
+  let position = 0
+  document.querySelector('.menu-link').addEventListener('click', () => {
+    if (location.hash !== '#menu') position = scrollY
+  })
+  // Returns to the same place of the page when the menu of small screens is closed
+  addEventListener('hashchange', e => {
+    if (location.hash === '#menu') showCurrent()
+    else if (e.oldURL.endsWith('#menu')) scrollTo(0, position)
+  })
+  showCurrent()
+}
