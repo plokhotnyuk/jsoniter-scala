@@ -61,6 +61,7 @@ object SiteGenerator {
     Menu.sections.foreach(_.paths.foreach { path =>
       if (!pages.contains(path)) throw new IllegalArgumentException(s"Missing page of the menu: $path")
     })
+    Menu.sections.foreach(section => section.list.foreach(path => checkList(pages(path), section.pages.map(pages))))
     Files.createDirectories(out)
     relativePaths(out).foreach(path => Files.delete(out.resolve(path)))
     pages.values.foreach(page => write(out.resolve(page.url), Layout.render(page, pages)))
@@ -70,6 +71,16 @@ object SiteGenerator {
       Files.copy(in.resolve(path), target, StandardCopyOption.REPLACE_EXISTING)
     }
     println(s"Generated ${pages.size} pages in $out")
+  }
+
+  /** Checks that the page with the list of a section links to all pages of the section in the same order. */
+  private def checkList(list: Page, expected: Seq[Page]): Unit = {
+    val links = "<a href=\"([^\"/]+)\"".r.findAllMatchIn(list.content).map(_.group(1)).toList
+    val urls = expected.map(page => page.url.substring(page.url.lastIndexOf('/') + 1))
+    if (links != urls) {
+      throw new IllegalArgumentException(
+        s"${list.path} should link to: ${urls.mkString(", ")}, but links to: ${links.mkString(", ")}")
+    }
   }
 
   private def parse(path: String, markdown: String): Page = {

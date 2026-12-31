@@ -70,15 +70,27 @@ object Layout {
   private def current(isCurrent: Boolean): String = if (isCurrent) " aria-current=\"page\"" else ""
 
   private def menu(page: Page, pages: Map[String, Page]): String = Menu.sections.map { section =>
-    section.paths.map { path =>
-      val linked = pages(path)
-      s"""<li><a href="${page.root}${linked.url}"${current(path == page.path)}>${escape(linked.title)}</a></li>"""
-    }.mkString(s"<h2>${escape(section.title)}</h2>\n<ul>\n", "\n", "\n</ul>")
+    section.list.fold {
+      section.pages.map { path =>
+        val linked = pages(path)
+        s"""<li><a href="${page.root}${linked.url}"${current(path == page.path)}>${escape(linked.title)}</a></li>"""
+      }.mkString(s"<h2>${escape(section.title)}</h2>\n<ul>\n", "\n", "\n</ul>")
+    } { path =>
+      val isParent = if (section.pages.contains(page.path)) " aria-current=\"true\"" else current(path == page.path)
+      s"""<a class="section" href="${page.root}${pages(path).url}"$isParent>${escape(section.title)}</a>"""
+    }
   }.mkString("<nav class=\"menu\" id=\"menu\" aria-label=\"Documentation\">\n", "\n", "\n</nav>")
 
-  private def contents(page: Page): String = page.headers.collect { case h if h.level == 2 =>
-    s"""<li><a href="#${h.id}">${escape(h.text)}</a></li>"""
-  }.mkString("<nav class=\"contents\" aria-label=\"On this page\">\n<h2>On this page</h2>\n<ul>\n", "\n", "\n</ul>\n</nav>")
+  private def contents(page: Page): String = {
+    val links = page.headers.collect { case h if h.level == 2 =>
+      s"""<li><a href="#${h.id}">${escape(h.text)}</a></li>"""
+    }
+    if (links.isEmpty) ""
+    else {
+      links.mkString("<nav class=\"contents\" aria-label=\"On this page\">\n<h2>On this page</h2>\n<ul>\n", "\n",
+        "\n</ul>\n</nav>")
+    }
+  }
 
   private def footer(page: Page, pages: Map[String, Page]): String = {
     val index = menuPaths.indexOf(page.path)

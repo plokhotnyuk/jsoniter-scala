@@ -4,64 +4,57 @@ Replace `Option` in messages with many optional fields, to not allocate wrappers
 
 ## Add dependencies
 
-Add these modules to those from [Getting started](getting-started.md). [`Decimal64`](decimal64.md) is only for the price
-in this example:
+Add one more module to those from [Getting started](getting-started.md):
 
 ```scala
 //> using dep com.github.plokhotnyuk.jsoniter-scala::jsoniter-scala-opt::@VERSION@
-//> using dep com.github.plokhotnyuk.jsoniter-scala::jsoniter-scala-decimal64::@VERSION@
 ```
 
 ```scala mdoc:reset-object:silent
 import com.github.plokhotnyuk.jsoniter_scala.core._
-import com.github.plokhotnyuk.jsoniter_scala.decimal64._
 import com.github.plokhotnyuk.jsoniter_scala.macros._
 import com.github.plokhotnyuk.jsoniter_scala.opt._
 ```
 
 ## Replace Option
 
-```scala mdoc:silent
-type Cpm = Decimal64Of["USD/1000 impressions"]
+Our shop sends parcels. Only `id` is always known, and other fields are optional:
 
-case class Bid(
+```scala mdoc:silent
+case class Parcel(
   id: String,
-  price: Opt[Cpm] = Opt.empty,
   width: Opt[Int] = Opt.empty,
   height: Opt[Int] = Opt.empty,
-  secure: Opt[Boolean] = Opt.empty,
-  dealId: Opt[String] = Opt.empty
+  fragile: Opt[Boolean] = Opt.empty,
+  note: Opt[String] = Opt.empty
 )
 
-given JsonValueCodec[Bid] = JsonCodecMaker.make
+given JsonValueCodec[Parcel] = JsonCodecMaker.make
 
-val bid = readFromString[Bid]("""{"id":"a1","price":1.25,"width":300,"height":250}""")
+val parcel = readFromString[Parcel]("""{"id":"a1","width":30,"height":25}""")
 ```
 
 ```scala mdoc
-println(writeToString(bid.copy(dealId = Opt("d7"))))
+println(writeToString(parcel.copy(note = Opt("Ring twice"))))
 ```
 
-JSON is the same as with `Option`. Here `price` is stored as `long`, and `width` as `int`, so there are no `Some` and
-boxed numbers. The price is optional, exact, and has a unit.
+JSON is the same as with `Option`. But here `width` is stored as `int`, so there are no `Some` and boxed numbers.
 
 ## Use values
 
 Methods have the same names as those of `Option`:
 
 ```scala mdoc:silent
-val floor: Cpm = Decimal64.fromString("1.2").as["USD/1000 impressions"]
-
-def area(x: Bid): Opt[Int] = for {
+def area(x: Parcel): Opt[Int] = for {
   w <- x.width
   h <- x.height
 } yield w * h
 ```
 
 ```scala mdoc
-println(area(bid).getOrElse(0))
-println(bid.dealId.fold("no deal")(id => s"deal $id"))
-println(bid.price.exists(_ >= floor))
+println(area(parcel).getOrElse(0))
+println(parcel.note.fold("no note")(text => s"note: $text"))
+println(parcel.height.exists(_ >= 20))
 ```
 
 They are inlined, so functions aren't allocated.
@@ -84,7 +77,7 @@ There are no `Some` and `None`. Use `fold` instead:
 Opt(Int.MinValue)
 ```
 
-The same is for minimal values of other numbers, while `Boolean` and `Decimal64` have no reserved values.
+The same is for minimal values of other numbers, while `Boolean` has no reserved values.
 If all numbers are valid for you, use a union with `Null`, that boxes numbers, but doesn't wrap them:
 
 ```scala mdoc:silent

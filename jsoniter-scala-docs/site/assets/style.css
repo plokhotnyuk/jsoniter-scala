@@ -77,6 +77,11 @@ td code { overflow-wrap: normal; }
 .menu a, .contents a { display: block; padding: .2rem 0; color: var(--text); text-decoration: none; }
 .menu a:hover, .contents a:hover, .menu a[aria-current] { color: var(--accent); }
 .menu a[aria-current] { font-weight: 600; }
+.menu a.section { font-weight: 600; }
+.menu .section + h2 { margin-top: 1.5rem; }
+.list ul, .list ol { margin: 0; padding: 0; list-style: none; }
+.list li { padding: .6rem 0; border-bottom: 1px solid var(--line); }
+.list a { font-weight: 600; }
 footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--line); font-size: .9rem; }
 .siblings { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
 .siblings small { display: block; color: var(--dim); }

@@ -22,13 +22,16 @@
 package com.github.plokhotnyuk.jsoniter_scala.docs
 
 /**
-  * Sections of the documentation menu with paths of their pages in the reading order.
+  * Sections of the documentation with paths of their pages in the reading order. The menu shows a link to the page with
+  * the list of a section, or all pages of the section if there is no such page.
   */
 object Menu {
-  final case class Section(title: String, paths: Seq[String])
+  final case class Section(title: String, list: Option[String], pages: Seq[String]) {
+    val paths: Seq[String] = list.toSeq ++ pages
+  }
 
   val sections: Seq[Section] = Seq(
-    Section("Tutorials", Seq(
+    Section("Tutorials", Some("docs/tutorials/index.md"), Seq(
       "docs/tutorials/getting-started.md",
       "docs/tutorials/compile-time-configuration.md",
       "docs/tutorials/runtime-configuration.md",
@@ -39,7 +42,7 @@ object Menu {
       "docs/tutorials/decimal64.md",
       "docs/tutorials/opt.md"
     )),
-    Section("How-tos", Seq(
+    Section("How-tos", Some("docs/how-tos/index.md"), Seq(
       "docs/how-tos/rename-names.md",
       "docs/how-tos/adt-representations.md",
       "docs/how-tos/default-and-null-values.md",
@@ -65,7 +68,7 @@ object Menu {
       "docs/how-tos/circe.md",
       "docs/how-tos/platforms.md"
     )),
-    Section("Reference", Seq(
+    Section("Reference", None, Seq(
       "docs/reference/modules.md",
       "docs/reference/supported-types.md",
       "docs/reference/routines.md",
