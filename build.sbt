@@ -565,8 +565,8 @@ lazy val `jsoniter-scala-benchmark` = crossProject(JVMPlatform, JSPlatform, Nati
         "io.bullet" %%% "borer-derivation" % "1.19.0",
         "com.epam.deltix" % "dfp" % "1.0.10"
       ) ++ (crossProjectPlatform.value match { // FIXME: No Scala Native artifact for zio-blocks-maybe
-        case NativePlatform => Seq("dev.zio" %% "zio-blocks-maybe" % "0.0.56")
-        case _ => Seq("dev.zio" %%% "zio-blocks-maybe" % "0.0.56")
+        case NativePlatform => Seq("dev.zio" %% "zio-blocks-maybe" % "0.0.58")
+        case _ => Seq("dev.zio" %%% "zio-blocks-maybe" % "0.0.58")
       })
     })
   )
