@@ -31,6 +31,7 @@ import com.vladsch.flexmark.util.data.{DataHolder, MutableDataSet}
 import com.vladsch.flexmark.util.sequence.BasedSequence
 import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.{Files, Path, StandardCopyOption}
+import java.util.regex.Matcher
 import scala.jdk.CollectionConverters._
 
 final case class Header(level: Int, id: String, text: String)
@@ -78,12 +79,24 @@ object SiteGenerator {
       case link: Link => link.setUrl(BasedSequence.of(toHtmlLink(link.getUrl.toString)))
       case _ =>
     }
-    val content = renderer.render(document) // sets ids of headers
+    val content = withAdaptedTables(renderer.render(document)) // rendering sets ids of headers
     val headers = nodes.collect { case h: Heading => Header(h.getLevel, h.getAnchorRefId, textOf(h)) }
     val title = headers.find(_.level == 1).fold(throw new IllegalArgumentException(s"Missing title of $path"))(_.text)
     Page(path, title, nodes.collectFirst { case p: Paragraph => textOf(p).replace('\n', ' ') }.getOrElse(title),
       headers, content)
   }
+
+  /**
+    * Adds labels to cells with default values, because column headers are hidden on smartphones. Also removes escaping of
+    * `|` that is kept by the parser in code, and allows to break the longest names.
+    */
+  private def withAdaptedTables(html: String): String = "(?s)<table>.*?</table>".r.replaceAllIn(html, m => {
+    var table = m.matched.replace("\\|", "|").replaceAll("(?<=[a-z])(?=And[A-Z]\\w*</code>)", "<wbr>")
+    if (table.contains("<th>Default</th>")) {
+      table = table.replaceAll("(<tr><td>.*?</td>)<td>", "$1<td data-label=\"Default\">")
+    }
+    Matcher.quoteReplacement(table)
+  })
 
   private def textOf(node: Node): String = new TextCollectingVisitor().collectAndGetText(node).trim
 
@@ -107,8 +120,10 @@ private final class CodeRendererFactory extends NodeRendererFactory {
   def apply(options: DataHolder): NodeRenderer = () => java.util.Set.of(
     new NodeRenderingHandler[FencedCodeBlock](classOf[FencedCodeBlock], (node, _, html) => {
       val language = node.getInfo.toString.takeWhile(_ != ' ')
-      val code = Highlighter.highlight(cleaned(node.getContentChars.toString), language)
-      html.line().rawPre(s"""<pre class="code"><code class="language-$language">$code</code></pre>""").line()
+      val source = cleaned(node.getContentChars.toString)
+      val code = Highlighter.highlight(source, language)
+      val cssClass = if (source.contains("// +---")) "code dump" else "code" // long lines of hex dumps aren't wrapped
+      html.line().rawPre(s"""<pre class="$cssClass"><code class="language-$language">$code</code></pre>""").line()
     })
   )
 

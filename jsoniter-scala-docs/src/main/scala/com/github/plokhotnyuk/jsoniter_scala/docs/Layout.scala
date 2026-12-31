@@ -49,8 +49,9 @@ object Layout {
        |<header>
        |<a class="logo" href="${page.root}index.html"><span>{</span>jsoniter-scala<span>}</span></a>
        |<nav aria-label="Site">
-       |<a href="${page.root}${pages(menuPaths.head).url}"${current(inMenu)}>Documentation</a>
+       |<a href="${page.root}${pages(menuPaths.head).url}"${current(inMenu)}>Docs</a>
        |<a href="$repo">GitHub</a>
+       |${if (inMenu) "<a class=\"menu-link\" href=\"#menu\">Menu</a>" else ""}
        |</nav>
        |</header>
        |<div class="${if (inMenu) "columns" else "single"}">
@@ -73,7 +74,7 @@ object Layout {
       val linked = pages(path)
       s"""<li><a href="${page.root}${linked.url}"${current(path == page.path)}>${escape(linked.title)}</a></li>"""
     }.mkString(s"<h2>${escape(section.title)}</h2>\n<ul>\n", "\n", "\n</ul>")
-  }.mkString("<nav class=\"menu\" aria-label=\"Documentation\">\n", "\n", "\n</nav>")
+  }.mkString("<nav class=\"menu\" id=\"menu\" aria-label=\"Documentation\">\n", "\n", "\n</nav>")
 
   private def contents(page: Page): String = page.headers.collect { case h if h.level == 2 =>
     s"""<li><a href="#${h.id}">${escape(h.text)}</a></li>"""

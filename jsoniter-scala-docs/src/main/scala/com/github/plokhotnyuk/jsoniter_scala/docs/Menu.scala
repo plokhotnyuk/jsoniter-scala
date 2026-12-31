@@ -30,6 +30,13 @@ object Menu {
   val sections: Seq[Section] = Seq(
     Section("Tutorials", Seq(
       "docs/tutorials/getting-started.md"
+    )),
+    Section("Reference", Seq(
+      "docs/reference/supported-types.md",
+      "docs/reference/make-methods.md",
+      "docs/reference/codec-options.md",
+      "docs/reference/annotations.md",
+      "docs/reference/runtime-configuration.md"
     ))
   )
 }

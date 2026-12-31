@@ -1,0 +1,52 @@
+#!/bin/bash
+# Checks the layout of all generated pages for smartphones, and makes screenshots of pages that are passed as arguments:
+#   ./check-layout.sh index.html docs/tutorials/getting-started.html
+# Pages are opened in iframes, because headless Chrome doesn't support windows that are narrower than 500 pixels.
+cd "$(dirname "$0")/target" || exit 1
+chrome="${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
+options=(--headless=new --hide-scrollbars --allow-file-access-from-files --virtual-time-budget=20000)
+mkdir -p layout
+pages=$(cd site && find . -name '*.html' -not -path './api/*' | sed 's|^\./|"|;s|$|",|')
+cat > layout/check.html <<HTML
+<pre id="report"></pre>
+<script type="module">
+const report = []
+for (const page of [$pages]) for (const width of [360, 390]) {
+  const frame = document.createElement('iframe')
+  frame.style.cssText = 'width:' + width + 'px;height:800px;border:0'
+  frame.src = '../site/' + page
+  await new Promise(resolve => { frame.onload = resolve; document.body.append(frame) })
+  const doc = frame.contentDocument, view = frame.contentWindow
+  const add = (problem, e) => report.push(page + ' ' + width + 'px: ' + problem + ' ' + (e ? e.outerHTML.slice(0, 100) : ''))
+  if (doc.documentElement.scrollWidth > width) {
+    add('horizontal scrolling of the page', [...doc.querySelectorAll('main *')].find(e =>
+      e.getBoundingClientRect().right > width && !e.closest('pre')))
+  }
+  doc.querySelectorAll('nav a, button, .button').forEach(e => {
+    const height = e.getBoundingClientRect().height
+    if (height > 0 && height < 32) add('too small to tap', e)
+  })
+  doc.querySelectorAll('main *').forEach(e => {
+    if ([...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && parseFloat(view.getComputedStyle(e).fontSize) < 11)
+      add('too small text', e)
+  })
+  frame.remove()
+}
+document.getElementById('report').textContent = 'REP' + 'ORT\n' + ([...new Set(report)].join('\n') || 'OK') + '\nEN' + 'D'
+</script>
+HTML
+result=$("$chrome" "${options[@]}" --user-data-dir="$PWD/layout/profile" --dump-dom "file://$PWD/layout/check.html" 2>/dev/null |
+  sed -n '/REPORT/,/END/p' | sed '1d;$d;s/&lt;/</g;s/&gt;/>/g')
+echo "${result:-No report from the browser}"
+for page in "$@"; do
+  name=$(echo "${page%.html}" | tr '/' '-')
+  cat > "layout/$name.html" <<HTML
+<body style="margin:0;display:flex;gap:20px;background:#888">
+<iframe src="../site/$page" style="width:390px;height:${HEIGHT:-3000}px;border:0"></iframe>
+<iframe src="../site/$page" onload="this.contentWindow.scrollTo(0,${HEIGHT:-3000})" style="width:390px;height:${HEIGHT:-3000}px;border:0"></iframe>
+HTML
+  "$chrome" "${options[@]}" --user-data-dir="$PWD/layout/profile" --window-size="800,${HEIGHT:-3000}" \
+    --screenshot="$PWD/layout/$name.png" "file://$PWD/layout/$name.html" >/dev/null 2>&1
+  echo "$PWD/layout/$name.png"
+done
+[ "$result" = "OK" ]
