@@ -206,7 +206,7 @@ jsoniter-scala local</li>
 <span class="k">object</span> <span class="t">Version</span> {
   @named(<span class="s">&quot;8.10&quot;</span>) <span class="k">case</span> <span class="k">object</span> `<span class="n">8.10</span>` <span class="k">extends</span> <span class="t">Version</span>(<span class="s">&quot;8.10&quot;</span>)
 
-  @named(<span class="s">&quot;8.09&quot;</span>) <span class="k">case</span> <span class="k">object</span> `<span class="n">8.09</span>` <span class="k">extends</span> <span class="t">Version</span>(<span class="s">&quot;8.9&quot;</span>)
+  @named(<span class="s">&quot;8.09&quot;</span>) <span class="k">case</span> <span class="k">object</span> `<span class="n">8.09</span>` <span class="k">extends</span> <span class="t">Version</span>(<span class="s">&quot;8.09&quot;</span>)
 }
 
 <span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Version</span>] = <span class="t">JsonCodecMaker</span>.makeWithoutDiscriminator</code></pre>
@@ -290,8 +290,8 @@ without a warning, when an implicit codec isn't found. Add the <code>iron-jsonit
 <h2 id="units-of-decimal64of">Units of Decimal64Of</h2>
 <pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.decimal64._
 
-<span class="k">type</span> <span class="t">Price</span> = <span class="t">Decimal64Of</span>[<span class="s">&quot;price&quot;</span>]
-<span class="k">type</span> <span class="t">Quantity</span> = <span class="t">Decimal64Of</span>[<span class="s">&quot;quantity&quot;</span>]</code></pre>
+<span class="k">type</span> <span class="t">Price</span> = <span class="t">Decimal64Of</span>[<span class="s">&quot;USD/item&quot;</span>]
+<span class="k">type</span> <span class="t">Quantity</span> = <span class="t">Decimal64Of</span>[<span class="s">&quot;item&quot;</span>]</code></pre>
 <h3 id="conflicting-products-in-different-scopes-arent-reported">Conflicting products in different scopes aren't reported</h3>
 <p>The innermost <code>UnitProduct</code> is selected silently. Keep all of them in one object, where conflicts are errors, and
 declare types of results.</p>
@@ -304,12 +304,12 @@ declare types of results.</p>
 <pre class="code"><code class="language-scala"><span class="k">trait</span> <span class="t">Label</span>[<span class="t">U</span>] { <span class="k">def</span> apply(x: <span class="t">Decimal64Of</span>[<span class="t">U</span>]): <span class="t">String</span> }
 
 <span class="k">object</span> <span class="t">Label</span> {
-  <span class="k">given</span> price: <span class="t">Label</span>[<span class="s">&quot;price&quot;</span>] <span class="k">with</span> { <span class="k">def</span> apply(x: <span class="t">Price</span>): <span class="t">String</span> = <span class="s">&quot;$&quot;</span> + x.show }
-  <span class="k">given</span> quantity: <span class="t">Label</span>[<span class="s">&quot;quantity&quot;</span>] <span class="k">with</span> { <span class="k">def</span> apply(x: <span class="t">Quantity</span>): <span class="t">String</span> = x.show + <span class="s">&quot; pcs&quot;</span> }
+  <span class="k">given</span> price: <span class="t">Label</span>[<span class="s">&quot;USD/item&quot;</span>] <span class="k">with</span> { <span class="k">def</span> apply(x: <span class="t">Price</span>): <span class="t">String</span> = <span class="s">&quot;$&quot;</span> + x.show + <span class="s">&quot; per item&quot;</span> }
+  <span class="k">given</span> quantity: <span class="t">Label</span>[<span class="s">&quot;item&quot;</span>] <span class="k">with</span> { <span class="k">def</span> apply(x: <span class="t">Quantity</span>): <span class="t">String</span> = x.show + <span class="s">&quot; pcs&quot;</span> }
 }
 
 <span class="k">extension</span> [<span class="t">U</span>](x: <span class="t">Decimal64Of</span>[<span class="t">U</span>]) <span class="k">def</span> label(<span class="k">using</span> l: <span class="t">Label</span>[<span class="t">U</span>]): <span class="t">String</span> = l(x)</code></pre>
-<pre class="code"><code class="language-scala">println(<span class="t">Decimal64</span>.fromInt(<span class="n">5</span>).as[<span class="s">&quot;quantity&quot;</span>].label)
+<pre class="code"><code class="language-scala">println(<span class="t">Decimal64</span>.fromInt(<span class="n">5</span>).as[<span class="s">&quot;item&quot;</span>].label)
 <span class="c">// 5 pcs</span></code></pre>
 <ul>
 <li>Keep one tag for many numbers with the same unit, or wrap each number by a class when units are mixed, see
@@ -318,10 +318,10 @@ declare types of results.</p>
 <h3 id="sum-and-product-arent-compiled">sum and product aren't compiled</h3>
 <p>They need <code>Numeric</code>, that would allow multiplication of amounts by amounts. Use <code>total</code>, that returns the same unit, and
 doesn't box sums:</p>
-<pre class="code"><code class="language-scala"><span class="k">val</span> prices = <span class="t">List</span>(<span class="s">&quot;19.99&quot;</span>, <span class="s">&quot;0.01&quot;</span>).map(x =&gt; <span class="t">Decimal64</span>.fromString(x).as[<span class="s">&quot;price&quot;</span>])</code></pre>
-<pre class="code"><code class="language-scala">println(prices.total.show)
+<pre class="code"><code class="language-scala"><span class="k">val</span> amounts = <span class="t">List</span>(<span class="s">&quot;19.99&quot;</span>, <span class="s">&quot;0.01&quot;</span>).map(x =&gt; <span class="t">Decimal64</span>.fromString(x).as[<span class="s">&quot;USD&quot;</span>])</code></pre>
+<pre class="code"><code class="language-scala">println(amounts.total.show)
 <span class="c">// 20</span></code></pre>
-<p>Don't call <code>prices.toArray.total</code>, because the conversion allocates more. Store numbers in arrays from the beginning.</p>
+<p>Don't call <code>amounts.toArray.total</code>, because the conversion allocates more. Store numbers in arrays from the beginning.</p>
 <h3 id="the-compiler-crashes-for-the-alias-as-a-type-argument">The compiler crashes for the alias as a type argument</h3>
 <p>Scala 3.9 and later <a href="https://github.com/scala/scala3/issues/27930">crashes</a> when <code>Decimal64Of</code> is passed as <code>F[_]</code>. Pass
 <code>Decimal64.Of</code> instead: <code>new Repo[Decimal64.Of]</code>.</p>

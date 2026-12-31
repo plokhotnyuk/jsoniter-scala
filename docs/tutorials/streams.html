@@ -182,15 +182,18 @@ are written:</p>
 <h2 id="read-it-1">Read it</h2>
 <p>Use <code>scanJsonArrayFromStream</code> with the codec for one element. <code>readFromStream</code> would hold the whole array in memory:</p>
 <pre class="code"><code class="language-scala"><span class="k">val</span> sums = <span class="k">new</span> <span class="t">Array</span>[<span class="t">Double</span>](<span class="n">10</span>)
+<span class="k">val</span> counts = <span class="k">new</span> <span class="t">Array</span>[<span class="t">Int</span>](<span class="n">10</span>)
 
 <span class="t">Using</span>.resource(<span class="t">Files</span>.newInputStream(array)) { in =&gt;
   scanJsonArrayFromStream[<span class="t">Reading</span>](in) { x =&gt;
     sums(x.sensorId) += x.value
+    counts(x.sensorId) += <span class="n">1</span>
     <span class="k">true</span>
   }
 }</code></pre>
-<pre class="code"><code class="language-scala">println(sums.take(<span class="n">3</span>).toList)
-<span class="c">// List(4.9995E7, 4.9996000000005305E7, 4.9997000000002675E7)</span></code></pre>
+<p>Print averages of the first 3 sensors:</p>
+<pre class="code"><code class="language-scala">println(sums.zip(counts).take(<span class="n">3</span>).map((sum, count) =&gt; sum / count).toList)
+<span class="c">// List(4999.5, 4999.600000000531, 4999.700000000267)</span></code></pre>
 <h2 id="handle-errors">Handle errors</h2>
 <p>An error in one value stops parsing, and the rest of the stream can't be parsed. Values before it are already
 handled, so use a transaction or a temporary file if you need all or nothing:</p>
@@ -203,26 +206,26 @@ handled, so use a transaction or a temporary file if you need all or nothing:</p
 <p>Don't call other parsing routines from the function, or use <a href="../reference/routines.html#nested-calls"><code>...Reentrant</code> versions</a>.</p>
 <h2 id="challenge">Challenge</h2>
 <ul>
-<li><strong>Warm-up.</strong> Find the hottest reading of your lucky sensor from 0 to 9</li>
+<li><strong>Warm-up.</strong> Find the highest reading of your lucky sensor from 0 to 9</li>
 <li><strong>Twist.</strong> Collect the first 3 readings above 5000, and don't parse a single value after them</li>
-<li><strong>Boss level.</strong> Beat the memory: write 10 million readings (about 600 MB on disk), and sum them up with a tiny heap of 64 MB.
-Add <code>//&gt; using javaOpt -Xmx64m</code> to the script. Then try the same by <code>readFromStream</code> with the codec for <code>List[Reading]</code></li>
+<li><strong>Boss level.</strong> Beat the memory: write 10 million readings (about 300 MB on disk), and find their average with a tiny heap
+of 64 MB. Add <code>//&gt; using javaOpt -Xmx64m</code> to the script. Then try the same by <code>readFromStream</code> with the codec for <code>List[Reading]</code></li>
 </ul>
 <details>
 <summary>Show a solution of the twist</summary>
 <pre class="code"><code class="language-scala"><span class="k">val</span> source = <span class="k">new</span> <span class="t">ByteArrayInputStream</span>(readings.map(writeToString(_)).mkString(<span class="s">&quot;\n&quot;</span>).getBytes)
 
-<span class="k">val</span> hot = <span class="t">List</span>.newBuilder[<span class="t">Reading</span>]
+<span class="k">val</span> high = <span class="t">List</span>.newBuilder[<span class="t">Reading</span>]
 <span class="k">var</span> left = <span class="n">3</span>
 
 scanJsonValuesFromStream[<span class="t">Reading</span>](source) { x =&gt;
   <span class="k">if</span> (x.value &gt; <span class="n">5000</span>) {
-    hot += x
+    high += x
     left -= <span class="n">1</span>
   }
   left &gt; <span class="n">0</span>
 }</code></pre>
-<pre class="code"><code class="language-scala">println(hot.result())
+<pre class="code"><code class="language-scala">println(high.result())
 <span class="c">// List(Reading(1,5000.1), Reading(2,5000.2), Reading(3,5000.3))</span></code></pre>
 </details>
 

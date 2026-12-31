@@ -17,7 +17,7 @@
  <div class="doc">
   <p>Declares that <code>A * B = C</code> for units of measurement. Allows <code>A * B</code>, <code>B * A</code>, <code>C / A</code>, and <code>C / B</code> for <a href="../decimal64.html#Decimal64Of-0">Decimal64Of</a>:</p>
   <div class="snippet mono-small-block">
-   <pre><code class="language-"><span line-number="1" class=""><span class="tooltip-container"></span>given total: UnitProduct["price", "quantity", "amount"] = UnitProduct.of
+   <pre><code class="language-"><span line-number="1" class=""><span class="tooltip-container"></span>given amount: UnitProduct["USD/item", "item", "USD"] = UnitProduct.of
 </span></code></pre>
    <div class="buttons"></div>
   </div>
@@ -26,12 +26,12 @@
   <p>Give names to instances, because generated names of anonymous ones are the same for all string literals. Import them by <code>import x.given</code>, or define them in companions of types that are used as units, where they are found without imports.</p>
   <p><strong>How the compiler computes units of products:</strong> no macros are used, only the search of implicit values. For <code>price * quantity</code>:</p>
   <ol>
-   <li>Units of operands are known: <code>A = "price"</code>, <code>B = "quantity"</code>. The unit <code>C</code> of the result is unknown, or is taken from the expected type, or from the last argument of <code>fma</code>.</li>
-   <li>The operator requires evidence of <code>CanMultiply["price", "quantity", C]</code>, and its companion has 2 ways to get it: from <code>UnitProduct["price", "quantity", C]</code> or from the swapped <code>UnitProduct["quantity", "price", C]</code>.</li>
-   <li>The compiler searches for both. The only found declaration sets <code>C = "amount"</code>, so the result is <code>Decimal64Of["amount"]</code>. If both are found with different units, or none of them, then the operation isn't compiled.</li>
+   <li>Units of operands are known: <code>A = "USD/item"</code>, <code>B = "item"</code>. The unit <code>C</code> of the result is unknown, or is taken from the expected type, or from the last argument of <code>fma</code>.</li>
+   <li>The operator requires evidence of <code>CanMultiply["USD/item", "item", C]</code>, and its companion has 2 ways to get it: from <code>UnitProduct["USD/item", "item", C]</code> or from the swapped <code>UnitProduct["item", "USD/item", C]</code>.</li>
+   <li>The compiler searches for both. The only found declaration sets <code>C = "USD"</code>, so the result is <code>Decimal64Of["USD"]</code>. If both are found with different units, or none of them, then the operation isn't compiled.</li>
    <li>The operator is inlined to a call of the same operation for <a href="../decimal64.html#Decimal64-0">Decimal64</a>, and the evidence is dropped.</li>
   </ol>
-  <p>Division works in the same way: <code>amount / price</code> requires <code>CanDivide["amount", "price", B]</code>, that is found by units of the product and any of its factors. Generic declarations, like <code>given [C, M]: UnitProduct[("price", C, M), ("quantity", M), ("amount", C)]</code>, work for all currencies and measures, because the compiler infers <code>C</code> and <code>M</code> from units of operands.</p>
+  <p>Division works in the same way: <code>amount / price</code> requires <code>CanDivide["USD", "USD/item", B]</code>, that is found by units of the product and any of its factors. Generic declarations, like <code>given [C, M]: UnitProduct[("price", C, M), ("quantity", M), ("amount", C)]</code>, work for all currencies and measures, because the compiler infers <code>C</code> and <code>M</code> from units of operands.</p>
   <p>Only declared products are found, units aren't simplified: <code>m / s * s</code> isn't <code>m</code> without declarations for both operations.</p>
   <p><strong>Cost:</strong> nothing in runtime, there are no evidences in the bytecode. Each multiplication or division that changes the unit takes 0.3-0.4 ms of compilation time by the warmed up compiler, while multiplication without units takes 0.1-0.15 ms. So 1000 of them add about 0.2-0.3 seconds. The number of declarations has almost no effect: up to 0.1 ms more for 100 products than for one. Was measured by Scala 3.3.9 and 3.10.1 with JDK 25 on Apple M5 Pro.</p>
  </div>

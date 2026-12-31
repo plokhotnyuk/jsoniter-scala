@@ -160,8 +160,14 @@ the configuration.</p>
     <span class="k">def</span> apply(x: <span class="t">Long</span>): <span class="t">Cents</span> = x
 
     <span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Cents</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Cents</span>] {
-      <span class="k">def</span> decodeValue(in: <span class="t">JsonReader</span>, default: <span class="t">Cents</span>): <span class="t">Cents</span> = (in.readBigDecimal(<span class="k">null</span>) * <span class="n">100</span>).toLongExact
+      <span class="k">def</span> decodeValue(in: <span class="t">JsonReader</span>, default: <span class="t">Cents</span>): <span class="t">Cents</span> = {
+        <span class="k">val</span> x = in.readBigDecimal(<span class="k">null</span>) * <span class="n">100</span>
+        <span class="k">if</span> (!x.isValidLong) in.decodeError(<span class="s">&quot;expected a price in whole cents&quot;</span>)
+        x.toLong
+      }
+
       <span class="k">def</span> encodeValue(x: <span class="t">Cents</span>, out: <span class="t">JsonWriter</span>): <span class="t">Unit</span> = out.writeVal(<span class="t">BigDecimal</span>(x, <span class="n">2</span>))
+
       <span class="k">def</span> nullValue: <span class="t">Cents</span> = <span class="n">0L</span>
     }
   }

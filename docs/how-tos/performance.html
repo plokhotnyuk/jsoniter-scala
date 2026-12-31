@@ -126,14 +126,14 @@
 came from the network, and don't create a <code>String</code> between.</p>
 <h2 id="write-to-a-prepared-buffer">Write to a prepared buffer</h2>
 <p><code>writeToArray</code> allocates an array for each result. If your server gives a buffer, then write to it:</p>
-<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Quote</span>(symbol: <span class="t">String</span>, bid: <span class="t">Double</span>, ask: <span class="t">Double</span>)
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Location</span>(city: <span class="t">String</span>, lat: <span class="t">Double</span>, lon: <span class="t">Double</span>)
 
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Quote</span>] = <span class="t">JsonCodecMaker</span>.make
+<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Location</span>] = <span class="t">JsonCodecMaker</span>.make
 
 <span class="k">val</span> buffer = <span class="k">new</span> <span class="t">Array</span>[<span class="t">Byte</span>](<span class="n">4096</span>)
-<span class="k">val</span> <span class="k">end</span> = writeToSubArray(<span class="t">Quote</span>(<span class="s">&quot;ABC&quot;</span>, <span class="n">1.5</span>, <span class="n">1.6</span>), buffer, <span class="n">0</span>, buffer.length)</code></pre>
+<span class="k">val</span> <span class="k">end</span> = writeToSubArray(<span class="t">Location</span>(<span class="s">&quot;Lviv&quot;</span>, <span class="n">49.84</span>, <span class="n">24.03</span>), buffer, <span class="n">0</span>, buffer.length)</code></pre>
 <pre class="code"><code class="language-scala">println(<span class="k">new</span> <span class="t">String</span>(buffer, <span class="n">0</span>, <span class="k">end</span>, <span class="s">&quot;UTF-8&quot;</span>))
-<span class="c">// {&quot;symbol&quot;:&quot;ABC&quot;,&quot;bid&quot;:1.5,&quot;ask&quot;:1.6}</span></code></pre>
+<span class="c">// {&quot;city&quot;:&quot;Lviv&quot;,&quot;lat&quot;:49.84,&quot;lon&quot;:24.03}</span></code></pre>
 <p>Leave <a href="../reference/routines.html#byte-buffers-and-parts-of-arrays">spare space</a> at its end.</p>
 <h2 id="set-sizes-of-internal-buffers">Set sizes of internal buffers</h2>
 <p>Each thread keeps a buffer. When a message is larger, the buffer grows, then is replaced by a new one of the preferred

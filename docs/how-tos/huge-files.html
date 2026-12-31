@@ -138,14 +138,14 @@ cases.</p>
   bytes.toByteArray
 }
 
-<span class="k">var</span> sum = <span class="n">0</span>
+<span class="k">var</span> count = <span class="n">0</span>
 
-scanJsonValuesFromStream[<span class="t">Event</span>](<span class="k">new</span> <span class="t">GZIPInputStream</span>(<span class="k">new</span> <span class="t">ByteArrayInputStream</span>(compressed))) { x =&gt;
-  sum += x.id
+scanJsonValuesFromStream[<span class="t">Event</span>](<span class="k">new</span> <span class="t">GZIPInputStream</span>(<span class="k">new</span> <span class="t">ByteArrayInputStream</span>(compressed))) { _ =&gt;
+  count += <span class="n">1</span>
   <span class="k">true</span>
 }</code></pre>
-<pre class="code"><code class="language-scala">println(sum)
-<span class="c">// 6</span></code></pre>
+<pre class="code"><code class="language-scala">println(count)
+<span class="c">// 3</span></code></pre>
 <p>Values can follow each other without new lines.</p>
 <h2 id="skip-broken-lines">Skip broken lines</h2>
 <p>After an error the rest of the stream can't be parsed. If some lines can be broken, then split lines yourself, and parse each

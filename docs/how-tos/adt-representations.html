@@ -196,7 +196,7 @@ flat objects.</p>
 <h2 id="work-without-any-discriminator">Work without any discriminator</h2>
 <p>Some APIs return different objects for success and failure. Select the codec by a field that only one of them has:</p>
 <pre class="code"><code class="language-scala"><span class="k">enum</span> <span class="t">Response</span>:
-  <span class="k">case</span> <span class="t">Order</span>(id: <span class="t">Long</span>, price: <span class="t">BigDecimal</span>)
+  <span class="k">case</span> <span class="t">Order</span>(id: <span class="t">Long</span>, total: <span class="t">BigDecimal</span>)
   <span class="k">case</span> <span class="t">Error</span>(status: <span class="t">String</span>, reason: <span class="t">String</span>)
 
 <span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Response</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Response</span>] {
@@ -223,12 +223,12 @@ flat objects.</p>
 
   <span class="k">def</span> nullValue: <span class="t">Response</span> = <span class="k">null</span>
 }</code></pre>
-<pre class="code"><code class="language-scala">println(readFromString[<span class="t">Response</span>](<span class="s">&quot;&quot;&quot;{&quot;id&quot;:1,&quot;price&quot;:9.95}&quot;&quot;&quot;</span>))
+<pre class="code"><code class="language-scala">println(readFromString[<span class="t">Response</span>](<span class="s">&quot;&quot;&quot;{&quot;id&quot;:1,&quot;total&quot;:9.95}&quot;&quot;&quot;</span>))
 <span class="c">// Order(1,9.95)</span>
 println(readFromString[<span class="t">Response</span>](<span class="s">&quot;&quot;&quot;{&quot;status&quot;:&quot;error&quot;,&quot;reason&quot;:&quot;No money&quot;}&quot;&quot;&quot;</span>))
 <span class="c">// Error(error,No money)</span>
 println(writeToString[<span class="t">Response</span>](<span class="t">Response</span>.<span class="t">Order</span>(<span class="n">1</span>, <span class="n">9.95</span>)))
-<span class="c">// {&quot;id&quot;:1,&quot;price&quot;:9.95}</span></code></pre>
+<span class="c">// {&quot;id&quot;:1,&quot;total&quot;:9.95}</span></code></pre>
 <p>The object is read twice, and is held in the buffer until the second reading. In the same way you can select a codec by
 different discriminator fields, or by a nested one: call <code>isNextToken('{')</code> and <code>skipToKey</code> again.</p>
 

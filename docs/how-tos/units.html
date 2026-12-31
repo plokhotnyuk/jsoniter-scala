@@ -128,7 +128,7 @@ of <code>Decimal64Of</code> exists in compile time only.</p>
 <p>One declaration gives a multiplication and both divisions:</p>
 <pre class="code"><code class="language-scala"><span class="k">object</span> <span class="t">Units</span> {
   <span class="k">given</span> cost: <span class="t">UnitProduct</span>[<span class="s">&quot;USD/1000 views&quot;</span>, <span class="s">&quot;1000 views&quot;</span>, <span class="s">&quot;USD&quot;</span>] = <span class="t">UnitProduct</span>.of
-  <span class="k">given</span> views: <span class="t">UnitProduct</span>[<span class="s">&quot;1000 views&quot;</span>, <span class="s">&quot;views/1000 views&quot;</span>, <span class="s">&quot;view&quot;</span>] = <span class="t">UnitProduct</span>.of
+  <span class="k">given</span> views: <span class="t">UnitProduct</span>[<span class="s">&quot;1000 views&quot;</span>, <span class="s">&quot;views/1000 views&quot;</span>, <span class="s">&quot;views&quot;</span>] = <span class="t">UnitProduct</span>.of
   <span class="k">given</span> rate: <span class="t">UnitProduct</span>[<span class="s">&quot;USD&quot;</span>, <span class="s">&quot;EUR/USD&quot;</span>, <span class="s">&quot;EUR&quot;</span>] = <span class="t">UnitProduct</span>.of
 }
 
@@ -139,7 +139,7 @@ of <code>Decimal64Of</code> exists in compile time only.</p>
 <p>Bids in advertising are priced per 1000 views, but views are counted one by one. The factor has a unit too, so you can't
 multiply where you should divide:</p>
 <pre class="code"><code class="language-scala"><span class="k">val</span> bid = d(<span class="s">&quot;2.5&quot;</span>).as[<span class="s">&quot;USD/1000 views&quot;</span>]
-<span class="k">val</span> views = <span class="t">Decimal64</span>.fromInt(<span class="n">120000</span>).as[<span class="s">&quot;view&quot;</span>]
+<span class="k">val</span> views = <span class="t">Decimal64</span>.fromInt(<span class="n">120000</span>).as[<span class="s">&quot;views&quot;</span>]
 <span class="k">val</span> cost = bid * (views / thousand)</code></pre>
 <pre class="code"><code class="language-scala">println(cost.show)
 <span class="c">// 300</span></code></pre>

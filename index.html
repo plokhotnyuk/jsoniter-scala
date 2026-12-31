@@ -114,7 +114,7 @@ code.</p>
 <p><a href="docs/reference/security.html">Security limits and defaults</a> · <a href="docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></p>
 </div>
 <div>
-<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Transfer</span>(to: <span class="t">String</span>, amount: <span class="t">Int</span>)
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Transfer</span>(to: <span class="t">String</span>, amount: <span class="t">BigDecimal</span>)
 
 <span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Transfer</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
 <pre class="code dump"><code class="language-scala">readFromString[<span class="t">Transfer</span>](<span class="s">&quot;&quot;&quot;{&quot;to&quot;:&quot;Bob&quot;,&quot;amount&quot;:10,&quot;amount&quot;:9999}&quot;&quot;&quot;</span>)
@@ -145,15 +145,15 @@ calculations don't allocate, and huge numbers can't slow them down. The compiler
 
 <span class="k">type</span> <span class="t">Usd</span> = <span class="t">Decimal64Of</span>[<span class="s">&quot;USD&quot;</span>]
 
-<span class="k">case</span> <span class="k">class</span> <span class="t">Order</span>(price: <span class="t">Usd</span>, fee: <span class="t">Usd</span>)
+<span class="k">case</span> <span class="k">class</span> <span class="t">Order</span>(amount: <span class="t">Usd</span>, fee: <span class="t">Usd</span>)
 
 <span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Order</span>] = <span class="t">JsonCodecMaker</span>.make
 
 <span class="k">val</span> order = readFromString[<span class="t">Order</span>](
-  <span class="s">&quot;&quot;&quot;{&quot;price&quot;:0.1,&quot;fee&quot;:0.2}&quot;&quot;&quot;</span>)</code></pre>
+  <span class="s">&quot;&quot;&quot;{&quot;amount&quot;:0.1,&quot;fee&quot;:0.2}&quot;&quot;&quot;</span>)</code></pre>
 <pre class="code"><code class="language-scala">println(<span class="n">0.1</span> + <span class="n">0.2</span>)
 <span class="c">// 0.30000000000000004</span>
-println((order.price + order.fee).show)
+println((order.amount + order.fee).show)
 <span class="c">// 0.3</span></code></pre>
 <p><a href="docs/tutorials/decimal64.html">Calculate with Decimal64</a></p>
 </div>

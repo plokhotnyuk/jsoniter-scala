@@ -121,7 +121,7 @@
 <p>Return a clear response with the 400 status, without private data and names of your classes.</p>
 <pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
 <span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._</code></pre>
-<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Address</span>(city: <span class="t">String</span>, zip: <span class="t">Int</span>)
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Address</span>(city: <span class="t">String</span>, house: <span class="t">Int</span>)
 
 <span class="k">case</span> <span class="k">class</span> <span class="t">User</span>(name: <span class="t">String</span>, address: <span class="t">Address</span>)
 
@@ -132,8 +132,8 @@
 <pre class="code"><code class="language-scala"><span class="k">def</span> parse(body: <span class="t">Array</span>[<span class="t">Byte</span>]): <span class="t">Either</span>[<span class="t">String</span>, <span class="t">User</span>] =
   <span class="k">try</span> <span class="t">Right</span>(readFromArray[<span class="t">User</span>](body, config))
   <span class="k">catch</span> { <span class="k">case</span> ex: <span class="t">JsonReaderException</span> =&gt; <span class="t">Left</span>(ex.getMessage) }</code></pre>
-<pre class="code"><code class="language-scala">println(parse(<span class="s">&quot;&quot;&quot;{&quot;name&quot;:&quot;Ann&quot;,&quot;address&quot;:{&quot;city&quot;:&quot;Lviv&quot;,&quot;zip&quot;:&quot;x&quot;}}&quot;&quot;&quot;</span>.getBytes))
-<span class="c">// Left(illegal number, offset: 0x0000002d)</span>
+<pre class="code"><code class="language-scala">println(parse(<span class="s">&quot;&quot;&quot;{&quot;name&quot;:&quot;Ann&quot;,&quot;address&quot;:{&quot;city&quot;:&quot;Lviv&quot;,&quot;house&quot;:&quot;x&quot;}}&quot;&quot;&quot;</span>.getBytes))
+<span class="c">// Left(illegal number, offset: 0x0000002f)</span>
 println(parse(<span class="s">&quot;&quot;&quot;{&quot;name&quot;:&quot;Ann&quot;}&quot;&quot;&quot;</span>.getBytes))
 <span class="c">// Left(missing required field &quot;address&quot;, offset: 0x0000000d)</span>
 println(parse(<span class="t">Array</span>.emptyByteArray))
@@ -168,8 +168,8 @@ valid messages. When clients need that, parse the same body again by circe, only
     <span class="t">Decoder</span>[<span class="t">User</span>].decodeAccumulating(json.hcursor)
       .fold(_.toList.map(_.pathToRootString.getOrElse(<span class="s">&quot;&quot;</span>)), _ =&gt; <span class="t">Nil</span>)
   } <span class="k">catch</span> { <span class="k">case</span> _: <span class="t">JsonReaderException</span> =&gt; <span class="t">Nil</span> }</code></pre>
-<pre class="code"><code class="language-scala">println(illegalFields(<span class="s">&quot;&quot;&quot;{&quot;name&quot;:1,&quot;address&quot;:{&quot;city&quot;:&quot;Lviv&quot;,&quot;zip&quot;:&quot;x&quot;}}&quot;&quot;&quot;</span>.getBytes))
-<span class="c">// List(.name, .address.zip)</span></code></pre>
+<pre class="code"><code class="language-scala">println(illegalFields(<span class="s">&quot;&quot;&quot;{&quot;name&quot;:1,&quot;address&quot;:{&quot;city&quot;:&quot;Lviv&quot;,&quot;house&quot;:&quot;x&quot;}}&quot;&quot;&quot;</span>.getBytes))
+<span class="c">// List(.name, .address.house)</span></code></pre>
 <p>Return only paths, because messages of circe can have names of your types. If the list is empty, then return the first
 error. Such parsing is slower, so limit the rate of illegal requests.</p>
 <h2 id="find-a-problem-in-development">Find a problem in development</h2>

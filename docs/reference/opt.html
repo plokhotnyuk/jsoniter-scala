@@ -168,11 +168,11 @@ boxing.</p>
 </tbody>
 </table>
 <p>All of them are inlined, so functions that you pass aren't allocated. <code>for</code> expressions work too:</p>
-<pre class="code"><code class="language-scala"><span class="k">val</span> total = <span class="k">for</span> {
+<pre class="code"><code class="language-scala"><span class="k">val</span> pixels = <span class="k">for</span> {
   w &lt;- <span class="t">Opt</span>(<span class="n">300</span>)
   h &lt;- <span class="t">Opt</span>(<span class="n">250</span>)
 } <span class="k">yield</span> w * h</code></pre>
-<pre class="code"><code class="language-scala">println(total.fold(<span class="s">&quot;unknown&quot;</span>)(_.toString))
+<pre class="code"><code class="language-scala">println(pixels.fold(<span class="s">&quot;unknown&quot;</span>)(_.toString))
 <span class="c">// 75000</span></code></pre>
 <h2 id="differences-from-option">Differences from Option</h2>
 <ul>

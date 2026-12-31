@@ -195,15 +195,16 @@ println(<span class="t">Decimal64</span>.fromDouble(<span class="n">9.95</span>)
 </table>
 <pre class="code"><code class="language-scala"><span class="k">val</span> price = <span class="t">Decimal64</span>.fromString(<span class="s">&quot;19.99&quot;</span>)
 <span class="k">val</span> rate = <span class="t">Decimal64</span>.fromString(<span class="s">&quot;0.0825&quot;</span>)
+<span class="k">val</span> tax = price.multiply(rate, <span class="n">2</span>, <span class="t">RoundingMode</span>.<span class="t">HALF_UP</span>)
 <span class="k">val</span> tick = <span class="t">Decimal64</span>.fromString(<span class="s">&quot;0.05&quot;</span>)</code></pre>
-<pre class="code"><code class="language-scala">println(price.multiply(rate, <span class="n">2</span>, <span class="t">RoundingMode</span>.<span class="t">HALF_UP</span>).show)
+<pre class="code"><code class="language-scala">println(tax.show)
 <span class="c">// 1.65</span>
 println(price.roundTo(tick, <span class="t">RoundingMode</span>.<span class="t">DOWN</span>).show)
 <span class="c">// 19.95</span>
-println(<span class="t">List</span>(price, rate, tick).total.show)
-<span class="c">// 20.1225</span></code></pre>
+println(<span class="t">List</span>(price, tax).total.show)
+<span class="c">// 21.64</span></code></pre>
 <ul>
-<li>Pass a rounding mode as the last argument: <code>price.+(rate, RoundingMode.UP)</code>. <code>RoundingMode.UNNECESSARY</code> and <code>...Exact</code> methods
+<li>Pass a rounding mode as the last argument: <code>price.*(rate, RoundingMode.UP)</code>. <code>RoundingMode.UNNECESSARY</code> and <code>...Exact</code> methods
 throw <code>ArithmeticException</code> when rounding is required</li>
 <li>Without a rounding mode operations don't throw: division by zero returns infinity, and <code>0 / 0</code> returns <code>NaN</code></li>
 <li>Generic code and methods of collections, like <code>xs.sorted</code>, use an implicit <code>Fractional[Decimal64]</code>, that boxes values</li>
@@ -232,18 +233,18 @@ throw <code>ArithmeticException</code> when rounding is required</li>
 <h2 id="units-of-measurement">Units of measurement</h2>
 <p><code>Decimal64Of[U]</code> is the same number with a unit, that exists in compile time only and costs nothing in runtime. Any type
 can be a unit, for example a string literal:</p>
-<pre class="code"><code class="language-scala"><span class="k">type</span> <span class="t">Price</span> = <span class="t">Decimal64Of</span>[<span class="s">&quot;price&quot;</span>]
-<span class="k">type</span> <span class="t">Quantity</span> = <span class="t">Decimal64Of</span>[<span class="s">&quot;quantity&quot;</span>]
-<span class="k">type</span> <span class="t">Amount</span> = <span class="t">Decimal64Of</span>[<span class="s">&quot;amount&quot;</span>]
+<pre class="code"><code class="language-scala"><span class="k">type</span> <span class="t">Price</span> = <span class="t">Decimal64Of</span>[<span class="s">&quot;USD/item&quot;</span>]
+<span class="k">type</span> <span class="t">Quantity</span> = <span class="t">Decimal64Of</span>[<span class="s">&quot;item&quot;</span>]
+<span class="k">type</span> <span class="t">Amount</span> = <span class="t">Decimal64Of</span>[<span class="s">&quot;USD&quot;</span>]
 
 <span class="k">object</span> <span class="t">Units</span> {
-  <span class="k">given</span> amount: <span class="t">UnitProduct</span>[<span class="s">&quot;price&quot;</span>, <span class="s">&quot;quantity&quot;</span>, <span class="s">&quot;amount&quot;</span>] = <span class="t">UnitProduct</span>.of
+  <span class="k">given</span> amount: <span class="t">UnitProduct</span>[<span class="s">&quot;USD/item&quot;</span>, <span class="s">&quot;item&quot;</span>, <span class="s">&quot;USD&quot;</span>] = <span class="t">UnitProduct</span>.of
 }
 
 <span class="k">import</span> <span class="t">Units</span>.<span class="k">given</span>
 
-<span class="k">val</span> unitPrice: <span class="t">Price</span> = <span class="t">Decimal64</span>.fromString(<span class="s">&quot;19.99&quot;</span>).as[<span class="s">&quot;price&quot;</span>]
-<span class="k">val</span> quantity: <span class="t">Quantity</span> = <span class="t">Decimal64</span>.fromInt(<span class="n">3</span>).as[<span class="s">&quot;quantity&quot;</span>]
+<span class="k">val</span> unitPrice: <span class="t">Price</span> = <span class="t">Decimal64</span>.fromString(<span class="s">&quot;19.99&quot;</span>).as[<span class="s">&quot;USD/item&quot;</span>]
+<span class="k">val</span> quantity: <span class="t">Quantity</span> = <span class="t">Decimal64</span>.fromInt(<span class="n">3</span>).as[<span class="s">&quot;item&quot;</span>]
 <span class="k">val</span> amount: <span class="t">Amount</span> = unitPrice * quantity</code></pre>
 <pre class="code"><code class="language-scala">println(amount.show)
 <span class="c">// 59.97</span></code></pre>
@@ -251,7 +252,8 @@ can be a unit, for example a string literal:</p>
 <pre class="code"><code class="language-scala">unitPrice + quantity
 <span class="c">// error:</span>
 <span class="c">// Found:    (quantity : Quantity)</span>
-<span class="c">// Required: com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64.Of[(&quot;price&quot; : String)]</span>
+<span class="c">// Required: com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64.Of[</span>
+<span class="c">//   (&quot;USD/item&quot; : String)]</span>
 <span class="c">// unitPrice + quantity</span>
 <span class="c">//             ^^^^^^^^</span></code></pre>
 <ul>
