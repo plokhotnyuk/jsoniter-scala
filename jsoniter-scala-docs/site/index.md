@@ -146,17 +146,17 @@ import com.github.plokhotnyuk.jsoniter_scala.decimal64._
 
 type Usd = Decimal64Of["USD"]
 
-case class Order(price: Usd, fee: Usd)
+case class Order(amount: Usd, fee: Usd)
 
 given JsonValueCodec[Order] = JsonCodecMaker.make
 
 val order = readFromString[Order](
-  """{"price":0.1,"fee":0.2}""")
+  """{"amount":0.1,"fee":0.2}""")
 ```
 
 ```scala mdoc
 println(0.1 + 0.2)
-println((order.price + order.fee).show)
+println((order.amount + order.fee).show)
 ```
 
 [Calculate with Decimal64](docs/tutorials/decimal64.md)
