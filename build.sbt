@@ -122,7 +122,7 @@ lazy val nativeSettings = Seq(
     "org.scala-native" %% "test-interface_native0.5" % VersionScheme.Always
   ),
   nativeConfig ~= {
-    _.withMode(Mode.debug) // FIXME: Linking errors with `Mode.releaseFast`, `Mode.releaseSize` and `Mode.releaseFull` in Scala Native 0.5.13
+    _.withMode(Mode.debug) // Release modes slow down compilation more than they speed up tests, except modules that override it
       .withLTO(LTO.none)
   },
   coverageEnabled := false // FIXME: Unexpected linking error
@@ -220,6 +220,9 @@ lazy val `jsoniter-scala-coreJS` = `jsoniter-scala-core`.js
 lazy val `jsoniter-scala-coreNative` = `jsoniter-scala-core`.native
   .settings(nativeSettings)
   .settings(
+    Test / nativeConfig ~= {
+      _.withMode(Mode.releaseFast) // tests are up to 6x faster than with `Mode.debug`, that covers slower compilation
+    },
     libraryDependencies ++= Seq(
       "io.github.cquiroz" %%% "scala-java-time" % "2.7.0"
     )
