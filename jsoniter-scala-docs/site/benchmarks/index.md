@@ -52,6 +52,6 @@ They have other JVMs, and many synthetic messages, like arrays of numbers.
 
 | Platform | How it was measured |
 |---|---|
-| [JVM](https://plokhotnyuk.github.io/jsoniter-scala/) | JDK 17, 21, 25, and 29 early access, GraalVM Community and Oracle GraalVM 17, 21, and 25. [Summary](https://docs.google.com/spreadsheets/d/1IxIvLoLlLb0bxUaRgSsaaRuXV0RUQ3I04vFqhDc2Bt8/edit?usp=sharing) |
+| [JVM](https://plokhotnyuk.github.io/jsoniter-scala/index-jvm.html) | JDK 17, 21, 25, and 29 early access, GraalVM Community and Oracle GraalVM 17, 21, and 25. [Summary](https://docs.google.com/spreadsheets/d/1IxIvLoLlLb0bxUaRgSsaaRuXV0RUQ3I04vFqhDc2Bt8/edit?usp=sharing) |
 | [Browsers](https://plokhotnyuk.github.io/jsoniter-scala/index-scalajs-arm.html) | Latest versions on Apple M5 Pro, Scala.js 1.23.0 with optimizations of the Closure compiler |
 | [Scala Native](https://jmh.morethan.io/?source=https://raw.githubusercontent.com/plokhotnyuk/jsoniter-scala/refs/heads/gh-pages/scala-native.json) | Scala Native 0.5.13 with LLVM 21 and `-march=native`, on the same machine as JVM |

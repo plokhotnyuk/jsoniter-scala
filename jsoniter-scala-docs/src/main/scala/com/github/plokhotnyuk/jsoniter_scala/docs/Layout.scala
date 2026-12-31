@@ -41,6 +41,7 @@ object Layout {
        |<title>${escape(title)}</title>
        |<meta name="description" content="${escape(page.description)}">
        |<meta name="color-scheme" content="light dark">
+       |<link rel="icon" href="${page.root}assets/icon.svg" type="image/svg+xml">
        |<link rel="stylesheet" href="${page.root}assets/style.css">
        |<script src="${page.root}assets/site.js" defer></script>
        |</head>
