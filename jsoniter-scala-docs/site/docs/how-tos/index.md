@@ -72,17 +72,6 @@ New to jsoniter-scala? Start with [tutorials](../tutorials/index.md).
 
 </div>
 
-## Measure and improve
-
-<div class="list">
-
-- [Run benchmarks](run-benchmarks.md)\
-  Get numbers on your hardware, and find reasons by profilers.
-- [Squeeze more performance](performance.md)\
-  Select faster input, buffers, types, and options.
-
-</div>
-
 ## Integrate
 
 <div class="list">
@@ -93,5 +82,16 @@ New to jsoniter-scala? Start with [tutorials](../tutorials/index.md).
   Move from circe step by step.
 - [Build for Scala.js, Scala Native, and GraalVM native images](platforms.md)\
   Run the same code on other platforms.
+
+</div>
+
+## Measure and improve
+
+<div class="list">
+
+- [Run benchmarks](run-benchmarks.md)\
+  Get numbers on your hardware, and find reasons by profilers.
+- [Squeeze more performance](performance.md)\
+  Select faster input, buffers, types, and options.
 
 </div>

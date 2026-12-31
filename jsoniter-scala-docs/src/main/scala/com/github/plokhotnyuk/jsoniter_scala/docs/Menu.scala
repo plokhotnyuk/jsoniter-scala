@@ -63,11 +63,11 @@ object Menu {
       "docs/how-tos/huge-files.md",
       "docs/how-tos/compilation-time.md",
       "docs/how-tos/stable-json.md",
-      "docs/how-tos/run-benchmarks.md",
-      "docs/how-tos/performance.md",
       "docs/how-tos/web-frameworks.md",
       "docs/how-tos/circe.md",
-      "docs/how-tos/platforms.md"
+      "docs/how-tos/platforms.md",
+      "docs/how-tos/run-benchmarks.md",
+      "docs/how-tos/performance.md"
     )),
     Section("Reference", None, Seq(
       "docs/reference/features.md",
