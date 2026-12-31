@@ -88,7 +88,7 @@ codec of `Cents` isn't used.
 
 ## Decide if you need it
 
-| | `derives` | `given ... = JsonCodecMaker.make` |
+| Difference | `derives` | `given ... = JsonCodecMaker.make` |
 |---|---|---|
 | Place | Definition of the type | Anywhere |
 | Types of other libraries | No | Yes |

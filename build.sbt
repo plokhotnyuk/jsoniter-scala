@@ -475,9 +475,21 @@ lazy val `jsoniter-scala-docs` = project
             val call = "$.get(href, function (data) {"
             if (!code.contains(call)) sys.error(s"No `$call` in $script, check if links work without the replacement")
             IO.write(script, code.replace(call, "fetch(href).then(r => r.text()).then(function (data) {"))
+            // Scaladoc stores the theme of the system on the first visit, and then doesn't follow its changes
+            val themeScript = apiDir / "scripts" / "theme.js"
+            val themeCode = IO.read(themeScript)
+            val themeCall = "  toggleDarkTheme(initiallyDark);"
+            if (!themeCode.contains(themeCall)) sys.error(s"No `$themeCall` in $themeScript, check if dark mode works")
+            IO.write(themeScript,
+              themeCode.replace(themeCall, "  document.documentElement.classList.toggle(\"theme-dark\", initiallyDark);"))
+            // Names and signatures for the search of the site
+            val data = IO.read(apiDir / "scripts" / "searchData.js").stripPrefix("pages = ").trim.stripSuffix(";")
+            if (!data.startsWith("[{")) sys.error(s"Unexpected format of data for the search in $apiDir")
+            IO.append(siteDir / "assets" / "search.js", s"(window.apiIndex ||= {}).$name = $data;\n")
           }
-          siteDir
-        }
+        },
+        (Compile / runMain).toTask(s" com.github.plokhotnyuk.jsoniter_scala.docs.SiteChecker $siteDir"),
+        Def.task(siteDir)
       )
     }.value
   )

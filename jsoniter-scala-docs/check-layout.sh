@@ -1,5 +1,5 @@
 #!/bin/bash
-# Checks the layout of all generated pages for smartphones, and makes screenshots of pages that are passed as arguments:
+# Checks the layout of all generated pages for smartphones and the search, and makes screenshots of pages that are passed as arguments:
 #   ./check-layout.sh index.html docs/tutorials/getting-started.html
 # Pages are opened in iframes, because headless Chrome doesn't support windows that are narrower than 500 pixels.
 cd "$(dirname "$0")/target" || exit 1
@@ -32,6 +32,18 @@ for (const page of [$pages]) for (const width of [360, 390]) {
   })
   frame.remove()
 }
+// The search should find both pages and definitions of Scaladoc
+const frame = document.createElement('iframe')
+frame.src = '../site/index.html'
+await new Promise(resolve => { frame.onload = resolve; document.body.append(frame) })
+const doc = frame.contentDocument
+doc.querySelector('.search-button').click()
+const input = doc.querySelector('.search input')
+input.value = 'readFromString'
+input.dispatchEvent(new Event('input'))
+for (let i = 0; i < 50 && !doc.querySelector('.search li'); i++) await new Promise(resolve => setTimeout(resolve, 100))
+const links = [...doc.querySelectorAll('.search li a')].map(link => link.href)
+if (!links.some(link => link.includes('/api/')) || !links.some(link => link.includes('/docs/how-tos/'))) report.push('the search is broken')
 document.getElementById('report').textContent = 'REP' + 'ORT\n' + ([...new Set(report)].join('\n') || 'OK') + '\nEN' + 'D'
 </script>
 HTML

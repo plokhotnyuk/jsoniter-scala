@@ -1,5 +1,14 @@
 const siteRoot = new URL('..', document.currentScript.src)
 
+// Wide code that can be scrolled should be accessible by keyboard
+const codes = document.querySelectorAll('pre.code')
+const updateFocusable = () => codes.forEach(pre => {
+  if (pre.scrollWidth > pre.clientWidth) pre.tabIndex = 0
+  else pre.removeAttribute('tabindex')
+})
+addEventListener('resize', updateFocusable)
+updateFocusable()
+
 document.querySelectorAll('pre.code').forEach(pre => {
   const button = document.createElement('button')
   button.type = 'button'
@@ -60,6 +69,18 @@ if (menu) {
 
 // The link opens the same page of Scaladoc that is shown in the frame
 const frame = document.querySelector('.scaladoc')
+if (frame) {
+  // Results of the search have addresses like `docs/api/core.html#com/github/.../JsonReader.html#skip-94c`
+  const moduleRoot = frame.getAttribute('src').replace(/com\/.*/, '')
+  const showByAddress = () => {
+    const path = decodeURIComponent(location.hash.slice(1))
+    if (!/^com\/github\/[\w$\/-]+\.html(#[\w$-]*)?$/.test(path)) return
+    document.querySelector('.full-page').href = moduleRoot + path
+    if (frame.contentWindow) frame.contentWindow.location.replace(new URL(moduleRoot + path, location.href))
+  }
+  addEventListener('hashchange', showByAddress)
+  showByAddress()
+}
 if (frame && frame.offsetParent) {
   const fullPage = document.querySelector('.full-page')
   // Scaladoc changes pages without loading of the frame, so take the address when the link is used
@@ -151,6 +172,8 @@ if (comparisons.length > 0) {
   const status = dialog.querySelector('p')
   const list = dialog.querySelector('ul')
 
+  let definitions
+
   const load = () => {
     if (window.searchIndex || document.getElementById('search-index')) return
     const script = document.createElement('script')
@@ -204,6 +227,34 @@ if (comparisons.length > 0) {
     return parts
   }
 
+  // Overloaded methods are shown once
+  const apiEntries = () => {
+    const seen = new Set()
+    return Object.entries(window.apiIndex || {}).flatMap(([module, definitions]) => definitions.flatMap(x => {
+      const owner = x.d.slice(x.d.lastIndexOf('.') + 1)
+      const key = module + ' ' + x.d + ' ' + x.n
+      if (x.k === 'static' || x.k === 'package' || seen.has(key)) return []
+      seen.add(key)
+      return [{ module, path: x.l, name: x.n, owner: owner === module ? '' : owner, kind: x.k, signature: x.t }]
+    }))
+  }
+
+  // Definitions are found by their names and names of their owners only
+  const scoreApi = (entry, words) => {
+    const name = entry.name.toLowerCase(), owner = entry.owner.toLowerCase()
+    let sum = 0
+    for (const word of words) {
+      const value = name === word ? 40 : name.startsWith(word) ? 9 : name.includes(word) ? 5 : owner.includes(word) ? 3 : 0
+      if (value === 0) return 0
+      sum += value
+    }
+    return entry.kind === 'def' || entry.kind === 'val' ? sum : sum + 1
+  }
+
+  // Scaladoc is shown with the menu, except small screens
+  const apiUrl = entry => matchMedia('(max-width: 60rem)').matches ? 'api/' + entry.module + '/' + entry.path :
+    'docs/api/' + entry.module + '.html#' + entry.path
+
   const excerpt = (text, words) => {
     const lower = text.toLowerCase()
     const phrase = lower.indexOf(words.join(' '))
@@ -219,19 +270,25 @@ if (comparisons.length > 0) {
     if (words.length === 0) status.textContent = ''
     else if (!window.searchIndex) status.textContent = 'Loading…'
     else {
-      const results = searchIndex.map(entry => [score(entry, words), entry]).filter(x => x[0] > 0)
+      definitions ||= apiEntries()
+      const results = searchIndex.map(entry => [score(entry, words), entry])
+        .concat(definitions.map(entry => [scoreApi(entry, words), entry])).filter(x => x[0] > 0)
         .sort((x, y) => y[0] - x[0]) // the order of the menu is kept for equal scores
       status.textContent = results.length === 0 ? 'Nothing found. Try fewer or shorter words' :
         results.length > maxResults ? 'Best ' + maxResults + ' of ' + results.length + ' results' :
           results.length === 1 ? '1 result' : results.length + ' results'
       list.append(...results.slice(0, maxResults).map(([, entry]) => {
         const link = document.createElement('a')
-        link.href = new URL(entry.url, siteRoot)
+        link.href = new URL(entry.name ? apiUrl(entry) : entry.url, siteRoot)
         const title = document.createElement('strong')
-        title.append(highlighted(entry.header || entry.page, words))
+        title.append(highlighted(entry.name || entry.header || entry.page, words))
         const text = document.createElement('small')
-        text.append(highlighted(excerpt(entry.text || '', words), words))
-        link.append(title, entry.header ? ' ' + entry.page : '', text)
+        if (entry.name) {
+          const signature = document.createElement('code')
+          signature.textContent = entry.kind + ' ' + entry.signature
+          text.append(signature)
+        } else text.append(highlighted(excerpt(entry.text || '', words), words))
+        link.append(title, entry.name ? ' ' + (entry.owner || entry.module) + ', API' : entry.header ? ' ' + entry.page : '', text)
         const item = document.createElement('li')
         item.append(link)
         return item

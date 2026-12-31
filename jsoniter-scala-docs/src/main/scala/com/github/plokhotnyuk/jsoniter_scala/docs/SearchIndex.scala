@@ -32,7 +32,7 @@ object SearchIndex {
   private given JsonValueCodec[Seq[Entry]] = JsonCodecMaker.make
 
   /** A script instead of JSON, because browsers don't load JSON files for pages that are opened without a server. */
-  def render(pages: Seq[Page]): String = s"window.searchIndex = ${writeToString(pages.flatMap(entries))}\n"
+  def render(pages: Seq[Page]): String = s"window.searchIndex = ${writeToString(pages.flatMap(entries))};\n"
 
   private def entries(page: Page): Seq[Entry] = {
     // Tables with the comparison are almost the same for all libraries, so only their titles are searchable

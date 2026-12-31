@@ -40,6 +40,8 @@ header nav a:hover, header nav a[aria-current] { color: var(--accent); }
 .search li a:hover, .search li a:focus { background: var(--code-bg); }
 .search strong { margin-right: .4rem; font-size: 1rem; color: var(--accent); }
 .search small { display: block; font-size: .9rem; color: var(--text); overflow-wrap: anywhere; }
+.search small code { display: -webkit-box; padding: 0; overflow: hidden; font-size: .8rem; color: var(--dim); background: none; -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2; }
 .search mark { color: inherit; background: none; font-weight: 700; text-decoration: underline; }
 .logo { font: 600 1.05rem var(--mono); white-space: nowrap; }
 .logo span { color: var(--accent); }

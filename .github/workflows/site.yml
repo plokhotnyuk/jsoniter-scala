@@ -36,6 +36,9 @@ jobs:
         with:
           jvm: temurin:25
           apps: sbt
-      - name: Check code samples and build the site
+      - name: Check code samples and links, and build the site
         run: "sbt -batch ++3.9.0! jsoniter-scala-docs/headerCheckAll jsoniter-scala-docs/makeSite"
+        shell: bash
+      - name: Check the layout for smartphones and the search
+        run: "CHROME=google-chrome jsoniter-scala-docs/check-layout.sh"
         shell: bash
