@@ -434,10 +434,30 @@ lazy val `jsoniter-scala-docs` = project
     makeSite / target := target.value / "site",
     makeSite := Def.taskDyn {
       val siteDir = (makeSite / target).value
+      val apiDirs = Def.task(Seq(
+        "core" -> (`jsoniter-scala-coreJVM` / Compile / doc).value,
+        "macros" -> (`jsoniter-scala-macrosJVM` / Compile / doc).value,
+        "decimal64" -> (`jsoniter-scala-decimal64JVM` / Compile / doc).value,
+        "opt" -> (`jsoniter-scala-optJVM` / Compile / doc).value,
+        "circe" -> (`jsoniter-scala-circeJVM` / Compile / doc).value
+      ))
       Def.sequential(
         mdoc.toTask(""),
         (Compile / runMain).toTask(s" com.github.plokhotnyuk.jsoniter_scala.docs.SiteGenerator ${mdocOut.value} $siteDir ${mdocIn.value} README.md"),
-        Def.task(siteDir)
+        Def.task {
+          IO.delete(siteDir / "api") // to not keep pages of removed classes
+          apiDirs.value.foreach { case (name, dir) =>
+            val apiDir = siteDir / "api" / name
+            IO.copyDirectory(dir, apiDir)
+            // Scaladoc calls jQuery to open links, but doesn't include it
+            val script = apiDir / "scripts" / "ux.js"
+            val code = IO.read(script)
+            val call = "$.get(href, function (data) {"
+            if (!code.contains(call)) sys.error(s"No `$call` in $script, check if links work without the replacement")
+            IO.write(script, code.replace(call, "fetch(href).then(r => r.text()).then(function (data) {"))
+          }
+          siteDir
+        }
       )
     }.value
   )

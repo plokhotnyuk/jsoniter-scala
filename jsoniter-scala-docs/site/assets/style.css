@@ -25,6 +25,9 @@ header nav a:hover, header nav a[aria-current] { color: var(--accent); }
 .logo { font: 600 1.05rem var(--mono); white-space: nowrap; }
 .logo span { color: var(--accent); }
 .columns { display: grid; grid-template-columns: 17rem minmax(0, 46rem) 13rem; gap: 3rem; justify-content: center; padding: 0 1.5rem; }
+.columns.api { grid-template-columns: 17rem minmax(0, 1fr); justify-content: stretch; }
+.api main { padding-bottom: 1rem; }
+.scaladoc { display: block; width: 100%; height: calc(100vh - 14.5rem); min-height: 30rem; border: 1px solid var(--line); border-radius: 6px; }
 .single { max-width: 76rem; margin: 0 auto; padding: 0 1.5rem; }
 .hero, .feature { display: grid; gap: 1rem 3rem; align-items: start; }
 .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 2rem 0 3rem; }
@@ -98,7 +101,9 @@ footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--line
 @media (max-width: 75rem) { .columns { grid-template-columns: 16rem minmax(0, 46rem); } .contents { display: none; } }
 @media (max-width: 60rem) {
   /* The menu is hidden until it is opened by the link in the header */
-  .columns { grid-template-columns: minmax(0, 46rem); }
+  .columns, .columns.api { grid-template-columns: minmax(0, 46rem); justify-content: center; }
+  .scaladoc { display: none; }
+  .full-page { display: inline-block; padding: .6rem 1.3rem; background: var(--accent); color: var(--bg); border-radius: 6px; text-decoration: none; font-weight: 600; }
   .menu { display: none; }
   .menu:target { display: block; position: fixed; inset: 3.5rem 0 0; align-self: stretch; z-index: 1; height: auto; max-height: none; padding: 1rem;
     border: 0; background: var(--bg); font-size: 1rem; }

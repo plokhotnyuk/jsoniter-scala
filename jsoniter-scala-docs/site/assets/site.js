@@ -55,3 +55,26 @@ if (menu) {
   })
   showCurrent()
 }
+
+// The link opens the same page of Scaladoc that is shown in the frame
+const frame = document.querySelector('.scaladoc')
+if (frame && frame.offsetParent) {
+  const fullPage = document.querySelector('.full-page')
+  // Scaladoc changes pages without loading of the frame, so take the address when the link is used
+  const update = () => {
+    try {
+      const url = frame.contentWindow.location.href
+      if (url !== 'about:blank') fullPage.href = url
+    } catch (e) {} // frames aren't accessible when pages are opened from files
+  }
+  for (const event of ['pointerenter', 'pointerdown', 'focus', 'click']) fullPage.addEventListener(event, update)
+  frame.addEventListener('load', () => {
+    try {
+      // Other sites can forbid to be shown in frames
+      frame.contentDocument.addEventListener('click', e => {
+        const link = e.target.closest('a[href]')
+        if (link && link.host !== location.host) link.target = '_blank'
+      }, true)
+    } catch (e) {}
+  })
+}

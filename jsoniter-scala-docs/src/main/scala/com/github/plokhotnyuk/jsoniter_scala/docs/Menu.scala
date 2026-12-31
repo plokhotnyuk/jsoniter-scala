@@ -87,6 +87,13 @@ object Menu {
       "docs/reference/known-issues.md",
       "docs/reference/compatibility.md"
     )),
+    Section("API reference", None, Seq(
+      "docs/api/core.md",
+      "docs/api/macros.md",
+      "docs/api/decimal64.md",
+      "docs/api/opt.md",
+      "docs/api/circe.md"
+    )),
     Section("Project", None, Seq(
       "docs/project/about.md",
       "benchmarks/index.md",

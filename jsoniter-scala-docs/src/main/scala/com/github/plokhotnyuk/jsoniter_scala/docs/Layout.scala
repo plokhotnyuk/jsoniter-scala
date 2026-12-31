@@ -54,7 +54,7 @@ object Layout {
        |${if (inMenu) "<a class=\"menu-link\" href=\"#menu\">Menu</a>" else ""}
        |</nav>
        |</header>
-       |<div class="${if (inMenu) "columns" else "single"}">
+       |<div class="${if (page.path.startsWith("docs/api/")) "columns api" else if (inMenu) "columns" else "single"}">
        |${if (inMenu) menu(page, pages) else ""}
        |<main id="content">
        |${page.content}
