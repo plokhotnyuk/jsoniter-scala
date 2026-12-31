@@ -1097,6 +1097,13 @@ Other benchmarks that compare jsoniter-scala with:
   structural indices converts control flow into data flow, thereby largely eliminating inherently unpredictable branches
   in the program and exploiting the parallelism available in modern processors"
 
+Scripts in the `jsoniter-scala-benchmark` directory run benchmarks on all JVMs, separately for each group: `json.sh`,
+`decimal64.sh`, and `opt.sh`. They store results in the `results` subdirectory with the name of the group as a prefix, like
+`json-jdk-25.json`:
+```sh
+cd jsoniter-scala-benchmark && ./opt.sh
+```
+
 ### Run Scala.js benchmarks
 
 Build the `jsoniter-scala-benchmarkJS` module with JS only packaging, using JDK 17+:

@@ -36,3 +36,6 @@ TAGS
 
 # npm
 package-lock.json
+
+# Results of benchmarks
+jsoniter-scala-benchmark/results

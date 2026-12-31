@@ -61,7 +61,7 @@ object Speed {
     "zioSchemaJson" -> "zio-schema-json"
   )
   private val scores: Map[(String, String), Double] = {
-    val in = getClass.getResourceAsStream("/results/graalvm-jdk-25.json")
+    val in = getClass.getResourceAsStream("/results/json-graalvm-jdk-25.json")
     try readFromStream[List[Result]](in)(JsonCodecMaker.make).map(r => (r.benchmark, r.library) -> r.score).toMap
     finally in.close()
   }
