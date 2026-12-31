@@ -64,6 +64,6 @@ module in runtime, see [the tutorial](../tutorials/derives-keyword.md).
 
 Add this line before the `make` call, and the compiler prints the code of the codec:
 
-```scala
+```scala mdoc:compile-only
 given CodecMakerConfig.PrintCodec with {}
 ```

@@ -16,7 +16,11 @@ Artifacts are published to Maven Central with the `com.github.plokhotnyuk.jsonit
 
 ## Dependencies
 
-```sbt
+```scala mdoc:reset-object:invisible
+import com.github.plokhotnyuk.jsoniter_scala.docs.SbtSyntax._
+```
+
+```scala mdoc:silent
 libraryDependencies ++= Seq(
   "com.github.plokhotnyuk.jsoniter-scala" %% "jsoniter-scala-core" % "@VERSION@",
   "com.github.plokhotnyuk.jsoniter-scala" %% "jsoniter-scala-macros" % "@VERSION@" % "compile-internal",
@@ -47,7 +51,7 @@ linkers can reject artifacts of newer versions.
 The core module has no dependencies on JVM except the Scala library. For Scala.js and Scala Native it brings
 `scala-java-time`, a replacement of `java.time`. To use time zones other than `UTC` there, add their database:
 
-```sbt
+```scala mdoc:silent
 libraryDependencies += "io.github.cquiroz" %%% "scala-java-time-tzdb" % "2.7.0"
 ```
 

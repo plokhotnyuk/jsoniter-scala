@@ -121,23 +121,8 @@ enum Level extends java.lang.Enum[Level] {
 }
 ```
 
-In Scala 2 emulate them:
-
-```scala
-object Level {
-  val HIGH: Level = new Level("HIGH", 0)
-  val LOW: Level = new Level("LOW", 1)
-
-  val values: Array[Level] = Array(HIGH, LOW)
-
-  def valueOf(name: String): Level =
-    if (HIGH.name() == name) HIGH
-    else if (LOW.name() == name) LOW
-    else throw new IllegalArgumentException(s"Unrecognized Level name: $name")
-}
-
-final class Level private (name: String, ordinal: Int) extends Enum[Level](name, ordinal)
-```
+In Scala 2 emulate them, like in
+[our tests](https://github.com/plokhotnyuk/jsoniter-scala/blob/master/jsoniter-scala-macros/js/src/test/scala-2/com/github/plokhotnyuk/jsoniter_scala/macros/Level.scala).
 
 If Java code or `java.util.EnumMap` uses the enum, then keep its Java source for JVM only.
 
@@ -211,9 +196,16 @@ representation of `Long`, and ignores the implicit codec for `Cents` without a w
 
 Codecs for types like `Int :| Positive` of [iron](https://github.com/Iltotore/iron) are derived without validation, and
 without a warning, when an implicit codec isn't found. Add the `iron-jsoniter` dependency, and import its codecs:
-`import io.github.iltotore.iron.jsoniter.given`. It has no codecs for keys of maps, so define them:
 
-```scala
+```scala mdoc:silent
+import io.github.iltotore.iron._
+import io.github.iltotore.iron.constraint.numeric.Positive
+import io.github.iltotore.iron.jsoniter.given
+```
+
+It has no codecs for keys of maps, so define them:
+
+```scala mdoc:silent
 given JsonKeyCodec[Int :| Positive] = new JsonKeyCodec[Int :| Positive] {
   def decodeKey(in: JsonReader): Int :| Positive = in.readKeyAsInt().refineEither[Positive].fold(in.decodeError, identity)
 

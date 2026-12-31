@@ -6,7 +6,11 @@ Code with codecs is the same for all platforms.
 
 Use `%%%` instead of `%%` in projects of [sbt-crossproject](https://github.com/portable-scala/sbt-crossproject):
 
-```scala
+```scala mdoc:reset-object:invisible
+import com.github.plokhotnyuk.jsoniter_scala.docs.SbtSyntax._
+```
+
+```scala mdoc:silent
 lazy val messages = crossProject(JVMPlatform, JSPlatform, NativePlatform)
   .settings(
     libraryDependencies ++= Seq(
@@ -25,7 +29,7 @@ Versions of plugins are in [the reference](../reference/modules.md#platforms).
 | Time zones except `UTC` | Add `scala-java-time-tzdb` | Add `scala-java-time-tzdb` |
 | Enums from Java sources | [Define them in Scala](../reference/known-issues.md#java-enums-on-scalajs) | [Define them in Scala](../reference/known-issues.md#java-enums-on-scalajs) |
 
-```sbt
+```scala mdoc:silent
 libraryDependencies += "io.github.cquiroz" %%% "scala-java-time-tzdb" % "2.7.0"
 ```
 

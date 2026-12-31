@@ -11,7 +11,7 @@ Create the `getting-started.sc` file, and add all snippets below to it one after
 
 ## Add dependencies
 
-```scala
+```scala mdoc:directives
 //> using scala 3
 //> using dep com.github.plokhotnyuk.jsoniter-scala::jsoniter-scala-core::@VERSION@
 //> using compileOnly.dep com.github.plokhotnyuk.jsoniter-scala::jsoniter-scala-macros::@VERSION@

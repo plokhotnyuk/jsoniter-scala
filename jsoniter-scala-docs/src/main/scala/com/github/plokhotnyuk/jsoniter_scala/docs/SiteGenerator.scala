@@ -56,6 +56,8 @@ object SiteGenerator {
   def main(args: Array[String]): Unit = {
     val in = Path.of(args(0))
     val out = Path.of(args(1))
+    val sources = Path.of(args(2))
+    relativePaths(sources).filter(_.endsWith(".md")).foreach(path => checkSnippets(sources.resolve(path)))
     val (markdown, other) = relativePaths(in).partition(_.endsWith(".md"))
     val pages = markdown.map(path => path -> parse(path, Files.readString(in.resolve(path)))).toMap
     Menu.sections.foreach(_.paths.foreach { path =>
@@ -72,6 +74,16 @@ object SiteGenerator {
     }
     println(s"Generated ${pages.size} pages in $out")
   }
+
+  /** Checks that all snippets are handled by mdoc, except shell commands. */
+  private def checkSnippets(source: Path): Unit =
+    Files.readAllLines(source).asScala.zipWithIndex.filter(_._1.stripLeading.startsWith("```")).grouped(2).foreach { fences =>
+      val (line, index) = fences.head
+      val info = line.trim.substring(3)
+      if (info != "sh" && !info.startsWith("scala mdoc")) {
+        throw new IllegalArgumentException(s"$source:${index + 1}: the snippet isn't checked by mdoc: ```$info")
+      }
+    }
 
   /** Checks that the page with the list of a section links to all pages of the section in the same order. */
   private def checkList(list: Page, expected: Seq[Page]): Unit = {

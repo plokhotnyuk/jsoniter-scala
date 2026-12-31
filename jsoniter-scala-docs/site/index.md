@@ -9,7 +9,11 @@ and your types, without reflection or intermediate trees.
 <p class="actions"><a class="button" href="docs/tutorials/getting-started.html">Get started</a>
 <a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a></p>
 
-```scala
+```scala mdoc:invisible
+import com.github.plokhotnyuk.jsoniter_scala.docs.SbtSyntax._
+```
+
+```scala mdoc:silent
 libraryDependencies ++= Seq(
   "com.github.plokhotnyuk.jsoniter-scala" %%
     "jsoniter-scala-core" % "@VERSION@",

@@ -6,7 +6,7 @@ Calculate an invoice without errors of `Double`, and without allocations of `Big
 
 Add one more module to those from [Getting started](getting-started.md):
 
-```scala
+```scala mdoc:directives
 //> using dep com.github.plokhotnyuk.jsoniter-scala::jsoniter-scala-decimal64::@VERSION@
 ```
 

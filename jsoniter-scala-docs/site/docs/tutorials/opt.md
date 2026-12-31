@@ -6,7 +6,7 @@ Replace `Option` in messages with many optional fields, to not allocate wrappers
 
 Add one more module to those from [Getting started](getting-started.md):
 
-```scala
+```scala mdoc:directives
 //> using dep com.github.plokhotnyuk.jsoniter-scala::jsoniter-scala-opt::@VERSION@
 ```
 

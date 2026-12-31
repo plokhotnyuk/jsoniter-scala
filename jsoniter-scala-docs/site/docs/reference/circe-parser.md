@@ -6,7 +6,11 @@ jsoniter-scala. Your circe codecs stay the same. It works without `circe-parser`
 Together with [codecs of the booster](circe-codecs.md) it is 1.1-2.2 times faster than circe, 1.6 times on average, in
 parsing and serialization of the 5 real-world messages from [the main page](../../index.md), on Oracle GraalVM 25.
 
-```sbt
+```scala mdoc:invisible
+import com.github.plokhotnyuk.jsoniter_scala.docs.SbtSyntax._
+```
+
+```scala mdoc:silent
 libraryDependencies += "com.github.plokhotnyuk.jsoniter-scala" %% "jsoniter-scala-circe" % "@VERSION@"
 ```
 

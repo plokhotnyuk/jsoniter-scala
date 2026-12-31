@@ -6,7 +6,7 @@ Keep a codec together with the definition of a Scala 3 type, so it is found with
 
 Unlike in other tutorials, the macros module is needed in runtime too, so don't use "provided" and similar scopes:
 
-```scala
+```scala mdoc:directives
 //> using scala 3
 //> using dep com.github.plokhotnyuk.jsoniter-scala::jsoniter-scala-core::@VERSION@
 //> using dep com.github.plokhotnyuk.jsoniter-scala::jsoniter-scala-macros::@VERSION@

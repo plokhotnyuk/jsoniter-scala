@@ -427,6 +427,7 @@ lazy val `jsoniter-scala-docs` = project
   .settings(
     crossScalaVersions := Seq("3.9.0"),
     scalacOptions --= Seq("-explain", "-Xcheck-macros"), // keep compilation errors in docs the same as users see
+    libraryDependencies += "io.github.iltotore" %% "iron-jsoniter" % "3.4.1", // for a sample in known issues
     mdocIn := baseDirectory.value / "site",
     mdocVariables := Map("VERSION" -> version.value.stripSuffix("-SNAPSHOT")),
     mdocExtraArguments := Seq("--check-link-hygiene"),
@@ -435,7 +436,7 @@ lazy val `jsoniter-scala-docs` = project
       val siteDir = (makeSite / target).value
       Def.sequential(
         mdoc.toTask(""),
-        (Compile / runMain).toTask(s" com.github.plokhotnyuk.jsoniter_scala.docs.SiteGenerator ${mdocOut.value} $siteDir"),
+        (Compile / runMain).toTask(s" com.github.plokhotnyuk.jsoniter_scala.docs.SiteGenerator ${mdocOut.value} $siteDir ${mdocIn.value}"),
         Def.task(siteDir)
       )
     }.value

@@ -1,0 +1,41 @@
+name: site
+
+# Compiles and runs all code samples of the site by mdoc, so changes in sources or docs that break them are rejected
+on:
+  push:
+    paths-ignore:
+      - 'jsoniter-scala-examples/**'
+      - 'jsoniter-scala-benchmark/**'
+    branches-ignore:
+      - "gh-pages"
+  pull_request:
+    paths-ignore:
+      - 'jsoniter-scala-examples/**'
+      - 'jsoniter-scala-benchmark/**'
+    branches-ignore:
+      - "gh-pages"
+
+permissions:
+  contents: read
+
+jobs:
+  site:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 300
+      - name: Fetch tags
+        run: git fetch --depth=300 origin +refs/tags/*:refs/tags/*
+      - name: Cache SBT deps
+        uses: coursier/cache-action@v6
+      - name: Setup Scala with SBT
+        uses: coursier/setup-action@v1
+        with:
+          jvm: temurin:25
+          apps: sbt
+      - name: Check code samples and build the site
+        run: "sbt -batch ++3.9.0! jsoniter-scala-docs/headerCheckAll jsoniter-scala-docs/makeSite"
+        shell: bash
