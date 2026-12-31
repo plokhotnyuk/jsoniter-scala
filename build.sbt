@@ -436,7 +436,7 @@ lazy val `jsoniter-scala-docs` = project
       val siteDir = (makeSite / target).value
       Def.sequential(
         mdoc.toTask(""),
-        (Compile / runMain).toTask(s" com.github.plokhotnyuk.jsoniter_scala.docs.SiteGenerator ${mdocOut.value} $siteDir ${mdocIn.value}"),
+        (Compile / runMain).toTask(s" com.github.plokhotnyuk.jsoniter_scala.docs.SiteGenerator ${mdocOut.value} $siteDir ${mdocIn.value} README.md"),
         Def.task(siteDir)
       )
     }.value

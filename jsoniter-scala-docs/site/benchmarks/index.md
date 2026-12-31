@@ -23,13 +23,35 @@ println(Speed.details)
 
 ## How it was measured
 
-- Oracle GraalVM 25 on Intel Core Ultra 9 285K, by [JMH](https://github.com/openjdk/jmh) with its `gc` profiler
+- Oracle GraalVM 25 on Intel Core Ultra 9 285K (up to 5.7 GHz) with 64 GB of DDR5-6400, and Ubuntu Server 25.04
+- Scala 3.9.0 with options `-opt -opt-inline:**,!java.**`, that optimize and inline code
+- [JMH](https://github.com/openjdk/jmh) with its `gc` profiler
 - Data is parsed from bytes to case classes, and serialized from case classes to bytes
-- "circe with jsoniter-scala" and "play-json with jsoniter-scala" use their own data types and codecs, but parse and print
-  JSON by jsoniter-scala
 
-Speed depends on your messages, JVM, and hardware. So please [run benchmarks](https://github.com/plokhotnyuk/jsoniter-scala#run-jvm-benchmarks)
-on your own hardware. Results for other JVMs, Scala.js, and Scala Native, and for synthetic messages, are in
-[the `gh-pages` branch](https://github.com/plokhotnyuk/jsoniter-scala/tree/gh-pages).
-
+Speed depends on your messages, JVM, and hardware. So please [run benchmarks](how-to-run.md) on your own.
 To make your code faster, see [how to squeeze more performance](../docs/how-tos/performance.md).
+
+## Compared libraries
+
+[borer](https://github.com/sirthias/borer), [circe](https://github.com/circe/circe),
+[fory-json-scala](https://fory.apache.org/docs/next/json/scala),
+[jackson-module-scala](https://github.com/FasterXML/jackson-module-scala), [json4s](https://github.com/json4s/json4s) with
+its Jackson and native parsers, [play-json](https://github.com/playframework/play-json),
+[smithy4s-json](https://github.com/disneystreaming/smithy4s), [spray-json](https://github.com/spray/spray-json),
+[uPickle](https://github.com/com-lihaoyi/upickle), [weePickle](https://github.com/rallyhealth/weePickle),
+[zio-blocks](https://github.com/zio/zio-blocks), [zio-json](https://github.com/zio/zio-json), and
+[zio-schema-json](https://github.com/zio/zio-schema).
+
+circe and play-json are also measured with jsoniter-scala: they keep their own data types and codecs, but parse and print
+JSON by [our module for circe](../docs/how-tos/circe.md), or by
+[play-json-jsoniter](https://github.com/evolution-gaming/play-json-tools).
+
+## All results
+
+They have other JVMs, and many synthetic messages, like arrays of numbers.
+
+| Platform | How it was measured |
+|---|---|
+| [JVM](https://plokhotnyuk.github.io/jsoniter-scala/) | JDK 17, 21, 25, and 29 early access, GraalVM Community and Oracle GraalVM 17, 21, and 25. [Summary](https://docs.google.com/spreadsheets/d/1IxIvLoLlLb0bxUaRgSsaaRuXV0RUQ3I04vFqhDc2Bt8/edit?usp=sharing) |
+| [Browsers](https://plokhotnyuk.github.io/jsoniter-scala/index-scalajs-arm.html) | Latest versions on Apple M5 Pro, Scala.js 1.23.0 with optimizations of the Closure compiler |
+| [Scala Native](https://jmh.morethan.io/?source=https://raw.githubusercontent.com/plokhotnyuk/jsoniter-scala/refs/heads/gh-pages/scala-native.json) | Scala Native 0.5.13 with LLVM 21 and `-march=native`, on the same machine as JVM |

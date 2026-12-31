@@ -23,6 +23,11 @@ A minor release can change JSON of rare cases, or reject input that was accepted
 [release notes](https://github.com/plokhotnyuk/jsoniter-scala/releases), so read them before updating. Keep tests with
 examples of JSON for data that you store or share.
 
+## Get updates
+
+[Scala Steward](https://github.com/scala-steward-org/scala-steward) opens pull requests with new versions, and
+[sbt-updates](https://github.com/rtimush/sbt-updates) lists them in sbt.
+
 ## Several versions in one program
 
 If libraries need incompatible versions, shade one of them to another package.

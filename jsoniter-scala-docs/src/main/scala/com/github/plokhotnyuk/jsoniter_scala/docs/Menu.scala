@@ -69,6 +69,7 @@ object Menu {
       "docs/how-tos/platforms.md"
     )),
     Section("Reference", None, Seq(
+      "docs/reference/features.md",
       "docs/reference/modules.md",
       "docs/reference/supported-types.md",
       "docs/reference/routines.md",
@@ -84,6 +85,10 @@ object Menu {
       "docs/reference/security.md",
       "docs/reference/known-issues.md",
       "docs/reference/compatibility.md"
+    )),
+    Section("Project", None, Seq(
+      "docs/project/about.md",
+      "docs/project/contributing.md"
     ))
   )
 }

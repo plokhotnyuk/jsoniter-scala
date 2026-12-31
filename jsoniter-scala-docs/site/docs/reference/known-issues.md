@@ -160,7 +160,7 @@ given JsonValueCodec[LocalDate | Null] = JsonCodecMaker.make[LocalDate | Null]
 ```
 
 - Types with several empty values, like `Option[T] | Null`, `Option[T | Null]`, or `Opt[Option[T]]`, aren't derived,
-  because all of them are the same `null` in JSON. Use only one of `Option[T]`, `T | Null`, or `Opt[T]`
+  because all of them are the same `null` in JSON. Only encoding-only codecs support them. Use only one of `Option[T]`, `T | Null`, or `Opt[T]`
 - `null` is read and written without calling a custom codec of `T`, and missing fields are `null`. If that codec handles
   `null` itself, like codecs of JSON ASTs, define it for the union too:
   `given JsonValueCodec[Json | Null] = jsonCodec.asInstanceOf[JsonValueCodec[Json | Null]]`
@@ -229,7 +229,7 @@ declare types of results.
 
 ### Units can't be matched in runtime
 
-`case x: Price` isn't compiled, and `inline x match` silently selects `case _`. Generic code with `ClassTag` or
+`case x: Price` isn't compiled, and `inline x match` silently selects `case _`, so use `inline erasedValue[U] match`. Generic code with `ClassTag` or
 `isInstanceOf` accepts numbers with any unit, and even `Long` values. Instead of that:
 
 - Select behavior by a type class when the unit is known in compile time. Name its instances:

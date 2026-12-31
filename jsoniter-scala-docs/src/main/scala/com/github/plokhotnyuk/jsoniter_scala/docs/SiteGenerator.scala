@@ -64,6 +64,7 @@ object SiteGenerator {
       if (!pages.contains(path)) throw new IllegalArgumentException(s"Missing page of the menu: $path")
     })
     Menu.sections.foreach(section => section.list.foreach(path => checkList(pages(path), section.pages.map(pages))))
+    checkReadme(Files.readString(Path.of(args(3))), markdown.map(path => Files.readString(in.resolve(path))), pages)
     Files.createDirectories(out)
     relativePaths(out).foreach(path => Files.delete(out.resolve(path)))
     pages.values.foreach(page => write(out.resolve(page.url), Layout.render(page, pages)))
@@ -84,6 +85,28 @@ object SiteGenerator {
         throw new IllegalArgumentException(s"$source:${index + 1}: the snippet isn't checked by mdoc: ```$info")
       }
     }
+
+  /**
+    * Checks that Scala snippets of `README.md` are parts of snippets that were checked and printed by mdoc, regardless of
+    * line breaks and versions, and that its links to the site point to existing pages and headers.
+    */
+  private def checkReadme(readme: String, markdown: Seq[String], pages: Map[String, Page]): Unit = {
+    def normalized(code: String): String = code.replaceAll("\\s+", "").replaceAll("\"\\d+\\.\\d+\\.\\d+\"", "version")
+
+    val checked = markdown.map(normalized)
+    "(?s)```(?:scala|sbt)\n(.*?)```".r.findAllMatchIn(readme).map(_.group(1)).foreach { snippet =>
+      if (!checked.exists(_.contains(normalized(snippet)))) {
+        throw new IllegalArgumentException(s"The snippet of README.md isn't used on the site:\n$snippet")
+      }
+    }
+    val ids = pages.values.map(page => page.url -> page.headers.map(_.id).toSet).toMap
+    "https://plokhotnyuk\\.github\\.io/jsoniter-scala/([^)#\\s]*)#?([^)\\s]*)".r.findAllMatchIn(readme).foreach { m =>
+      val url = if (m.group(1).isEmpty) "index.html" else m.group(1)
+      if (!ids.get(url).exists(headers => m.group(2).isEmpty || headers.contains(m.group(2)))) {
+        throw new IllegalArgumentException(s"The link of README.md points to nowhere: ${m.matched}")
+      }
+    }
+  }
 
   /** Checks that the page with the list of a section links to all pages of the section in the same order. */
   private def checkList(list: Page, expected: Seq[Page]): Unit = {

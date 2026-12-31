@@ -44,6 +44,9 @@ case class Order(
 )
 ```
 
+Have only a sample of JSON? [quicktype](https://app.quicktype.io/) or
+[json2classes](https://chadselph.github.io/json2classes/) can generate the first version of classes from it.
+
 ## Derive a codec
 
 ```scala mdoc:silent

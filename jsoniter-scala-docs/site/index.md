@@ -81,7 +81,8 @@ println(Speed.comparison)
 
 ## Strict and safe by default
 
-Parsing stops at the first error, and shows its exact place.
+Someone sends a transfer with 2 amounts. Which one should you pay? A parser that silently takes the last one can cost you
+a lot. Here parsing stops, and the error shows the exact place.
 
 Numbers, maps, sets, and buffers have limits of size to protect your server from malicious messages. Here is one with
 a number of a million digits.
@@ -98,8 +99,14 @@ The last 2 examples use `config` that turns off hex dumps, for shorter errors.
 </div>
 <div>
 
+```scala mdoc:silent
+case class Transfer(to: String, amount: Int)
+
+given JsonValueCodec[Transfer] = JsonCodecMaker.make
+```
+
 ```scala mdoc:crash
-readFromString[User]("""{"name":"John","devices":[{"id":1,"model":null}]}""")
+readFromString[Transfer]("""{"to":"Bob","amount":10,"amount":9999}""")
 ```
 
 ```scala mdoc:invisible
@@ -129,10 +136,10 @@ Two types for Scala 3 that store values without boxing. Codecs for them are deri
 </div>
 <div>
 
-### Decimal64: exact decimals
+### Decimal64: exact, safe, and efficient decimals
 
-A number of up to 16 digits, stored as `Long`. Calculations don't have errors of `Double`, and don't allocate as
-`BigDecimal`. Units of measurement are checked in compile time.
+Use it instead of `BigDecimal` when 16 digits are enough, as for most prices and amounts. Each number is one `Long`, so
+calculations don't allocate, and huge numbers can't slow them down. The compiler doesn't let you add dollars to euros.
 
 ```scala mdoc:silent
 import com.github.plokhotnyuk.jsoniter_scala.decimal64._
@@ -157,10 +164,10 @@ println((order.price + order.fee).show)
 </div>
 <div>
 
-### Opt: options without wrappers
+### Opt: familiar, safe, and efficient options
 
-It has methods of `Option`, but no `Some` objects: a field of `Opt[Int]` is stored as `int`, and
-`Opt[Decimal64]` as `long`. JSON is the same as for `Option`.
+Use it instead of `Option` in classes with many optional fields. JSON is the same, and almost all methods too, but there
+are no `Some` objects: `Opt[Int]` is stored as `int`. An empty value can't be used by mistake, as `null` can.
 
 ```scala mdoc:silent
 import com.github.plokhotnyuk.jsoniter_scala.opt._
@@ -191,9 +198,9 @@ Used by [caliban](https://github.com/ghostdogpr/caliban), [iron](https://github.
 [neotype](https://github.com/kitlangton/neotype), [openapi-generator](https://github.com/OpenAPITools/openapi-generator),
 [smithy4s](https://github.com/disneystreaming/smithy4s), [sttp](https://github.com/softwaremill/sttp),
 [tapir](https://tapir.softwaremill.com/en/latest/endpoint/json.html#jsoniter-scala), and
-[many others](https://index.scala-lang.org/plokhotnyuk/jsoniter-scala).
+[many others](docs/project/about.md#who-uses-it).
 
-[Chat](https://gitter.im/plokhotnyuk/jsoniter-scala) · [Sponsor](https://github.com/sponsors/plokhotnyuk) ·
+[Chat](https://gitter.im/plokhotnyuk/jsoniter-scala) · [Contribute](docs/project/contributing.md) · [Sponsor](https://github.com/sponsors/plokhotnyuk) ·
 [License](https://github.com/plokhotnyuk/jsoniter-scala/blob/master/LICENSE)
 
 </footer>
