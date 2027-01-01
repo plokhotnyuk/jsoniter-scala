@@ -23,7 +23,7 @@ header { position: sticky; top: 0; z-index: 1; display: flex; align-items: cente
 header a { color: var(--text); text-decoration: none; }
 header nav { display: flex; align-items: center; gap: 1.5rem; }
 header nav a:hover, header nav a[aria-current] { color: var(--accent); }
-.menu-link { display: none; }
+.menu-link, .single > .menu { display: none; }
 .search-button, .theme-button { display: flex; align-items: center; gap: .4rem; min-height: 2rem; padding: 0; font: inherit; color: var(--text); background: none;
   border: 0; cursor: pointer; }
 .search-button:hover, .theme-button:hover { color: var(--accent); }
@@ -138,6 +138,7 @@ footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--line
   .menu .group { font-size: 1.05rem; }
   .menu .close { display: block; float: right; position: sticky; top: 0; z-index: 1; background: var(--bg); padding: .7rem .6rem; color: var(--accent); }
   .menu-link { display: block; }
+  header nav a:first-of-type:has(+ .menu-link) { display: none; } /* the start page opens the menu instead of tutorials */
 }
 @media (max-width: 50rem) {
   header { gap: .5rem; padding: 0 1rem; }

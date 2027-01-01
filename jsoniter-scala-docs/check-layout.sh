@@ -1,5 +1,5 @@
 #!/bin/bash
-# Checks the layout of all generated pages for smartphones, the search, and the switch of themes, and makes screenshots of pages that are passed as arguments:
+# Checks the layout of all generated pages for smartphones, the menu of the start page, the search, and the switch of themes, and makes screenshots of pages that are passed as arguments:
 #   ./check-layout.sh index.html docs/tutorials/getting-started.html
 # Pages are opened in iframes, because headless Chrome doesn't support windows that are narrower than 500 pixels.
 cd "$(dirname "$0")/target" || exit 1
@@ -30,6 +30,32 @@ for (const page of [$pages]) for (const width of [360, 390]) {
     if ([...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && parseFloat(view.getComputedStyle(e).fontSize) < 11)
       add('too small text', e)
   })
+  frame.remove()
+}
+// The link to docs in the header of the start page should open the menu on small screens, and tutorials on wide ones
+for (const width of [360, 390, 900, 1200]) {
+  const frame = document.createElement('iframe')
+  frame.style.cssText = 'width:' + width + 'px;height:800px;border:0'
+  frame.src = '../site/index.html'
+  await new Promise(resolve => { frame.onload = resolve; document.body.append(frame) })
+  const doc = frame.contentDocument
+  const links = [...doc.querySelectorAll('header nav a')].filter(link => link.offsetParent && link.textContent === 'Docs')
+  const menu = doc.getElementById('menu')
+  const isShown = () => menu !== null && menu.getBoundingClientRect().height > 0
+  const click = async link => {
+    link.click()
+    await new Promise(resolve => setTimeout(resolve, 200))
+  }
+  const isSmall = width <= 960
+  let isRight = links.length === 1 && !isShown() && (links[0].getAttribute('href') === '#menu') === isSmall
+  if (isRight && isSmall) {
+    frame.contentWindow.scrollTo(0, 500)
+    await click(links[0])
+    isRight = isShown() && doc.documentElement.scrollWidth <= width
+    await click(menu.querySelector('.close'))
+    isRight &&= !isShown() && frame.contentWindow.scrollY === 500
+  }
+  if (!isRight) report.push('index.html ' + width + 'px: the link to docs is broken')
   frame.remove()
 }
 // The search should find both pages and definitions of Scaladoc

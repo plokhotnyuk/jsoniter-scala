@@ -54,12 +54,13 @@ object Layout {
        |<a class="logo" href="${page.root}index.html"><span>{</span>jsoniter-scala<span>}</span></a>
        |<nav aria-label="Site">
        |<a href="${page.root}${pages(menuPaths.head).url}"${current(inMenu)}>Docs</a>
+       |${if (inMenu) "" else "<a class=\"menu-link\" href=\"#menu\">Docs</a>"}
        |<a href="$repo">GitHub</a>
        |${if (inMenu) "<a class=\"menu-link\" href=\"#menu\">Menu</a>" else ""}
        |</nav>
        |</header>
        |<div class="${if (page.path.startsWith("docs/api/")) "columns api" else if (inMenu) "columns" else "single"}">
-       |${if (inMenu) menu(page, pages) else ""}
+       |${menu(page, pages)}
        |<main id="content">
        |${page.content}
        |${if (inMenu) footer(page, pages) else ""}
@@ -73,7 +74,10 @@ object Layout {
 
   private def current(isCurrent: Boolean): String = if (isCurrent) " aria-current=\"page\"" else ""
 
-  /** Sections are collapsed except the current one. Works without scripts, on small screens it is opened by its anchor. */
+  /**
+    * Sections are collapsed except the current one. Works without scripts, on small screens it is opened by its anchor.
+    * The start page has it only for small screens, where it is opened by the link to docs.
+    */
   private def menu(page: Page, pages: Map[String, Page]): String = Menu.sections.map { section =>
     def item(path: String, title: String): String =
       s"""<li><a href="${page.root}${pages(path).url}"${current(path == page.path)}>${escape(title)}</a></li>"""
