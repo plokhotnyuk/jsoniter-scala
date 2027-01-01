@@ -21,6 +21,7 @@ import com.github.plokhotnyuk.jsoniter_scala.docs.SbtSyntax._
 ```
 
 ```scala mdoc:silent
+resolvers += Resolver.sonatypeCentralSnapshots // only for snapshots
 libraryDependencies ++= Seq(
   "com.github.plokhotnyuk.jsoniter-scala" %% "jsoniter-scala-core" % "@VERSION@",
   "com.github.plokhotnyuk.jsoniter-scala" %% "jsoniter-scala-macros" % "@VERSION@" % "compile-internal",
@@ -34,6 +35,18 @@ libraryDependencies ++= Seq(
 - Macros aren't needed in runtime, except [the `derives` keyword](make-methods.md#the-derives-keyword). Use the "provided" scope if your build tool doesn't support "compile-internal"
 - Use the same version for all modules. Different versions on the classpath cause
   [compilation errors](../project/known-issues.md#configuration-cannot-be-evaluated)
+
+## Snapshots
+
+Docs describe the current state of the code, so samples use its version, `@VERSION@`. It's published to the repository of
+snapshots after each change of code, when all tests are passed. That takes about an hour, while docs are updated in minutes.
+
+- Use snapshots to try new features and fixes, and [the latest release](https://github.com/plokhotnyuk/jsoniter-scala/releases/latest),
+  @RELEASE@, in production: the next snapshot replaces the previous one with the same version
+- sbt before 1.11 has no `Resolver.sonatypeCentralSnapshots`, use
+  `"central-snapshots" at "https://central.sonatype.com/repository/maven-snapshots"` instead
+- Build tools cache snapshots for a day. To get the newest one earlier, call `sbt update` or `scala-cli` with `COURSIER_TTL=0s`
+- Snapshots are deleted after 90 days without changes
 
 ## Platforms
 

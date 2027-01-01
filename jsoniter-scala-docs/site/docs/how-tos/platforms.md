@@ -13,6 +13,7 @@ import com.github.plokhotnyuk.jsoniter_scala.docs.SbtSyntax._
 ```scala mdoc:silent
 lazy val messages = crossProject(JVMPlatform, JSPlatform, NativePlatform)
   .settings(
+    resolvers += Resolver.sonatypeCentralSnapshots,
     libraryDependencies ++= Seq(
       "com.github.plokhotnyuk.jsoniter-scala" %%% "jsoniter-scala-core" % "@VERSION@",
       "com.github.plokhotnyuk.jsoniter-scala" %%% "jsoniter-scala-macros" % "@VERSION@" % "compile-internal"

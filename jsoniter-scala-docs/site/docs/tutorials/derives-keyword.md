@@ -8,6 +8,7 @@ Unlike in other tutorials, the macros module is needed in runtime too, so don't 
 
 ```scala mdoc:directives
 //> using scala 3
+//> using repository https://central.sonatype.com/repository/maven-snapshots
 //> using dep com.github.plokhotnyuk.jsoniter-scala::jsoniter-scala-core::@VERSION@
 //> using dep com.github.plokhotnyuk.jsoniter-scala::jsoniter-scala-macros::@VERSION@
 ```

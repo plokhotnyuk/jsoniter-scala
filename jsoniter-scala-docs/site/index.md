@@ -14,13 +14,19 @@ import com.github.plokhotnyuk.jsoniter_scala.docs.SbtSyntax._
 ```
 
 ```scala mdoc:silent
+resolvers +=
+  Resolver.sonatypeCentralSnapshots
 libraryDependencies ++= Seq(
   "com.github.plokhotnyuk.jsoniter-scala" %%
-    "jsoniter-scala-core" % "@VERSION@",
+    "jsoniter-scala-core" %
+    "@VERSION@",
   "com.github.plokhotnyuk.jsoniter-scala" %%
-    "jsoniter-scala-macros" % "@VERSION@" % "provided"
+    "jsoniter-scala-macros" %
+    "@VERSION@" % "provided"
 )
 ```
+
+It's a [snapshot](docs/reference/modules.md#snapshots) of the next version. The latest release is @RELEASE@.
 
 For JVM, GraalVM native images, Scala.js, and Scala Native. MIT license.
 

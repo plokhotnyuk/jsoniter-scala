@@ -103,6 +103,8 @@ Or to the Maven one:
 sbt clean +publishM2
 ```
 
+Changes that are merged to `master` are published as [snapshots](../reference/modules.md#snapshots) after all tests are passed.
+
 ## Update dependencies
 
 List available updates of libraries and plugins:
@@ -146,5 +148,10 @@ sbt -java-home /usr/lib/jvm/jdk-17 -J-Xmx16g clean release
 Don't push to GitHub until the new version can be downloaded from
 [Maven Central](https://repo1.maven.org/maven2/com/github/plokhotnyuk/jsoniter-scala). Otherwise, checks of binary
 compatibility fail in CI.
+
+Snapshots are published by the `build` workflow. It needs the
+[token](https://central.sonatype.org/publish/generate-portal-token/) in `SONATYPE_USERNAME` and `SONATYPE_PASSWORD` secrets of
+the repository, and snapshots that are enabled for the namespace in Maven Central. If they were deleted after 90 days without
+changes, run this workflow manually.
 
 At the end, update the text of the tag in [the list of releases](https://github.com/plokhotnyuk/jsoniter-scala/releases).

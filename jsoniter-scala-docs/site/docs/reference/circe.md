@@ -15,6 +15,7 @@ import com.github.plokhotnyuk.jsoniter_scala.docs.SbtSyntax._
 ```
 
 ```scala mdoc:silent
+resolvers += Resolver.sonatypeCentralSnapshots
 libraryDependencies += "com.github.plokhotnyuk.jsoniter-scala" %% "jsoniter-scala-circe" % "@VERSION@"
 ```
 

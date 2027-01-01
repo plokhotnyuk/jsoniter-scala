@@ -96,7 +96,8 @@ object SiteGenerator {
     * line breaks and versions, and that its links to the site point to existing pages and headers.
     */
   private def checkReadme(readme: String, markdown: Seq[String], pages: Map[String, Page]): Unit = {
-    def normalized(code: String): String = code.replaceAll("\\s+", "").replaceAll("\"\\d+\\.\\d+\\.\\d+\"", "version")
+    def normalized(code: String): String =
+      code.replaceAll("\\s+", "").replaceAll("\"\\d+\\.\\d+\\.\\d+(-SNAPSHOT)?\"", "version")
 
     val checked = markdown.map(normalized)
     "(?s)```(?:scala|sbt)\n(.*?)```".r.findAllMatchIn(readme).map(_.group(1)).foreach { snippet =>

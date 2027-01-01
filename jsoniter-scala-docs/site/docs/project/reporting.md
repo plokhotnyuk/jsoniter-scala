@@ -23,6 +23,7 @@ The best report is a script that anyone can run. Save it as `bug.sc`, make it as
 
 ```scala mdoc:directives
 //> using scala 3
+//> using repository https://central.sonatype.com/repository/maven-snapshots
 //> using dep com.github.plokhotnyuk.jsoniter-scala::jsoniter-scala-core::@VERSION@
 //> using compileOnly.dep com.github.plokhotnyuk.jsoniter-scala::jsoniter-scala-macros::@VERSION@
 ```

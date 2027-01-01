@@ -55,6 +55,16 @@ object SbtSyntax {
     def ++=(modules: Seq[Module]): Setting = new Setting
   }
 
+  final class Repository
+
+  object Resolver {
+    val sonatypeCentralSnapshots: Repository = new Repository
+  }
+
+  object resolvers {
+    def +=(repository: Repository): Setting = new Setting
+  }
+
   enum Platform {
     case JVMPlatform, JSPlatform, NativePlatform
   }
@@ -79,6 +89,7 @@ object SbtSyntax {
   */
 final class DirectivesModifier extends StringModifier {
   private val dependency = "//> using (?:dep|compileOnly\\.dep) ([^: ]+)::([^: ]+)::([^: ]+)".r
+  private val repository = "//> using repository https://central.sonatype.com/repository/maven-snapshots".r
   private val version = "//> using scala 3".r
 
   val name: String = "directives"
@@ -90,7 +101,7 @@ final class DirectivesModifier extends StringModifier {
         catch {
           case ex: IllegalArgumentException => reporter.error(ex.getMessage)
         }
-      case version() =>
+      case repository() | version() =>
       case line => reporter.error(s"Unknown directive: $line")
     }
     s"```scala\n${code.text.stripTrailing}\n```"

@@ -65,7 +65,10 @@ lazy val commonSettings = Seq(
     case Some((2, 13)) => Seq("-jdk-api-doc-base", "https://docs.oracle.com/en/java/javase/11/docs/api")
     case _ => Seq()
   }),
-  publishTo := localStaging.value,
+  publishTo := {
+    if (isSnapshot.value) Some(Resolver.sonatypeCentralSnapshots)
+    else localStaging.value
+  },
   publishMavenStyle := true,
   pomIncludeRepository := { _ => false },
   scmInfo := Some(
@@ -416,13 +419,6 @@ lazy val `jsoniter-scala-circeJS` = `jsoniter-scala-circe`.js
 lazy val `jsoniter-scala-circeNative` = `jsoniter-scala-circe`.native
   .settings(nativeSettings)
 
-// The last release, or the next minor one while it is developed: `2.46.0` for both `2.46.0-SNAPSHOT` and `2.46.1-SNAPSHOT`
-lazy val docsVersion = Def.setting {
-  val Array(major, minor, patch) = (ThisBuild / version).value.stripSuffix("-SNAPSHOT").split('.')
-  if ((ThisBuild / version).value.endsWith("-SNAPSHOT") && patch != "0") s"$major.$minor.${patch.toInt - 1}"
-  else s"$major.$minor.$patch"
-}
-
 lazy val makeSite = taskKey[File]("Runs snippets of the site by mdoc and generates its HTML pages")
 
 // Isn't aggregated by the root project, use `sbt ++3.9.0! jsoniter-scala-docs/makeSite` to build the site
@@ -456,7 +452,7 @@ lazy val `jsoniter-scala-docs` = project
       "tools.jackson.module" %% "jackson-module-scala" % "3.3.1"
     ),
     mdocIn := baseDirectory.value / "site",
-    mdocVariables := Map("VERSION" -> docsVersion.value),
+    mdocVariables := Map("VERSION" -> version.value, "RELEASE" -> oldVersion),
     mdocExtraArguments := Seq("--check-link-hygiene"),
     makeSite / target := target.value / "site",
     makeSite := Def.taskDyn {

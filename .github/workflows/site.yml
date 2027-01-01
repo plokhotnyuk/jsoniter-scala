@@ -1,6 +1,8 @@
 name: site
 
-# Compiles and runs all code samples of the site by mdoc, so changes in sources or docs that break them are rejected
+# Compiles and runs all code samples of the site by mdoc, so changes in sources or docs that break them are rejected.
+# After that, publishes the site from `master` to the `gh-pages` branch next to benchmark results. Its docs have the version of
+# the snapshot, that is published by `build.yml` later, after all tests
 on:
   push:
     paths-ignore:
@@ -14,9 +16,14 @@ on:
       - 'jsoniter-scala-benchmark/**'
     branches-ignore:
       - "gh-pages"
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+# Keeps the order of publishing
+concurrency:
+  group: site-${{ github.ref }}
 
 jobs:
   site:
@@ -41,4 +48,56 @@ jobs:
         shell: bash
       - name: Check the layout for smartphones and the search
         run: "CHROME=google-chrome jsoniter-scala-docs/check-layout.sh"
+        shell: bash
+      - name: Keep the checked site for publishing
+        if: github.ref == 'refs/heads/master'
+        uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: jsoniter-scala-docs/target/site
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: site
+    if: github.repository == 'plokhotnyuk/jsoniter-scala' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout only generated files of the published site, without gigabytes of benchmark results
+        uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: gh-pages
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /index.html
+            /api/
+            /assets/
+            /benchmarks/
+            /docs/
+      - name: Remove the published site
+        working-directory: gh-pages
+        run: rm -rf index.html api assets benchmarks docs
+        shell: bash
+      - name: Get the checked site
+        uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: gh-pages
+      - name: Publish the site
+        working-directory: gh-pages
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing was changed"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Publish the site from ${GITHUB_SHA::9}"
+          git push
         shell: bash

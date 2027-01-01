@@ -6,7 +6,6 @@ on:
       - 'jsoniter-scala-examples/**'
       - 'jsoniter-scala-docs/**'
       - '.github/workflows/site.yml'
-      - '.github/workflows/publish-site.yml'
       - '**.md'
     branches-ignore:
       - "gh-pages"
@@ -15,10 +14,13 @@ on:
       - 'jsoniter-scala-examples/**'
       - 'jsoniter-scala-docs/**'
       - '.github/workflows/site.yml'
-      - '.github/workflows/publish-site.yml'
       - '**.md'
     branches-ignore:
       - "gh-pages"
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -73,4 +75,51 @@ jobs:
       - name: Test Scala Native benchmarks
         if: matrix.java == 25
         run: "sbt -batch ++3.9.0! jsoniter-scala-benchmarkNative/test"
+        shell: bash
+
+  # Publishes the version that is used in docs of the site, see `site.yml`
+  publish-snapshot:
+    needs: build
+    if: github.repository == 'plokhotnyuk/jsoniter-scala' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      actions: read
+      contents: read
+    concurrency:
+      group: publish-snapshot
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 300
+      - name: Fetch tags
+        run: git fetch --depth=300 origin +refs/tags/*:refs/tags/*
+      - name: Check if a snapshot of newer changes is already published
+        id: newer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch --depth=300 origin master
+          newest=$(gh run list --workflow build.yml --branch master --status success --limit 1 --json headSha --jq '.[].headSha')
+          if [ -n "$newest" ] && [ "$newest" != "$GITHUB_SHA" ] && git merge-base --is-ancestor "$GITHUB_SHA" "$newest"; then
+            echo "The snapshot of $newest is newer"
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          fi
+        shell: bash
+      - name: Cache SBT deps
+        if: steps.newer.outputs.published != 'true'
+        uses: coursier/cache-action@v6
+      - name: Setup Scala with SBT
+        if: steps.newer.outputs.published != 'true'
+        uses: coursier/setup-action@v1
+        with:
+          jvm: temurin:17
+          apps: sbt
+      - name: Publish the snapshot to Maven Central
+        if: steps.newer.outputs.published != 'true'
+        env:
+          SONATYPE_USERNAME: ${{ secrets.SONATYPE_USERNAME }}
+          SONATYPE_PASSWORD: ${{ secrets.SONATYPE_PASSWORD }}
+        run: "sbt -batch +publish"
         shell: bash
