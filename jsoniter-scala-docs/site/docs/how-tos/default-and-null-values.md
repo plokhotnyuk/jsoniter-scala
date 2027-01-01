@@ -59,6 +59,40 @@ readFromString("""{"id":1}""", shortErrors)(using strictCodec)
 
 Collections are required by `makeWithRequiredCollectionFields`.
 
+## Reject empty collections
+
+Use the type of non-empty lists, no options are needed. Empty arrays and `null` are errors for it:
+
+```scala mdoc:silent
+case class Order(items: ::[Int])
+
+val orderCodec: JsonValueCodec[Order] = JsonCodecMaker.make
+```
+
+```scala mdoc:crash
+readFromString("""{"items":[]}""", shortErrors)(using orderCodec)
+```
+
+## Write calculated fields
+
+Only parameters of the primary constructor are written. Make it private, and calculate values in `apply`:
+
+```scala mdoc:silent
+case class Margin private (price: BigDecimal, cost: BigDecimal, amount: BigDecimal)
+
+object Margin {
+  def apply(price: BigDecimal, cost: BigDecimal): Margin = new Margin(price, cost, price - cost)
+
+  implicit val marginCodec: JsonValueCodec[Margin] = JsonCodecMaker.make
+}
+```
+
+```scala mdoc
+println(writeToString(Margin(10, 7)))
+```
+
+Parsing takes `amount` from JSON and doesn't check it, so don't trust it in input from others.
+
 ## Decide what null means
 
 `null` is accepted for options, collections, and fields with default values. But it's an error for fields of numeric

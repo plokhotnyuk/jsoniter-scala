@@ -26,6 +26,7 @@ readFromString[List[Side]]("""["buy","hold"]""", shortErrors)
 ## Unions of different types
 
 - `Int | String`: choose by [the next token](../tutorials/custom-codecs.md#choose-by-the-next-token)
+- `Either[Int, String]`: the same, because a derived codec writes it as an ADT with `Left` and `Right` cases
 - Unions of classes: choose [by a field](adt-representations.md#work-without-any-discriminator), or replace the union by an
   enum
 - Types with the same first character, like numbers: try the first one, and return back if it fails
@@ -94,7 +95,22 @@ println(readFromString[java.net.URI]("\"https://example.com/a?b=1\""))
 readFromString[java.net.URI]("\"a b\"", shortErrors)
 ```
 
-JSON `null` is an error for this codec. Use `Option` for fields that can be `null`.
+In the same way write a class as an array, by converting it from a tuple:
+
+```scala mdoc:silent
+case class Point(x: Double, y: Double)
+
+implicit val pointCodec: JsonValueCodec[Point] =
+  convert(JsonCodecMaker.make[(Double, Double)])(t => Right(Point(t._1, t._2)))(p => (p.x, p.y))
+```
+
+```scala mdoc
+println(writeToString(Point(49.84, 24.03)))
+```
+
+[A codec without the tuple](../reference/reader-and-writer.md#codec-for-values) is longer, but creates fewer objects.
+
+JSON `null` is an error for these codecs. Use `Option` for fields that can be `null`.
 
 ## Opaque types with checks
 

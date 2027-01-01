@@ -2,7 +2,8 @@
 
 Each how-to solves one problem. Find yours below.
 
-New to jsoniter-scala? Start with [tutorials](../tutorials/index.md).
+New to jsoniter-scala? Start with [tutorials](../tutorials/index.md). For keys of maps that have own types, see
+[the tutorial about custom codecs](../tutorials/custom-codecs.md#write-a-codec-for-keys).
 
 ## Shape JSON
 

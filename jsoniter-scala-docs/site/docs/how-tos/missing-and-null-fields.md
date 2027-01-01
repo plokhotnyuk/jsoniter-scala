@@ -37,6 +37,19 @@ def update(user: User, patch: UserPatch): User =
 println(update(User("Ann", Some("123")), readFromString[UserPatch]("""{"phone":null}""")))
 ```
 
+It works for maps too, where `null` removes an entry:
+
+```scala mdoc:silent
+val limitsCodec: JsonValueCodec[Map[String, Option[Int]]] = JsonCodecMaker.make
+
+def updateAll(limits: Map[String, Int], patch: Map[String, Option[Int]]): Map[String, Int] =
+  patch.foldLeft(limits) { case (acc, (key, value)) => value.fold(acc - key)(acc.updated(key, _)) }
+```
+
+```scala mdoc
+println(updateAll(Map("day" -> 10, "week" -> 50), readFromString("""{"day":null,"week":60}""")(using limitsCodec)))
+```
+
 ## Use your own type
 
 Clear names are easier to read than `Some(None)`:

@@ -36,6 +36,8 @@ Raw bytes are copied as is, and [aren't validated](../reference/security.md#skip
 is untrusted, then [validate them](validate-json.md) before sending to others. For the `null` value, `payload` has 4 bytes
 of `null`.
 
+To embed values that another library serializes, call it in a custom codec: `out.writeRawVal(toJson(x).getBytes("UTF-8"))`.
+
 ## Keep unknown fields
 
 Parse fields that you know, and hold others to not lose them:

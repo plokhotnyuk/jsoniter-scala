@@ -79,6 +79,9 @@ println(writeToString(List(Level.High, Level.Low))(using levelsCodec))
 
 `@named` works for cases of such enums too. Names are case-sensitive when parsed.
 
+For enums of [Enumeratum](https://github.com/lloydmeta/enumeratum) use `makeWithoutDiscriminator` with `@named`. To take names
+from `entryName`, [convert them from strings](unions-and-refined-types.md#convert-from-another-type) by `withNameOption`.
+
 ## Use the same rules everywhere
 
 Put the configuration in an `inline def`, as in [the tutorial](../tutorials/compile-time-configuration.md#share-a-configuration).
