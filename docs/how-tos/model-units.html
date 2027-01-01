@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model a domain with units - jsoniter-scala</title>
+<meta name="description" content="Units like &quot;USD/item&quot; are enough for a few types. When there are several currencies and measures, declaring each combination doesn't scale. Use generic units instead: here 4 declarations cover prices, quantities, amounts, and rates for 3 currencies and 3 measures.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../../docs/tutorials/getting-started.html">Getting started</a></li>
+<li><a href="../../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../../docs/tutorials/runtime-configuration.html">Use runtime configuration</a></li>
+<li><a href="../../docs/tutorials/algebraic-data-types.html">Derive codecs for algebraic data types</a></li>
+<li><a href="../../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../../docs/tutorials/decimal64.html">Calculate with Decimal64</a></li>
+<li><a href="../../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details open>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../../docs/how-tos/rename-names.html">Rename fields, classes, and enum values</a></li>
+<li><a href="../../docs/how-tos/adt-representations.html">Choose a representation of ADTs</a></li>
+<li><a href="../../docs/how-tos/default-and-null-values.html">Control default, empty, and null values</a></li>
+<li><a href="../../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../../docs/how-tos/flat-objects.html">Flatten nested objects</a></li>
+<li><a href="../../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../../docs/how-tos/schemaless-json.html">Parse schemaless JSON</a></li>
+<li><a href="../../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../../docs/how-tos/binary-data.html">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round amounts and measurements</a></li>
+<li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li><a href="../../docs/how-tos/model-units.html" aria-current="page">Model a domain with units</a></li>
+<li><a href="../../docs/how-tos/select-by-units.html">Select behavior by units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
+<li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
+<li><a href="../../docs/how-tos/huge-files.html">Process huge files and streams</a></li>
+<li><a href="../../docs/how-tos/compilation-time.html">Reduce compilation time and size of codecs</a></li>
+<li><a href="../../docs/how-tos/stable-json.html">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../../docs/how-tos/run-benchmarks.html">Run benchmarks</a></li>
+<li><a href="../../docs/how-tos/performance.html">Squeeze more performance</a></li>
+</ul>
+</details>
+<details>
+<summary>Reference</summary>
+<ul>
+<li><a href="../../docs/reference/features.html">Features and limitations</a></li>
+<li><a href="../../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../../docs/reference/supported-types.html">Supported types</a></li>
+<li><a href="../../docs/reference/routines.html">Parsing and serialization routines</a></li>
+<li><a href="../../docs/reference/make-methods.html">Methods for codec derivation</a></li>
+<li><a href="../../docs/reference/codec-options.html">Codec options</a></li>
+<li><a href="../../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../../docs/reference/reader-and-writer.html">JsonReader and JsonWriter</a></li>
+<li><a href="../../docs/reference/decimal64.html">Decimal64</a></li>
+<li><a href="../../docs/reference/opt.html">Opt</a></li>
+<li><a href="../../docs/reference/circe.html">Booster for circe</a></li>
+<li><a href="../../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details>
+<summary>Project</summary>
+<ul>
+<li><a href="../../docs/project/about.html">About the project</a></li>
+<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../../docs/project/known-issues.html">Known issues</a></li>
+<li><a href="../../docs/project/reporting.html">Report an issue</a></li>
+<li><a href="../../docs/project/contributing.html">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="model-a-domain-with-units">Model a domain with units</h1>
+<p>Units like <code>&quot;USD/item&quot;</code> are enough for a few types. When there are several currencies and measures, declaring each
+combination doesn't scale. Use generic units instead: here 4 declarations cover prices, quantities, amounts, and rates for
+3 currencies and 3 measures.</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.decimal64._
+<span class="k">import</span> java.math.<span class="t">RoundingMode</span>._
+<span class="k">import</span> scala.compiletime.{erasedValue, error}</code></pre>
+<h2 id="define-generic-units">Define generic units</h2>
+<p>A unit can be any type, so make it a tuple: the first element says what the number means, and others are parameters.</p>
+<pre class="code"><code class="language-scala"><span class="k">type</span> <span class="t">EUR</span> = <span class="s">&quot;EUR&quot;</span>
+<span class="k">type</span> <span class="t">PLN</span> = <span class="s">&quot;PLN&quot;</span>
+<span class="k">type</span> <span class="t">USD</span> = <span class="s">&quot;USD&quot;</span>
+<span class="k">type</span> <span class="t">Currency</span> = <span class="t">EUR</span> | <span class="t">PLN</span> | <span class="t">USD</span>
+
+<span class="k">type</span> <span class="t">Item</span> = <span class="s">&quot;item&quot;</span>
+<span class="k">type</span> <span class="t">Metre</span> = <span class="s">&quot;m&quot;</span>
+<span class="k">type</span> <span class="t">SquareMetre</span> = <span class="s">&quot;m^2&quot;</span>
+<span class="k">type</span> <span class="t">Measure</span> = <span class="t">Item</span> | <span class="t">Metre</span> | <span class="t">SquareMetre</span>
+
+<span class="k">type</span> <span class="t">Price</span>[<span class="t">C</span> &lt;: <span class="t">Currency</span>, <span class="t">M</span> &lt;: <span class="t">Measure</span>] = <span class="t">Decimal64Of</span>[(<span class="s">&quot;price&quot;</span>, <span class="t">C</span>, <span class="t">M</span>)]
+<span class="k">type</span> <span class="t">Quantity</span>[<span class="t">M</span> &lt;: <span class="t">Measure</span>] = <span class="t">Decimal64Of</span>[(<span class="s">&quot;quantity&quot;</span>, <span class="t">M</span>)]
+<span class="k">type</span> <span class="t">Amount</span>[<span class="t">C</span> &lt;: <span class="t">Currency</span>] = <span class="t">Decimal64Of</span>[(<span class="s">&quot;amount&quot;</span>, <span class="t">C</span>)]
+<span class="k">type</span> <span class="t">Rate</span>[<span class="t">A</span> &lt;: <span class="t">Currency</span>, <span class="t">B</span> &lt;: <span class="t">Currency</span>] = <span class="t">Decimal64Of</span>[(<span class="s">&quot;rate&quot;</span>, <span class="t">A</span>, <span class="t">B</span>)] <span class="c">// the price of `A` in `B`</span></code></pre>
+<ul>
+<li><code>&quot;EUR&quot;</code> in a type position is a literal type: its only value is the string <code>&quot;EUR&quot;</code>. It will be used to print units</li>
+<li>Bounds, like <code>C &lt;: Currency</code>, reject typos: <code>Amount[&quot;EURO&quot;]</code> isn't compiled</li>
+<li>No tuples are created in runtime: all these types are <code>Long</code>, and arrays of them are <code>Array[Long]</code></li>
+</ul>
+<h2 id="declare-products">Declare products</h2>
+<p>Type parameters are inferred from operands, so each declaration works for all currencies and measures:</p>
+<pre class="code"><code class="language-scala"><span class="k">given</span> total[<span class="t">C</span> &lt;: <span class="t">Currency</span>, <span class="t">M</span> &lt;: <span class="t">Measure</span>]: <span class="t">UnitProduct</span>[(<span class="s">&quot;price&quot;</span>, <span class="t">C</span>, <span class="t">M</span>), (<span class="s">&quot;quantity&quot;</span>, <span class="t">M</span>), (<span class="s">&quot;amount&quot;</span>, <span class="t">C</span>)] = <span class="t">UnitProduct</span>.of
+
+<span class="k">given</span> area: <span class="t">UnitProduct</span>[(<span class="s">&quot;quantity&quot;</span>, <span class="t">Metre</span>), (<span class="s">&quot;quantity&quot;</span>, <span class="t">Metre</span>), (<span class="s">&quot;quantity&quot;</span>, <span class="t">SquareMetre</span>)] = <span class="t">UnitProduct</span>.of
+
+<span class="k">given</span> amountConversion[<span class="t">A</span> &lt;: <span class="t">Currency</span>, <span class="t">B</span> &lt;: <span class="t">Currency</span>]: <span class="t">UnitProduct</span>[(<span class="s">&quot;rate&quot;</span>, <span class="t">A</span>, <span class="t">B</span>), (<span class="s">&quot;amount&quot;</span>, <span class="t">A</span>), (<span class="s">&quot;amount&quot;</span>, <span class="t">B</span>)] =
+  <span class="t">UnitProduct</span>.of
+
+<span class="k">given</span> priceConversion[<span class="t">A</span> &lt;: <span class="t">Currency</span>, <span class="t">B</span> &lt;: <span class="t">Currency</span>, <span class="t">M</span> &lt;: <span class="t">Measure</span>]
+  : <span class="t">UnitProduct</span>[(<span class="s">&quot;rate&quot;</span>, <span class="t">A</span>, <span class="t">B</span>), (<span class="s">&quot;price&quot;</span>, <span class="t">A</span>, <span class="t">M</span>), (<span class="s">&quot;price&quot;</span>, <span class="t">B</span>, <span class="t">M</span>)] = <span class="t">UnitProduct</span>.of</code></pre>
+<p>Read the first one as &quot;a price in <code>C</code> for <code>M</code>, multiplied by a quantity in <code>M</code>, is an amount in <code>C</code>&quot;. The repeated <code>M</code> is what
+forbids multiplying a price per metre by a number of items.</p>
+<table>
+<thead>
+<tr><th>Declaration</th><th>What is compiled</th></tr>
+</thead>
+<tbody>
+<tr><td><code>total</code></td><td><code>price * quantity</code>, <code>quantity * price</code>, <code>amount / price</code>, <code>amount / quantity</code></td></tr>
+<tr><td><code>area</code></td><td><code>width * height</code>, <code>area / width</code></td></tr>
+<tr><td><code>amountConversion</code></td><td><code>amount * rate</code>, <code>rate * amount</code>, <code>amount / rate</code>, <code>amountInB / amountInA</code></td></tr>
+<tr><td><code>priceConversion</code></td><td>The same for prices</td></tr>
+</tbody>
+</table>
+<p>In your code keep types, products, and constructors in one object, and import them by <code>import Trading.{given, _}</code>.</p>
+<h2 id="create-numbers-by-constructors">Create numbers by constructors</h2>
+<p><code>as</code> adds any unit without checks. Call it only in constructors, where rules of the domain are applied too:</p>
+<pre class="code"><code class="language-scala"><span class="k">def</span> roundToCents(x: <span class="t">Decimal64</span>): <span class="t">Decimal64</span> = x.round(<span class="n">2</span>, <span class="t">HALF_EVEN</span>)
+
+<span class="k">object</span> <span class="t">Price</span> {
+  <span class="k">def</span> apply[<span class="t">C</span> &lt;: <span class="t">Currency</span>, <span class="t">M</span> &lt;: <span class="t">Measure</span>](x: <span class="t">Decimal64</span>): <span class="t">Price</span>[<span class="t">C</span>, <span class="t">M</span>] = roundToCents(x).as[(<span class="s">&quot;price&quot;</span>, <span class="t">C</span>, <span class="t">M</span>)]
+  <span class="k">def</span> apply[<span class="t">C</span> &lt;: <span class="t">Currency</span>, <span class="t">M</span> &lt;: <span class="t">Measure</span>](x: <span class="t">Double</span>): <span class="t">Price</span>[<span class="t">C</span>, <span class="t">M</span>] = apply[<span class="t">C</span>, <span class="t">M</span>](<span class="t">Decimal64</span>.fromDoubleLiteral(x))
+}
+
+<span class="k">object</span> <span class="t">Quantity</span> {
+  <span class="k">def</span> apply[<span class="t">M</span> &lt;: <span class="t">Measure</span>](x: <span class="t">Decimal64</span>): <span class="t">Quantity</span>[<span class="t">M</span>] = x.as[(<span class="s">&quot;quantity&quot;</span>, <span class="t">M</span>)]
+  <span class="k">def</span> apply[<span class="t">M</span> &lt;: <span class="t">Measure</span>](x: <span class="t">Double</span>): <span class="t">Quantity</span>[<span class="t">M</span>] = apply[<span class="t">M</span>](<span class="t">Decimal64</span>.fromDoubleLiteral(x))
+}
+
+<span class="k">object</span> <span class="t">Amount</span> {
+  <span class="k">def</span> apply[<span class="t">C</span> &lt;: <span class="t">Currency</span>](x: <span class="t">Decimal64</span>): <span class="t">Amount</span>[<span class="t">C</span>] = roundToCents(x).as[(<span class="s">&quot;amount&quot;</span>, <span class="t">C</span>)]
+  <span class="k">def</span> apply[<span class="t">C</span> &lt;: <span class="t">Currency</span>](x: <span class="t">Double</span>): <span class="t">Amount</span>[<span class="t">C</span>] = apply[<span class="t">C</span>](<span class="t">Decimal64</span>.fromDoubleLiteral(x))
+}
+
+<span class="k">object</span> <span class="t">Rate</span> {
+  <span class="k">def</span> apply[<span class="t">A</span> &lt;: <span class="t">Currency</span>, <span class="t">B</span> &lt;: <span class="t">Currency</span>](x: <span class="t">Decimal64</span>): <span class="t">Rate</span>[<span class="t">A</span>, <span class="t">B</span>] = x.as[(<span class="s">&quot;rate&quot;</span>, <span class="t">A</span>, <span class="t">B</span>)]
+  <span class="k">def</span> apply[<span class="t">A</span> &lt;: <span class="t">Currency</span>, <span class="t">B</span> &lt;: <span class="t">Currency</span>](x: <span class="t">Double</span>): <span class="t">Rate</span>[<span class="t">A</span>, <span class="t">B</span>] = apply[<span class="t">A</span>, <span class="t">B</span>](<span class="t">Decimal64</span>.fromDoubleLiteral(x))
+}</code></pre>
+<ul>
+<li>Prices and amounts are rounded to cents, because other digits can't be paid. Quantities and rates keep all digits</li>
+<li><code>fromDoubleLiteral</code> restores literals of up to 15 digits: <code>Price[EUR, Item](9.95)</code> is exactly 9.95</li>
+</ul>
+<h2 id="calculate">Calculate</h2>
+<pre class="code"><code class="language-scala"><span class="k">val</span> price = <span class="t">Price</span>[<span class="t">EUR</span>, <span class="t">Item</span>](<span class="n">19.99</span>)
+<span class="k">val</span> quantity = <span class="t">Quantity</span>[<span class="t">Item</span>](<span class="n">2.5</span>)
+<span class="k">val</span> amount: <span class="t">Amount</span>[<span class="t">EUR</span>] = price * quantity
+<span class="k">val</span> restoredPrice: <span class="t">Price</span>[<span class="t">EUR</span>, <span class="t">Item</span>] = amount / quantity</code></pre>
+<pre class="code"><code class="language-scala">println(amount.show)
+<span class="c">// 49.975</span>
+println(price.multiply(quantity, <span class="n">2</span>, <span class="t">HALF_EVEN</span>).show)
+<span class="c">// 49.98</span>
+println(restoredPrice == price)
+<span class="c">// true</span></code></pre>
+<p>Only constructors round to cents. Results of operations don't, so use <code>multiply</code>, <code>divide</code>, or <code>round</code> with a scale.</p>
+<p>Tiles are sold by square metres, and cable by metres. Both give amounts, that can be added:</p>
+<pre class="code"><code class="language-scala"><span class="k">val</span> tiles: <span class="t">Quantity</span>[<span class="t">SquareMetre</span>] = <span class="t">Quantity</span>[<span class="t">Metre</span>](<span class="n">2.4</span>) * <span class="t">Quantity</span>[<span class="t">Metre</span>](<span class="n">3.5</span>)
+<span class="k">val</span> goods: <span class="t">Amount</span>[<span class="t">EUR</span>] =
+  <span class="t">Price</span>[<span class="t">EUR</span>, <span class="t">SquareMetre</span>](<span class="n">24.9</span>) * tiles + <span class="t">Price</span>[<span class="t">EUR</span>, <span class="t">Metre</span>](<span class="n">0.84</span>) * <span class="t">Quantity</span>[<span class="t">Metre</span>](<span class="n">12.5</span>)</code></pre>
+<pre class="code"><code class="language-scala">println(goods.show)
+<span class="c">// 219.66</span></code></pre>
+<p>A rate knows its direction:</p>
+<pre class="code"><code class="language-scala"><span class="k">val</span> eurToPln = <span class="t">Rate</span>[<span class="t">EUR</span>, <span class="t">PLN</span>](<span class="n">5</span>)
+<span class="k">val</span> amountInPln: <span class="t">Amount</span>[<span class="t">PLN</span>] = amount * eurToPln</code></pre>
+<pre class="code"><code class="language-scala">println(amountInPln.show)
+<span class="c">// 249.875</span>
+println((amountInPln / eurToPln).show)
+<span class="c">// 49.975</span></code></pre>
+<pre class="code"><code class="language-scala">amountInPln * eurToPln
+<span class="c">// error:</span>
+<span class="c">// cannot multiply numbers with units ((&quot;amount&quot; : String), PLN) and ((&quot;rate&quot; : String), EUR, PLN</span>
+<span class="c">//   ), define a given UnitProduct for them.</span>
+<span class="c">// I found:</span>
+<span class="c">// </span>
+<span class="c">//     com.github.plokhotnyuk.jsoniter_scala.decimal64.CanMultiply.swapped[</span>
+<span class="c">//       ((&quot;amount&quot; : String), PLN),</span>
+<span class="c">//       ((&quot;rate&quot; : String), EUR,</span>
+<span class="c">//         PLN),</span>
+<span class="c">//     Any](amountConversion[A, B], ???, ???)</span>
+<span class="c">// </span>
+<span class="c">// But given instance amountConversion in object MdocApp0 does not match type com.github.plokhotnyuk.jsoniter_scala.decimal64.UnitProduct[</span>
+<span class="c">//   ((&quot;rate&quot; : String), EUR,</span>
+<span class="c">//     PLN),</span>
+<span class="c">//   ((&quot;amount&quot; : String), PLN), Any].</span>
+<span class="c">// amountInPln * eurToPln</span>
+<span class="c">//               ^^^^^^^^</span></code></pre>
+<p>Use <code>total</code> for collections and arrays. It keeps the unit, and returns zero for empty ones:</p>
+<pre class="code"><code class="language-scala">println(<span class="t">List</span>(<span class="n">3.5</span>, -<span class="n">1.0</span>, <span class="n">2.5</span>).map(<span class="t">Amount</span>[<span class="t">EUR</span>](_)).total.show)
+<span class="c">// 5</span></code></pre>
+<h2 id="print-numbers-with-labels">Print numbers with labels</h2>
+<p><code>show</code> prints the number only, because the unit doesn't exist in runtime. But the compiler knows it, and can pass its name to
+a type class:</p>
+<pre class="code"><code class="language-scala"><span class="k">trait</span> <span class="t">Label</span>[<span class="t">U</span>] {
+  <span class="k">def</span> apply(x: <span class="t">Decimal64Of</span>[<span class="t">U</span>]): <span class="t">String</span>
+}
+
+<span class="k">object</span> <span class="t">Label</span> {
+  <span class="k">given</span> price[<span class="t">C</span> &lt;: <span class="t">Currency</span>, <span class="t">M</span> &lt;: <span class="t">Measure</span>](<span class="k">using</span> c: <span class="t">ValueOf</span>[<span class="t">C</span>], m: <span class="t">ValueOf</span>[<span class="t">M</span>]): <span class="t">Label</span>[(<span class="s">&quot;price&quot;</span>, <span class="t">C</span>, <span class="t">M</span>)] <span class="k">with</span> {
+    <span class="k">def</span> apply(x: <span class="t">Price</span>[<span class="t">C</span>, <span class="t">M</span>]): <span class="t">String</span> = s<span class="s">&quot;${x.show} ${c.value}/${m.value}&quot;</span>
+  }
+
+  <span class="k">given</span> quantity[<span class="t">M</span> &lt;: <span class="t">Measure</span>](<span class="k">using</span> m: <span class="t">ValueOf</span>[<span class="t">M</span>]): <span class="t">Label</span>[(<span class="s">&quot;quantity&quot;</span>, <span class="t">M</span>)] <span class="k">with</span> {
+    <span class="k">def</span> apply(x: <span class="t">Quantity</span>[<span class="t">M</span>]): <span class="t">String</span> = s<span class="s">&quot;${x.show} ${m.value}&quot;</span>
+  }
+
+  <span class="k">given</span> amount[<span class="t">C</span> &lt;: <span class="t">Currency</span>](<span class="k">using</span> c: <span class="t">ValueOf</span>[<span class="t">C</span>]): <span class="t">Label</span>[(<span class="s">&quot;amount&quot;</span>, <span class="t">C</span>)] <span class="k">with</span> {
+    <span class="k">def</span> apply(x: <span class="t">Amount</span>[<span class="t">C</span>]): <span class="t">String</span> = s<span class="s">&quot;${x.show} ${c.value}&quot;</span>
+  }
+}
+
+<span class="k">extension</span> [<span class="t">U</span>](x: <span class="t">Decimal64Of</span>[<span class="t">U</span>])
+  <span class="k">def</span> label(<span class="k">using</span> l: <span class="t">Label</span>[<span class="t">U</span>]): <span class="t">String</span> = l(x)</code></pre>
+<pre class="code"><code class="language-scala">println(d64<span class="s">&quot;$quantity x ${price.label} = ${amount.label}&quot;</span>)
+<span class="c">// 2.5 x 19.99 EUR/item = 49.975 EUR</span>
+println(tiles.label)
+<span class="c">// 8.4 m^2</span></code></pre>
+<p>How <code>price.label</code> works:</p>
+<ol>
+<li>The type of <code>price</code> is <code>Decimal64Of[(&quot;price&quot;, &quot;EUR&quot;, &quot;item&quot;)]</code>, so <code>U</code> is the tuple</li>
+<li>The compiler looks for <code>Label[U]</code> in the companion of <code>Label</code>, and finds <code>Label.price</code> with <code>C = &quot;EUR&quot;</code> and <code>M = &quot;item&quot;</code></li>
+<li><code>ValueOf[&quot;EUR&quot;]</code> is provided by the compiler for each literal type, and its <code>value</code> is the string <code>&quot;EUR&quot;</code></li>
+</ol>
+<p>Numbers are passed to <code>apply</code> without boxing. Rates have no instance, so <code>eurToPln.label</code> isn't compiled until you add one.
+Modules that add units can add instances too.</p>
+<h2 id="round-by-units">Round by units</h2>
+<p>When only a constant depends on the unit, match by the shape of the tuple in compile time:</p>
+<pre class="code"><code class="language-scala"><span class="k">inline</span> <span class="k">def</span> scaleOf[<span class="t">U</span>]: <span class="t">Int</span> = <span class="k">inline</span> erasedValue[<span class="t">U</span>] <span class="k">match</span> {
+  <span class="k">case</span> _: (<span class="s">&quot;price&quot;</span>, c, m) =&gt; <span class="n">2</span>
+  <span class="k">case</span> _: (<span class="s">&quot;amount&quot;</span>, c) =&gt; <span class="n">2</span>
+  <span class="k">case</span> _: (<span class="s">&quot;quantity&quot;</span>, m) =&gt; <span class="n">3</span>
+  <span class="k">case</span> _ =&gt; error(<span class="s">&quot;the scale for the unit isn't declared&quot;</span>)
+}
+
+<span class="k">extension</span> [<span class="t">U</span>](x: <span class="t">Decimal64Of</span>[<span class="t">U</span>])
+  <span class="k">inline</span> <span class="k">def</span> rounded: <span class="t">Decimal64Of</span>[<span class="t">U</span>] = x.round(scaleOf[<span class="t">U</span>], <span class="t">HALF_EVEN</span>)</code></pre>
+<pre class="code"><code class="language-scala">println((amount / <span class="t">Decimal64</span>.fromInt(<span class="n">7</span>)).rounded.label)
+<span class="c">// 7.14 EUR</span>
+println(<span class="t">Quantity</span>[<span class="t">Metre</span>](<span class="n">2.1234</span>).rounded.label)
+<span class="c">// 2.123 m</span></code></pre>
+<p>Lowercase <code>c</code> and <code>m</code> are type variables that match any currency and measure. <code>erasedValue[U]</code> has the type <code>U</code>, but no value,
+so the call is replaced by 2 or 3. <code>eurToPln.rounded</code> isn't compiled, with your message as the error.</p>
+<h2 id="when-units-are-known-in-runtime-only">When units are known in runtime only</h2>
+<p>A currency code from a parsed message, or a list with prices and quantities together, need a value that represents the unit:
+a tag or a wrapper. See <a href="select-by-units.html">all 4 ways to select behavior by units</a>, labels and scales above are the first 2
+of them.</p>
+<h2 id="keep-in-mind">Keep in mind</h2>
+<ul>
+<li>If 2 products give different results for the same operation, it isn't compiled until the expected type selects one, like
+<code>val x: Amount[EUR] = price * quantity</code>. This works in one scope only, see
+<a href="../project/known-issues.html#conflicting-products-in-different-scopes-arent-reported">known issues</a></li>
+<li><code>NoUnit</code> can be a result of a product, but not a factor. For example, a rate multiplied by the opposite one:
+<code>UnitProduct[(&quot;rate&quot;, A, B), (&quot;rate&quot;, B, A), NoUnit]</code></li>
+<li>This model is tested by
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/blob/master/jsoniter-scala-decimal64/shared/src/test/scala-3/com/github/plokhotnyuk/jsoniter_scala/decimal64/Decimal64OfSpec.scala">Decimal64OfSpec</a>,
+that also lists mistakes that aren't compiled. Borrow it as a start for your domain</li>
+</ul>
+
+<footer>
+<div class="siblings"><a href="../../docs/how-tos/units.html"><small>Previous</small>Catch mixed-up units</a><a href="../../docs/how-tos/select-by-units.html"><small>Next</small>Select behavior by units</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/how-tos/model-units.md">Improve this page</a>
+</footer>
+</main>
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#define-generic-units">Define generic units</a></li>
+<li><a href="#declare-products">Declare products</a></li>
+<li><a href="#create-numbers-by-constructors">Create numbers by constructors</a></li>
+<li><a href="#calculate">Calculate</a></li>
+<li><a href="#print-numbers-with-labels">Print numbers with labels</a></li>
+<li><a href="#round-by-units">Round by units</a></li>
+<li><a href="#when-units-are-known-in-runtime-only">When units are known in runtime only</a></li>
+<li><a href="#keep-in-mind">Keep in mind</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>

@@ -58,8 +58,10 @@
 <li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
 <li class="group">Calculate with decimals</li>
 <li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
-<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round amounts and measurements</a></li>
 <li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li><a href="../../docs/how-tos/model-units.html">Model a domain with units</a></li>
+<li><a href="../../docs/how-tos/select-by-units.html">Select behavior by units</a></li>
 <li class="group">Keep it safe and maintainable</li>
 <li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
 <li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
@@ -219,42 +221,47 @@ nothing in runtime. Declare one product, and the compiler works out types of div
 <p>See <a href="../reference/decimal64.html">the reference</a> for all operations.</p>
 <h2 id="challenge">Challenge</h2>
 <ul>
-<li><strong>Warm-up.</strong> Split a bill of $100 between 3 friends, by cents. Who pays the last one?</li>
+<li><strong>Warm-up.</strong> Pancakes for 4 people need 0.35 litres of milk. How much do you need for 6, if your cup has marks for each 0.05
+litres, and it's better to have more than less?</li>
 <li><strong>Twist.</strong> You save $1000 at 5% per year, and the bank rounds the balance to cents every year. When is it doubled?</li>
-<li><strong>Boss level.</strong> Travel with units: declare a <code>UnitProduct</code> for an exchange rate, and convert the total of trades from USD to
-EUR. What does the compiler say when you multiply by the rate twice?</li>
+<li><strong>Boss level.</strong> Travel with units: an electric car needs 0.16 kWh/km, and is charged by 11 kW. Declare products of units, and
+calculate how many hours it takes to charge it for 275 km. What does the compiler say when you multiply the power by the
+distance?</li>
 </ul>
 <details>
 <summary>Show a solution of the boss level</summary>
-<pre class="code"><code class="language-scala"><span class="k">object</span> <span class="t">Rates</span> {
-  <span class="k">given</span> exchange: <span class="t">UnitProduct</span>[<span class="s">&quot;USD&quot;</span>, <span class="s">&quot;EUR/USD&quot;</span>, <span class="s">&quot;EUR&quot;</span>] = <span class="t">UnitProduct</span>.of
+<pre class="code"><code class="language-scala"><span class="k">object</span> <span class="t">CarUnits</span> {
+  <span class="k">given</span> trip: <span class="t">UnitProduct</span>[<span class="s">&quot;kWh/km&quot;</span>, <span class="s">&quot;km&quot;</span>, <span class="s">&quot;kWh&quot;</span>] = <span class="t">UnitProduct</span>.of
+  <span class="k">given</span> charging: <span class="t">UnitProduct</span>[<span class="s">&quot;kW&quot;</span>, <span class="s">&quot;h&quot;</span>, <span class="s">&quot;kWh&quot;</span>] = <span class="t">UnitProduct</span>.of
 }
 
-<span class="k">import</span> <span class="t">Rates</span>.<span class="k">given</span>
+<span class="k">import</span> <span class="t">CarUnits</span>.<span class="k">given</span>
 
-<span class="k">val</span> rate: <span class="t">Decimal64Of</span>[<span class="s">&quot;EUR/USD&quot;</span>] = <span class="t">Decimal64</span>.fromString(<span class="s">&quot;0.9&quot;</span>).as[<span class="s">&quot;EUR/USD&quot;</span>]
-<span class="k">val</span> euros: <span class="t">Decimal64Of</span>[<span class="s">&quot;EUR&quot;</span>] = trades.map(t =&gt; t.price * t.shares).total * rate</code></pre>
-<pre class="code"><code class="language-scala">println(euros.show)
-<span class="c">// 3915</span></code></pre>
-<pre class="code"><code class="language-scala">euros * rate
+<span class="k">val</span> distance: <span class="t">Decimal64Of</span>[<span class="s">&quot;km&quot;</span>] = <span class="t">Decimal64</span>.fromInt(<span class="n">275</span>).as[<span class="s">&quot;km&quot;</span>]
+<span class="k">val</span> power: <span class="t">Decimal64Of</span>[<span class="s">&quot;kW&quot;</span>] = <span class="t">Decimal64</span>.fromInt(<span class="n">11</span>).as[<span class="s">&quot;kW&quot;</span>]
+<span class="k">val</span> energy: <span class="t">Decimal64Of</span>[<span class="s">&quot;kWh&quot;</span>] = <span class="t">Decimal64</span>.fromString(<span class="s">&quot;0.16&quot;</span>).as[<span class="s">&quot;kWh/km&quot;</span>] * distance
+<span class="k">val</span> time: <span class="t">Decimal64Of</span>[<span class="s">&quot;h&quot;</span>] = energy / power</code></pre>
+<pre class="code"><code class="language-scala">println(time.show)
+<span class="c">// 4</span></code></pre>
+<pre class="code"><code class="language-scala">power * distance
 <span class="c">// error:</span>
-<span class="c">// cannot multiply numbers with units (&quot;EUR&quot; : String) and (&quot;EUR/USD&quot; : String), define a given UnitProduct for them.</span>
+<span class="c">// cannot multiply numbers with units (&quot;kW&quot; : String) and (&quot;km&quot; : String), define a given UnitProduct for them.</span>
 <span class="c">// I found:</span>
 <span class="c">// </span>
 <span class="c">//     com.github.plokhotnyuk.jsoniter_scala.decimal64.CanMultiply.swapped[</span>
-<span class="c">//       (&quot;EUR&quot; : String), (&quot;EUR/USD&quot; : String), Any](</span>
+<span class="c">//       (&quot;kW&quot; : String), (&quot;km&quot; : String), Any](</span>
 <span class="c">//       /* missing */</span>
 <span class="c">//         summon[</span>
 <span class="c">//           com.github.plokhotnyuk.jsoniter_scala.decimal64.UnitProduct[</span>
-<span class="c">//             (&quot;EUR/USD&quot; : String), (&quot;EUR&quot; : String), Any]</span>
+<span class="c">//             (&quot;km&quot; : String), (&quot;kW&quot; : String), Any]</span>
 <span class="c">//         ]</span>
 <span class="c">//       ,</span>
 <span class="c">//     ???, ???)</span>
 <span class="c">// </span>
-<span class="c">// But no implicit values were found that match type com.github.plokhotnyuk.jsoniter_scala.decimal64.UnitProduct[</span>
-<span class="c">//   (&quot;EUR/USD&quot; : String), (&quot;EUR&quot; : String), Any].</span>
-<span class="c">// euros * rate</span>
-<span class="c">//         ^^^^</span></code></pre>
+<span class="c">// But no implicit values were found that match type com.github.plokhotnyuk.jsoniter_scala.decimal64.UnitProduct[(&quot;km&quot; : String),</span>
+<span class="c">//   (&quot;kW&quot; : String), Any].</span>
+<span class="c">// power * distance</span>
+<span class="c">//         ^^^^^^^^</span></code></pre>
 </details>
 
 <footer>

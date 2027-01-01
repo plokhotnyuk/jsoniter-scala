@@ -58,8 +58,10 @@
 <li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
 <li class="group">Calculate with decimals</li>
 <li><a href="../../docs/how-tos/replace-double.html" aria-current="page">Replace Double where decimals matter</a></li>
-<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round amounts and measurements</a></li>
 <li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li><a href="../../docs/how-tos/model-units.html">Model a domain with units</a></li>
+<li><a href="../../docs/how-tos/select-by-units.html">Select behavior by units</a></li>
 <li class="group">Keep it safe and maintainable</li>
 <li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
 <li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
@@ -136,17 +138,20 @@ digits exactly.</p>
 </tbody>
 </table>
 <h2 id="compare-with-thresholds">Compare with thresholds</h2>
+<p>Doses of 0.1 and 0.2 mg are within the limit of 0.3 mg, but <code>Double</code> raises a false alarm:</p>
 <pre class="code"><code class="language-scala">println(<span class="n">0.1</span> + <span class="n">0.2</span> &lt;= <span class="n">0.3</span>)
 <span class="c">// false</span>
 println(d(<span class="s">&quot;0.1&quot;</span>) + d(<span class="s">&quot;0.2&quot;</span>) &lt;= d(<span class="s">&quot;0.3&quot;</span>))
 <span class="c">// true</span></code></pre>
 <h2 id="step-through-a-range">Step through a range</h2>
+<p>Ten steps of a 3D printer by 0.1 mm should give a layer of 1 mm:</p>
 <pre class="code"><code class="language-scala">println((<span class="n">1</span> to <span class="n">10</span>).foldLeft(<span class="n">0.0</span>)((sum, _) =&gt; sum + <span class="n">0.1</span>))
 <span class="c">// 0.9999999999999999</span>
 println((<span class="n">1</span> to <span class="n">10</span>).foldLeft(<span class="t">Decimal64</span>.<span class="t">Zero</span>)((sum, _) =&gt; sum + d(<span class="s">&quot;0.1&quot;</span>)).show)
 <span class="c">// 1</span></code></pre>
 <h2 id="get-the-same-total-in-any-order">Get the same total in any order</h2>
-<p><code>Double</code> totals depend on the order, so shards and threads give different results. <code>Decimal64</code> totals are exact while they
+<p><code>Double</code> totals depend on the order, so readings of the same meters that are summed by different shards or threads give different
+results. <code>Decimal64</code> totals are exact while they
 fit in 16 digits:</p>
 <pre class="code"><code class="language-scala"><span class="k">val</span> xs = <span class="t">List</span>(<span class="s">&quot;0.1&quot;</span>, <span class="s">&quot;0.2&quot;</span>, <span class="s">&quot;0.3&quot;</span>)</code></pre>
 <pre class="code"><code class="language-scala">println(xs.map(_.toDouble).sum == xs.reverse.map(_.toDouble).sum)
@@ -176,7 +181,7 @@ println(<span class="t">Decimal64</span>.fromDouble(<span class="n">9.95</span>)
 <p>If numbers come from JSON, then parse them to <code>Decimal64</code> directly, without <code>Double</code> between.</p>
 
 <footer>
-<div class="siblings"><a href="../../docs/how-tos/timestamps.html"><small>Previous</small>Read and write timestamps, durations, and special numbers</a><a href="../../docs/how-tos/round-decimals.html"><small>Next</small>Round prices and amounts</a></div>
+<div class="siblings"><a href="../../docs/how-tos/timestamps.html"><small>Previous</small>Read and write timestamps, durations, and special numbers</a><a href="../../docs/how-tos/round-decimals.html"><small>Next</small>Round amounts and measurements</a></div>
 <a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/how-tos/replace-double.md">Improve this page</a>
 </footer>
 </main>

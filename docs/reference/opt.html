@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Opt - jsoniter-scala</title>
-<meta name="description" content="Opt[A] is an optional value without wrapping and boxing: a field of Opt[Int] is stored as int. It has methods of Option with the same names. It is for Scala 3 only, from the jsoniter-scala-opt module.">
+<meta name="description" content="Opt[A] is an optional value without wrapping and boxing: a field of Opt[Int] is stored as Int. It has methods of Option with the same names. It is for Scala 3 only, from the jsoniter-scala-opt module.">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../assets/style.css">
@@ -58,8 +58,10 @@
 <li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
 <li class="group">Calculate with decimals</li>
 <li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
-<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round amounts and measurements</a></li>
 <li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li><a href="../../docs/how-tos/model-units.html">Model a domain with units</a></li>
+<li><a href="../../docs/how-tos/select-by-units.html">Select behavior by units</a></li>
 <li class="group">Keep it safe and maintainable</li>
 <li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
 <li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
@@ -118,7 +120,7 @@
 </nav>
 <main id="content">
 <h1 id="opt">Opt</h1>
-<p><code>Opt[A]</code> is an optional value without wrapping and boxing: a field of <code>Opt[Int]</code> is stored as <code>int</code>. It has methods of
+<p><code>Opt[A]</code> is an optional value without wrapping and boxing: a field of <code>Opt[Int]</code> is stored as <code>Int</code>. It has methods of
 <code>Option</code> with the same names. It is for Scala 3 only, from the <code>jsoniter-scala-opt</code> <a href="modules.html">module</a>.</p>
 <pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
 <span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._
@@ -148,8 +150,9 @@ println(writeToString(<span class="t">Banner</span>(id = <span class="t">Opt</sp
 </table>
 <p><code>Opt(x)</code> throws <code>IllegalArgumentException</code> for reserved values of primitive types, and returns the empty value for
 <code>null</code>. Parsing of reserved values fails with an error.</p>
-<p><code>Opt[Decimal64]</code>, also with units, is stored as one <code>Long</code>, and <code>Array[Opt[Decimal64]]</code> is an array of <code>Long</code> values without
-boxing.</p>
+<p><code>Opt</code> works with <a href="decimal64.html#optional-numbers"><code>Decimal64</code></a> out of the box, also with units and in derived codecs.
+<code>Opt[Decimal64]</code> is stored as one <code>Long</code>, and <code>Array[Opt[Decimal64]]</code> is an array of <code>Long</code> values, without allocations and
+checks of reserved values.</p>
 <p>If you need all values, use a union with <code>Null</code>, like <code>Int | Null</code>. It boxes numbers, but still allocates less than
 <code>Option</code>.</p>
 <h2 id="methods">Methods</h2>

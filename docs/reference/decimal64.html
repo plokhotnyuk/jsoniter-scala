@@ -58,8 +58,10 @@
 <li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
 <li class="group">Calculate with decimals</li>
 <li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
-<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round amounts and measurements</a></li>
 <li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li><a href="../../docs/how-tos/model-units.html">Model a domain with units</a></li>
+<li><a href="../../docs/how-tos/select-by-units.html">Select behavior by units</a></li>
 <li class="group">Keep it safe and maintainable</li>
 <li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
 <li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
@@ -265,7 +267,33 @@ instances, and keep all of them in one object</li>
 <li>Units are labels: the compiler doesn't know that <code>&quot;m^2&quot;</code> is a product of <code>&quot;m&quot;</code> and <code>&quot;m&quot;</code> until you declare it</li>
 <li><code>sqrt</code> isn't compiled for numbers with units: call <code>toDecimal64</code> first</li>
 <li><code>import x._</code> doesn't import instances, use <code>import x.given</code></li>
-<li>See <a href="../project/known-issues.html#units-of-decimal64of">known issues</a> for matching by units, and conflicts between products</li>
+<li>Units can be generic, like <code>Decimal64Of[(&quot;price&quot;, C, M)]</code>, see <a href="../how-tos/model-units.html">how to model a domain</a></li>
+<li>Matching by types of numbers isn't compiled, see <a href="../how-tos/select-by-units.html">how to select behavior by units</a></li>
+<li>See <a href="../project/known-issues.html#units-of-decimal64of">known issues</a> for conflicts between products</li>
+</ul>
+<h2 id="optional-numbers">Optional numbers</h2>
+<p><code>Decimal64</code> and <a href="opt.html"><code>Opt</code></a> work together out of the box, with derived codecs too. <code>Opt[Decimal64]</code>, also with units, is
+stored as the same <code>Long</code>:</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.opt._
+
+<span class="k">case</span> <span class="k">class</span> <span class="t">Offer</span>(price: <span class="t">Opt</span>[<span class="t">Price</span>] = <span class="t">Opt</span>.empty, discount: <span class="t">Opt</span>[<span class="t">Decimal64</span>] = <span class="t">Opt</span>.empty)
+
+<span class="k">implicit</span> <span class="k">val</span> offerCodec: <span class="t">JsonValueCodec</span>[<span class="t">Offer</span>] = <span class="t">JsonCodecMaker</span>.make
+
+<span class="k">val</span> offer = readFromString[<span class="t">Offer</span>](<span class="s">&quot;&quot;&quot;{&quot;price&quot;:19.99}&quot;&quot;&quot;</span>)</code></pre>
+<pre class="code"><code class="language-scala">println(offer.price.map(_ * quantity).fold(<span class="s">&quot;no price&quot;</span>)(_.show))
+<span class="c">// 59.97</span>
+println(offer.discount.fold(<span class="s">&quot;no discount&quot;</span>)(_.show))
+<span class="c">// no discount</span>
+println(writeToString(offer))
+<span class="c">// {&quot;price&quot;:19.99}</span></code></pre>
+<ul>
+<li>No instances, conversions, or options are needed: add the <code>jsoniter-scala-opt</code> module and its import only</li>
+<li>Nothing is allocated: fields are <code>Long</code>, and <code>Array[Opt[Decimal64]]</code> is <code>Array[Long]</code>. Derived codecs read and write them without
+boxing</li>
+<li>There is no CPU overhead for wrapping: the empty value has bits that no number has, so all numbers can be stored, including
+<code>NaN</code>, without checks on creation and parsing. <code>isDefined</code> compares one <code>Long</code> with a constant</li>
+<li>Methods of <code>Opt</code> are inlined, so functions that you pass aren't allocated</li>
 </ul>
 
 <footer>
@@ -283,6 +311,7 @@ instances, and keep all of them in one object</li>
 <li><a href="#conversions-and-formatting">Conversions and formatting</a></li>
 <li><a href="#json">JSON</a></li>
 <li><a href="#units-of-measurement">Units of measurement</a></li>
+<li><a href="#optional-numbers">Optional numbers</a></li>
 </ul>
 </nav>
 </div>

@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Select behavior by units - jsoniter-scala</title>
+<meta name="description" content="Different units often need different limits, precision, or names. But Decimal64 numbers are Long values in runtime, and their units exist in compile time only, so matching by types isn't compiled. Here are 4 solutions for that, shown on blood glucose, that is measured in mg/dL in some countries, and in mmol/L in others.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../../docs/tutorials/getting-started.html">Getting started</a></li>
+<li><a href="../../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../../docs/tutorials/runtime-configuration.html">Use runtime configuration</a></li>
+<li><a href="../../docs/tutorials/algebraic-data-types.html">Derive codecs for algebraic data types</a></li>
+<li><a href="../../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../../docs/tutorials/decimal64.html">Calculate with Decimal64</a></li>
+<li><a href="../../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details open>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../../docs/how-tos/rename-names.html">Rename fields, classes, and enum values</a></li>
+<li><a href="../../docs/how-tos/adt-representations.html">Choose a representation of ADTs</a></li>
+<li><a href="../../docs/how-tos/default-and-null-values.html">Control default, empty, and null values</a></li>
+<li><a href="../../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../../docs/how-tos/flat-objects.html">Flatten nested objects</a></li>
+<li><a href="../../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../../docs/how-tos/schemaless-json.html">Parse schemaless JSON</a></li>
+<li><a href="../../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../../docs/how-tos/binary-data.html">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round amounts and measurements</a></li>
+<li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li><a href="../../docs/how-tos/model-units.html">Model a domain with units</a></li>
+<li><a href="../../docs/how-tos/select-by-units.html" aria-current="page">Select behavior by units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
+<li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
+<li><a href="../../docs/how-tos/huge-files.html">Process huge files and streams</a></li>
+<li><a href="../../docs/how-tos/compilation-time.html">Reduce compilation time and size of codecs</a></li>
+<li><a href="../../docs/how-tos/stable-json.html">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../../docs/how-tos/run-benchmarks.html">Run benchmarks</a></li>
+<li><a href="../../docs/how-tos/performance.html">Squeeze more performance</a></li>
+</ul>
+</details>
+<details>
+<summary>Reference</summary>
+<ul>
+<li><a href="../../docs/reference/features.html">Features and limitations</a></li>
+<li><a href="../../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../../docs/reference/supported-types.html">Supported types</a></li>
+<li><a href="../../docs/reference/routines.html">Parsing and serialization routines</a></li>
+<li><a href="../../docs/reference/make-methods.html">Methods for codec derivation</a></li>
+<li><a href="../../docs/reference/codec-options.html">Codec options</a></li>
+<li><a href="../../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../../docs/reference/reader-and-writer.html">JsonReader and JsonWriter</a></li>
+<li><a href="../../docs/reference/decimal64.html">Decimal64</a></li>
+<li><a href="../../docs/reference/opt.html">Opt</a></li>
+<li><a href="../../docs/reference/circe.html">Booster for circe</a></li>
+<li><a href="../../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details>
+<summary>Project</summary>
+<ul>
+<li><a href="../../docs/project/about.html">About the project</a></li>
+<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../../docs/project/known-issues.html">Known issues</a></li>
+<li><a href="../../docs/project/reporting.html">Report an issue</a></li>
+<li><a href="../../docs/project/contributing.html">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="select-behavior-by-units">Select behavior by units</h1>
+<p>Different units often need different limits, precision, or names. But <code>Decimal64</code> numbers are <code>Long</code> values in runtime, and
+their units exist in compile time only, so matching by types isn't compiled. Here are 4 solutions for that, shown on blood
+glucose, that is measured in mg/dL in some countries, and in mmol/L in others.</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.decimal64._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._
+<span class="k">import</span> java.math.<span class="t">RoundingMode</span>._
+<span class="k">import</span> scala.compiletime.{erasedValue, error}
+
+<span class="k">type</span> <span class="t">Mg</span> = <span class="t">Decimal64Of</span>[<span class="s">&quot;mg/dL&quot;</span>]
+<span class="k">type</span> <span class="t">Mmol</span> = <span class="t">Decimal64Of</span>[<span class="s">&quot;mmol/L&quot;</span>]
+<span class="k">type</span> <span class="t">Weight</span> = <span class="t">Decimal64Of</span>[<span class="s">&quot;kg&quot;</span>]
+
+<span class="k">def</span> d(s: <span class="t">String</span>): <span class="t">Decimal64</span> = <span class="t">Decimal64</span>.fromString(s)</code></pre>
+<pre class="code"><code class="language-scala"><span class="k">def</span> describe(x: <span class="t">Any</span>): <span class="t">String</span> = x <span class="k">match</span> {
+  <span class="k">case</span> _: <span class="t">Mg</span> =&gt; <span class="s">&quot;milligrams&quot;</span>
+  <span class="k">case</span> _ =&gt; <span class="s">&quot;something else&quot;</span>
+}
+<span class="c">// error:</span>
+<span class="c">// cannot match by the type of Decimal64 numbers, they are not distinguishable from Long values in runtime</span>
+<span class="c">//   case _: Mg =&gt; &quot;milligrams&quot;</span>
+<span class="c">//           ^</span></code></pre>
+<h2 id="choose-a-solution">Choose a solution</h2>
+<table>
+<thead>
+<tr><th>When is the unit known?</th><th>Solution</th></tr>
+</thead>
+<tbody>
+<tr><td>In compile time, and new units can be added anywhere</td><td><a href="#use-a-type-class">Type class</a></td></tr>
+<tr><td>In compile time, and only a constant depends on it</td><td><a href="#use-an-inline-match">Inline match</a></td></tr>
+<tr><td>In runtime, the same for many numbers</td><td><a href="#keep-a-tag-next-to-numbers">Tag</a></td></tr>
+<tr><td>In runtime, different for each number</td><td><a href="#wrap-each-number">Wrapper</a></td></tr>
+</tbody>
+</table>
+<p>Only the wrapper allocates an object for each number.</p>
+<h2 id="use-a-type-class">Use a type class</h2>
+<p>Declare an instance for each unit. Limits have units too, so they can't be mixed up:</p>
+<pre class="code"><code class="language-scala"><span class="k">trait</span> <span class="t">Target</span>[<span class="t">U</span>] {
+  <span class="k">def</span> low: <span class="t">Decimal64Of</span>[<span class="t">U</span>]
+  <span class="k">def</span> high: <span class="t">Decimal64Of</span>[<span class="t">U</span>]
+}
+
+<span class="k">object</span> <span class="t">Target</span> {
+  <span class="k">given</span> mg: <span class="t">Target</span>[<span class="s">&quot;mg/dL&quot;</span>] <span class="k">with</span> {
+    <span class="k">def</span> low = d(<span class="s">&quot;70&quot;</span>).as[<span class="s">&quot;mg/dL&quot;</span>]
+    <span class="k">def</span> high = d(<span class="s">&quot;180&quot;</span>).as[<span class="s">&quot;mg/dL&quot;</span>]
+  }
+  <span class="k">given</span> mmol: <span class="t">Target</span>[<span class="s">&quot;mmol/L&quot;</span>] <span class="k">with</span> {
+    <span class="k">def</span> low = d(<span class="s">&quot;3.9&quot;</span>).as[<span class="s">&quot;mmol/L&quot;</span>]
+    <span class="k">def</span> high = d(<span class="s">&quot;10&quot;</span>).as[<span class="s">&quot;mmol/L&quot;</span>]
+  }
+}
+
+<span class="k">extension</span> [<span class="t">U</span>](x: <span class="t">Decimal64Of</span>[<span class="t">U</span>])
+  <span class="k">def</span> inTarget(<span class="k">using</span> t: <span class="t">Target</span>[<span class="t">U</span>]): <span class="t">Boolean</span> = x &gt;= t.low &amp;&amp; x &lt;= t.high</code></pre>
+<pre class="code"><code class="language-scala">println(d(<span class="s">&quot;95&quot;</span>).as[<span class="s">&quot;mg/dL&quot;</span>].inTarget)
+<span class="c">// true</span>
+println(d(<span class="s">&quot;95&quot;</span>).as[<span class="s">&quot;mmol/L&quot;</span>].inTarget)
+<span class="c">// false</span></code></pre>
+<p>A missing instance is found by the compiler:</p>
+<pre class="code"><code class="language-scala">d(<span class="s">&quot;70&quot;</span>).as[<span class="s">&quot;kg&quot;</span>].inTarget
+<span class="c">// error:</span>
+<span class="c">// value inTarget is not a member of com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64.Of[(&quot;kg&quot; : String)].</span>
+<span class="c">// An extension method was tried, but could not be fully constructed:</span>
+<span class="c">// </span>
+<span class="c">//     inTarget[(&quot;kg&quot; : String)](</span>
+<span class="c">//       com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64.as(</span>
+<span class="c">//         d(&quot;70&quot;))[&quot;kg&quot;]</span>
+<span class="c">//     )(/* missing */summon[Target[(&quot;kg&quot; : String)]])</span>
+<span class="c">// </span>
+<span class="c">//     failed with:</span>
+<span class="c">// </span>
+<span class="c">//         No given instance of type Target[(&quot;kg&quot; : String)] was found for parameter t of method inTarget in object MdocApp0</span>
+<span class="c">// d(&quot;70&quot;).as[&quot;kg&quot;].inTarget</span>
+<span class="c">// ^^^^^^^^^^^^^^^^^^^^^^^^^</span></code></pre>
+<p>Name the instances: generated names of anonymous ones are the same for all string literals.</p>
+<h2 id="use-an-inline-match">Use an inline match</h2>
+<p>The match is replaced by a constant in compile time. Match by <code>erasedValue[U]</code>, because <code>inline x match</code> by types of numbers
+silently selects <code>case _</code>:</p>
+<pre class="code"><code class="language-scala"><span class="k">inline</span> <span class="k">def</span> digitsOf[<span class="t">U</span>]: <span class="t">Int</span> = <span class="k">inline</span> erasedValue[<span class="t">U</span>] <span class="k">match</span> {
+  <span class="k">case</span> _: <span class="s">&quot;mg/dL&quot;</span> =&gt; <span class="n">0</span>
+  <span class="k">case</span> _: <span class="s">&quot;mmol/L&quot;</span> =&gt; <span class="n">1</span>
+  <span class="k">case</span> _: <span class="s">&quot;kg&quot;</span> =&gt; <span class="n">1</span>
+  <span class="k">case</span> _ =&gt; error(<span class="s">&quot;no precision for this unit&quot;</span>)
+}
+
+<span class="k">extension</span> [<span class="t">U</span>](x: <span class="t">Decimal64Of</span>[<span class="t">U</span>])
+  <span class="k">inline</span> <span class="k">def</span> rounded: <span class="t">Decimal64Of</span>[<span class="t">U</span>] = x.round(digitsOf[<span class="t">U</span>], <span class="t">HALF_EVEN</span>)</code></pre>
+<pre class="code"><code class="language-scala">println(d(<span class="s">&quot;95.4&quot;</span>).as[<span class="s">&quot;mg/dL&quot;</span>].rounded.show)
+<span class="c">// 95</span>
+println(d(<span class="s">&quot;5.27&quot;</span>).as[<span class="s">&quot;mmol/L&quot;</span>].rounded.show)
+<span class="c">// 5.3</span></code></pre>
+<p>All units are listed in one place. Generic methods that call <code>rounded</code> should be <code>inline</code> too, because the unit must be known
+in the place of the call.</p>
+<h2 id="keep-a-tag-next-to-numbers">Keep a tag next to numbers</h2>
+<p>A glucose meter sends the unit once for all its readings. Keep it as a value, and matching by it tells the compiler what
+<code>U</code> is. It also warns when some unit is missed:</p>
+<pre class="code"><code class="language-scala"><span class="k">enum</span> <span class="t">GlucoseUnit</span>[<span class="t">U</span>] {
+  <span class="k">case</span> <span class="t">MgPerDl</span> <span class="k">extends</span> <span class="t">GlucoseUnit</span>[<span class="s">&quot;mg/dL&quot;</span>]
+  <span class="k">case</span> <span class="t">MmolPerL</span> <span class="k">extends</span> <span class="t">GlucoseUnit</span>[<span class="s">&quot;mmol/L&quot;</span>]
+}
+
+<span class="k">object</span> <span class="t">Units</span> {
+  <span class="k">given</span> glucose: <span class="t">UnitProduct</span>[<span class="s">&quot;mmol/L&quot;</span>, <span class="s">&quot;mg/dL per mmol/L&quot;</span>, <span class="s">&quot;mg/dL&quot;</span>] = <span class="t">UnitProduct</span>.of
+}
+
+<span class="k">import</span> <span class="t">Units</span>.<span class="k">given</span>
+
+<span class="k">val</span> mgPerMmol = d(<span class="s">&quot;18.0156&quot;</span>).as[<span class="s">&quot;mg/dL per mmol/L&quot;</span>]
+
+<span class="k">final</span> <span class="k">class</span> <span class="t">Readings</span>[<span class="t">U</span>](<span class="k">val</span> unit: <span class="t">GlucoseUnit</span>[<span class="t">U</span>], <span class="k">val</span> values: <span class="t">Array</span>[<span class="t">Decimal64Of</span>[<span class="t">U</span>]]) {
+  <span class="k">def</span> average: <span class="t">Decimal64Of</span>[<span class="t">U</span>] = values.total / <span class="t">Decimal64</span>.fromInt(values.length)
+
+  <span class="k">def</span> averageInMmol: <span class="t">Mmol</span> = unit <span class="k">match</span> {
+    <span class="k">case</span> <span class="t">GlucoseUnit</span>.<span class="t">MgPerDl</span> =&gt; average / mgPerMmol <span class="c">// `average` is `Mg` here</span>
+    <span class="k">case</span> <span class="t">GlucoseUnit</span>.<span class="t">MmolPerL</span> =&gt; average            <span class="c">// and `Mmol` here</span>
+  }
+}
+
+<span class="k">object</span> <span class="t">Readings</span> {
+  <span class="c">// The only place that selects the unit in runtime</span>
+  <span class="k">def</span> apply(unit: <span class="t">String</span>, values: <span class="t">Array</span>[<span class="t">Decimal64</span>]): <span class="t">Readings</span>[?] = unit <span class="k">match</span> {
+    <span class="k">case</span> <span class="s">&quot;mg/dL&quot;</span> =&gt; <span class="k">new</span> <span class="t">Readings</span>(<span class="t">GlucoseUnit</span>.<span class="t">MgPerDl</span>, values.map(_.as[<span class="s">&quot;mg/dL&quot;</span>]))
+    <span class="k">case</span> <span class="s">&quot;mmol/L&quot;</span> =&gt; <span class="k">new</span> <span class="t">Readings</span>(<span class="t">GlucoseUnit</span>.<span class="t">MmolPerL</span>, values.map(_.as[<span class="s">&quot;mmol/L&quot;</span>]))
+    <span class="k">case</span> _ =&gt; <span class="k">throw</span> <span class="k">new</span> <span class="t">IllegalArgumentException</span>(<span class="s">&quot;unknown unit&quot;</span>)
+  }
+}</code></pre>
+<pre class="code"><code class="language-scala">println(<span class="t">Readings</span>(<span class="s">&quot;mg/dL&quot;</span>, <span class="t">Array</span>(d(<span class="s">&quot;95&quot;</span>), d(<span class="s">&quot;110&quot;</span>))).averageInMmol.rounded.show)
+<span class="c">// 5.7</span>
+println(<span class="t">Readings</span>(<span class="s">&quot;mmol/L&quot;</span>, <span class="t">Array</span>(d(<span class="s">&quot;5.2&quot;</span>), d(<span class="s">&quot;6.1&quot;</span>))).averageInMmol.rounded.show)
+<span class="c">// 5.6</span></code></pre>
+<p>One tag is enough for the whole array, that is still <code>Array[Long]</code> in runtime.</p>
+<h2 id="wrap-each-number">Wrap each number</h2>
+<p>A health diary mixes measurements in one list. Wrap each of them by a case of an enum. It's the simplest solution, and JSON
+shows what each number means:</p>
+<pre class="code"><code class="language-scala"><span class="k">enum</span> <span class="t">Measurement</span> {
+  <span class="k">case</span> <span class="t">Glucose</span>(value: <span class="t">Mmol</span>)
+  <span class="k">case</span> <span class="t">BodyWeight</span>(value: <span class="t">Weight</span>)
+}
+
+<span class="k">implicit</span> <span class="k">val</span> diaryCodec: <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Measurement</span>]] = <span class="t">JsonCodecMaker</span>.make
+
+<span class="k">val</span> diary = readFromString[<span class="t">List</span>[<span class="t">Measurement</span>]](
+  <span class="s">&quot;&quot;&quot;[{&quot;type&quot;:&quot;Glucose&quot;,&quot;value&quot;:5.2},{&quot;type&quot;:&quot;BodyWeight&quot;,&quot;value&quot;:70.5},{&quot;type&quot;:&quot;Glucose&quot;,&quot;value&quot;:6.1}]&quot;&quot;&quot;</span>
+)</code></pre>
+<pre class="code"><code class="language-scala">println(diary.collect { <span class="k">case</span> <span class="t">Measurement</span>.<span class="t">Glucose</span>(x) =&gt; x }.total.show)
+<span class="c">// 11.3</span></code></pre>
+<h2 id="keep-in-mind">Keep in mind</h2>
+<ul>
+<li><code>as</code> adds any unit without checks, so call it only where the unit is known, like in <code>Readings.apply</code></li>
+<li><code>isInstanceOf</code> and generic code with <code>ClassTag</code> accept numbers with any unit, and even <code>Long</code> values</li>
+<li>Solutions can be combined: <code>averageInMmol.rounded</code> above uses the tag, and then the inline match</li>
+<li>Units can be generic, like prices in any currency. See how to <a href="model-units.html#print-numbers-with-labels">print and round them</a>
+by the first 2 solutions</li>
+<li>All 4 solutions are tested by
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/blob/master/jsoniter-scala-decimal64/shared/src/test/scala-3/com/github/plokhotnyuk/jsoniter_scala/decimal64/Decimal64OfSpec.scala">Decimal64OfSpec</a>:
+<code>Label</code> is a type class, <code>scaleOf</code> is an inline match, <code>CurrencyTag</code> is a tag, and <code>Value</code> is a wrapper</li>
+</ul>
+
+<footer>
+<div class="siblings"><a href="../../docs/how-tos/model-units.html"><small>Previous</small>Model a domain with units</a><a href="../../docs/how-tos/untrusted-input.html"><small>Next</small>Parse untrusted input safely</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/how-tos/select-by-units.md">Improve this page</a>
+</footer>
+</main>
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#choose-a-solution">Choose a solution</a></li>
+<li><a href="#use-a-type-class">Use a type class</a></li>
+<li><a href="#use-an-inline-match">Use an inline match</a></li>
+<li><a href="#keep-a-tag-next-to-numbers">Keep a tag next to numbers</a></li>
+<li><a href="#wrap-each-number">Wrap each number</a></li>
+<li><a href="#keep-in-mind">Keep in mind</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>

@@ -58,8 +58,10 @@
 <li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
 <li class="group">Calculate with decimals</li>
 <li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
-<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round amounts and measurements</a></li>
 <li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li><a href="../../docs/how-tos/model-units.html">Model a domain with units</a></li>
+<li><a href="../../docs/how-tos/select-by-units.html">Select behavior by units</a></li>
 <li class="group">Keep it safe and maintainable</li>
 <li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
 <li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
@@ -159,10 +161,14 @@ Use milliseconds, seconds, durations, <code>NaN</code>, and infinity.</li>
 <ul>
 <li><a href="replace-double.html">Replace Double where decimals matter</a><br />
 Avoid surprises in thresholds, ranges, totals, and keys.</li>
-<li><a href="round-decimals.html">Round prices and amounts</a><br />
-Round to cents or steps, and split amounts without losing cents.</li>
+<li><a href="round-decimals.html">Round amounts and measurements</a><br />
+Round to digits or steps, and split amounts without losing the rest.</li>
 <li><a href="units.html">Catch mixed-up units</a><br />
-Let the compiler find mixed currencies and scales.</li>
+Let the compiler find mixed doses, currencies, and scales.</li>
+<li><a href="model-units.html">Model a domain with units</a><br />
+Define generic prices, quantities, and rates, and print them with labels.</li>
+<li><a href="select-by-units.html">Select behavior by units</a><br />
+Replace matching by types of numbers, that isn't compiled, by one of 4 solutions.</li>
 </ul>
 </div>
 <h2 id="keep-it-safe-and-maintainable">Keep it safe and maintainable</h2>

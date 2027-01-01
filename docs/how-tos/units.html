@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Catch mixed-up units - jsoniter-scala</title>
-<meta name="description" content="Mixing cents with dollars, or a price per 1000 items with a price per item, is a bug that the compiler can find. A unit of Decimal64Of exists in compile time only.">
+<meta name="description" content="Mixing milligrams with millilitres, cents with dollars, or a price per 1000 items with a price per item, is a bug that the compiler can find. A unit of Decimal64Of exists in compile time only.">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../assets/style.css">
@@ -58,8 +58,10 @@
 <li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
 <li class="group">Calculate with decimals</li>
 <li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
-<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round amounts and measurements</a></li>
 <li><a href="../../docs/how-tos/units.html" aria-current="page">Catch mixed-up units</a></li>
+<li><a href="../../docs/how-tos/model-units.html">Model a domain with units</a></li>
+<li><a href="../../docs/how-tos/select-by-units.html">Select behavior by units</a></li>
 <li class="group">Keep it safe and maintainable</li>
 <li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
 <li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
@@ -118,8 +120,8 @@
 </nav>
 <main id="content">
 <h1 id="catch-mixed-up-units">Catch mixed-up units</h1>
-<p>Mixing cents with dollars, or a price per 1000 items with a price per item, is a bug that the compiler can find. A unit
-of <code>Decimal64Of</code> exists in compile time only.</p>
+<p>Mixing milligrams with millilitres, cents with dollars, or a price per 1000 items with a price per item, is a bug that the
+compiler can find. A unit of <code>Decimal64Of</code> exists in compile time only.</p>
 <pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.decimal64._
 <span class="k">import</span> java.math.<span class="t">RoundingMode</span>._
 
@@ -127,18 +129,48 @@ of <code>Decimal64Of</code> exists in compile time only.</p>
 <h2 id="declare-products">Declare products</h2>
 <p>One declaration gives a multiplication and both divisions:</p>
 <pre class="code"><code class="language-scala"><span class="k">object</span> <span class="t">Units</span> {
+  <span class="k">given</span> dose: <span class="t">UnitProduct</span>[<span class="s">&quot;mg/kg&quot;</span>, <span class="s">&quot;kg&quot;</span>, <span class="s">&quot;mg&quot;</span>] = <span class="t">UnitProduct</span>.of
+  <span class="k">given</span> volume: <span class="t">UnitProduct</span>[<span class="s">&quot;mg/mL&quot;</span>, <span class="s">&quot;mL&quot;</span>, <span class="s">&quot;mg&quot;</span>] = <span class="t">UnitProduct</span>.of
   <span class="k">given</span> cost: <span class="t">UnitProduct</span>[<span class="s">&quot;USD/1000 views&quot;</span>, <span class="s">&quot;1000 views&quot;</span>, <span class="s">&quot;USD&quot;</span>] = <span class="t">UnitProduct</span>.of
   <span class="k">given</span> views: <span class="t">UnitProduct</span>[<span class="s">&quot;1000 views&quot;</span>, <span class="s">&quot;views/1000 views&quot;</span>, <span class="s">&quot;views&quot;</span>] = <span class="t">UnitProduct</span>.of
   <span class="k">given</span> rate: <span class="t">UnitProduct</span>[<span class="s">&quot;USD&quot;</span>, <span class="s">&quot;EUR/USD&quot;</span>, <span class="s">&quot;EUR&quot;</span>] = <span class="t">UnitProduct</span>.of
 }
 
-<span class="k">import</span> <span class="t">Units</span>.<span class="k">given</span>
-
-<span class="k">val</span> thousand = <span class="t">Decimal64</span>.fromInt(<span class="n">1000</span>).as[<span class="s">&quot;views/1000 views&quot;</span>]</code></pre>
+<span class="k">import</span> <span class="t">Units</span>.<span class="k">given</span></code></pre>
+<h2 id="calculate-a-dose">Calculate a dose</h2>
+<p>A medicine is dosed by weight, and is sold as a liquid. The dose in mg is a product, and its volume in mL is a quotient:</p>
+<pre class="code"><code class="language-scala"><span class="k">val</span> weight = d(<span class="s">&quot;12.4&quot;</span>).as[<span class="s">&quot;kg&quot;</span>]
+<span class="k">val</span> dose = d(<span class="s">&quot;7.5&quot;</span>).as[<span class="s">&quot;mg/kg&quot;</span>] * weight
+<span class="k">val</span> volume = dose / d(<span class="s">&quot;40&quot;</span>).as[<span class="s">&quot;mg/mL&quot;</span>]</code></pre>
+<pre class="code"><code class="language-scala">println(d64<span class="s">&quot;$dose mg, $volume mL&quot;</span>)
+<span class="c">// 93 mg, 2.325 mL</span>
+println(volume.roundTo(d(<span class="s">&quot;0.1&quot;</span>).as[<span class="s">&quot;mL&quot;</span>], <span class="t">HALF_EVEN</span>).show) <span class="c">// the step of the syringe</span>
+<span class="c">// 2.3</span></code></pre>
+<p>Multiply by the concentration instead of dividing, and it isn't compiled:</p>
+<pre class="code"><code class="language-scala">dose * d(<span class="s">&quot;40&quot;</span>).as[<span class="s">&quot;mg/mL&quot;</span>]
+<span class="c">// error:</span>
+<span class="c">// cannot multiply numbers with units (&quot;mg&quot; : String) and (&quot;mg/mL&quot; : String), define a given UnitProduct for them.</span>
+<span class="c">// I found:</span>
+<span class="c">// </span>
+<span class="c">//     com.github.plokhotnyuk.jsoniter_scala.decimal64.CanMultiply.swapped[</span>
+<span class="c">//       (&quot;mg&quot; : String), (&quot;mg/mL&quot; : String), Any](</span>
+<span class="c">//       /* missing */</span>
+<span class="c">//         summon[</span>
+<span class="c">//           com.github.plokhotnyuk.jsoniter_scala.decimal64.UnitProduct[</span>
+<span class="c">//             (&quot;mg/mL&quot; : String), (&quot;mg&quot; : String), Any]</span>
+<span class="c">//         ]</span>
+<span class="c">//       ,</span>
+<span class="c">//     ???, ???)</span>
+<span class="c">// </span>
+<span class="c">// But no implicit values were found that match type com.github.plokhotnyuk.jsoniter_scala.decimal64.UnitProduct[(&quot;mg/mL&quot; : String),</span>
+<span class="c">//   (&quot;mg&quot; : String), Any].</span>
+<span class="c">// dose * d(&quot;40&quot;).as[&quot;mg/mL&quot;]</span>
+<span class="c">//                          ^</span></code></pre>
 <h2 id="convert-between-scales">Convert between scales</h2>
 <p>Bids in advertising are priced per 1000 views, but views are counted one by one. The factor has a unit too, so you can't
 multiply where you should divide:</p>
-<pre class="code"><code class="language-scala"><span class="k">val</span> bid = d(<span class="s">&quot;2.5&quot;</span>).as[<span class="s">&quot;USD/1000 views&quot;</span>]
+<pre class="code"><code class="language-scala"><span class="k">val</span> thousand = <span class="t">Decimal64</span>.fromInt(<span class="n">1000</span>).as[<span class="s">&quot;views/1000 views&quot;</span>]
+<span class="k">val</span> bid = d(<span class="s">&quot;2.5&quot;</span>).as[<span class="s">&quot;USD/1000 views&quot;</span>]
 <span class="k">val</span> views = <span class="t">Decimal64</span>.fromInt(<span class="n">120000</span>).as[<span class="s">&quot;views&quot;</span>]
 <span class="k">val</span> cost = bid * (views / thousand)</code></pre>
 <pre class="code"><code class="language-scala">println(cost.show)
@@ -157,28 +189,10 @@ multiply where you should divide:</p>
 <pre class="code"><code class="language-scala">println(cost.multiply(eurPerUsd, <span class="n">2</span>, <span class="t">HALF_EVEN</span>).show)
 <span class="c">// 276</span></code></pre>
 <p><code>cost * eurPerUsd * eurPerUsd</code> isn't compiled: <code>cannot multiply numbers with units &quot;EUR&quot; and &quot;EUR/USD&quot;, define a given UnitProduct for them</code>.</p>
-<h2 id="select-behavior-by-units">Select behavior by units</h2>
-<p>Yen have no cents. Keep such rules in a type class:</p>
-<pre class="code"><code class="language-scala"><span class="k">trait</span> <span class="t">Currency</span>[<span class="t">U</span>] {
-  <span class="k">def</span> digits: <span class="t">Int</span>
-}
-
-<span class="k">object</span> <span class="t">Currency</span> {
-  <span class="k">given</span> usd: <span class="t">Currency</span>[<span class="s">&quot;USD&quot;</span>] <span class="k">with</span> { <span class="k">def</span> digits = <span class="n">2</span> }
-  <span class="k">given</span> jpy: <span class="t">Currency</span>[<span class="s">&quot;JPY&quot;</span>] <span class="k">with</span> { <span class="k">def</span> digits = <span class="n">0</span> }
-}
-
-<span class="k">extension</span> [<span class="t">U</span>](x: <span class="t">Decimal64Of</span>[<span class="t">U</span>])
-  <span class="k">def</span> rounded(<span class="k">using</span> c: <span class="t">Currency</span>[<span class="t">U</span>]): <span class="t">Decimal64Of</span>[<span class="t">U</span>] = x.round(c.digits, <span class="t">HALF_EVEN</span>)
-  <span class="k">def</span> toMinorUnits(<span class="k">using</span> c: <span class="t">Currency</span>[<span class="t">U</span>]): <span class="t">Long</span> = x.toDecimal64.*(<span class="t">Decimal64</span>.fromUnscaled(<span class="n">1</span>, -c.digits)).toLongExact</code></pre>
-<pre class="code"><code class="language-scala">println(d(<span class="s">&quot;5&quot;</span>).as[<span class="s">&quot;USD&quot;</span>].toMinorUnits)
-<span class="c">// 500</span>
-println(d(<span class="s">&quot;500&quot;</span>).as[<span class="s">&quot;JPY&quot;</span>].toMinorUnits)
-<span class="c">// 500</span>
-println(d(<span class="s">&quot;1.005&quot;</span>).as[<span class="s">&quot;USD&quot;</span>].rounded.show)
-<span class="c">// 1</span></code></pre>
 <h2 id="keep-in-mind">Keep in mind</h2>
 <ul>
+<li>Matching by types of numbers isn't compiled, see <a href="select-by-units.html">how to select behavior by units</a></li>
+<li>Several currencies or measures need generic units, see <a href="model-units.html">how to model a domain</a></li>
 <li>Units aren't written to JSON. If a message has a field with the currency, check it before you call <code>as</code></li>
 <li>Declare types of results, and keep all products in one object, see
 <a href="../project/known-issues.html#units-of-decimal64of">known issues</a></li>
@@ -187,7 +201,7 @@ that inspired units of <code>Decimal64Of</code></li>
 </ul>
 
 <footer>
-<div class="siblings"><a href="../../docs/how-tos/round-decimals.html"><small>Previous</small>Round prices and amounts</a><a href="../../docs/how-tos/untrusted-input.html"><small>Next</small>Parse untrusted input safely</a></div>
+<div class="siblings"><a href="../../docs/how-tos/round-decimals.html"><small>Previous</small>Round amounts and measurements</a><a href="../../docs/how-tos/model-units.html"><small>Next</small>Model a domain with units</a></div>
 <a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/docs/how-tos/units.md">Improve this page</a>
 </footer>
 </main>
@@ -195,9 +209,9 @@ that inspired units of <code>Decimal64Of</code></li>
 <h2>On this page</h2>
 <ul>
 <li><a href="#declare-products">Declare products</a></li>
+<li><a href="#calculate-a-dose">Calculate a dose</a></li>
 <li><a href="#convert-between-scales">Convert between scales</a></li>
 <li><a href="#convert-currencies">Convert currencies</a></li>
-<li><a href="#select-behavior-by-units">Select behavior by units</a></li>
 <li><a href="#keep-in-mind">Keep in mind</a></li>
 </ul>
 </nav>

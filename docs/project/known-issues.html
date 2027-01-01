@@ -58,8 +58,10 @@
 <li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
 <li class="group">Calculate with decimals</li>
 <li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
-<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round amounts and measurements</a></li>
 <li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li><a href="../../docs/how-tos/model-units.html">Model a domain with units</a></li>
+<li><a href="../../docs/how-tos/select-by-units.html">Select behavior by units</a></li>
 <li class="group">Keep it safe and maintainable</li>
 <li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
 <li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
@@ -296,25 +298,9 @@ without a warning, when an implicit codec isn't found. Add the <code>iron-jsonit
 <p>The innermost <code>UnitProduct</code> is selected silently. Keep all of them in one object, where conflicts are errors, and
 declare types of results.</p>
 <h3 id="units-cant-be-matched-in-runtime">Units can't be matched in runtime</h3>
-<p><code>case x: Price</code> isn't compiled, and <code>inline x match</code> silently selects <code>case _</code>, so use <code>inline erasedValue[U] match</code>. Generic code with <code>ClassTag</code> or
-<code>isInstanceOf</code> accepts numbers with any unit, and even <code>Long</code> values. Instead of that:</p>
-<ul>
-<li>Select behavior by a type class when the unit is known in compile time. Name its instances:</li>
-</ul>
-<pre class="code"><code class="language-scala"><span class="k">trait</span> <span class="t">Label</span>[<span class="t">U</span>] { <span class="k">def</span> apply(x: <span class="t">Decimal64Of</span>[<span class="t">U</span>]): <span class="t">String</span> }
-
-<span class="k">object</span> <span class="t">Label</span> {
-  <span class="k">given</span> price: <span class="t">Label</span>[<span class="s">&quot;USD/item&quot;</span>] <span class="k">with</span> { <span class="k">def</span> apply(x: <span class="t">Price</span>): <span class="t">String</span> = <span class="s">&quot;$&quot;</span> + x.show + <span class="s">&quot; per item&quot;</span> }
-  <span class="k">given</span> quantity: <span class="t">Label</span>[<span class="s">&quot;item&quot;</span>] <span class="k">with</span> { <span class="k">def</span> apply(x: <span class="t">Quantity</span>): <span class="t">String</span> = x.show + <span class="s">&quot; pcs&quot;</span> }
-}
-
-<span class="k">extension</span> [<span class="t">U</span>](x: <span class="t">Decimal64Of</span>[<span class="t">U</span>]) <span class="k">def</span> label(<span class="k">using</span> l: <span class="t">Label</span>[<span class="t">U</span>]): <span class="t">String</span> = l(x)</code></pre>
-<pre class="code"><code class="language-scala">println(<span class="t">Decimal64</span>.fromInt(<span class="n">5</span>).as[<span class="s">&quot;item&quot;</span>].label)
-<span class="c">// 5 pcs</span></code></pre>
-<ul>
-<li>Keep one tag for many numbers with the same unit, or wrap each number by a class when units are mixed, see
-<a href="https://github.com/plokhotnyuk/jsoniter-scala/blob/master/jsoniter-scala-decimal64/shared/src/test/scala-3/com/github/plokhotnyuk/jsoniter_scala/decimal64/Decimal64OfSpec.scala">tested examples</a></li>
-</ul>
+<p><code>case x: Price</code> isn't compiled, and <code>inline x match</code> silently selects <code>case _</code>. Generic code with <code>ClassTag</code> or <code>isInstanceOf</code>
+accepts numbers with any unit, and even <code>Long</code> values. Use one of
+<a href="../how-tos/select-by-units.html">4 solutions</a> instead: a type class, an inline match by <code>erasedValue[U]</code>, a tag, or a wrapper.</p>
 <h3 id="sum-and-product-arent-compiled">sum and product aren't compiled</h3>
 <p>They need <code>Numeric</code>, that would allow multiplication of amounts by amounts. Use <code>total</code>, that returns the same unit, and
 doesn't box sums:</p>

@@ -58,8 +58,10 @@
 <li><a href="../../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
 <li class="group">Calculate with decimals</li>
 <li><a href="../../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
-<li><a href="../../docs/how-tos/round-decimals.html">Round prices and amounts</a></li>
+<li><a href="../../docs/how-tos/round-decimals.html">Round amounts and measurements</a></li>
 <li><a href="../../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li><a href="../../docs/how-tos/model-units.html">Model a domain with units</a></li>
+<li><a href="../../docs/how-tos/select-by-units.html">Select behavior by units</a></li>
 <li class="group">Keep it safe and maintainable</li>
 <li><a href="../../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
 <li><a href="../../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
@@ -140,7 +142,7 @@
 <span class="k">val</span> parcel = readFromString[<span class="t">Parcel</span>](<span class="s">&quot;&quot;&quot;{&quot;id&quot;:&quot;a1&quot;,&quot;width&quot;:30,&quot;height&quot;:25}&quot;&quot;&quot;</span>)</code></pre>
 <pre class="code"><code class="language-scala">println(writeToString(parcel.copy(note = <span class="t">Opt</span>(<span class="s">&quot;Ring twice&quot;</span>))))
 <span class="c">// {&quot;id&quot;:&quot;a1&quot;,&quot;width&quot;:30,&quot;height&quot;:25,&quot;note&quot;:&quot;Ring twice&quot;}</span></code></pre>
-<p>JSON is the same as with <code>Option</code>. But here <code>width</code> is stored as <code>int</code>, so there are no <code>Some</code> and boxed numbers.</p>
+<p>JSON is the same as with <code>Option</code>. But here <code>width</code> is stored as <code>Int</code>, so there are no <code>Some</code> and boxed numbers.</p>
 <h2 id="use-values">Use values</h2>
 <p>Methods have the same names as those of <code>Option</code>:</p>
 <pre class="code"><code class="language-scala"><span class="k">def</span> area(x: <span class="t">Parcel</span>): <span class="t">Opt</span>[<span class="t">Int</span>] = <span class="k">for</span> {
