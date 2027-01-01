@@ -1,15 +1,16 @@
 /* Backgrounds and lines are the same as in Scaladoc */
 :root {
-  --bg: #fcfcfc; --header-bg: #fcfcfc; --hover-bg: #f3f3f3; --text: #1d2329; --dim: #5b6670; --line: #e8e8e8; --code-bg: #f8f8f8; --accent: #b8291c; --bar: #8b97a3;
-  --keyword: #8a2b8f; --string: #1e6f3c; --number: #1454a8; --type: #0b6a78; --comment: #5b6670;
+  color-scheme: light dark;
+  --bg: light-dark(#fcfcfc, #1c1c1c); --header-bg: light-dark(#fcfcfc, #232323); --hover-bg: light-dark(#f3f3f3, #282828);
+  --text: light-dark(#1d2329, #dfe4e8); --dim: light-dark(#5b6670, #98a4af); --line: light-dark(#e8e8e8, #2e2e2e);
+  --code-bg: light-dark(#f8f8f8, #232323); --accent: light-dark(#b8291c, #ff8272); --bar: light-dark(#8b97a3, #71808e);
+  --keyword: light-dark(#8a2b8f, #d79ae0); --string: light-dark(#1e6f3c, #8fd0a0); --number: light-dark(#1454a8, #8dbcf5);
+  --type: light-dark(#0b6a78, #7fcbd6); --comment: light-dark(#5b6670, #98a4af);
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1c1c1c; --header-bg: #232323; --hover-bg: #282828; --text: #dfe4e8; --dim: #98a4af; --line: #2e2e2e; --code-bg: #232323; --accent: #ff8272; --bar: #71808e;
-    --keyword: #d79ae0; --string: #8fd0a0; --number: #8dbcf5; --type: #7fcbd6; --comment: #98a4af;
-  }
-}
+/* The selected theme, when it differs from the theme of the system */
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
 * { box-sizing: border-box; }
 html { scroll-padding-top: 4.5rem; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
@@ -23,10 +24,10 @@ header a { color: var(--text); text-decoration: none; }
 header nav { display: flex; align-items: center; gap: 1.5rem; }
 header nav a:hover, header nav a[aria-current] { color: var(--accent); }
 .menu-link { display: none; }
-.search-button { display: flex; align-items: center; gap: .4rem; min-height: 2rem; padding: 0; font: inherit; color: var(--text); background: none;
+.search-button, .theme-button { display: flex; align-items: center; gap: .4rem; min-height: 2rem; padding: 0; font: inherit; color: var(--text); background: none;
   border: 0; cursor: pointer; }
-.search-button:hover { color: var(--accent); }
-.search-button svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.search-button:hover, .theme-button:hover { color: var(--accent); }
+.search-button svg, .theme-button svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .search { width: min(42rem, calc(100vw - 1.5rem)); max-height: min(40rem, calc(100dvh - 4rem)); margin: 2rem auto auto; padding: 1rem; overflow: auto;
   color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; }
 .search::backdrop { background: rgb(0 0 0 / .45); }
@@ -140,9 +141,10 @@ footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--line
 }
 @media (max-width: 50rem) {
   header { gap: .5rem; padding: 0 1rem; }
-  header nav { gap: .9rem; font-size: .95rem; }
+  header nav { gap: .5rem; font-size: .9rem; }
   header nav a { padding: .4rem 0; }
-  .search-button { min-width: 2.2rem; justify-content: center; }
+  .search-button, .theme-button { min-width: 2rem; justify-content: center; }
+  .search-button { margin-right: -.6rem; } /* icons have own spaces around */
   .search-button span, header nav:has(.menu-link) a:nth-of-type(1) { display: none; } /* the menu has all docs */
   .search { margin-top: .75rem; }
   .columns, .single { padding: 0 1rem; }

@@ -97,7 +97,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 -d jsoniter-scala-docs/target/site
 
 After each edit build the site again, and refresh the page. The server can keep running.
 
-- Look at pages in light and dark modes of your system. If old colors are shown, reload the page without the cache
+- Look at pages in light and dark modes, they are switched by the button in the header. If old colors are shown, reload the page without the cache
 - Add new pages to `Menu.scala`, and new tutorials and how-tos to the `index.md` of their section too
 - Check that all pages fit screens of smartphones. Pass pages to get their screenshots, the script needs Chrome:
 

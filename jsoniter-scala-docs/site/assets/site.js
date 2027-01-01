@@ -327,3 +327,44 @@ if (comparisons.length > 0) {
   document.querySelector('header nav').prepend(button)
   document.body.append(dialog)
 }
+
+// Switches the theme. It is stored by the same key as in Scaladoc, and only when it differs from the theme of the system
+{
+  const key = 'use-dark-theme'
+  const root = document.documentElement
+  const systemDark = matchMedia('(prefers-color-scheme: dark)')
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'theme-button'
+  const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : systemDark.matches
+  const show = () => {
+    const title = 'Switch to ' + (isDark() ? 'light' : 'dark') + ' theme'
+    button.title = title
+    button.setAttribute('aria-label', title)
+    button.innerHTML = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">' + (isDark() ?
+      '<circle cx="10" cy="10" r="3.5"/><path d="M10 1.5v2M10 16.5v2M1.5 10h2M16.5 10h2M4 4l1.4 1.4M14.6 14.6L16 16M4 16l1.4-1.4M14.6 5.4L16 4"/>' :
+      '<path d="M17 11.5A7.2 7.2 0 1 1 8.5 3a5.7 5.7 0 0 0 8.5 8.5z" stroke-linejoin="round"/>') + '</svg>'
+  }
+  // Other tabs or Scaladoc could change the theme
+  const load = () => {
+    try {
+      root.dataset.theme = { true: 'dark', false: 'light' }[localStorage.getItem(key)] || ''
+    } catch (e) {} // the storage can be forbidden
+    show()
+  }
+  button.addEventListener('click', () => {
+    const dark = !isDark()
+    root.dataset.theme = dark === systemDark.matches ? '' : dark ? 'dark' : 'light'
+    try {
+      // Scaladoc in the frame is notified about changes of the storage
+      if (root.dataset.theme) localStorage.setItem(key, dark)
+      else localStorage.removeItem(key)
+    } catch (e) {}
+    show()
+  })
+  systemDark.addEventListener('change', show)
+  addEventListener('storage', load)
+  addEventListener('pageshow', load)
+  show()
+  document.querySelector('.search-button').after(button)
+}

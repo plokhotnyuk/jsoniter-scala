@@ -44,6 +44,7 @@ object Layout {
        |<link rel="icon" href="${page.root}assets/favicon.ico" sizes="32x32">
        |<link rel="icon" href="${page.root}assets/icon.svg" type="image/svg+xml">
        |<link rel="apple-touch-icon" href="${page.root}assets/apple-touch-icon.png">
+       |<script>try { document.documentElement.dataset.theme = { true: 'dark', false: 'light' }[localStorage.getItem('use-dark-theme')] || '' } catch (e) {}</script>
        |<link rel="stylesheet" href="${page.root}assets/style.css">
        |<script src="${page.root}assets/site.js" defer></script>
        |</head>

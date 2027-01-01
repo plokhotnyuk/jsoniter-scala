@@ -482,19 +482,37 @@ lazy val `jsoniter-scala-docs` = project
             val call = "$.get(href, function (data) {"
             if (!code.contains(call)) sys.error(s"No `$call` in $script, check if links work without the replacement")
             IO.write(script, code.replace(call, "fetch(href).then(r => r.text()).then(function (data) {"))
-            // Scaladoc stores the theme of the system on the first visit, and then doesn't follow its changes
+            // Scaladoc stores the theme of the system, and then doesn't follow its changes. Store only the selected theme that
+            // differs from it, and share it with pages of the site, see `site.js`
             val themeScript = apiDir / "scripts" / "theme.js"
             val themeCode = IO.read(themeScript)
-            val themeCall = "  toggleDarkTheme(initiallyDark);"
-            if (!themeCode.contains(themeCall)) sys.error(s"No `$themeCall` in $themeScript, check if dark mode works")
-            val newThemeCode =
-              themeCode.replace(themeCall, "  document.documentElement.classList.toggle(\"theme-dark\", initiallyDark);")
+            val newThemeCode = Seq(
+              "  toggleDarkTheme(initiallyDark);" ->
+                """  function showTheme() {
+                  |    const stored = supportsLocalStorage ? localStorage.getItem(settingKey) : null;
+                  |    currentlyDark = stored === null ? colorSchemePrefMql.matches : stored === "true";
+                  |    document.documentElement.classList.toggle("theme-dark", currentlyDark);
+                  |  }
+                  |  showTheme();
+                  |  window.addEventListener("storage", showTheme);
+                  |  window.addEventListener("pageshow", showTheme);""".stripMargin,
+              "supportsLocalStorage && localStorage.setItem(settingKey, isDark);" ->
+                """if (supportsLocalStorage) {
+                  |      if (isDark === colorSchemePrefMql.matches) localStorage.removeItem(settingKey);
+                  |      else localStorage.setItem(settingKey, isDark);
+                  |    }""".stripMargin,
+              "toggleDarkTheme(preferDark);" -> "showTheme();"
+            ).foldLeft(themeCode) { case (code, (from, to)) =>
+              if (!code.contains(from)) sys.error(s"No `$from` in $themeScript, check if dark mode works")
+              code.replace(from, to)
+            }
             IO.write(themeScript, newThemeCode)
             // Browsers show a white page until the theme and styles are loaded, so add the theme and its backgrounds to pages
             val themeTag = "<script type=\"text/javascript\" src=\"[^\"]*scripts/theme\\.js\"></script>".r
-            val themeStyle = "<style>:root{color-scheme:light;background:#fcfcfc}:root.theme-dark{color-scheme:dark;background:#1c1c1c}</style>"
+            val themeStyle = "<style>:root{color-scheme:light;background:#fcfcfc}:root.theme-dark{color-scheme:dark;background:#1c1c1c}" +
+              ":root.in-site #theme-toggle{display:none}</style>" // the site has own button
             // Shows the frame on pages of the site, see `.scaladoc` in `style.css`. Access to it is denied for local files
-            val showFrame = ";try { frameElement && frameElement.classList.add(\"ready\") } catch (e) {}"
+            val showFrame = ";try { if (frameElement) { frameElement.classList.add(\"ready\"); document.documentElement.classList.add(\"in-site\") } } catch (e) {}"
             val inlinedTheme = s"""<meta name="color-scheme" content="light dark">$themeStyle<script>$newThemeCode$showFrame</script>"""
             (apiDir ** "*.html").get.foreach { page =>
               val html = IO.read(page)

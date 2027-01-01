@@ -1,5 +1,5 @@
 #!/bin/bash
-# Checks the layout of all generated pages for smartphones and the search, and makes screenshots of pages that are passed as arguments:
+# Checks the layout of all generated pages for smartphones, the search, and the switch of themes, and makes screenshots of pages that are passed as arguments:
 #   ./check-layout.sh index.html docs/tutorials/getting-started.html
 # Pages are opened in iframes, because headless Chrome doesn't support windows that are narrower than 500 pixels.
 cd "$(dirname "$0")/target" || exit 1
@@ -44,6 +44,23 @@ input.dispatchEvent(new Event('input'))
 for (let i = 0; i < 50 && !doc.querySelector('.search li'); i++) await new Promise(resolve => setTimeout(resolve, 100))
 const links = [...doc.querySelectorAll('.search li a')].map(link => link.href)
 if (!links.some(link => link.includes('/api/')) || !links.some(link => link.includes('/docs/how-tos/'))) report.push('the search is broken')
+// The theme should be switched together with Scaladoc in the frame, and the theme of the system shouldn't be stored
+frame.style.cssText = 'width:1200px;height:800px'
+frame.src = '../site/docs/api/core.html'
+await new Promise(resolve => { frame.onload = resolve })
+const apiDoc = frame.contentDocument, api = apiDoc.querySelector('.scaladoc')
+const isReady = () => api.contentDocument && api.contentDocument.querySelector('#theme-toggle')
+for (let i = 0; i < 50 && !isReady(); i++) await new Promise(resolve => setTimeout(resolve, 100))
+const isDark = () => frame.contentWindow.getComputedStyle(apiDoc.body).backgroundColor === 'rgb(28, 28, 28)'
+const isApiDark = () => api.contentDocument.documentElement.classList.contains('theme-dark')
+const wasDark = isDark()
+for (const expected of [!wasDark, wasDark]) {
+  apiDoc.querySelector('.theme-button').click()
+  for (let i = 0; i < 50 && isApiDark() !== expected; i++) await new Promise(resolve => setTimeout(resolve, 100))
+  if (isDark() !== expected || isApiDark() !== expected) report.push('the switch of themes is broken')
+}
+if (localStorage.getItem('use-dark-theme') !== null) report.push('the theme of the system is stored')
+if (api.contentWindow.getComputedStyle(isReady()).display !== 'none') report.push('Scaladoc in the frame has own switch of themes')
 document.getElementById('report').textContent = 'REP' + 'ORT\n' + ([...new Set(report)].join('\n') || 'OK') + '\nEN' + 'D'
 </script>
 HTML
