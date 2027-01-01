@@ -1,11 +1,12 @@
+/* Backgrounds and lines are the same as in Scaladoc */
 :root {
-  --bg: #fff; --text: #1d2329; --dim: #5b6670; --line: #dfe3e7; --code-bg: #f5f6f8; --accent: #b8291c; --bar: #8b97a3;
+  --bg: #fcfcfc; --header-bg: #fcfcfc; --hover-bg: #f3f3f3; --text: #1d2329; --dim: #5b6670; --line: #e8e8e8; --code-bg: #f8f8f8; --accent: #b8291c; --bar: #8b97a3;
   --keyword: #8a2b8f; --string: #1e6f3c; --number: #1454a8; --type: #0b6a78; --comment: #5b6670;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #14181c; --text: #dfe4e8; --dim: #98a4af; --line: #2d343b; --code-bg: #1c2227; --accent: #ff8272; --bar: #71808e;
+    --bg: #1c1c1c; --header-bg: #232323; --hover-bg: #282828; --text: #dfe4e8; --dim: #98a4af; --line: #2e2e2e; --code-bg: #232323; --accent: #ff8272; --bar: #71808e;
     --keyword: #d79ae0; --string: #8fd0a0; --number: #8dbcf5; --type: #7fcbd6; --comment: #98a4af;
   }
 }
@@ -17,7 +18,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 .skip { position: absolute; left: -99rem; }
 .skip:focus { left: 1rem; top: .5rem; z-index: 2; background: var(--bg); padding: .5rem; }
 header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 1rem;
-  height: 3.5rem; padding: 0 1.5rem; background: var(--bg); border-bottom: 1px solid var(--line); }
+  height: 3.5rem; padding: 0 1.5rem; background: var(--header-bg); border-bottom: 1px solid var(--line); }
 header a { color: var(--text); text-decoration: none; }
 header nav { display: flex; align-items: center; gap: 1.5rem; }
 header nav a:hover, header nav a[aria-current] { color: var(--accent); }
@@ -37,7 +38,7 @@ header nav a:hover, header nav a[aria-current] { color: var(--accent); }
 .search ul { margin: 0; padding: 0; list-style: none; }
 .search li { margin: 0; border-top: 1px solid var(--line); }
 .search li a { display: block; padding: .6rem .4rem; color: var(--dim); font-size: .85rem; text-decoration: none; }
-.search li a:hover, .search li a:focus { background: var(--code-bg); }
+.search li a:hover, .search li a:focus { background: var(--hover-bg); }
 .search strong { margin-right: .4rem; font-size: 1rem; color: var(--accent); }
 .search small { display: block; font-size: .9rem; color: var(--text); overflow-wrap: anywhere; }
 .search small code { display: -webkit-box; padding: 0; overflow: hidden; font-size: .8rem; color: var(--dim); background: none; -webkit-box-orient: vertical;
@@ -48,7 +49,9 @@ header nav a:hover, header nav a[aria-current] { color: var(--accent); }
 .columns { display: grid; grid-template-columns: 17rem minmax(0, 46rem) 13rem; gap: 3rem; justify-content: center; padding: 0 1.5rem; }
 .columns.api { grid-template-columns: 17rem minmax(0, 1fr); justify-content: stretch; }
 .api main { padding-bottom: 1rem; }
-.scaladoc { display: block; width: 100%; height: calc(100vh - 14.5rem); min-height: 30rem; border: 1px solid var(--line); border-radius: 6px; }
+.scaladoc { display: block; width: 100%; height: calc(100vh - 14.5rem); min-height: 30rem; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
+/* Safari paints empty frames white in dark mode, so the frame is shown by the theme script of Scaladoc, or when it is loaded */
+@media (scripting: enabled) { .scaladoc:not(.ready) { visibility: hidden; } }
 .single { max-width: 76rem; margin: 0 auto; padding: 0 1.5rem; }
 .hero, .feature { display: grid; gap: 1rem 3rem; align-items: start; }
 .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 2rem 0 3rem; }
@@ -106,11 +109,11 @@ td code { overflow-wrap: normal; }
 .menu a[aria-current] { font-weight: 600; }
 .menu { padding-right: .75rem; border-right: 1px solid var(--line); height: calc(100vh - 3.5rem); overscroll-behavior: contain; scrollbar-width: thin; }
 .menu summary { padding: .45rem .6rem; font-size: 1rem; font-weight: 600; border-radius: 6px; cursor: pointer; }
-.menu summary:hover, .menu li a:hover { background: var(--code-bg); }
+.menu summary:hover, .menu li a:hover { background: var(--hover-bg); }
 .menu summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .menu details ul { margin: .15rem 0 1rem .9rem; border-left: 1px solid var(--line); }
 .menu li a { margin-left: -1px; padding: .3rem .6rem .3rem .8rem; border-left: 2px solid transparent; line-height: 1.4; border-radius: 0 6px 6px 0; }
-.menu li a[aria-current] { border-left-color: var(--accent); background: var(--code-bg); }
+.menu li a[aria-current] { border-left-color: var(--accent); background: var(--hover-bg); }
 .menu .group { padding: .9rem .6rem .2rem .8rem; font-size: .95rem; font-weight: 600; }
 .menu .close { display: none; }
 .list ul, .list ol { margin: 0; padding: 0; list-style: none; }

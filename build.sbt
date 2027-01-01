@@ -483,8 +483,20 @@ lazy val `jsoniter-scala-docs` = project
             val themeCode = IO.read(themeScript)
             val themeCall = "  toggleDarkTheme(initiallyDark);"
             if (!themeCode.contains(themeCall)) sys.error(s"No `$themeCall` in $themeScript, check if dark mode works")
-            IO.write(themeScript,
-              themeCode.replace(themeCall, "  document.documentElement.classList.toggle(\"theme-dark\", initiallyDark);"))
+            val newThemeCode =
+              themeCode.replace(themeCall, "  document.documentElement.classList.toggle(\"theme-dark\", initiallyDark);")
+            IO.write(themeScript, newThemeCode)
+            // Browsers show a white page until the theme and styles are loaded, so add the theme and its backgrounds to pages
+            val themeTag = "<script type=\"text/javascript\" src=\"[^\"]*scripts/theme\\.js\"></script>".r
+            val themeStyle = "<style>:root{color-scheme:light;background:#fcfcfc}:root.theme-dark{color-scheme:dark;background:#1c1c1c}</style>"
+            // Shows the frame on pages of the site, see `.scaladoc` in `style.css`. Access to it is denied for local files
+            val showFrame = ";try { frameElement && frameElement.classList.add(\"ready\") } catch (e) {}"
+            val inlinedTheme = s"""<meta name="color-scheme" content="light dark">$themeStyle<script>$newThemeCode$showFrame</script>"""
+            (apiDir ** "*.html").get.foreach { page =>
+              val html = IO.read(page)
+              if (themeTag.findAllIn(html).size != 1) sys.error(s"No script of the theme in $page, check if it blinks in dark mode")
+              IO.write(page, themeTag.replaceAllIn(html, java.util.regex.Matcher.quoteReplacement(inlinedTheme)))
+            }
             // Names and signatures for the search of the site
             val data = IO.read(apiDir / "scripts" / "searchData.js").stripPrefix("pages = ").trim.stripSuffix(";")
             if (!data.startsWith("[{")) sys.error(s"Unexpected format of data for the search in $apiDir")
