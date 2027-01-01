@@ -181,6 +181,7 @@ object Main {
     suite[ToLongExact],
     suite[ToPlainString],
     suite[ToScientificString],
+    suite[Total],
     suite[CollectInt],
     suite[CollectString],
     suite[CreateInt],

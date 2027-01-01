@@ -2471,6 +2471,91 @@ object Decimal64 extends Decimal64Units {
     z
   }
 
+  private[decimal64] def totalOfArray[U](xs: Array[Of[U]]): Of[U] = {
+    val len = xs.length
+    var i = 0
+    total(i < len, {
+      i += 1
+      xs(i - 1)
+    })
+  }
+
+  private[decimal64] def totalOfCollection[U](xs: IterableOnce[Of[U]]): Of[U] = {
+    val it = xs.iterator
+    total(it.hasNext, it.next())
+  }
+
+  // Rounds sums after each addition, but canonizes only the last one and results of `fastAdd`, which is called for rare sums. Others
+  // are kept as signed integers that are less than 2^53 by the absolute value and can have trailing zeros
+  private inline def total(inline hasNext: Boolean, inline next: Long): Long = {
+    var sum = 0.0
+    var e = 751 // is greater than exponents of sums
+    var z = 0L
+    var isUnpacked = true
+    while (hasNext) {
+      val x = next
+      val xh = (x >>> 32).toInt
+      val m = ((xh & 0x1FFFFF) * 4294967296.0 + unsigned(x.toInt)) * (1.0 - (xh >>> 31 << 1)) // signs are hard to predict
+      val de = (xh >>> 21 & 0x3FF) - e // is greater than 16 for large significands and non-finite values
+      var s = 0.0
+      if (de == 0 && {
+        s = m + sum
+        Math.abs(s) <= 9007199254740991.0
+      } || de > 0 && de <= 16 && {
+        s = m * dp(de)
+        Math.abs(s) <= 9007199254740991.0 && { // is exact then
+          s += sum
+          Math.abs(s) <= 9007199254740991.0
+        }
+      }) sum = s
+      else if (de < 0 && Math.abs(sum) > 1.0E15 && { // rounds the number to the last digit of the sum
+        val d = Math.min(-de, 18)
+        val pow10 = dp(d)
+        var t = Math.floor(m * dp(128 - d) + 0.5)
+        val r = m - t * pow10 // exact
+        val half = pow10 * 0.5
+        if (Math.abs(r) >= half) {
+          val odd = ((low32(t) + low32(sum)) & 1) != 0
+          if (r > half || r == half && odd) t += 1.0
+          else if (-half > r || -half == r && odd) t -= 1.0
+        }
+        s = sum + t
+        val abs = Math.abs(s)
+        abs > 1.0E15 && abs <= 9007199254740991.0 // other sums can have other number of digits to round
+      }) sum = s
+      else if (de < 0 && m != 0.0 && (sum == 0.0 || de >= -16 && {
+        s = sum * dp(-de)
+        Math.abs(s) <= 9007199254740991.0
+      }) && {
+        s += m
+        Math.abs(s) <= 9007199254740991.0
+      }) {
+        sum = s
+        e += de
+      } else {
+        z = fastAdd(packTotal(sum, e), x)
+        while ({
+          val zh = (z >>> 32).toInt
+          isUnpacked = (zh & 0x60000000) != 0x60000000 && (zh >>> 21 & 0x3FF) <= 750
+          !isUnpacked && hasNext
+        }) z = fastAdd(z, next)
+        if (isUnpacked) {
+          val zh = (z >>> 32).toInt
+          sum = ((zh & 0x1FFFFF) * 4294967296.0 + unsigned(z.toInt)) * (1.0 - (zh >>> 31 << 1))
+          e = zh >>> 21 & 0x3FF
+        }
+      }
+    }
+    if (isUnpacked) z = packTotal(sum, e)
+    z
+  }
+
+  private def packTotal(sum: Double, e: Int): Long = {
+    var sign = 0
+    if (sum < 0.0) sign = 0x80000000
+    packDouble(sign, Math.abs(sum), e)
+  }
+
   private def fastAdd(x: Long, y: Long): Long = {
     val xh = (x >>> 32).toInt
     val yh = (y >>> 32).toInt

@@ -2621,6 +2621,290 @@ object Decimal64 extends Decimal64Units {
   private inline def dropDigits(m: Long, digits: Int): Long =
     Math.multiplyHigh(m << 8, reciprocalOf10(digits) + 1L) >>> ((digits * 217706 >>> 16) + 7)
 
+  // Rounds sums after each addition, but canonizes only the last one. Others are kept as signed significands, which aren't greater
+  // than 10^16 by the absolute value and can have trailing zeros, with exponents that aren't greater than 750
+  private[decimal64] def totalOfArray[U](xs: Array[Of[U]]): Of[U] = {
+    val significandMask = 0x1FFFFFFFFFFFFFL
+    val largeMask = 0x6000000000000000L
+    val limit = 10000000000000000L
+    val len = xs.length
+    var i, fails = 0
+    var to = Math.min(len, 4) // first numbers give the minimal exponent for blocks
+    var z, sum = 0L
+    var e = 751 // is greater than exponents of sums, or is negative when the last sum is in `z`
+    while ({
+      while (i < to) {
+        val x = xs(i)
+        i += 1
+        var m = x & significandMask
+        val neg = x >> 63
+        var de = ((x >>> 53).toInt & 0x3FF) - e // is greater than 16 for large significands and non-finite values
+        var s = 0L
+        if (Integer.compareUnsigned(de, 16) <= 0 && m <= powerOf10(16 - de) && {
+          s = ((powerOf10(de) * m ^ neg) - neg) + sum
+          Math.abs(s) <= limit
+        }) sum = s
+        else {
+          if ((x & largeMask) == largeMask) {
+            m = largeSignificand(x)
+            de = ((x >>> 51).toInt & 0x3FF) - e // is greater than 0 for non-finite values
+          }
+          if (de < 0) { // rounds the number, then corrects the sum by the exact remainder, see comments in `addRounded`
+            m = (m ^ neg) - neg
+            val d = Math.min(-de, 17)
+            val pow10 = powerOf10(d)
+            val q = ((Math.multiplyHigh(m << 9, reciprocalOf10(d)) + 2L) >> ((d * 217706 >>> 16) + 7)) + 1L >> 1
+            val r = m - pow10 * q
+            s = q + sum
+            s += (r << 1) + pow10 - (s & 1L) >> 63
+          }
+          // Sums that are not in the range from 10^15 (exclusive) to 10^16 (inclusive) have other number of digits to round
+          if (de < 0 && java.lang.Long.compareUnsigned(Math.abs(s) - 1000000000000001L, 8999999999999999L) <= 0) sum = s
+          else {
+            z = addToTotal(unpackedBits(sum, e), x)
+            // Sums with infinity, NaN, or extreme exponents
+            while (exponentOf(z) > 750 && i < len) {
+              z = add(z, xs(i))
+              i += 1
+            }
+            sum = significandOf(z)
+            e = exponentOf(z)
+            if (e > 750) e = -1
+          }
+        }
+      }
+      i < len
+    }) {
+      to = len
+      if (len - i > 7) { // adds up to 128 numbers, then checks that all intermediate sums are exact
+        to = Math.min(len - i, 128) + i
+        var j = i
+        var ms, blockSum, absSum = 0L
+        var des = 0
+        while (j < to) {
+          val x = xs(j)
+          val m = x & significandMask
+          val neg = x >> 63
+          val de = ((x >>> 53).toInt & 0x3FF) - e
+          val pow10 = powerOf10(de)
+          blockSum += ((m ^ neg) - neg) * pow10
+          absSum += pow10 * m
+          ms |= m
+          des |= de
+          j += 1
+        }
+        // Differences of exponents are from 0 to 15, and scaled numbers are less than 2^56, so sums of them don't overflow,
+        // but can be too close to 2^63 for adding of the previous sum
+        if ((des & -16) == 0 && Math.multiplyHigh(ms << 8, powerOf10(des)) == 0L && limit - Math.abs(sum) >= absSum) {
+          sum += blockSum
+          i = to
+          fails = 0
+        } else { // increases the distance to the next block up to 8192 numbers
+          to = Math.min(len - i, 128 << fails) + i
+          fails = Math.min(fails + 1, 6)
+        }
+      }
+    }
+    if (e >= 0) z = packTotal(sum, e)
+    z
+  }
+
+  // Adds exactly until a sum needs rounding. This loop has no rounding to be compiled by HotSpot without allocation of the iterator
+  private[decimal64] def totalOfCollection[U](xs: IterableOnce[Of[U]]): Of[U] = {
+    val significandMask = 0x1FFFFFFFFFFFFFL
+    val limit = 10000000000000000L
+    val it = xs.iterator
+    var sum, x = 0L
+    var e = 751 // is greater than exponents of sums
+    var isExact = true
+    while (isExact && it.hasNext) {
+      x = it.next()
+      val m = x & significandMask
+      val neg = x >> 63
+      val de = ((x >>> 53).toInt & 0x3FF) - e // is greater than 16 for large significands and non-finite values
+      if (Integer.compareUnsigned(de, 16) <= 0 && m <= powerOf10(16 - de)) {
+        val s = ((powerOf10(de) * m ^ neg) - neg) + sum
+        isExact = Math.abs(s) <= limit
+        if (isExact) sum = s
+      } else if (m != 0L || (x & 0x6000000000000000L) == 0x6000000000000000L) { // zeros have any exponents
+        var s = 0L
+        isExact = de < 0 && (sum == 0L || de >= -16 && {
+          s = powerOf10(-de) * sum
+          Math.abs(sum) <= powerOf10(16 + de)
+        })
+        if (isExact) {
+          s += (m ^ neg) - neg
+          isExact = Math.abs(s) <= limit
+          if (isExact) {
+            sum = s
+            e += de
+          }
+        }
+      }
+    }
+    if (isExact) packTotal(sum, e)
+    else totalOfRest(addToTotal(unpackedBits(sum, e), x), it)
+  }
+
+  // The same as `totalOfArray`, but adds to the provided sum, has no blocks, and doesn't count numbers, because iterators can have
+  // more than 2^31 of them
+  @noinline
+  private def totalOfRest(bits: Long, it: Iterator[Long]): Long = {
+    val significandMask = 0x1FFFFFFFFFFFFFL
+    val largeMask = 0x6000000000000000L
+    val limit = 10000000000000000L
+    var z = bits
+    while (exponentOf(z) > 750 && it.hasNext) z = add(z, it.next())
+    var sum = significandOf(z)
+    var e = exponentOf(z)
+    if (e > 750) e = -1 // the last sum is in `z`
+    while (it.hasNext) {
+      val x = it.next()
+      var m = x & significandMask
+      val neg = x >> 63
+      var de = ((x >>> 53).toInt & 0x3FF) - e // is greater than 16 for large significands and non-finite values
+      var s = 0L
+      if (Integer.compareUnsigned(de, 16) <= 0 && m <= powerOf10(16 - de) && {
+        s = ((powerOf10(de) * m ^ neg) - neg) + sum
+        Math.abs(s) <= limit
+      }) sum = s
+      else {
+        if ((x & largeMask) == largeMask) {
+          m = largeSignificand(x)
+          de = ((x >>> 51).toInt & 0x3FF) - e // is greater than 0 for non-finite values
+        }
+        if (de < 0) { // rounds the number, then corrects the sum by the exact remainder, see comments in `addRounded`
+          m = (m ^ neg) - neg
+          val d = Math.min(-de, 17)
+          val pow10 = powerOf10(d)
+          val q = ((Math.multiplyHigh(m << 9, reciprocalOf10(d)) + 2L) >> ((d * 217706 >>> 16) + 7)) + 1L >> 1
+          val r = m - pow10 * q
+          s = q + sum
+          s += (r << 1) + pow10 - (s & 1L) >> 63
+        }
+        // Sums that are not in the range from 10^15 (exclusive) to 10^16 (inclusive) have other number of digits to round
+        if (de < 0 && java.lang.Long.compareUnsigned(Math.abs(s) - 1000000000000001L, 8999999999999999L) <= 0) sum = s
+        else {
+          z = addToTotal(unpackedBits(sum, e), x)
+          // Sums with infinity, NaN, or extreme exponents
+          while (exponentOf(z) > 750 && it.hasNext) z = add(z, it.next())
+          sum = significandOf(z)
+          e = exponentOf(z)
+          if (e > 750) e = -1
+        }
+      }
+    }
+    if (e >= 0) z = packTotal(sum, e)
+    z
+  }
+
+  private def packTotal(sum: Long, e: Int): Long = pack(sum & 0x8000000000000000L, Math.abs(sum), e)
+
+  // Packs without removing of trailing zeros
+  private inline def unpackedBits(sum: Long, e: Int): Long = {
+    val m = Math.abs(sum)
+    val sign = sum & 0x8000000000000000L
+    if (m < 0x20000000000000L) e.toLong << 53 | m | sign
+    else e.toLong << 51 | m & 0x7FFFFFFFFFFFFL | sign | 0x6000000000000000L
+  }
+
+  // Returns a signed significand, requires a finite number
+  private inline def significandOf(x: Long): Long = {
+    var m = x & 0x1FFFFFFFFFFFFFL
+    if ((x & 0x6000000000000000L) == 0x6000000000000000L) m = largeSignificand(x)
+    val neg = x >> 63
+    (m ^ neg) - neg
+  }
+
+  // Returns values that are greater than 767 for non-finite numbers
+  private inline def exponentOf(x: Long): Int = {
+    var offset = 53
+    if ((x & 0x6000000000000000L) == 0x6000000000000000L) offset = 51
+    (x >>> offset).toInt & 0x3FF
+  }
+
+  // Adds a number to the sum from `unpackedBits` without removing of trailing zeros. Changes the exponent of the sum or swaps
+  // arguments until they can be added exactly or the number can be rounded to the last digit of the sum
+  @noinline
+  private def addToTotal(bits: Long, x: Long): Long = {
+    val limit = 10000000000000000L
+    val smallestLong = 1000000000000000L
+    val inverseOf10 = 7378697629483820647L // to divide positive longs by 10
+    var sum = significandOf(bits)
+    var m = significandOf(x)
+    var e = exponentOf(bits)
+    var e1 = exponentOf(x)
+    if (e1 > 750) return add(packTotal(sum, e), x)
+    while ({
+      var de = e - e1
+      if (de > 0) {
+        val d = Math.min(de, 17)
+        val pow10 = powerOf10(d)
+        val q = ((Math.multiplyHigh(m << 9, reciprocalOf10(d)) + 2L) >> ((d * 217706 >>> 16) + 7)) + 1L >> 1
+        var r = m - pow10 * q
+        var s = q + sum
+        val correction = (r << 1) + pow10 - (s & 1L) >> 63
+        s += correction
+        val abs = Math.abs(s)
+        val sign = s >> 63
+        r = ((pow10 & correction) + r ^ sign) - sign // the exact remainder, is positive if the exact sum is greater than `abs`
+        if (m == 0L) false
+        else if (sum == 0L) {
+          sum = m
+          e = e1
+          false
+        } else if (abs > limit) { // rounds to 16 digits using the remainder to avoid double rounding
+          var q10 = Math.multiplyHigh(abs, inverseOf10) >>> 2
+          val digit = abs - q10 * 10L
+          if (digit > 5L || digit == 5L && (r > 0L || r == 0L && (q10 & 1L) != 0L)) q10 += 1L
+          sum = (q10 ^ sign) - sign
+          e += 1
+          false
+        } else if (abs > smallestLong || abs == smallestLong && r >= 0L) {
+          sum = s
+          false
+        } else if (de > 16 && Math.abs(m) <= powerOf10(Math.min(de - 17, 16))) false // is less than 0.1 of the last possible digit
+        else { // adds trailing zeros to the sum
+          val absSum = Math.abs(sum)
+          var k = 1 // leading digits are cancelled
+          if (absSum <= smallestLong) {
+            // See comments in `addFinite`
+            k = Math.min(Math.multiplyHigh(0x4342000000000000L - java.lang.Double.doubleToRawLongBits(absSum.toDouble), 1233L).toInt, de)
+            if (powerOf10(k) * absSum > limit) k -= 1
+          }
+          sum *= powerOf10(k)
+          e -= k
+          true
+        }
+      } else {
+        de = -de
+        if (de <= 16 && Math.abs(m) <= powerOf10(16 - de)) { // the sum is exact, see comments in `packSum`
+          sum += powerOf10(de) * m
+          val t = Math.abs(sum) + 5L
+          if (t > 10000000000000005L) {
+            var q = Math.multiplyHigh(t, inverseOf10) >>> 2
+            if (q * 10L == t) q &= -2L
+            val sign = sum >> 63
+            sum = (q ^ sign) - sign
+            e += 1
+          }
+          false
+        } else if (m == 0L) false
+        else {
+          val number = m
+          m = sum
+          sum = number
+          de = e
+          e = e1
+          e1 = de
+          true
+        }
+      }
+    }) ()
+    if (e > 750) packTotal(sum, e)
+    else unpackedBits(sum, e)
+  }
+
   private def add(x: Long, y: Long): Long = {
     val significandMask = 0x1FFFFFFFFFFFFFL
     val largeMask = 0x6000000000000000L

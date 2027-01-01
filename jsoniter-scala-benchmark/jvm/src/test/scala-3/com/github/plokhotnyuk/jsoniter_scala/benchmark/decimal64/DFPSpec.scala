@@ -35,6 +35,7 @@ class DFPSpec extends Decimal64SpecBase {
       checkAll(new Multiply)(b => canonizedBits(b.dfp()) shouldBe bits(b.decimal64()))
       checkAll(new Divide)(b => canonizedBits(b.dfp()) shouldBe bits(b.decimal64()))
       checkAll(new Fma)(b => canonizedBits(b.dfp()) shouldBe bits(b.decimal64()))
+      checkAll(new Total)(b => canonizedBits(Array(b.dfp())) shouldBe Seq(b.decimal64()))
       checkAll(new Round)(b => canonizedBits(b.dfp()) shouldBe bits(b.decimal64()))
       checkAll(new RoundTo)(b => canonizedBits(b.dfp()) shouldBe bits(b.decimal64()))
       checkAll(new Min)(b => canonizedBits(b.dfp()) shouldBe bits(b.decimal64()))

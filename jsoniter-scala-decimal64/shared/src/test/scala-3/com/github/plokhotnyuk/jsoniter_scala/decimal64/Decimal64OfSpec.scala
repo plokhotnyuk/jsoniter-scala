@@ -259,6 +259,37 @@ class Decimal64OfSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyC
         xs.map(Quantity[Item](_)).total.toDecimal64 shouldBe expected
         xs.map(Quantity[Item](_)).toArray.total.toDecimal64 shouldBe expected
       }
+      // Sums that exceed 16 digits, get other scales, and are short again
+      val genShort = Gen.zip(Gen.choose(-9999L, 9999L), Gen.choose(-4, 6)).map { case (m, s) => Decimal64.fromUnscaled(m, s) }
+      forAll(Gen.listOf(genShort), genNumber, Gen.listOf(genShort), minSuccessful(1000)) { (xs, y, zs) =>
+        val ys = xs ++ (y :: zs)
+        val expected = ys.sum
+        ys.total shouldBe expected
+        ys.toArray.total shouldBe expected
+        xs.total shouldBe xs.sum
+        xs.toArray.total shouldBe xs.sum
+      }
+      val max = Decimal64.fromString("9.999999999999999E+384")
+      val min = Decimal64.fromString("1E-398")
+      val limit = Decimal64.fromUnscaled(9007199254740991L, 0) // the greatest odd significand below 2^53
+      val big = Decimal64.fromString("7.2E+16") // 128 such numbers are less than 2^63, but their sum with `first` isn't
+      val first = List(Decimal64.fromLong(8000000000000001L), Decimal64.Zero, Decimal64.Zero, Decimal64.Zero)
+      List(
+        first ++ List.fill(128)(big), first.map(-_) ++ List.fill(128)(-big), first ++ List.fill(64)(List(big, -big)).flatten,
+        List(limit, limit), List(limit, Decimal64.fromLong(992800745259009L)), List(limit, Decimal64.fromLong(992800745259010L), Decimal64.One),
+        List(max, max), List(min, min),
+        List(max, min), List(Decimal64.One, -Decimal64.One, min),
+        List(Decimal64.NaN), List(Decimal64.One, Decimal64.PositiveInfinity, Decimal64.NegativeInfinity, Decimal64.One),
+        List(Decimal64.fromString("12.34"), min, Decimal64.One, Decimal64.fromString("1E-18"), Decimal64.fromString("0.01")),
+        List(Decimal64.One, Decimal64.fromString("1E+17"), Decimal64.fromString("-1E+17"), Decimal64.One),
+        List(Decimal64.fromString("1E+30"), -Decimal64.One, Decimal64.fromString("-1E+30"), Decimal64.One, min),
+        List(Decimal64.One, Decimal64.fromString("-1E-16"), Decimal64.fromString("-5E-17"), Decimal64.fromString("-4E-17")),
+        List(max, Decimal64.fromString("-1E+368"), Decimal64.One), List(Decimal64.fromString("1E+380"), Decimal64.fromString("1E+369")),
+        List(Decimal64.NegativeInfinity, Decimal64.One), List(Decimal64.fromUnscaled(1, -16), Decimal64.One, -Decimal64.One)
+      ).foreach { xs =>
+        xs.total shouldBe xs.sum
+        xs.toArray.total shouldBe xs.sum
+      }
     }
     "select behavior by units instead of matching by types of numbers" in {
       val price = Price[EUR, Item](19.99)

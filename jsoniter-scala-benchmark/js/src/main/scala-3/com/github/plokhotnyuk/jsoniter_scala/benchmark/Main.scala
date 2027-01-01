@@ -1923,6 +1923,14 @@ object Main {
       B("decimal64")(benchmark.decimal64())
     ))
   }, {
+    val benchmark = new Total { size = 512; setup() }
+    GS(S(s"$packageName.decimal64.Total")(
+      B("bigDecimal")(benchmark.bigDecimal()),
+      B("decimal64")(benchmark.decimal64()),
+      B("primitiveDouble")(benchmark.primitiveDouble()),
+      B("javaBigDecimal")(benchmark.javaBigDecimal())
+    ))
+  }, {
     val benchmark = new CollectInt { size = 512; setup() }
     GS(S(s"$packageName.opt.CollectInt")(
       B("opt")(benchmark.opt()),
