@@ -10,7 +10,7 @@ import com.github.plokhotnyuk.jsoniter_scala.opt._
 
 case class Banner(id: Opt[String] = Opt.empty, w: Opt[Int] = Opt.empty, h: Opt[Int] = Opt.empty)
 
-given JsonValueCodec[Banner] = JsonCodecMaker.make
+implicit val bannerCodec: JsonValueCodec[Banner] = JsonCodecMaker.make
 
 def area(x: Banner): Int = x.w.getOrElse(0) * x.h.getOrElse(0)
 ```

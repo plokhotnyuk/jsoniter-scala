@@ -7,6 +7,9 @@ Serialize orders of a small shop to JSON and parse them back, with one line of c
 - JDK 11 or later
 - [Scala CLI](https://scala-cli.virtuslab.org/install) to run the code as a script
 
+Most examples of the docs are accepted by Scala 2 too. `(using codec)` in calls needs Scala 2.13.9 or later, or write
+`(codec)` instead.
+
 Create the `getting-started.sc` file, and add all snippets below to it one after another.
 
 ## Add dependencies
@@ -51,11 +54,14 @@ Have only a sample of JSON? [quicktype](https://app.quicktype.io/) or
 ## Derive a codec
 
 ```scala mdoc:silent
-given JsonValueCodec[Order] = JsonCodecMaker.make
+implicit val orderCodec: JsonValueCodec[Order] = JsonCodecMaker.make
 ```
 
 This line generates code that parses and serializes `Order` with all types nested in it. Only the type that you pass
 to parsing and serialization routines needs a codec, so don't define codecs for `Item` and `Product`.
+
+`given` works too, but it is lazy, and that [can cause deadlocks](../how-tos/performance.md#define-only-top-level-codecs) in
+complex code.
 
 ## Serialize
 
@@ -128,7 +134,7 @@ import java.time.Duration
 
 case class Recipe(dish: String, ingredients: Map[String, BigDecimal], time: Duration)
 
-given recipeCodec: JsonValueCodec[Recipe] = JsonCodecMaker.make
+implicit val recipeCodec: JsonValueCodec[Recipe] = JsonCodecMaker.make
 
 val pancakes = Recipe("Pancakes", Map("eggs" -> 2, "milk, l" -> BigDecimal("0.5")), Duration.ofMinutes(20))
 ```

@@ -30,9 +30,9 @@ case class Folder(files: List[File])
 case class File(name: String, folder: Option[Folder])
 
 object UnsafeCodecs {
-  given folderCodec: JsonValueCodec[Folder] = JsonCodecMaker.make
+  implicit val folderCodec: JsonValueCodec[Folder] = JsonCodecMaker.make
 
-  given fileCodec: JsonValueCodec[File] = JsonCodecMaker.make
+  implicit val fileCodec: JsonValueCodec[File] = JsonCodecMaker.make
 }
 ```
 
@@ -97,7 +97,7 @@ object Configs {
 
 case class Item(itemId: Int = 1)
 
-given JsonValueCodec[Item] = JsonCodecMaker.make(Configs.snakeCase)
+implicit val itemCodec: JsonValueCodec[Item] = JsonCodecMaker.make(Configs.snakeCase)
 ```
 
 ```scala mdoc
@@ -127,7 +127,7 @@ object Version {
   @named("8.09") case object `8.09` extends Version("8.09")
 }
 
-given JsonValueCodec[Version] = JsonCodecMaker.makeWithoutDiscriminator
+implicit val versionCodec: JsonValueCodec[Version] = JsonCodecMaker.makeWithoutDiscriminator
 ```
 
 ```scala mdoc
@@ -137,7 +137,7 @@ println(writeToString[Version](Version.`8.10`))
 ### Methods that generate codecs duplicate them
 
 `implicit def` and `inline given` methods create a new codec for each usage, sometimes without a warning. Use `def`, and
-define each codec explicitly: `given JsonValueCodec[NodeId] = taggedCodec(...)`.
+define each codec explicitly: `implicit val nodeIdCodec: JsonValueCodec[NodeId] = taggedCodec(...)`.
 
 ### Java enums on Scala.js
 
@@ -164,13 +164,13 @@ module kind`. Use Scala 2.13, or Wasm with a JS host (`ModuleKind.ESModule`).
 
 ### Anonymous codecs of generic types conflict
 
-The compiler gives the same name to anonymous codecs of one generic type: `Conflicting definitions`. Name them:
+The compiler gives the same name to anonymous `given` codecs of one generic type: `Conflicting definitions`. Name them:
 
 ```scala mdoc:silent
 case class Result[T](data: T)
 
-given textResultCodec: JsonValueCodec[Result[String]] = JsonCodecMaker.make
-given numberResultCodec: JsonValueCodec[Result[Int]] = JsonCodecMaker.make
+implicit val textResultCodec: JsonValueCodec[Result[String]] = JsonCodecMaker.make
+implicit val numberResultCodec: JsonValueCodec[Result[Int]] = JsonCodecMaker.make
 ```
 
 ### Union types
@@ -185,14 +185,14 @@ where other types are redundant (`List[Int] | Seq[Int]`). Define
   `-Yexplicit-nulls` option:
 
 ```scala mdoc:silent
-given JsonValueCodec[LocalDate | Null] = JsonCodecMaker.make[LocalDate | Null]
+implicit val localDateCodec: JsonValueCodec[LocalDate | Null] = JsonCodecMaker.make[LocalDate | Null]
 ```
 
 - Types with several empty values, like `Option[T] | Null`, `Option[T | Null]`, or `Opt[Option[T]]`, aren't derived,
   because all of them are the same `null` in JSON. Only encoding-only codecs support them. Use only one of `Option[T]`, `T | Null`, or `Opt[T]`
 - `null` is read and written without calling a custom codec of `T`, and missing fields are `null`. If that codec handles
   `null` itself, like codecs of JSON ASTs, define it for the union too:
-  `given JsonValueCodec[Json | Null] = jsonCodec.asInstanceOf[JsonValueCodec[Json | Null]]`
+  `implicit val nullableJsonCodec: JsonValueCodec[Json | Null] = jsonCodec.asInstanceOf[JsonValueCodec[Json | Null]]`
 - Custom codecs for opaque types and value classes should write their empty values not as `null`, to be distinguished in
   unions with `Null`
 
@@ -235,7 +235,7 @@ import io.github.iltotore.iron.jsoniter.given
 It has no codecs for keys of maps, so define them:
 
 ```scala mdoc:silent
-given JsonKeyCodec[Int :| Positive] = new JsonKeyCodec[Int :| Positive] {
+implicit val positiveKeyCodec: JsonKeyCodec[Int :| Positive] = new JsonKeyCodec[Int :| Positive] {
   def decodeKey(in: JsonReader): Int :| Positive = in.readKeyAsInt().refineEither[Positive].fold(in.decodeError, identity)
 
   def encodeKey(x: Int :| Positive, out: JsonWriter): Unit = out.writeKey(x)

@@ -26,12 +26,12 @@ import scala.{specialized => sp}
 /**
   * A codec for both JSON values and JSON keys of type `A`.
   *
-  * BEWARE: `JsonCodec[A]` can hit a JDK scalability bottleneck of type checks for classes with multiple interfaces,
-  * so use it sparingly. For details see:
+  * Prefer separate codecs for JDK 22 and for versions before 21.0.8, including all updates of JDK 11 and 17. Type checks
+  * of classes with multiple interfaces don't scale there when many threads check the same class for different interfaces.
+  * It is [[https://bugs.openjdk.org/browse/JDK-8180450 fixed]] in JDK 21.0.8 and 23 for x86-64 and AArch64, and in JDK 24
+  * for other CPUs. For details see:
   *
   *   - [[https://www.youtube.com/watch?v=PxcO3WHqmng]]
-  *   - [[https://bugs.openjdk.org/browse/JDK-8180450]]
-  *   - [[https://github.com/netty/netty/search?q=JDK-8180450&type=issues]]
   *   - [[https://redhatperf.github.io/post/type-check-scalability-issue]]
   *   - [[https://netflixtechblog.com/seeing-through-hardware-counters-a-journey-to-threefold-performance-increase-2721924a2822]]
   */

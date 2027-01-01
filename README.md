@@ -14,7 +14,7 @@ import com.github.plokhotnyuk.jsoniter_scala.macros._
 case class Device(id: Int, model: String)
 case class User(name: String, devices: Seq[Device])
 
-given JsonValueCodec[User] = JsonCodecMaker.make
+implicit val userCodec: JsonValueCodec[User] = JsonCodecMaker.make
 
 val user = readFromString[User](
   """{"name":"John","devices":[{"id":1,"model":"HTC One X"}]}""")
@@ -48,8 +48,7 @@ libraryDependencies ++= Seq(
 )
 ```
 
-Use `%%%` instead of `%%` for Scala.js and Scala Native. In Scala 2 write `implicit val codec: JsonValueCodec[User]`
-instead of `given`.
+Use `%%%` instead of `%%` for Scala.js and Scala Native.
 
 ## Find what you need
 

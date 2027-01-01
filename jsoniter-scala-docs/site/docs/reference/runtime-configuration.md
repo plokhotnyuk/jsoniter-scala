@@ -23,7 +23,7 @@ import com.github.plokhotnyuk.jsoniter_scala.macros._
 | `maxCharBufSize` | 4194304 | Maximum size of that buffer, so also of parsed strings, up to 2147483645 |
 
 ```scala mdoc:silent
-given JsonValueCodec[List[Int]] = JsonCodecMaker.make
+implicit val intsCodec: JsonValueCodec[List[Int]] = JsonCodecMaker.make
 
 val shortErrors = ReaderConfig.withAppendHexDumpToParseException(false)
 ```

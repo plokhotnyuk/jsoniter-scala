@@ -29,9 +29,12 @@ import com.github.plokhotnyuk.jsoniter_scala.macros._
 ## Compare results
 
 ```scala mdoc:silent
-enum Status:
-  case Active
-  case Blocked(untilYear: Int)
+sealed trait Status
+
+object Status {
+  case object Active extends Status
+  case class Blocked(untilYear: Int) extends Status
+}
 
 case class Account(userId: Int, status: Status, tags: List[String] = Nil, note: Option[String] = None)
 

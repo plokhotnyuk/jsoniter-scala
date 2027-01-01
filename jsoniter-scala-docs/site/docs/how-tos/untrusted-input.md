@@ -29,7 +29,7 @@ import com.github.plokhotnyuk.jsoniter_scala.macros._
 ```scala mdoc:silent
 case class Vote(user: String, choices: Set[Int])
 
-given JsonValueCodec[Vote] = JsonCodecMaker.make(CodecMakerConfig
+implicit val voteCodec: JsonValueCodec[Vote] = JsonCodecMaker.make(CodecMakerConfig
   .withSetMaxInsertNumber(10)
   .withSkipUnexpectedFields(false))
 

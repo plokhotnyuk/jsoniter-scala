@@ -15,7 +15,7 @@ import com.github.plokhotnyuk.jsoniter_scala.macros._
 ```scala mdoc:silent
 case class Point(x: Double, y: Double)
 
-given JsonValueCodec[Point] = new JsonValueCodec[Point] {
+implicit val pointCodec: JsonValueCodec[Point] = new JsonValueCodec[Point] {
   def decodeValue(in: JsonReader, default: Point): Point =
     if (in.isNextToken('[')) {
       val x = in.readDouble()
@@ -41,7 +41,7 @@ Derived codecs use implicit custom ones:
 ```scala mdoc:silent
 case class Shape(name: String, points: List[Point])
 
-given JsonValueCodec[Shape] = JsonCodecMaker.make
+implicit val shapeCodec: JsonValueCodec[Shape] = JsonCodecMaker.make
 ```
 
 ```scala mdoc
@@ -59,21 +59,22 @@ println(readFromString[Shape]("""{"name":"dot","points":[[1,2]]}"""))
 ```scala mdoc:silent
 case class UserId(value: Long)
 
-given JsonKeyCodec[UserId] = new JsonKeyCodec[UserId] {
+implicit val userIdKeyCodec: JsonKeyCodec[UserId] = new JsonKeyCodec[UserId] {
   def decodeKey(in: JsonReader): UserId = UserId(in.readKeyAsLong())
 
   def encodeKey(id: UserId, out: JsonWriter): Unit = out.writeKey(id.value)
 }
 
-given JsonValueCodec[Map[UserId, String]] = JsonCodecMaker.make
+implicit val usersByIdCodec: JsonValueCodec[Map[UserId, String]] = JsonCodecMaker.make
 ```
 
 ```scala mdoc
 println(writeToString(Map(UserId(1) -> "John")))
 ```
 
-`JsonCodec` combines both traits, but it can slow down programs with many threads because of
-[a JDK issue](https://bugs.openjdk.org/browse/JDK-8180450), so prefer separate codecs.
+`JsonCodec` combines both traits. Prefer separate codecs for JDK 22 and for versions before 21.0.8, including JDK 11 and 17,
+where it can slow down programs with many threads because of [an issue](https://bugs.openjdk.org/browse/JDK-8180450), that
+is fixed in later versions.
 
 ## Values
 

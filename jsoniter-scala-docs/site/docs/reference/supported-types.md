@@ -88,8 +88,8 @@ println(table(
   row("Option[Int]; for None", None: Option[Int]),
   row("Opt[Int]; for Opt.empty", Opt.empty[Int], JsonCodecMaker.make[Opt[Int]]),
   row("Either[String, Int]", Right(1): Either[String, Int], {
-    given JsonValueCodec[Either[String, Int]] = JsonCodecMaker.make
-    summon
+    implicit val eitherCodec: JsonValueCodec[Either[String, Int]] = JsonCodecMaker.make
+    eitherCodec
   })
 ))
 ```
@@ -117,13 +117,16 @@ println(writeToString(Device(1, "X"))(using JsonCodecMaker.make))
 enum Color extends java.lang.Enum[Color]:
   case Red, Green
 
-enum Shape:
-  case Circle(radius: Double)
-  case Point
+sealed trait Shape
+
+object Shape {
+  case class Circle(radius: Double) extends Shape
+  case object Point extends Shape
+}
 
 println(writeToString(List(Color.Red, Color.Green))(using JsonCodecMaker.make))
-println(writeToString(List(Shape.Circle(1.5), Shape.Point))(using JsonCodecMaker.make))
-println(writeToString(List(Shape.Circle(1.5), Shape.Point))(using JsonCodecMaker.makeWithoutDiscriminator))
+println(writeToString(List[Shape](Shape.Circle(1.5), Shape.Point))(using JsonCodecMaker.make))
+println(writeToString(List[Shape](Shape.Circle(1.5), Shape.Point))(using JsonCodecMaker.makeWithoutDiscriminator))
 ```
 
 - Java enums, Scala 3 enums that extend `java.lang.Enum`, and `scala.Enumeration` values are strings

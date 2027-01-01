@@ -92,6 +92,6 @@ New to jsoniter-scala? Start with [tutorials](../tutorials/index.md).
 - [Run benchmarks](run-benchmarks.md)\
   Get numbers on your hardware, and find reasons by profilers.
 - [Squeeze more performance](performance.md)\
-  Select faster input, buffers, types, and options.
+  Make messages shorter, and select faster types, buffers, and options.
 
 </div>

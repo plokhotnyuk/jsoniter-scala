@@ -29,8 +29,8 @@ case class Request(name: String)
 
 case class Response(greeting: String)
 
-given JsonValueCodec[Request] = JsonCodecMaker.make
-given JsonValueCodec[Response] = JsonCodecMaker.make
+implicit val requestCodec: JsonValueCodec[Request] = JsonCodecMaker.make
+implicit val responseCodec: JsonValueCodec[Response] = JsonCodecMaker.make
 
 val config = ReaderConfig.withAppendHexDumpToParseException(false)
 

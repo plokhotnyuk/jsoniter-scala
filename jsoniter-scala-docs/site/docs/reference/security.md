@@ -56,7 +56,7 @@ final class LimitedInputStream(in: InputStream, limit: Long) extends InputStream
   }
 }
 
-given JsonValueCodec[List[Int]] = JsonCodecMaker.make
+implicit val intsCodec: JsonValueCodec[List[Int]] = JsonCodecMaker.make
 
 val in = new LimitedInputStream(new ByteArrayInputStream("[1,2,3,4,5]".getBytes), 10)
 ```
@@ -77,7 +77,7 @@ accepted:
 ```scala mdoc:silent
 case class User(id: Int)
 
-given JsonValueCodec[User] = JsonCodecMaker.make
+implicit val userCodec: JsonValueCodec[User] = JsonCodecMaker.make
 ```
 
 ```scala mdoc

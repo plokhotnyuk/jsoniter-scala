@@ -76,7 +76,7 @@ Results in JSON can be plotted by [JMH Visualizer](https://jmh.morethan.io/).
 | Which methods are slow? | `-prof async` | Linux and macOS, needs [async-profiler](https://github.com/async-profiler/async-profiler) |
 | What happened in JVM? | `-prof jfr` | Everywhere |
 | Does CPU wait for memory, or mispredict branches? | `-prof perfnorm` | Linux |
-| Which instructions are hot? | `-prof perfasm` | Linux, needs [hsdis](https://builds.shipilev.net/hsdis/) |
+| Which instructions are hot? | `-prof perfasm`, `-prof dtraceasm`, or `-prof xperfasm` | Linux, macOS, or Windows accordingly, needs [hsdis](https://builds.shipilev.net/hsdis/) |
 
 Start from allocations:
 
@@ -113,6 +113,17 @@ Print machine code of the hottest methods:
 ```sh
 sbt 'jsoniter-scala-benchmarkJVM/Jmh/run -prof perfasm -wi 10 -i 10 -p size=128 BigIntReading.jsoniterScala'
 ```
+
+On macOS use `dtraceasm` instead. It runs `dtrace` by `sudo` without asking for a password, so enter it in the same
+terminal before that:
+
+```sh
+sudo -v
+sbt 'jsoniter-scala-benchmarkJVM/Jmh/run -prof dtraceasm -wi 10 -i 10 -p size=128 BigIntReading.jsoniterScala'
+```
+
+If `dtrace` is blocked by System Integrity Protection, then allow it by running `csrutil enable --without dtrace` in
+recovery mode. This weakens protection of the system, so restore it by `csrutil enable` after profiling.
 
 ## Learn more options
 

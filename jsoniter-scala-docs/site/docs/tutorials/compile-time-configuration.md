@@ -72,7 +72,7 @@ readFromString("""{"streetName":"Main St","zipcode":"10001"}""")(using strictCod
 
 ## Share a configuration
 
-Options are evaluated by the compiler, so keep shared ones in an `inline def`:
+Options are evaluated by the compiler, so keep shared ones in an `inline def` of Scala 3:
 
 ```scala mdoc:silent
 object Partner {
@@ -96,7 +96,7 @@ Annotations have priority over the configuration:
 ```scala mdoc:silent
 case class Invoice(@named("ID") @stringified invoiceId: Long, @transient draft: Boolean = false)
 
-given JsonValueCodec[Invoice] = JsonCodecMaker.make(Partner.config)
+implicit val invoiceCodec: JsonValueCodec[Invoice] = JsonCodecMaker.make(Partner.config)
 ```
 
 ```scala mdoc
@@ -109,7 +109,7 @@ An implicit codec from the scope is used instead of deriving a new one. Here `Ad
 
 ```scala mdoc:silent
 val mixedCodec: JsonValueCodec[Customer] = {
-  given JsonValueCodec[Address] = JsonCodecMaker.make
+  implicit val addressCodec: JsonValueCodec[Address] = JsonCodecMaker.make
   JsonCodecMaker.make(Partner.config)
 }
 ```

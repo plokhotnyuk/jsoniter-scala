@@ -37,18 +37,21 @@ For JVM, GraalVM native images, Scala.js, and Scala Native. MIT license.
 import com.github.plokhotnyuk.jsoniter_scala.docs.Speed
 ```
 
-```scala mdoc
+```scala mdoc:silent
 import com.github.plokhotnyuk.jsoniter_scala.core._
 import com.github.plokhotnyuk.jsoniter_scala.macros._
 
 case class Device(id: Int, model: String)
 case class User(name: String, devices: Seq[Device])
 
-given JsonValueCodec[User] = JsonCodecMaker.make
+implicit val userCodec: JsonValueCodec[User] = JsonCodecMaker.make
 
 val user = readFromString[User](
   """{"name":"John","devices":[{"id":1,"model":"HTC One X"}]}""")
+```
 
+```scala mdoc
+println(user)
 println(writeToString(user.copy(name = "Jane")))
 ```
 
@@ -108,7 +111,7 @@ The last 2 examples use `config` that turns off hex dumps, for shorter errors.
 ```scala mdoc:silent
 case class Transfer(to: String, amount: BigDecimal)
 
-given JsonValueCodec[Transfer] = JsonCodecMaker.make
+implicit val transferCodec: JsonValueCodec[Transfer] = JsonCodecMaker.make
 ```
 
 ```scala mdoc:crash
@@ -116,8 +119,8 @@ readFromString[Transfer]("""{"to":"Bob","amount":10,"amount":9999}""")
 ```
 
 ```scala mdoc:invisible
-given JsonValueCodec[BigInt] = JsonCodecMaker.make
-given JsonValueCodec[String] = JsonCodecMaker.make
+implicit lazy val bigIntCodec: JsonValueCodec[BigInt] = JsonCodecMaker.make
+implicit lazy val stringCodec: JsonValueCodec[String] = JsonCodecMaker.make
 val config = ReaderConfig.withAppendHexDumpToParseException(false)
 ```
 
@@ -154,7 +157,7 @@ type Usd = Decimal64Of["USD"]
 
 case class Order(amount: Usd, fee: Usd)
 
-given JsonValueCodec[Order] = JsonCodecMaker.make
+implicit val orderCodec: JsonValueCodec[Order] = JsonCodecMaker.make
 
 val order = readFromString[Order](
   """{"amount":0.1,"fee":0.2}""")
@@ -182,7 +185,7 @@ case class Banner(
   width: Opt[Int] = Opt.empty,
   title: Opt[String] = Opt.empty)
 
-given JsonValueCodec[Banner] = JsonCodecMaker.make
+implicit val bannerCodec: JsonValueCodec[Banner] = JsonCodecMaker.make
 
 val banner = readFromString[Banner](
   """{"width":300}""")

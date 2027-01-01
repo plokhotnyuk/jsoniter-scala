@@ -38,7 +38,7 @@ compiler:
 ```scala mdoc:silent
 case class Event(id: Long, data: Json, labels: Map[String, Json] = Map.empty)
 
-given JsonValueCodec[Event] = JsonCodecMaker.make
+implicit val eventCodec: JsonValueCodec[Event] = JsonCodecMaker.make
 ```
 
 ```scala mdoc

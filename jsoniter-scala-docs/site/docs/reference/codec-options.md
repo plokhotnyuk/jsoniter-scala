@@ -15,7 +15,7 @@ case class Order(
   comment: Option[String] = None
 )
 
-given JsonValueCodec[Order] = JsonCodecMaker.make(CodecMakerConfig
+implicit val orderCodec: JsonValueCodec[Order] = JsonCodecMaker.make(CodecMakerConfig
   .withFieldNameMapper(JsonCodecMaker.enforce_snake_case)
   .withTransientDefault(false)
   .withTransientNone(false))
@@ -70,7 +70,7 @@ is written only when both `transientDefault` and `transientEmpty` are `false`.
 | Option | Default | Effect |
 |---|---|---|
 | `skipUnexpectedFields` | `true` | Skips unknown fields. When `false`, they are errors |
-| `checkFieldDuplication` | `true` | Rejects duplicated fields. When `false`, the last value wins, and codecs are smaller and faster |
+| `checkFieldDuplication` | `true` | Rejects duplicated fields. When `false`, the last value wins, and keys aren't checked |
 | `requireCollectionFields` | `false` | Missing collections are errors. Needs `transientEmpty` to be `false` |
 | `requireDefaultFields` | `false` | Missing fields with default values are errors, except collections and options. Needs `transientDefault` to be `false` |
 | `useDefaultForNullOrEmpty` | `true` | `null` options, and `null` or empty collections, are parsed to default values of their fields. When `false`, only missing fields are |

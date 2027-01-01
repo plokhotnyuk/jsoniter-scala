@@ -34,7 +34,7 @@ import com.github.plokhotnyuk.jsoniter_scala.macros._
 
 case class Device(id: Int, model: Option[String])
 
-given JsonValueCodec[Device] = JsonCodecMaker.make
+implicit val deviceCodec: JsonValueCodec[Device] = JsonCodecMaker.make
 ```
 
 ```scala mdoc

@@ -18,7 +18,7 @@ import com.github.plokhotnyuk.jsoniter_scala.macros._
 ```scala mdoc:silent
 case class Coin(@stringified id: Long, price: BigDecimal)
 
-given JsonValueCodec[Coin] = JsonCodecMaker.make
+implicit val coinCodec: JsonValueCodec[Coin] = JsonCodecMaker.make
 ```
 
 ```scala mdoc
@@ -61,7 +61,7 @@ val longCodec: JsonValueCodec[Long] = new JsonValueCodec[Long] {
 }
 
 val longsCodec: JsonValueCodec[List[Long]] = {
-  given JsonValueCodec[Long] = longCodec
+  implicit val implicitLongCodec: JsonValueCodec[Long] = longCodec
   JsonCodecMaker.make
 }
 ```
@@ -78,7 +78,7 @@ A field can be a number in one message, and a string in another. When you only s
 ```scala mdoc:silent
 case class Tag(value: String)
 
-given tagCodec: JsonValueCodec[Tag] = new JsonValueCodec[Tag] {
+implicit val tagCodec: JsonValueCodec[Tag] = new JsonValueCodec[Tag] {
   def decodeValue(in: JsonReader, default: Tag): Tag = {
     val isString = in.isNextToken('"')
     in.rollbackToken()
@@ -93,7 +93,7 @@ given tagCodec: JsonValueCodec[Tag] = new JsonValueCodec[Tag] {
   def nullValue: Tag = null
 }
 
-given tagsCodec: JsonValueCodec[List[Tag]] = JsonCodecMaker.make
+implicit val tagsCodec: JsonValueCodec[List[Tag]] = JsonCodecMaker.make
 ```
 
 ```scala mdoc

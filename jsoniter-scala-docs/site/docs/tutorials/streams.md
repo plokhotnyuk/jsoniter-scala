@@ -13,7 +13,7 @@ import scala.util.Using
 
 case class Reading(sensorId: Int, value: Double)
 
-given readingCodec: JsonValueCodec[Reading] = JsonCodecMaker.make
+implicit val readingCodec: JsonValueCodec[Reading] = JsonCodecMaker.make
 
 def readings: Iterator[Reading] = Iterator.tabulate(100000)(i => Reading(i % 10, i / 10.0))
 ```
@@ -87,7 +87,7 @@ println(found)
 When a single valid JSON is required, write an array. The codec for `Iterator` doesn't hold values in memory:
 
 ```scala mdoc:silent
-given readingsCodec: JsonValueCodec[Iterator[Reading]] = JsonCodecMaker.make
+implicit val readingsCodec: JsonValueCodec[Iterator[Reading]] = JsonCodecMaker.make
 
 val array: Path = Files.createTempFile("readings", ".json")
 
@@ -114,7 +114,7 @@ Using.resource(Files.newInputStream(array)) { in =>
 Print averages of the first 3 sensors:
 
 ```scala mdoc
-println(sums.zip(counts).take(3).map((sum, count) => sum / count).toList)
+println(sums.zip(counts).take(3).map { case (sum, count) => sum / count }.toList)
 ```
 
 ## Handle errors

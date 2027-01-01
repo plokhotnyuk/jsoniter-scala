@@ -11,7 +11,7 @@ import com.github.plokhotnyuk.jsoniter_scala.macros._
 
 case class Server(host: String, ports: List[Int], description: String = "")
 
-given JsonValueCodec[Server] = JsonCodecMaker.make
+implicit val serverCodec: JsonValueCodec[Server] = JsonCodecMaker.make
 
 val server = Server("localhost", List(80, 443), "Тест")
 ```

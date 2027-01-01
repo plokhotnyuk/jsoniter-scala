@@ -19,17 +19,15 @@ Define a class with the same fields as JSON, and convert it. The codec is derive
 easy to add:
 
 ```scala mdoc:silent
-case class ContactJson(email: String, first: String, last: String)
-
-object ContactJson {
-  given JsonValueCodec[ContactJson] = JsonCodecMaker.make
-
-  def from(x: Contact): ContactJson = ContactJson(x.email, x.name.first, x.name.last)
-
-  extension (x: ContactJson) def toContact: Contact = Contact(x.email, Name(x.first, x.last))
+case class ContactJson(email: String, first: String, last: String) {
+  def toContact: Contact = Contact(email, Name(first, last))
 }
 
-import ContactJson.toContact
+object ContactJson {
+  implicit val contactJsonCodec: JsonValueCodec[ContactJson] = JsonCodecMaker.make
+
+  def from(x: Contact): ContactJson = ContactJson(x.email, x.name.first, x.name.last)
+}
 ```
 
 ```scala mdoc
@@ -45,8 +43,8 @@ For large classes [chimney](https://github.com/scalalandio/chimney) or
 It allows to use `Contact` directly, and in other classes:
 
 ```scala mdoc:silent
-given JsonValueCodec[Contact] = new JsonValueCodec[Contact] {
-  private val codec = summon[JsonValueCodec[ContactJson]]
+implicit val contactCodec: JsonValueCodec[Contact] = new JsonValueCodec[Contact] {
+  private val codec = ContactJson.contactJsonCodec
 
   def decodeValue(in: JsonReader, default: Contact): Contact =
     if (in.isNextToken('{')) {
@@ -59,7 +57,7 @@ given JsonValueCodec[Contact] = new JsonValueCodec[Contact] {
   def nullValue: Contact = null
 }
 
-given JsonValueCodec[List[Contact]] = JsonCodecMaker.make
+implicit val contactsCodec: JsonValueCodec[List[Contact]] = JsonCodecMaker.make
 ```
 
 ```scala mdoc

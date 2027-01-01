@@ -14,7 +14,7 @@ It needs no custom codecs:
 ```scala mdoc:silent
 case class UserPatch(name: Option[String] = None, phone: Option[Option[String]] = None)
 
-given JsonValueCodec[UserPatch] = JsonCodecMaker.makeWithSkipNestedOptionValues
+implicit val userPatchCodec: JsonValueCodec[UserPatch] = JsonCodecMaker.makeWithSkipNestedOptionValues
 ```
 
 ```scala mdoc
@@ -42,10 +42,13 @@ println(update(User("Ann", Some("123")), readFromString[UserPatch]("""{"phone":n
 Clear names are easier to read than `Some(None)`:
 
 ```scala mdoc:silent
-enum Change[+A]:
-  case Keep
-  case Clear
-  case Update(value: A)
+sealed trait Change[+A]
+
+object Change {
+  case object Keep extends Change[Nothing]
+  case object Clear extends Change[Nothing]
+  case class Update[A](value: A) extends Change[A]
+}
 
 def changeCodec[A](codec: JsonValueCodec[A]): JsonValueCodec[Change[A]] = new JsonValueCodec[Change[A]] {
   def decodeValue(in: JsonReader, default: Change[A]): Change[A] =
@@ -66,9 +69,9 @@ def changeCodec[A](codec: JsonValueCodec[A]): JsonValueCodec[Change[A]] = new Js
 
 case class ProductPatch(price: Change[BigDecimal] = Change.Keep, note: Change[String] = Change.Keep)
 
-given productPatchCodec: JsonValueCodec[ProductPatch] = {
-  given priceCodec: JsonValueCodec[Change[BigDecimal]] = changeCodec(JsonCodecMaker.make[BigDecimal])
-  given noteCodec: JsonValueCodec[Change[String]] = changeCodec(JsonCodecMaker.make[String])
+implicit val productPatchCodec: JsonValueCodec[ProductPatch] = {
+  implicit val priceCodec: JsonValueCodec[Change[BigDecimal]] = changeCodec(JsonCodecMaker.make[BigDecimal])
+  implicit val noteCodec: JsonValueCodec[Change[String]] = changeCodec(JsonCodecMaker.make[String])
   JsonCodecMaker.make
 }
 ```

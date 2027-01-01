@@ -14,7 +14,7 @@ final class RawJson(val bytes: Array[Byte]) {
   override def toString: String = new String(bytes, "UTF-8")
 }
 
-given rawCodec: JsonValueCodec[RawJson] = new JsonValueCodec[RawJson] {
+implicit val rawCodec: JsonValueCodec[RawJson] = new JsonValueCodec[RawJson] {
   def decodeValue(in: JsonReader, default: RawJson): RawJson = new RawJson(in.readRawValAsBytes())
 
   def encodeValue(x: RawJson, out: JsonWriter): Unit = out.writeRawVal(x.bytes)
@@ -24,7 +24,7 @@ given rawCodec: JsonValueCodec[RawJson] = new JsonValueCodec[RawJson] {
 
 case class Webhook(id: Int, payload: RawJson)
 
-given webhookCodec: JsonValueCodec[Webhook] = JsonCodecMaker.make
+implicit val webhookCodec: JsonValueCodec[Webhook] = JsonCodecMaker.make
 ```
 
 ```scala mdoc
@@ -43,7 +43,7 @@ Parse fields that you know, and hold others to not lose them:
 ```scala mdoc:silent
 case class Claims(sub: String, other: Map[String, RawJson])
 
-given claimsCodec: JsonValueCodec[Claims] = new JsonValueCodec[Claims] {
+implicit val claimsCodec: JsonValueCodec[Claims] = new JsonValueCodec[Claims] {
   def decodeValue(in: JsonReader, default: Claims): Claims =
     if (in.isNextToken('{')) {
       var sub: String = null
@@ -94,7 +94,7 @@ current reader:
 ```scala mdoc:silent
 case class Order(id: Int)
 
-def inString[A](using codec: JsonValueCodec[A]): JsonValueCodec[A] = new JsonValueCodec[A] {
+def inString[A](codec: JsonValueCodec[A]): JsonValueCodec[A] = new JsonValueCodec[A] {
   def decodeValue(in: JsonReader, default: A): A = readFromStringReentrant(in.readString(null))(using codec)
 
   def encodeValue(x: A, out: JsonWriter): Unit = out.writeVal(writeToStringReentrant(x)(using codec))
@@ -104,8 +104,8 @@ def inString[A](using codec: JsonValueCodec[A]): JsonValueCodec[A] = new JsonVal
 
 case class Envelope(topic: String, body: Order)
 
-given envelopeCodec: JsonValueCodec[Envelope] = {
-  given JsonValueCodec[Order] = inString(using JsonCodecMaker.make)
+implicit val envelopeCodec: JsonValueCodec[Envelope] = {
+  implicit val orderCodec: JsonValueCodec[Order] = inString(JsonCodecMaker.make[Order])
   JsonCodecMaker.make
 }
 ```

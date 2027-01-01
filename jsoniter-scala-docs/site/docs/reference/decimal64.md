@@ -18,7 +18,7 @@ java.util.Locale.setDefault(java.util.Locale.US)
 ```scala mdoc:silent
 case class Quote(price: Decimal64, quantity: Decimal64)
 
-given JsonValueCodec[Quote] = JsonCodecMaker.make
+implicit val quoteCodec: JsonValueCodec[Quote] = JsonCodecMaker.make
 
 val quote = readFromString[Quote]("""{"price":19.99,"quantity":3}""")
 ```

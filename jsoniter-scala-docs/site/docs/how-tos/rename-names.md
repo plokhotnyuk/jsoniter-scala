@@ -45,22 +45,25 @@ The mapper is applied to fields of nested classes too. To avoid that for one of 
 The mapper gets full names, so shorten them by `simpleClassName` first:
 
 ```scala mdoc:silent
-enum Event:
-  case UserCreated(id: Int)
-  @named("removed") case UserDeleted(id: Int)
+sealed trait Event
+
+object Event {
+  case class UserCreated(id: Int) extends Event
+  @named("removed") case class UserDeleted(id: Int) extends Event
+}
 
 val eventCodec: JsonValueCodec[Event] = JsonCodecMaker.make(CodecMakerConfig
   .withAdtLeafClassNameMapper(x => JsonCodecMaker.enforce_snake_case(JsonCodecMaker.simpleClassName(x))))
 ```
 
 ```scala mdoc
-println(writeToString(Event.UserCreated(1))(using eventCodec))
-println(writeToString(Event.UserDeleted(1))(using eventCodec))
+println(writeToString[Event](Event.UserCreated(1))(using eventCodec))
+println(writeToString[Event](Event.UserDeleted(1))(using eventCodec))
 ```
 
 ## Rename values of enums
 
-Enums that are strings in JSON have their own mapper:
+Java enums, and Scala 3 enums that extend `java.lang.Enum`, are strings in JSON, and have their own mapper:
 
 ```scala mdoc:silent
 enum Level extends java.lang.Enum[Level]:

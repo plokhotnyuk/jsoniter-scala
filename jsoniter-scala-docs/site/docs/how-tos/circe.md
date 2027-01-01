@@ -10,9 +10,12 @@ Codecs of circe stay the same. Add the `jsoniter-scala-circe` module, and replac
 import com.github.plokhotnyuk.jsoniter_scala.circe.JsoniterScalaCodec._
 import com.github.plokhotnyuk.jsoniter_scala.core._
 import io.circe._
+import io.circe.generic.semiauto._
 import io.circe.syntax._
 
-case class Device(id: Int, model: String) derives Codec.AsObject
+case class Device(id: Int, model: String)
+
+implicit val deviceCodec: Codec[Device] = deriveCodec
 
 def decode(bytes: Array[Byte]): Either[Throwable, Device] =
   try readFromArray[Json](bytes).as[Device]
@@ -45,15 +48,18 @@ circe, [with few exceptions](../reference/make-methods.md#things-to-know):
 ```scala mdoc:silent
 import com.github.plokhotnyuk.jsoniter_scala.macros._
 
-enum Event:
-  case Created(id: Int, note: Option[String])
-  case Closed
+sealed trait Event
+
+object Event {
+  case class Created(id: Int, note: Option[String]) extends Event
+  case object Closed extends Event
+}
 
 val eventsCodec: JsonValueCodec[List[Event]] = JsonCodecMaker.makeCirceLike
 ```
 
 ```scala mdoc
-println(writeToString(List(Event.Created(1, None), Event.Closed))(using eventsCodec))
+println(writeToString(List[Event](Event.Created(1, None), Event.Closed))(using eventsCodec))
 ```
 
 Compare results with circe in tests for your messages. When clients accept shorter JSON, replace `makeCirceLike` by `make`.

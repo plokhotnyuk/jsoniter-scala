@@ -15,13 +15,16 @@ import com.github.plokhotnyuk.jsoniter_scala.macros._
 | `@transient` | Skips the field in both directions. It must have a default value |
 
 ```scala mdoc:silent
-enum Event:
-  @named("user.login") case Login(
+sealed trait Event
+
+object Event {
+  @named("user.login") case class Login(
     @named("user_id") @stringified id: Long,
     @transient session: String = ""
-  )
+  ) extends Event
+}
 
-given JsonValueCodec[Event] = JsonCodecMaker.make
+implicit val eventCodec: JsonValueCodec[Event] = JsonCodecMaker.make
 ```
 
 ```scala mdoc

@@ -16,7 +16,7 @@ They are derived, and other values are errors:
 ```scala mdoc:silent
 type Side = "buy" | "sell"
 
-given sidesCodec: JsonValueCodec[List[Side]] = JsonCodecMaker.make
+implicit val sidesCodec: JsonValueCodec[List[Side]] = JsonCodecMaker.make
 ```
 
 ```scala mdoc:crash
@@ -33,7 +33,7 @@ readFromString[List[Side]]("""["buy","hold"]""", shortErrors)
 ```scala mdoc:silent
 type Number = Long | BigDecimal
 
-given numberCodec: JsonValueCodec[Number] = new JsonValueCodec[Number] {
+implicit val numberCodec: JsonValueCodec[Number] = new JsonValueCodec[Number] {
   def decodeValue(in: JsonReader, default: Number): Number = {
     in.setMark()
     try {
@@ -55,7 +55,7 @@ given numberCodec: JsonValueCodec[Number] = new JsonValueCodec[Number] {
   def nullValue: Number = 0L
 }
 
-given numbersCodec: JsonValueCodec[List[Number]] = JsonCodecMaker.make
+implicit val numbersCodec: JsonValueCodec[List[Number]] = JsonCodecMaker.make
 ```
 
 ```scala mdoc
@@ -80,7 +80,7 @@ def convert[A, B](codec: JsonValueCodec[A])(from: A => Either[String, B])(to: B 
     def nullValue: B = null.asInstanceOf[B]
   }
 
-given uriCodec: JsonValueCodec[java.net.URI] = convert(JsonCodecMaker.make[String]) { s =>
+implicit val uriCodec: JsonValueCodec[java.net.URI] = convert(JsonCodecMaker.make[String]) { s =>
   try Right(java.net.URI.create(s))
   catch { case _: IllegalArgumentException => Left("illegal URI") }
 }(_.toString)
@@ -107,7 +107,7 @@ object Types {
   object Port {
     def from(x: Int): Either[String, Port] = if (x > 0 && x < 65536) Right(x) else Left("illegal port")
 
-    given JsonValueCodec[Port] = new JsonValueCodec[Port] {
+    implicit val portCodec: JsonValueCodec[Port] = new JsonValueCodec[Port] {
       def decodeValue(in: JsonReader, default: Port): Port = from(in.readInt()).fold(in.decodeError, identity)
 
       def encodeValue(x: Port, out: JsonWriter): Unit = out.writeVal(x)
@@ -119,7 +119,7 @@ object Types {
 
 case class Server(host: String, port: Types.Port)
 
-given serverCodec: JsonValueCodec[Server] = JsonCodecMaker.make
+implicit val serverCodec: JsonValueCodec[Server] = JsonCodecMaker.make
 ```
 
 ```scala mdoc:crash

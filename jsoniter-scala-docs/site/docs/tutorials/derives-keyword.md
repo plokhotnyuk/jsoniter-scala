@@ -68,7 +68,7 @@ object Store {
   object Cents {
     def apply(x: Long): Cents = x
 
-    given JsonValueCodec[Cents] = new JsonValueCodec[Cents] {
+    implicit val centsCodec: JsonValueCodec[Cents] = new JsonValueCodec[Cents] {
       def decodeValue(in: JsonReader, default: Cents): Cents = {
         val x = in.readBigDecimal(null) * 100
         if (!x.isValidLong) in.decodeError("expected a price in whole cents")
@@ -95,7 +95,7 @@ codec of `Cents` isn't used.
 
 ## Decide if you need it
 
-| Difference | `derives` | `given ... = JsonCodecMaker.make` |
+| Difference | `derives` | `implicit val ... = JsonCodecMaker.make` |
 |---|---|---|
 | Place | Definition of the type | Anywhere |
 | Types of other libraries | No | Yes |
@@ -116,7 +116,7 @@ codec of `Cents` isn't used.
 case class Stars(count: Int)
 
 object Stars {
-  given JsonValueCodec[Stars] = new JsonValueCodec[Stars] {
+  implicit val starsCodec: JsonValueCodec[Stars] = new JsonValueCodec[Stars] {
     def decodeValue(in: JsonReader, default: Stars): Stars = {
       val s = in.readString(null)
       if (s.isEmpty || s.length > 5 || s.exists(_ != '★')) in.decodeError("expected from 1 to 5 stars")

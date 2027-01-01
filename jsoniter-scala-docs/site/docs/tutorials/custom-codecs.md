@@ -19,7 +19,7 @@ By default, an array of bytes is a JSON array of numbers. A Base64 string is sho
 ```scala mdoc:silent
 case class Attachment(name: String, content: Array[Byte])
 
-given base64Codec: JsonValueCodec[Array[Byte]] = new JsonValueCodec[Array[Byte]] {
+implicit val base64Codec: JsonValueCodec[Array[Byte]] = new JsonValueCodec[Array[Byte]] {
   def decodeValue(in: JsonReader, default: Array[Byte]): Array[Byte] = in.readBase64AsBytes(default)
 
   def encodeValue(x: Array[Byte], out: JsonWriter): Unit = out.writeBase64Val(x, doPadding = true)
@@ -27,7 +27,7 @@ given base64Codec: JsonValueCodec[Array[Byte]] = new JsonValueCodec[Array[Byte]]
   def nullValue: Array[Byte] = null
 }
 
-given JsonValueCodec[Attachment] = JsonCodecMaker.make
+implicit val attachmentCodec: JsonValueCodec[Attachment] = JsonCodecMaker.make
 ```
 
 ```scala mdoc
@@ -46,30 +46,32 @@ Derived codecs find `base64Codec` in the scope by its type.
 A field can be a number or a string. Look at the first byte, return it back, and read the value:
 
 ```scala mdoc:silent
-type Id = Int | String
+type Id = Either[Int, String]
 
-given idCodec: JsonValueCodec[Id] = new JsonValueCodec[Id] {
+implicit val idCodec: JsonValueCodec[Id] = new JsonValueCodec[Id] {
   def decodeValue(in: JsonReader, default: Id): Id = {
     val isString = in.isNextToken('"')
     in.rollbackToken()
-    if (isString) in.readString(null)
-    else in.readInt()
+    if (isString) Right(in.readString(null))
+    else Left(in.readInt())
   }
 
   def encodeValue(x: Id, out: JsonWriter): Unit = x match {
-    case s: String => out.writeVal(s)
-    case i: Int => out.writeVal(i)
+    case Left(i) => out.writeVal(i)
+    case Right(s) => out.writeVal(s)
   }
 
   def nullValue: Id = null
 }
 
-given idsCodec: JsonValueCodec[List[Id]] = JsonCodecMaker.make
+implicit val idsCodec: JsonValueCodec[List[Id]] = JsonCodecMaker.make
 ```
 
 ```scala mdoc
 println(readFromString[List[Id]]("""[1,"two"]"""))
 ```
+
+In Scala 3 [union types](../how-tos/unions-and-refined-types.md) like `Int | String` work too.
 
 ## Validate values
 
@@ -78,7 +80,7 @@ Report your own errors by `decodeError`, it adds the position:
 ```scala mdoc:silent
 case class Percent(value: Int)
 
-given percentCodec: JsonValueCodec[Percent] = new JsonValueCodec[Percent] {
+implicit val percentCodec: JsonValueCodec[Percent] = new JsonValueCodec[Percent] {
   def decodeValue(in: JsonReader, default: Percent): Percent = {
     val x = in.readInt()
     if (x < 0 || x > 100) in.decodeError("expected percent from 0 to 100")
@@ -117,8 +119,9 @@ def oneOrMany[A](codec: JsonValueCodec[A], listCodec: JsonValueCodec[List[A]]): 
 
 case class Message(to: List[String])
 
-given messageCodec: JsonValueCodec[Message] = {
-  given JsonValueCodec[List[String]] = oneOrMany(JsonCodecMaker.make, JsonCodecMaker.make[List[String]])
+implicit val messageCodec: JsonValueCodec[Message] = {
+  implicit val stringsCodec: JsonValueCodec[List[String]] =
+    oneOrMany(JsonCodecMaker.make, JsonCodecMaker.make[List[String]])
   JsonCodecMaker.make
 }
 ```
@@ -135,7 +138,7 @@ Keys of JSON objects are strings, so types like tuples need a rule how to write 
 ```scala mdoc:silent
 type Cell = (Int, Int)
 
-given cellCodec: JsonKeyCodec[Cell] = new JsonKeyCodec[Cell] {
+implicit val cellCodec: JsonKeyCodec[Cell] = new JsonKeyCodec[Cell] {
   def decodeKey(in: JsonReader): Cell = in.readKeyAsString() match {
     case s"$x:$y" => (toInt(in, x), toInt(in, y))
     case _ => in.decodeError("expected 'x:y' key")
@@ -146,7 +149,7 @@ given cellCodec: JsonKeyCodec[Cell] = new JsonKeyCodec[Cell] {
   private def toInt(in: JsonReader, s: String): Int = s.toIntOption.getOrElse(in.decodeError("expected 'x:y' key"))
 }
 
-given boardCodec: JsonValueCodec[Map[Cell, String]] = JsonCodecMaker.make
+implicit val boardCodec: JsonValueCodec[Map[Cell, String]] = JsonCodecMaker.make
 ```
 
 ```scala mdoc
@@ -175,7 +178,7 @@ See [the reference](../reference/reader-and-writer.md) for all methods, codecs o
 ```scala mdoc:silent
 case class Square(file: Char, rank: Int)
 
-given squareCodec: JsonKeyCodec[Square] = new JsonKeyCodec[Square] {
+implicit val squareCodec: JsonKeyCodec[Square] = new JsonKeyCodec[Square] {
   def decodeKey(in: JsonReader): Square = {
     val s = in.readKeyAsString()
     if (s.length != 2 || s(0) < 'a' || s(0) > 'h' || s(1) < '1' || s(1) > '8') in.decodeError("expected a square from a1 to h8")
@@ -185,7 +188,7 @@ given squareCodec: JsonKeyCodec[Square] = new JsonKeyCodec[Square] {
   def encodeKey(x: Square, out: JsonWriter): Unit = out.writeKey(s"${x.file}${x.rank}")
 }
 
-given chessCodec: JsonValueCodec[Map[Square, String]] = JsonCodecMaker.make
+implicit val chessCodec: JsonValueCodec[Map[Square, String]] = JsonCodecMaker.make
 ```
 
 ```scala mdoc

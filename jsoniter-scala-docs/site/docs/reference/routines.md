@@ -9,7 +9,7 @@ import com.github.plokhotnyuk.jsoniter_scala.macros._
 
 case class Device(id: Int, model: String)
 
-given JsonValueCodec[Device] = JsonCodecMaker.make
+implicit val deviceCodec: JsonValueCodec[Device] = JsonCodecMaker.make
 ```
 
 ## Which one to choose
@@ -99,7 +99,7 @@ Each routine reuses the reader or writer of the current thread, so nested calls 
 `...Reentrant` versions, that all routines have, for all but the innermost call:
 
 ```scala mdoc:silent
-given stringCodec: JsonValueCodec[String] = JsonCodecMaker.make
+val stringCodec: JsonValueCodec[String] = JsonCodecMaker.make
 
 val messages = new ByteArrayInputStream(""" "{\"id\":1,\"model\":\"A\"}" "{\"id\":2,\"model\":\"B\"}" """.getBytes)
 ```
@@ -108,7 +108,7 @@ val messages = new ByteArrayInputStream(""" "{\"id\":1,\"model\":\"A\"}" "{\"id\
 scanJsonValuesFromStreamReentrant[String](messages) { message =>
   println(readFromString[Device](message))
   true
-}
+}(using stringCodec)
 ```
 
 They create a new reader or writer for each call, so are slower.

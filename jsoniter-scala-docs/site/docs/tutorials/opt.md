@@ -29,7 +29,7 @@ case class Parcel(
   note: Opt[String] = Opt.empty
 )
 
-given JsonValueCodec[Parcel] = JsonCodecMaker.make
+implicit val parcelCodec: JsonValueCodec[Parcel] = JsonCodecMaker.make
 
 val parcel = readFromString[Parcel]("""{"id":"a1","width":30,"height":25}""")
 ```
@@ -83,7 +83,7 @@ If all numbers are valid for you, use a union with `Null`, that boxes numbers, b
 ```scala mdoc:silent
 case class Range(min: Int | Null = null, max: Int | Null = null)
 
-given JsonValueCodec[Range] = JsonCodecMaker.make
+implicit val rangeCodec: JsonValueCodec[Range] = JsonCodecMaker.make
 ```
 
 ```scala mdoc

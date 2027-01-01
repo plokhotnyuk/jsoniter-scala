@@ -11,7 +11,7 @@ import java.util.zip.{GZIPInputStream, GZIPOutputStream}
 
 case class Event(id: Int, name: String = "")
 
-given JsonValueCodec[Event] = JsonCodecMaker.make
+implicit val eventCodec: JsonValueCodec[Event] = JsonCodecMaker.make
 ```
 
 ## Read compressed files

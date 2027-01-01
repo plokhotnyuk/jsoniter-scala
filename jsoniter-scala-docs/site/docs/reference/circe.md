@@ -23,9 +23,12 @@ libraryDependencies += "com.github.plokhotnyuk.jsoniter-scala" %% "jsoniter-scal
 import com.github.plokhotnyuk.jsoniter_scala.circe.JsoniterScalaCodec._
 import com.github.plokhotnyuk.jsoniter_scala.core._
 import io.circe._
+import io.circe.generic.semiauto._
 import io.circe.syntax._
 
-case class Device(id: Int, model: String, note: Option[String] = None) derives Codec.AsObject
+case class Device(id: Int, model: String, note: Option[String] = None)
+
+implicit val deviceCodec: Codec[Device] = deriveCodec
 ```
 
 ## Replace the parser and printer
@@ -91,7 +94,7 @@ import com.github.plokhotnyuk.jsoniter_scala.macros._
 
 case class Event(id: Long, payload: Json)
 
-given JsonValueCodec[Event] = JsonCodecMaker.make
+implicit val eventCodec: JsonValueCodec[Event] = JsonCodecMaker.make
 ```
 
 ```scala mdoc
@@ -108,10 +111,13 @@ import com.github.plokhotnyuk.jsoniter_scala.circe.CirceCodecs._
 import com.github.plokhotnyuk.jsoniter_scala.circe.JsoniterScalaCodec._
 import com.github.plokhotnyuk.jsoniter_scala.core._
 import io.circe._
+import io.circe.generic.semiauto._
 import io.circe.syntax._
 import java.time._
 
-case class Payment(id: Long, amount: BigDecimal, date: LocalDate) derives Codec.AsObject
+case class Payment(id: Long, amount: BigDecimal, date: LocalDate)
+
+implicit val paymentCodec: Codec[Payment] = deriveCodec
 ```
 
 ```scala mdoc

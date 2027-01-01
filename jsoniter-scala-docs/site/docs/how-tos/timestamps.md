@@ -65,8 +65,8 @@ import scala.concurrent.duration._
 
 case class Job(name: String, timeout: FiniteDuration)
 
-given JsonValueCodec[Job] = {
-  given JsonValueCodec[FiniteDuration] = new JsonValueCodec[FiniteDuration] {
+implicit val jobCodec: JsonValueCodec[Job] = {
+  implicit val durationCodec: JsonValueCodec[FiniteDuration] = new JsonValueCodec[FiniteDuration] {
     def decodeValue(in: JsonReader, default: FiniteDuration): FiniteDuration = {
       val x = in.readLong()
       if (x < 0 || x > 9223372036854L) in.decodeError("illegal duration")

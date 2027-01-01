@@ -18,7 +18,7 @@ derived without tricks, and refactoring of the model is safe.
 ```scala mdoc:silent
 case class Order(id: Int, items: List[String] = Nil, note: Option[String] = None)
 
-given JsonValueCodec[Order] = JsonCodecMaker.make
+implicit val orderCodec: JsonValueCodec[Order] = JsonCodecMaker.make
 
 def check(x: Order, json: String): Unit = {
   assert(writeToString(x) == json)

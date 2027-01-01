@@ -10,9 +10,12 @@ import com.github.plokhotnyuk.jsoniter_scala.macros._
 ## Find an option
 
 ```scala mdoc:silent
-enum Pet:
-  case Cat(name: String)
-  case Dog(name: String)
+sealed trait Pet
+
+object Pet {
+  case class Cat(name: String) extends Pet
+  case class Dog(name: String) extends Pet
+}
 
 val pet: Pet = Pet.Cat("Tom")
 ```
@@ -32,14 +35,14 @@ flat objects.
 
 ## Write the discriminator for a single case
 
-A codec for one case doesn't write the discriminator, because the type is known. Pass the type of the enum, or turn it on:
+A codec for one case doesn't write the discriminator, because the type is known. Pass the type of the trait, or turn it on:
 
 ```scala mdoc:silent
 val catCodec: JsonValueCodec[Pet.Cat] = JsonCodecMaker.make(CodecMakerConfig.withAlwaysEmitDiscriminator(true))
 ```
 
 ```scala mdoc
-println(writeToString[Pet.Cat](new Pet.Cat("Tom"))(using catCodec))
+println(writeToString(Pet.Cat("Tom"))(using catCodec))
 ```
 
 ## Get the discriminator from a field
@@ -47,16 +50,19 @@ println(writeToString[Pet.Cat](new Pet.Cat("Tom"))(using catCodec))
 When cases already have its value in a field, hide the field by `@transient`, and name cases by the same value:
 
 ```scala mdoc:silent
-enum Command(@transient val code: String):
-  @named("p") case Ping(time: Long) extends Command("p")
-  @named("m") case Move(step: Int) extends Command("m")
+sealed abstract class Command(@transient val code: String)
+
+object Command {
+  @named("p") case class Ping(time: Long) extends Command("p")
+  @named("m") case class Move(step: Int) extends Command("m")
+}
 
 val commandCodec: JsonValueCodec[Command] =
   JsonCodecMaker.make(CodecMakerConfig.withDiscriminatorFieldName(Some("t")))
 ```
 
 ```scala mdoc
-println(writeToString(Command.Ping(1))(using commandCodec))
+println(writeToString[Command](Command.Ping(1))(using commandCodec))
 ```
 
 ## Accept unknown cases
@@ -64,12 +70,15 @@ println(writeToString(Command.Ping(1))(using commandCodec))
 New types of events shouldn't break old clients. Look at the discriminator first, and parse only known ones:
 
 ```scala mdoc:silent
-enum Event:
-  case Created(id: Int)
-  case Deleted(id: Int)
-  case Unknown(kind: String)
+sealed trait Event
 
-given eventCodec: JsonValueCodec[Event] = new JsonValueCodec[Event] {
+object Event {
+  case class Created(id: Int) extends Event
+  case class Deleted(id: Int) extends Event
+  case class Unknown(kind: String) extends Event
+}
+
+implicit val eventCodec: JsonValueCodec[Event] = new JsonValueCodec[Event] {
   private val codec: JsonValueCodec[Event] = JsonCodecMaker.make
   private val known = Set("Created", "Deleted")
 
@@ -95,7 +104,7 @@ given eventCodec: JsonValueCodec[Event] = new JsonValueCodec[Event] {
   def nullValue: Event = null
 }
 
-given eventsCodec: JsonValueCodec[List[Event]] = JsonCodecMaker.make
+implicit val eventsCodec: JsonValueCodec[List[Event]] = JsonCodecMaker.make
 ```
 
 ```scala mdoc
@@ -107,11 +116,14 @@ println(readFromString[List[Event]]("""[{"type":"Created","id":1},{"type":"Renam
 Some APIs return different objects for success and failure. Select the codec by a field that only one of them has:
 
 ```scala mdoc:silent
-enum Response:
-  case Order(id: Long, total: BigDecimal)
-  case Error(status: String, reason: String)
+sealed trait Response
 
-given JsonValueCodec[Response] = new JsonValueCodec[Response] {
+object Response {
+  case class Order(id: Long, total: BigDecimal) extends Response
+  case class Error(status: String, reason: String) extends Response
+}
+
+implicit val responseCodec: JsonValueCodec[Response] = new JsonValueCodec[Response] {
   private val orderCodec: JsonValueCodec[Response.Order] = JsonCodecMaker.make
   private val errorCodec: JsonValueCodec[Response.Error] = JsonCodecMaker.make
 

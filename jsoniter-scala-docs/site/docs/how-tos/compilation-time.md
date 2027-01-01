@@ -10,7 +10,8 @@ import com.github.plokhotnyuk.jsoniter_scala.macros._
 ## Don't generate codecs twice
 
 - Derive codecs for top-level types only, nested ones are included
-- Keep a codec in a `given` constant, and don't call `make` in methods or for each request
+- Keep a codec in an `implicit val`, and don't call `make` in methods or for each request. A `given` constant is a
+  `lazy val` under the hood, that can cause [deadlocks](performance.md#define-only-top-level-codecs) in complex code
 - Don't use `inline given` and `implicit def` with `make`: they
   [generate a new codec](../project/known-issues.md#methods-that-generate-codecs-duplicate-them) for each usage
 
@@ -27,14 +28,14 @@ case class User(name: String, address: Address)
 case class Company(title: String, address: Address)
 
 object Codecs {
-  given address: JsonValueCodec[Address] = JsonCodecMaker.make
-  given user: JsonValueCodec[User] = JsonCodecMaker.make
-  given company: JsonValueCodec[Company] = JsonCodecMaker.make
+  implicit val address: JsonValueCodec[Address] = JsonCodecMaker.make
+  implicit val user: JsonValueCodec[User] = JsonCodecMaker.make
+  implicit val company: JsonValueCodec[Company] = JsonCodecMaker.make
 }
 ```
 
-The order of `given` constants isn't important. In Scala 2 define the nested codec before others, or use
-`implicit lazy val`.
+Define the nested codec before others. Don't do that for small classes, because code that is generated inside of one codec
+is faster.
 
 ## Forbid hidden derivation
 
@@ -55,7 +56,8 @@ val readOnly: JsonValueCodec[User] = JsonCodecMaker.make(CodecMakerConfig.withDe
 val writeOnly: JsonValueCodec[User] = JsonCodecMaker.make(CodecMakerConfig.withEncodingOnly(true))
 ```
 
-`withCheckFieldDuplication(false)` also makes code smaller, but is for trusted input only.
+Don't use `withCheckFieldDuplication(false)` for that. It makes codecs of numbers slightly smaller, but codecs of wide classes
+with strings and options become larger.
 
 ## Put codecs to a separate module
 

@@ -1,6 +1,6 @@
 # Derive codecs for algebraic data types
 
-Serialize Scala 3 enums, and choose how JSON shows which case was used. Sealed traits with case classes and objects work
+Serialize sealed traits with case classes and objects, and choose how JSON shows which case was used. Scala 3 enums work
 in the same way.
 
 Dependencies are the same as in [Getting started](getting-started.md).
@@ -9,12 +9,15 @@ Dependencies are the same as in [Getting started](getting-started.md).
 import com.github.plokhotnyuk.jsoniter_scala.core._
 import com.github.plokhotnyuk.jsoniter_scala.macros._
 
-enum Payment:
-  case Card(number: String, months: Int = 1)
-  case Transfer(iban: String)
-  case Cash
+sealed trait Payment
 
-val payments = List(Payment.Card("4111"), Payment.Transfer("PL61"), Payment.Cash)
+object Payment {
+  case class Card(number: String, months: Int = 1) extends Payment
+  case class Transfer(iban: String) extends Payment
+  case object Cash extends Payment
+}
+
+val payments = List[Payment](Payment.Card("4111"), Payment.Transfer("PL61"), Payment.Cash)
 ```
 
 ## Use a discriminator field
@@ -45,7 +48,7 @@ val renamedCodec: JsonValueCodec[List[Payment]] = JsonCodecMaker.make(CodecMaker
 println(writeToString(payments)(using renamedCodec))
 ```
 
-To rename one case, use an annotation: `@named("wire") case Transfer(iban: String)`.
+To rename one case, use an annotation: `@named("wire") case class Transfer(iban: String) extends Payment`.
 
 ## Use wrappers instead
 
@@ -59,20 +62,24 @@ val wrapperCodec: JsonValueCodec[List[Payment]] = JsonCodecMaker.makeWithoutDisc
 println(writeToString(payments)(using wrapperCodec))
 ```
 
-It is the best form for enums that have no fields at all, because all values are strings:
+It is the best form for types that have no fields at all, because all values are strings:
 
 ```scala mdoc:silent
-enum Color:
-  case Red, Green
+sealed trait Color
+
+object Color {
+  case object Red extends Color
+  case object Green extends Color
+}
 
 val colorsCodec: JsonValueCodec[List[Color]] = JsonCodecMaker.makeWithoutDiscriminator
 ```
 
 ```scala mdoc
-println(writeToString(List(Color.Red, Color.Green))(using colorsCodec))
+println(writeToString(List[Color](Color.Red, Color.Green))(using colorsCodec))
 ```
 
-If you also need them as keys of maps, define `enum Color extends java.lang.Enum[Color]`. Such enums are strings with any
+If you also need them as keys of maps in Scala 3, define `enum Color extends java.lang.Enum[Color]`. Such enums are strings with any
 configuration.
 
 ## See what happens with wrong input
@@ -102,22 +109,25 @@ Trees and similar types are rejected by the compiler until you allow them, becau
 stack:
 
 ```scala mdoc:silent
-enum Expr:
-  case Num(value: Int)
-  case Add(left: Expr, right: Expr)
+sealed trait Expr
+
+object Expr {
+  case class Num(value: Int) extends Expr
+  case class Add(left: Expr, right: Expr) extends Expr
+}
 
 val exprCodec: JsonValueCodec[Expr] = JsonCodecMaker.make(CodecMakerConfig.withAllowRecursiveTypes(true))
 ```
 
 ```scala mdoc
-println(writeToString(Expr.Add(Expr.Num(1), Expr.Num(2)))(using exprCodec))
+println(writeToString[Expr](Expr.Add(Expr.Num(1), Expr.Num(2)))(using exprCodec))
 ```
 
 See [how to choose a representation](../how-tos/adt-representations.md) for unknown cases, and JSON without discriminators.
 
 ## Challenge
 
-- **Warm-up.** Add `case Crypto(wallet: String)` to `Payment`, and make its type `"to-the-moon"` in JSON
+- **Warm-up.** Add `case class Crypto(wallet: String)` to `Payment`, and make its type `"to-the-moon"` in JSON
 - **Twist.** Give the same `@named` value to 2 cases. Who finds that first: you, your users, or the compiler?
 - **Boss level.** Turn `Expr` into a calculator: add multiplication, parse `(2 + 3) * 4` from JSON, and calculate it
 
@@ -125,15 +135,19 @@ See [how to choose a representation](../how-tos/adt-representations.md) for unkn
 <summary>Show a solution of the boss level</summary>
 
 ```scala mdoc:silent
-enum Calc:
-  case Num(value: Int)
-  case Add(left: Calc, right: Calc)
-  case Mul(left: Calc, right: Calc)
+sealed trait Calc {
+  def result: Int = this match {
+    case Calc.Num(x) => x
+    case Calc.Add(x, y) => x.result + y.result
+    case Calc.Mul(x, y) => x.result * y.result
+  }
+}
 
-  def result: Int = this match
-    case Num(x) => x
-    case Add(x, y) => x.result + y.result
-    case Mul(x, y) => x.result * y.result
+object Calc {
+  case class Num(value: Int) extends Calc
+  case class Add(left: Calc, right: Calc) extends Calc
+  case class Mul(left: Calc, right: Calc) extends Calc
+}
 
 val calcCodec: JsonValueCodec[Calc] = JsonCodecMaker.make(CodecMakerConfig.withAllowRecursiveTypes(true))
 

@@ -46,7 +46,7 @@ case class Line(name: String, price: Decimal64, quantity: Int)
 
 case class Invoice(lines: Array[Line], taxRate: Decimal64)
 
-given JsonValueCodec[Invoice] = JsonCodecMaker.make
+implicit val invoiceCodec: JsonValueCodec[Invoice] = JsonCodecMaker.make
 
 val invoice = readFromString[Invoice](
   """{"lines":[{"name":"Mixer","price":299.99,"quantity":1},{"name":"Whisk","price":4.55,"quantity":3}],"taxRate":0.0825}"""
@@ -129,7 +129,7 @@ import Units.given
 
 case class Trade(price: Price, shares: Shares)
 
-given JsonValueCodec[List[Trade]] = JsonCodecMaker.make
+implicit val tradesCodec: JsonValueCodec[List[Trade]] = JsonCodecMaker.make
 
 def averagePrice(trades: List[Trade]): Price =
   trades.map(t => t.price * t.shares).total / trades.map(_.shares).total

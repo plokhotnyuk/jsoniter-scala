@@ -12,7 +12,7 @@ case class Address(city: String, house: Int)
 
 case class User(name: String, address: Address)
 
-given JsonValueCodec[User] = JsonCodecMaker.make
+implicit val userCodec: JsonValueCodec[User] = JsonCodecMaker.make
 
 val config = ReaderConfig.withAppendHexDumpToParseException(false)
 ```
@@ -63,9 +63,10 @@ valid messages. When clients need that, parse the same body again by circe, only
 ```scala mdoc:silent
 import com.github.plokhotnyuk.jsoniter_scala.circe.JsoniterScalaCodec._
 import io.circe._
+import io.circe.generic.semiauto._
 
-given Decoder[Address] = Decoder.derived
-given Decoder[User] = Decoder.derived
+implicit val addressDecoder: Decoder[Address] = deriveDecoder
+implicit val userDecoder: Decoder[User] = deriveDecoder
 
 def illegalFields(body: Array[Byte]): List[String] =
   try {
