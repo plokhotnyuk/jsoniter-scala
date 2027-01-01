@@ -19,14 +19,9 @@
  * CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
-package com.github.plokhotnyuk.jsoniter_scala.core
+package java.lang;
 
-// The Scala 3.3 compiler does not support `LinkingInfo.linkTimeIf` (its calls compile but fail to link), so linking of
-// Wasm modules without JS is supported only for Scala 2
-private[core] object PlatformStrings {
-  @inline
-  def fromChars(cs: Array[Char], from: Int, len: Int): String = JsStrings.fromChars(cs, from, len)
-
-  @inline
-  def fromUtf8Bytes(bs: Array[Byte], from: Int, len: Int): String = JsStrings.fromUtf8Bytes(bs, from, len)
+// Is used only to compile sources from the `java-18` directory by JDK 17, and never packaged. Add other methods when needed
+public final class Math {
+    public static native long unsignedMultiplyHigh(long x, long y);
 }

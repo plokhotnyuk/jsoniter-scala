@@ -21,24 +21,25 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.core
 
-import java.nio.charset.StandardCharsets.UTF_8
-import scala.scalajs.LinkingInfo
-
-// `linkTimeIf` removes calls of `JsStrings` before linking of Wasm modules without JS, where JS interop is not allowed
-private[core] object PlatformStrings {
+// The Scala 3.3 compiler does not support `LinkingInfo.linkTimeIf` (its calls compile but fail to link), so linking of
+// Wasm modules without JS is supported only for Scala 2
+private[core] object PlatformAccess {
   @inline
-  def fromChars(cs: Array[Char], from: Int, len: Int): String =
-    LinkingInfo.linkTimeIf(LinkingInfo.moduleKind == LinkingInfo.ModuleKind.WasmModule) {
-      new String(cs, from, len)
-    } {
-      JsStrings.fromChars(cs, from, len)
-    }
+  def fromChars(cs: Array[Char], from: Int, len: Int): String = JsStrings.fromChars(cs, from, len)
 
   @inline
-  def fromUtf8Bytes(bs: Array[Byte], from: Int, len: Int): String =
-    LinkingInfo.linkTimeIf(LinkingInfo.moduleKind == LinkingInfo.ModuleKind.WasmModule) {
-      new String(bs, from, len, UTF_8)
-    } {
-      JsStrings.fromUtf8Bytes(bs, from, len)
-    }
+  def fromUtf8Bytes(bs: Array[Byte], from: Int, len: Int): String = JsStrings.fromUtf8Bytes(bs, from, len)
+
+  // 64-bit unsigned multiplication was adopted from the great Hacker's Delight function
+  // (Henry S. Warren, Hacker's Delight, Addison-Wesley, 2nd edition, Fig. 8.2)
+  // https://doc.lagout.org/security/Hackers%20Delight.pdf
+  @inline
+  def unsignedMultiplyHigh(x: Long, y: Long): Long = {
+    val xl = x & 0xFFFFFFFFL
+    val xh = x >>> 32
+    val yl = y & 0xFFFFFFFFL
+    val yh = y >>> 32
+    val t = xh * yl + (xl * yl >>> 32)
+    xh * yh + (t >>> 32) + (xl * yh + (t & 0xFFFFFFFFL) >>> 32)
+  }
 }

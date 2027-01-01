@@ -269,7 +269,7 @@ final class JsonReader private[jsoniter_scala](
     val pos = head
     val len = parseString(0, Math.min(tail - pos, charBuf.length), charBuf, pos)
     nextTokenOrError(':', head)
-    PlatformStrings.fromChars(charBuf, 0, len)
+    PlatformAccess.fromChars(charBuf, 0, len)
   }
 
   /**
@@ -851,7 +851,7 @@ final class JsonReader private[jsoniter_scala](
     if (isNextToken('"', head)) {
       val pos = head
       val len = parseString(0, Math.min(tail - pos, charBuf.length), charBuf, pos)
-      PlatformStrings.fromChars(charBuf, 0, len)
+      PlatformAccess.fromChars(charBuf, 0, len)
     } else readNullOrTokenError(default, '"')
 
   /**
@@ -2450,7 +2450,7 @@ final class JsonReader private[jsoniter_scala](
       i = appendString(", buf:", i)
       i = appendHexDump(pos, offset.toInt, i)
     }
-    throw new JsonReaderException(PlatformStrings.fromChars(charBuf, 0, i), cause, config.throwReaderExceptionWithStackTrace)
+    throw new JsonReaderException(PlatformAccess.fromChars(charBuf, 0, i), cause, config.throwReaderExceptionWithStackTrace)
   }
 
   @inline
@@ -3612,7 +3612,7 @@ final class JsonReader private[jsoniter_scala](
       var shift = java.lang.Long.numberOfLeadingZeros(m10)
       var maxError = 2L // truncation of the power of 10 and truncation of the product give less than 1 unit each
       if (m10 >= 922337203685477580L) maxError += 1L << shift // dropped digits give less than 1 unit before the shift
-      var m2 = unsignedMultiplyHigh(pow10Mantissas(e10 + 343), m10 << shift) // FIXME: Use Math.unsignedMultiplyHigh after dropping of JDK 17 support
+      var m2 = PlatformAccess.unsignedMultiplyHigh(pow10Mantissas(e10 + 343), m10 << shift)
       var e2 = (e10 * 108853 >> 15) - shift + 1 // (e10 * Math.log(10) / Math.log(2)).toInt - shift + 1
       shift = java.lang.Long.numberOfLeadingZeros(m2)
       m2 <<= shift
@@ -4003,7 +4003,7 @@ final class JsonReader private[jsoniter_scala](
       var shift = java.lang.Long.numberOfLeadingZeros(m10)
       var maxError = 2L // truncation of the power of 10 and truncation of the product give less than 1 unit each
       if (m10 >= 922337203685477580L) maxError += 1L << shift // dropped digits give less than 1 unit before the shift
-      var m2 = unsignedMultiplyHigh(pow10Mantissas(e10 + 343), m10 << shift) // FIXME: Use Math.unsignedMultiplyHigh after dropping of JDK 17 support
+      var m2 = PlatformAccess.unsignedMultiplyHigh(pow10Mantissas(e10 + 343), m10 << shift)
       var e2 = (e10 * 108853 >> 15) - shift + 1 // (e10 * Math.log(10) / Math.log(2)).toInt - shift + 1
       shift = java.lang.Long.numberOfLeadingZeros(m2)
       m2 <<= shift
@@ -4036,19 +4036,6 @@ final class JsonReader private[jsoniter_scala](
     val e = e2 + truncatedBitNum
     if (e > 104) Float.PositiveInfinity
     else java.lang.Float.intBitsToFloat((e + 149 << 23) + m.toInt + roundUpBit(m10, e10, m, e, from, pos))
-  }
-
-  // 64-bit unsigned multiplication was adopted from the great Hacker's Delight function
-  // (Henry S. Warren, Hacker's Delight, Addison-Wesley, 2nd edition, Fig. 8.2)
-  // https://doc.lagout.org/security/Hackers%20Delight.pdf
-  @inline
-  private[this] def unsignedMultiplyHigh(x: Long, y: Long): Long = {
-    val xl = x & 0xFFFFFFFFL
-    val xh = x >>> 32
-    val yl = y & 0xFFFFFFFFL
-    val yh = y >>> 32
-    val t = xh * yl + (xl * yl >>> 32)
-    xh * yh + (t >>> 32) + (xl * yh + (t & 0xFFFFFFFFL) >>> 32)
   }
 
   // Loads the remaining bytes of the number if needed, keeping them with the mark
@@ -6500,7 +6487,7 @@ private class Key {
   }
 
   @inline
-  override def toString: String = PlatformStrings.fromUtf8Bytes(bs, from, to - from)
+  override def toString: String = PlatformAccess.fromUtf8Bytes(bs, from, to - from)
 
   @inline
   private def bytes: Array[Byte] = bs

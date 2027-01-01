@@ -274,11 +274,11 @@ final class JsonWriter private[jsoniter_scala](
     }
     buf(pos) = '"'
     pos += 1
-    if (StringAccess.ENABLED) pos = writeString(x, len, pos, buf)
-    else if (ScanAndBulkCopy.ENABLED) pos = writeStringScanAndBulkCopy(x, len, 0, pos, buf)
+    if (PlatformAccess.STRING_BYTES_ENABLED) pos = writeString(x, len, pos, buf)
+    else if (PlatformAccess.SCAN_AND_BULK_COPY_ENABLED) pos = writeStringScanAndBulkCopy(x, len, 0, pos, buf)
     else pos = writeStringSWAR(x, len, 0, pos, buf)
     if (pos + 4 >= limit) pos = flushAndGrowBuf(4, pos)
-    ByteArrayAccess.setInt(this.buf, pos, 0x203A22)
+    PlatformAccess.setInt(this.buf, pos, 0x203A22)
     if (indention > 0) pos += 1
     count = pos + 2
   }
@@ -547,8 +547,8 @@ final class JsonWriter private[jsoniter_scala](
     } else comma = true
     buf(pos) = '"'
     pos += 1
-    if (StringAccess.ENABLED) pos = writeString(x, len, pos, buf)
-    else if (ScanAndBulkCopy.ENABLED) pos = writeStringScanAndBulkCopy(x, len, 0, pos, buf)
+    if (PlatformAccess.STRING_BYTES_ENABLED) pos = writeString(x, len, pos, buf)
+    else if (PlatformAccess.SCAN_AND_BULK_COPY_ENABLED) pos = writeStringScanAndBulkCopy(x, len, 0, pos, buf)
     else pos = writeStringSWAR(x, len, 0, pos, buf)
     this.buf(pos) = '"'
     count = pos + 1
@@ -1080,7 +1080,7 @@ final class JsonWriter private[jsoniter_scala](
     val buf = this.buf
     var totalSecs = x.getSeconds
     var nano = x.getNano
-    ByteArrayAccess.setLong(buf, pos, 0x53305450L)
+    PlatformAccess.setLong(buf, pos, 0x53305450L)
     if ((totalSecs | nano) == 0) pos += 4
     else {
       pos += 2
@@ -1118,7 +1118,7 @@ final class JsonWriter private[jsoniter_scala](
           buf(pos) = (minutes | '0').toByte
           pos += 1
         } else {
-          ByteArrayAccess.setShort(buf, pos, ds(minutes))
+          PlatformAccess.setShort(buf, pos, ds(minutes))
           pos += 2
         }
         buf(pos) = 'M'
@@ -1133,7 +1133,7 @@ final class JsonWriter private[jsoniter_scala](
           buf(pos) = (seconds | '0').toByte
           pos += 1
         } else {
-          ByteArrayAccess.setShort(buf, pos, ds(seconds))
+          PlatformAccess.setShort(buf, pos, ds(seconds))
           pos += 2
         }
         if (nano != 0) {
@@ -1166,7 +1166,7 @@ final class JsonWriter private[jsoniter_scala](
     pos = writeYear(x.getYear, pos, buf, ds)
     val d1 = ds(x.getMonthValue) << 8
     val d2 = ds(x.getDayOfMonth).toLong << 32
-    ByteArrayAccess.setLong(buf, pos, d1 | d2 | 0x2D00002DL)
+    PlatformAccess.setLong(buf, pos, d1 | d2 | 0x2D00002DL)
     count = pos + 6
   }
 
@@ -1202,7 +1202,7 @@ final class JsonWriter private[jsoniter_scala](
     val ds = digits
     val d1 = ds(x.getMonthValue) << 16
     val d2 = ds(x.getDayOfMonth).toLong << 40
-    ByteArrayAccess.setLong(buf, pos, d1 | d2 | 0x2D00002D2DL)
+    PlatformAccess.setLong(buf, pos, d1 | d2 | 0x2D00002D2DL)
     count = pos + 7
   }
 
@@ -1242,7 +1242,7 @@ final class JsonWriter private[jsoniter_scala](
     val years = x.getYears
     val months = x.getMonths
     val days = x.getDays
-    ByteArrayAccess.setInt(buf, pos, 0x443050)
+    PlatformAccess.setInt(buf, pos, 0x443050)
     if ((years | months | days) == 0) count = pos + 3
     else {
       pos += 1
@@ -1253,7 +1253,7 @@ final class JsonWriter private[jsoniter_scala](
         if (q0 != 0) {
           if (q0 < 0) {
             q0 = -q0
-            ByteArrayAccess.setShort(buf, pos, 0x322D)
+            PlatformAccess.setShort(buf, pos, 0x322D)
             pos += 1
             if (q0 == -2147483648) {
               q0 = 147483648
@@ -1295,7 +1295,7 @@ final class JsonWriter private[jsoniter_scala](
     val buf = this.buf
     val ds = digits
     pos = writeYear(x.getYear, pos, buf, ds)
-    ByteArrayAccess.setInt(buf, pos, ds(x.getMonthValue) << 8 | 0x2D)
+    PlatformAccess.setInt(buf, pos, ds(x.getMonthValue) << 8 | 0x2D)
     count = pos + 3
   }
 
@@ -1348,15 +1348,15 @@ final class JsonWriter private[jsoniter_scala](
       val bs = ds(q >>> 27) << 8 | 0x3A30303A00002BL - (s << 1)
       q &= 0x7FFFFFF
       if (q < 0x8000) { // check if totalSeconds is divisible by 3600
-        ByteArrayAccess.setLong(buf, pos, bs)
+        PlatformAccess.setLong(buf, pos, bs)
         pos += 6
       } else {
         q *= 15
-        ByteArrayAccess.setLong(buf, pos, ds(q >> 25).toLong << 32 | bs)
+        PlatformAccess.setLong(buf, pos, ds(q >> 25).toLong << 32 | bs)
         q &= 0x1FFFFFF
         if (q < 0x80000) pos += 6 // check if totalSeconds is divisible by 60
         else {
-          ByteArrayAccess.setShort(buf, pos + 7, ds(q * 15 >> 23))
+          PlatformAccess.setShort(buf, pos + 7, ds(q * 15 >> 23))
           pos += 9
         }
       }
@@ -1383,7 +1383,7 @@ final class JsonWriter private[jsoniter_scala](
   def writeNull(): Unit = {
     writeOptionalCommaAndIndentionBeforeValue()
     val pos = ensureBufCapacity(4)
-    ByteArrayAccess.setInt(buf, pos, 0x6C6C756E)
+    PlatformAccess.setInt(buf, pos, 0x6C6C756E)
     count = pos + 4
   }
 
@@ -1631,7 +1631,7 @@ final class JsonWriter private[jsoniter_scala](
     pos += 1
     val posLim = pos + n
     while (pos < posLim) {
-      ByteArrayAccess.setLong(buf, pos, 0x2020202020202020L)
+      PlatformAccess.setLong(buf, pos, 0x2020202020202020L)
       pos += 8
     }
     posLim
@@ -1639,14 +1639,14 @@ final class JsonWriter private[jsoniter_scala](
 
   private[this] def writeParenthesesWithColon(): Unit = {
     var pos = ensureBufCapacity(4) // 4 == size of Int in bytes
-    ByteArrayAccess.setInt(buf, pos, 0x203A22)
+    PlatformAccess.setInt(buf, pos, 0x203A22)
     if (indention > 0) pos += 1
     count = pos + 2
   }
 
   private[this] def writeColon(): Unit = {
     var pos = ensureBufCapacity(2)
-    ByteArrayAccess.setShort(buf, pos, 0x203A)
+    PlatformAccess.setShort(buf, pos, 0x203A)
     if (indention > 0) pos += 1
     count = pos + 1
   }
@@ -1687,12 +1687,12 @@ final class JsonWriter private[jsoniter_scala](
       }
       val offsetLim = Math.min((posLim - pos >> 3 << 2) + 4 + offset, lenM3)
       while (offset < offsetLim) {
-        var q = ByteArrayAccess.getInt(bs, offset) & 0xFFFFFFFFL
+        var q = PlatformAccess.getInt(bs, offset) & 0xFFFFFFFFL
         q = (q | q << 16) & m1
         q |= q << 8
         q = (q >> 4 & m2) | (q << 8 & m3)
         val t = q + c1 & m4
-        ByteArrayAccess.setLong(buf, pos, q + c2 + (t - (t >>> 7) & c3))
+        PlatformAccess.setLong(buf, pos, q + c2 + (t - (t >>> 7) & c3))
         pos += 8
         offset += 4
       }
@@ -1708,7 +1708,7 @@ final class JsonWriter private[jsoniter_scala](
       q |= q << 8
       q = (q >> 4 & m2) | (q << 8 & m3)
       val t = q + c1 & m4
-      ByteArrayAccess.setLong(buf, pos, q + c2 + (t - (t >>> 7) & c3))
+      PlatformAccess.setLong(buf, pos, q + c2 + (t - (t >>> 7) & c3))
       pos += rem << 1
     }
     buf(pos) = '"'
@@ -1748,27 +1748,27 @@ final class JsonWriter private[jsoniter_scala](
       val offsetLim = Math.min((posLim - pos >> 3) * 6 + 6 + offset, lenM7)
       val from = pos
       while (offset < offsetLim) { // 1st pass: copies 6-byte groups to 8-byte lanes
-        ByteArrayAccess.setLong(buf, pos, ByteArrayAccess.getLong(bs, offset))
+        PlatformAccess.setLong(buf, pos, PlatformAccess.getLong(bs, offset))
         pos += 8
         offset += 6
       }
       var j = from
       while (j < pos) { // 2nd pass: spreads sextets to bytes in place (auto-vectorizable)
-        val x = ByteArrayAccess.getLong(buf, j)
+        val x = PlatformAccess.getLong(buf, j)
         val y = (x & 0xFFFFFFL) | (x << 8 & 0xFFFFFF00000000L)
-        ByteArrayAccess.setLong(buf, j, (y >>> 2 & 0x3F0000003FL) | (y << 12 & 0x300000003000L) |
+        PlatformAccess.setLong(buf, j, (y >>> 2 & 0x3F0000003FL) | (y << 12 & 0x300000003000L) |
           (y >>> 4 & 0xF0000000F00L) | (y << 10 & 0x3C0000003C0000L) | (y >>> 6 & 0x3000000030000L) |
           (y << 8 & 0x3F0000003F000000L))
         j += 8
       }
       var i = from
       while (i < pos) { // 3rd pass: converts sextets to base-64 digits in place (auto-vectorizable)
-        val q = ByteArrayAccess.getLong(buf, i)
+        val q = PlatformAccess.getLong(buf, i)
         val t1 = q + 0x6666666666666666L & m5
         val t2 = q + 0x4C4C4C4C4C4C4C4CL & m5
         val t3 = q + 0x4242424242424242L & m5
         val t4 = q + 0x4141414141414141L & m5
-        ByteArrayAccess.setLong(buf, i, q + (0x4141414141414141L ^ (t1 - (t1 >>> 7) & 0x606060606060606L) ^
+        PlatformAccess.setLong(buf, i, q + (0x4141414141414141L ^ (t1 - (t1 >>> 7) & 0x606060606060606L) ^
           (t2 - (t2 >>> 7) & 0x3B3B3B3B3B3B3B3BL) ^ (t3 - (t3 >>> 7) & c5) ^ (t4 - (t4 >>> 7) & c6)) & m6)
         i += 8
       }
@@ -1779,25 +1779,25 @@ final class JsonWriter private[jsoniter_scala](
         buf = this.buf
         posLim = limit - 16
       }
-      val p = ByteArrayAccess.getIntReversed(bs, offset)
-      ByteArrayAccess.setInt(buf, pos,
+      val p = PlatformAccess.getIntReversed(bs, offset)
+      PlatformAccess.setInt(buf, pos,
         ds(p >> 8 & 0x3F) << 24 | ds(p >> 14 & 0x3F) << 16 | ds(p >> 20 & 0x3F) << 8 | ds(p >>> 26))
       pos += 4
       offset += 3
     }
     if (offset == lenM3) {
       val p = (bs(offset) & 0xFF) << 16 | (bs(offset + 1) & 0xFF) << 8 | (bs(offset + 2) & 0xFF)
-      ByteArrayAccess.setInt(buf, pos,
+      PlatformAccess.setInt(buf, pos,
         ds(p & 0x3F) << 24 | ds(p >> 6 & 0x3F) << 16 | ds(p >> 12 & 0x3F) << 8 | ds(p >> 18))
       pos += 4
     } else if (offset == lenM3 + 1) {
       val p = (bs(offset) & 0xFF) << 10 | (bs(offset + 1) & 0xFF) << 2
-      ByteArrayAccess.setInt(buf, pos, ds(p & 0x3F) << 16 | ds(p >> 6 & 0x3F) << 8 | ds(p >> 12) | 0x3D000000)
+      PlatformAccess.setInt(buf, pos, ds(p & 0x3F) << 16 | ds(p >> 6 & 0x3F) << 8 | ds(p >> 12) | 0x3D000000)
       pos += 3
       if (doPadding) pos += 1
     } else if (offset == lenM3 + 2) {
       val p = bs(offset)
-      ByteArrayAccess.setInt(buf, pos, ds(p << 4 & 0x3F) << 8 | ds(p >> 2 & 0x3F) | 0x3D3D0000)
+      PlatformAccess.setInt(buf, pos, ds(p << 4 & 0x3F) << 8 | ds(p >> 2 & 0x3F) | 0x3D3D0000)
       pos += 2
       if (doPadding) pos += 2
     }
@@ -1869,13 +1869,13 @@ final class JsonWriter private[jsoniter_scala](
     val h4 = toHexDigits(leastSigBits & m) // 6th and 8th groups of 4 hex digits
     // Overlapping stores in ascending order, each next one overwrites garbage bytes after the previous one
     buf(pos) = '"'
-    ByteArrayAccess.setLong(buf, pos + 1, h1)
-    ByteArrayAccess.setLong(buf, pos + 5, h2)
-    ByteArrayAccess.setLong(buf, pos + 9, h1 >>> 24 & 0xFFFFFFFF00L | 0x2D000000002DL)
-    ByteArrayAccess.setLong(buf, pos + 15, h2 >>> 32 | 0x2D00000000L)
-    ByteArrayAccess.setLong(buf, pos + 20, h3)
-    ByteArrayAccess.setLong(buf, pos + 24, h4 << 8 | 0x2D)
-    ByteArrayAccess.setLong(buf, pos + 29, h3 >>> 32 | h4 & 0xFFFFFFFF00000000L)
+    PlatformAccess.setLong(buf, pos + 1, h1)
+    PlatformAccess.setLong(buf, pos + 5, h2)
+    PlatformAccess.setLong(buf, pos + 9, h1 >>> 24 & 0xFFFFFFFF00L | 0x2D000000002DL)
+    PlatformAccess.setLong(buf, pos + 15, h2 >>> 32 | 0x2D00000000L)
+    PlatformAccess.setLong(buf, pos + 20, h3)
+    PlatformAccess.setLong(buf, pos + 24, h4 << 8 | 0x2D)
+    PlatformAccess.setLong(buf, pos + 29, h3 >>> 32 | h4 & 0xFFFFFFFF00000000L)
     buf(pos + 37) = '"'
     count = pos + 38
   }
@@ -1893,18 +1893,18 @@ final class JsonWriter private[jsoniter_scala](
 
   // Requires a room for at least 8 bytes after `pos` when `len` is less than 8
   private[this] def writeNonEscapedAscii(s: String, len: Int, pos: Int, buf: Array[Byte]): Unit = {
-    if (StringAccess.ENABLED) {
-      val bs = StringAccess.value(s)
+    if (PlatformAccess.STRING_BYTES_ENABLED) {
+      val bs = PlatformAccess.stringBytes(s)
       if (bs.length == len) {
         if (len > 7) {
           val lim = len - 8
           var i = 0
           while (i < lim) {
-            ByteArrayAccess.setLong(buf, pos + i, ByteArrayAccess.getLong(bs, i))
+            PlatformAccess.setLong(buf, pos + i, PlatformAccess.getLong(bs, i))
             i += 8
           }
-          ByteArrayAccess.setLong(buf, pos + lim, ByteArrayAccess.getLong(bs, lim)) // can overlap with the previous one
-        } else if (len > 0) ByteArrayAccess.setLong(buf, pos, get1To7Bytes(bs, 0, len))
+          PlatformAccess.setLong(buf, pos + lim, PlatformAccess.getLong(bs, lim)) // can overlap with the previous one
+        } else if (len > 0) PlatformAccess.setLong(buf, pos, get1To7Bytes(bs, 0, len))
         return
       }
     }
@@ -1916,7 +1916,7 @@ final class JsonWriter private[jsoniter_scala](
   }
 
   private[this] def writeString(s: String, len: Int, pos: Int, buf: Array[Byte]): Int = {
-    val bs = StringAccess.value(s)
+    val bs = PlatformAccess.stringBytes(s)
     if (bs.length != len) return writeUTF16String(s, bs, len, pos)
     var i = 0
     if (limit - pos > Math.max(len, 7)) { // leave a room for the closing quote
@@ -1929,14 +1929,14 @@ final class JsonWriter private[jsoniter_scala](
       if (len > 7) {
         val lim = len - 8
         while (m == 0L && i < lim) { // SWAR check of 8 bytes for ones that need escaping or encoding
-          val w = ByteArrayAccess.getLong(bs, i)
-          ByteArrayAccess.setLong(buf, pos + i, w) // bytes of special chars will be overwritten by the slow path
+          val w = PlatformAccess.getLong(bs, i)
+          PlatformAccess.setLong(buf, pos + i, w) // bytes of special chars will be overwritten by the slow path
           m = ((w ^ m1) - m2 | (w ^ m3) - m4 | w + m4) & m5
           i += 8
         }
         if (m == 0L) {
-          val w = ByteArrayAccess.getLong(bs, lim) // can overlap with the previous one
-          ByteArrayAccess.setLong(buf, pos + lim, w)
+          val w = PlatformAccess.getLong(bs, lim) // can overlap with the previous one
+          PlatformAccess.setLong(buf, pos + lim, w)
           m = ((w ^ m1) - m2 | (w ^ m3) - m4 | w + m4) & m5
           if (m == 0L) return pos + len
           i = len
@@ -1945,7 +1945,7 @@ final class JsonWriter private[jsoniter_scala](
       } else {
         if (len == 0) return pos
         val w = get1To7Bytes(bs, 0, len) | 0x2020202020202020L << (len << 3) // pad by spaces
-        ByteArrayAccess.setLong(buf, pos, w)
+        PlatformAccess.setLong(buf, pos, w)
         m = ((w ^ m1) - m2 | (w ^ m3) - m4 | w + m4) & m5
         if (m == 0L) return pos + len
         i = java.lang.Long.numberOfTrailingZeros(m) >> 3
@@ -1958,7 +1958,7 @@ final class JsonWriter private[jsoniter_scala](
   private[this] def get1To7Bytes(bs: Array[Byte], from: Int, n: Int): Long =
     if (n > 3) {
       val m = 0xFFFFFFFFL
-      (ByteArrayAccess.getInt(bs, from + n - 4) & m) << ((n - 4) << 3) | (ByteArrayAccess.getInt(bs, from) & m)
+      (PlatformAccess.getInt(bs, from + n - 4) & m) << ((n - 4) << 3) | (PlatformAccess.getInt(bs, from) & m)
     } else {
       val i = n >> 1
       (bs(from + n - 1) & 0xFF) << ((n - 1) << 3) | (bs(from + i) & 0xFF) << (i << 3) | (bs(from) & 0xFF)
@@ -1987,8 +1987,8 @@ final class JsonWriter private[jsoniter_scala](
       val lim = Math.min(posLim - pos, len - i - 8) + i // without overflow of `Int`
       var m = 0L
       while (m == 0L && i <= lim) {
-        val w = ByteArrayAccess.getLong(bs, i)
-        ByteArrayAccess.setLong(buf, i + d, w)
+        val w = PlatformAccess.getLong(bs, i)
+        PlatformAccess.setLong(buf, i + d, w)
         m = ((w ^ m1) - m2 | (w ^ m3) - m4 | w + m4) & m5
         i += 8
       }
@@ -1997,7 +1997,7 @@ final class JsonWriter private[jsoniter_scala](
         val n = len - i
         if (n > 0 && n < 8 && i + d <= posLim) {
           val w = get1To7Bytes(bs, i, n) | 0x2020202020202020L << (n << 3) // pad by spaces
-          ByteArrayAccess.setLong(buf, i + d, w)
+          PlatformAccess.setLong(buf, i + d, w)
           m = ((w ^ m1) - m2 | (w ^ m3) - m4 | w + m4) & m5
           i += Math.min(java.lang.Long.numberOfTrailingZeros(m) >> 3, n)
         }
@@ -2033,9 +2033,9 @@ final class JsonWriter private[jsoniter_scala](
       val lim = Math.min(posLim - pos, len - i - 4) + i // without overflow of `Int`
       var m = 0L
       while (m == 0L && i <= lim) { // SWAR check of 4 chars for ones that need escaping or encoding
-        val w = ByteArrayAccess.getLong(bs, i << 1)
+        val w = PlatformAccess.getLong(bs, i << 1)
         val w1 = (w >>> 8 | w) & m6
-        ByteArrayAccess.setInt(buf, i + d, (w1 >>> 16 | w1).toInt) // bytes of special chars will be overwritten
+        PlatformAccess.setInt(buf, i + d, (w1 >>> 16 | w1).toInt) // bytes of special chars will be overwritten
         m = ((w ^ m1) - m2 | (w ^ m3) - m4 | w + m4) & m5
         i += 4
       }
@@ -2043,13 +2043,13 @@ final class JsonWriter private[jsoniter_scala](
       pos = i + d
       var ch = 0x80
       while (ch > 0x7F && i < len && pos <= posLim) { // write chars one by one until the next ASCII char
-        ch = ByteArrayAccess.getShort(bs, i << 1) & 0xFFFF
+        ch = PlatformAccess.getShort(bs, i << 1) & 0xFFFF
         i += 1
         if ((ch & 0xF800) != 0xD800) pos = writeEscapedOrEncodedChar(ch, pos, buf)
         else {
           var ch2 = 0
           if (ch >= 0xDC00 || i >= len || {
-            ch2 = ByteArrayAccess.getShort(bs, i << 1) & 0xFFFF
+            ch2 = PlatformAccess.getShort(bs, i << 1) & 0xFFFF
             (ch2 & 0xFC00) != 0xDC00
           }) illegalSurrogateError()
           i += 1
@@ -2058,7 +2058,7 @@ final class JsonWriter private[jsoniter_scala](
             pos = writeEscapedUnicode(ch2, writeEscapedUnicode(ch, pos, buf, ds), buf, ds)
           } else { // 110110uuuuccccbb 110111bbbbaaaaaa (UTF-16 chars) -> 11110ddd 10ddcccc 10bbbbbb 10aaaaaa (UTF-8 bytes), where ddddd = uuuu + 1
             val cp = (ch << 10) + (ch2 - 56613888) // -56613888 == 0x10000 - (0xD800 << 10) - 0xDC00
-            ByteArrayAccess.setInt(buf, pos, cp >> 18 | (cp >> 4 & 0x3F00) | (cp << 10 & 0x3F0000) | (cp << 24 & 0x3F000000) | 0x808080F0)
+            PlatformAccess.setInt(buf, pos, cp >> 18 | (cp >> 4 & 0x3F00) | (cp << 10 & 0x3F0000) | (cp << 24 & 0x3F000000) | 0x808080F0)
             pos += 4
           }
         }
@@ -2074,15 +2074,15 @@ final class JsonWriter private[jsoniter_scala](
         buf(pos) = ch.toByte
         pos + 1
       } else if (esc > 0) {
-        ByteArrayAccess.setShort(buf, pos, (esc << 8 | 0x5C).toShort)
+        PlatformAccess.setShort(buf, pos, (esc << 8 | 0x5C).toShort)
         pos + 2
       } else writeEscapedUnicode(ch.toByte, pos, buf, lowerCaseHexDigits)
     } else if (config.escapeUnicode) writeEscapedUnicode(ch, pos, buf, lowerCaseHexDigits)
     else if (ch < 0x800) { // 00000bbbbbaaaaaa (UTF-16 char) -> 110bbbbb 10aaaaaa (UTF-8 bytes)
-      ByteArrayAccess.setShort(buf, pos, (ch >> 6 | (ch << 8 & 0x3F00) | 0x80C0).toShort)
+      PlatformAccess.setShort(buf, pos, (ch >> 6 | (ch << 8 & 0x3F00) | 0x80C0).toShort)
       pos + 2
     } else { // ccccbbbbbbaaaaaa (UTF-16 char) -> 1110cccc 10bbbbbb 10aaaaaa (UTF-8 bytes)
-      ByteArrayAccess.setInt(buf, pos, ch >> 12 | (ch << 2 & 0x3F00) | (ch << 16 & 0x3F0000) | 0x8080E0)
+      PlatformAccess.setInt(buf, pos, ch >> 12 | (ch << 2 & 0x3F00) | (ch << 16 & 0x3F0000) | 0x8080E0)
       pos + 3
     }
 
@@ -2134,7 +2134,7 @@ final class JsonWriter private[jsoniter_scala](
       m |= c3
       bs |= c3 << 56
       m = (0x7FL - m) >>> 56 // non-ASCII chars set the lowest byte
-      ByteArrayAccess.setLong(buf, i + d, bs) // bytes of special chars will be overwritten by the slow path
+      PlatformAccess.setLong(buf, i + d, bs) // bytes of special chars will be overwritten by the slow path
       m = ((bs ^ 0x2222222222222222L) - 0x101010101010101L | (bs ^ 0x5C5C5C5C5C5C5C5CL) - 0x101010101010101L |
         bs + 0x101010101010101L | bs - 0x2020202020202020L | m) & 0x8080808080808080L
       i += 8
@@ -2168,14 +2168,14 @@ final class JsonWriter private[jsoniter_scala](
           buf(pos) = ch1.toByte
           writeEncodedString(s, from + 1, to, pos + 1, posLim, escapedChars)
         } else if (esc > 0) {
-          ByteArrayAccess.setShort(buf, pos, (esc << 8 | 0x5C).toShort)
+          PlatformAccess.setShort(buf, pos, (esc << 8 | 0x5C).toShort)
           writeEncodedString(s, from + 1, to, pos + 2, posLim, escapedChars)
         } else writeEncodedString(s, from + 1, to, writeEscapedUnicode(ch1.toByte, pos, buf, lowerCaseHexDigits), posLim, escapedChars)
       } else if (ch1 < 0x800) { // 00000bbbbbaaaaaa (UTF-16 char) -> 110bbbbb 10aaaaaa (UTF-8 bytes)
-        ByteArrayAccess.setShort(buf, pos, (ch1 >> 6 | (ch1 << 8 & 0x3F00) | 0x80C0).toShort)
+        PlatformAccess.setShort(buf, pos, (ch1 >> 6 | (ch1 << 8 & 0x3F00) | 0x80C0).toShort)
         writeEncodedString(s, from + 1, to, pos + 2, posLim, escapedChars)
       } else if ((ch1 & 0xF800) != 0xD800) { // ccccbbbbbbaaaaaa (UTF-16 char) -> 1110cccc 10bbbbbb 10aaaaaa (UTF-8 bytes)
-        ByteArrayAccess.setInt(buf, pos, ch1 >> 12 | (ch1 << 2 & 0x3F00) | (ch1 << 16 & 0x3F0000) | 0x8080E0)
+        PlatformAccess.setInt(buf, pos, ch1 >> 12 | (ch1 << 2 & 0x3F00) | (ch1 << 16 & 0x3F0000) | 0x8080E0)
         writeEncodedString(s, from + 1, to, pos + 3, posLim, escapedChars)
       } else { // 110110uuuuccccbb 110111bbbbaaaaaa (UTF-16 chars) -> 11110ddd 10ddcccc 10bbbbbb 10aaaaaa (UTF-8 bytes), where ddddd = uuuu + 1
         var ch2 = 0
@@ -2184,7 +2184,7 @@ final class JsonWriter private[jsoniter_scala](
           (ch2 & 0xFC00) != 0xDC00
         }) illegalSurrogateError()
         val cp = (ch1 << 10) + (ch2 - 56613888) // -56613888 == 0x10000 - (0xD800 << 10) - 0xDC00
-        ByteArrayAccess.setInt(buf, pos, cp >> 18 | (cp >> 4 & 0x3F00) | (cp << 10 & 0x3F0000) | (cp << 24 & 0x3F000000) | 0x808080F0)
+        PlatformAccess.setInt(buf, pos, cp >> 18 | (cp >> 4 & 0x3F00) | (cp << 10 & 0x3F0000) | (cp << 24 & 0x3F000000) | 0x808080F0)
         writeEncodedString(s, from + 2, to, pos + 4, posLim, escapedChars)
       }
     }
@@ -2201,7 +2201,7 @@ final class JsonWriter private[jsoniter_scala](
           buf(pos) = ch1.toByte
           writeEscapedString(s, from + 1, to, pos + 1, posLim, escapedChars, ds)
         } else if (esc > 0) {
-          ByteArrayAccess.setShort(buf, pos, (esc << 8 | 0x5C).toShort)
+          PlatformAccess.setShort(buf, pos, (esc << 8 | 0x5C).toShort)
           writeEscapedString(s, from + 1, to, pos + 2, posLim, escapedChars, ds)
         } else writeEscapedString(s, from + 1, to, writeEscapedUnicode(ch1.toByte, pos, buf, ds), posLim, escapedChars, ds)
       } else if ((ch1 & 0xF800) != 0xD800) {
@@ -2221,14 +2221,14 @@ final class JsonWriter private[jsoniter_scala](
     if (ch < 0x80) {
       val esc = escapedChars(ch)
       if (esc == 0) { // 000000000aaaaaaa (UTF-16 char) -> 0aaaaaaa (UTF-8 byte)
-        ByteArrayAccess.setInt(buf, pos, ch << 8 | 0x220022)
+        PlatformAccess.setInt(buf, pos, ch << 8 | 0x220022)
         pos += 3
       } else if (esc > 0) {
-        ByteArrayAccess.setInt(buf, pos, esc << 16 | 0x22005C22)
+        PlatformAccess.setInt(buf, pos, esc << 16 | 0x22005C22)
         pos += 4
       } else {
         val ds = lowerCaseHexDigits
-        ByteArrayAccess.setLong(buf, pos, ds(ch).toLong << 40 | 0x2200003030755C22L)
+        PlatformAccess.setLong(buf, pos, ds(ch).toLong << 40 | 0x2200003030755C22L)
         pos += 8
       }
     } else if (config.escapeUnicode) {
@@ -2236,13 +2236,13 @@ final class JsonWriter private[jsoniter_scala](
       val ds = lowerCaseHexDigits
       val d1 = ds(ch >> 8).toLong << 24
       val d2 = ds(ch & 0xFF).toLong << 40
-      ByteArrayAccess.setLong(buf, pos, d1 | d2 | 0x2200000000755C22L)
+      PlatformAccess.setLong(buf, pos, d1 | d2 | 0x2200000000755C22L)
       pos += 8
     } else if (ch < 0x800) { // 00000bbbbbaaaaaa (UTF-16 char) -> 110bbbbb 10aaaaaa (UTF-8 bytes)
-      ByteArrayAccess.setInt(buf, pos, (ch & 0x3F) << 16 | (ch & 0xFC0) << 2 | 0x2280C022)
+      PlatformAccess.setInt(buf, pos, (ch & 0x3F) << 16 | (ch & 0xFC0) << 2 | 0x2280C022)
       pos += 4
     } else if ((ch & 0xF800) != 0xD800) { // ccccbbbbbbaaaaaa (UTF-16 char) -> 1110cccc 10bbbbbb 10aaaaaa (UTF-8 bytes)
-      ByteArrayAccess.setLong(buf, pos, ((ch & 0x3F) << 24 | (ch & 0xFC0) << 10 | (ch & 0xF000) >> 4) | 0x228080E022L)
+      PlatformAccess.setLong(buf, pos, ((ch & 0x3F) << 24 | (ch & 0xFC0) << 10 | (ch & 0xF000) >> 4) | 0x228080E022L)
       pos += 5
     } else illegalSurrogateError()
     count = pos
@@ -2250,17 +2250,17 @@ final class JsonWriter private[jsoniter_scala](
 
   @inline
   private[this] def writeEscapedUnicode(ch: Int, pos: Int, buf: Array[Byte], ds: Array[Short]): Int = {
-    ByteArrayAccess.setShort(buf, pos, 0x755C)
+    PlatformAccess.setShort(buf, pos, 0x755C)
     val d1 = ds(ch >> 8)
     val d2 = ds(ch & 0xFF) << 16
-    ByteArrayAccess.setInt(buf, pos + 2, d1 | d2)
+    PlatformAccess.setInt(buf, pos + 2, d1 | d2)
     pos + 6
   }
 
   @inline
   private[this] def writeEscapedUnicode(b: Byte, pos: Int, buf: Array[Byte], ds: Array[Short]): Int = {
-    ByteArrayAccess.setInt(buf, pos, 0x3030755C)
-    ByteArrayAccess.setShort(buf, pos + 4, ds(b & 0xFF))
+    PlatformAccess.setInt(buf, pos, 0x3030755C)
+    PlatformAccess.setShort(buf, pos + 4, ds(b & 0xFF))
     pos + 6
   }
 
@@ -2297,7 +2297,7 @@ final class JsonWriter private[jsoniter_scala](
       val ds = digits
       val s = exp >> 63
       exp = (exp + s) ^ s
-      ByteArrayAccess.setShort(buf, pos, (0x2B45L - (s << 9)).toShort)
+      PlatformAccess.setShort(buf, pos, (0x2B45L - (s << 9)).toShort)
       pos += 2
       var q = exp
       if (exp < 100000000L) count = writePositiveIntDigits(q.toInt, pos, buf, ds)
@@ -2372,7 +2372,7 @@ final class JsonWriter private[jsoniter_scala](
       buf(pos) = '0'
       pos -= 1
     }
-    ByteArrayAccess.setShort(buf, dotPos - 1, 0x2E30)
+    PlatformAccess.setShort(buf, dotPos - 1, 0x2E30)
     lastPos + off
   }
 
@@ -2389,10 +2389,10 @@ final class JsonWriter private[jsoniter_scala](
   private[this] def writeBoolean(x: Boolean): Unit = {
     var pos = ensureBufCapacity(8) // bytes in Long
     if (x) {
-      ByteArrayAccess.setInt(buf, pos, 0x65757274)
+      PlatformAccess.setInt(buf, pos, 0x65757274)
       pos += 4
     } else {
-      ByteArrayAccess.setLong(buf, pos, 0x65736c6166L)
+      PlatformAccess.setLong(buf, pos, 0x65736c6166L)
       pos += 5
     }
     count = pos
@@ -2412,10 +2412,10 @@ final class JsonWriter private[jsoniter_scala](
       buf(pos) = (q0 | '0').toByte
       pos += 1
     } else if (q0 < 100) {
-      ByteArrayAccess.setShort(buf, pos, ds(q0))
+      PlatformAccess.setShort(buf, pos, ds(q0))
       pos += 2
     } else {
-      ByteArrayAccess.setInt(buf, pos, ds(q0 - 100) << 8 | '1')
+      PlatformAccess.setInt(buf, pos, ds(q0 - 100) << 8 | '1')
       pos += 3
     }
     count = pos
@@ -2426,7 +2426,7 @@ final class JsonWriter private[jsoniter_scala](
     val buf = this.buf
     var totalSecs = seconds
     var nano = nanos
-    ByteArrayAccess.setLong(buf, pos, 0x225330545022L)
+    PlatformAccess.setLong(buf, pos, 0x225330545022L)
     if ((totalSecs | nano) == 0) pos += 6
     else {
       pos += 3
@@ -2452,7 +2452,7 @@ final class JsonWriter private[jsoniter_scala](
           q = Math.multiplyHigh(hours, 6189700196426901375L) >>> 25 // divide a positive long by 100000000
           pos = write8Digits(hours - q * 100000000L, writePositiveIntDigits(q.toInt, pos, buf, ds), buf, ds)
         }
-        ByteArrayAccess.setShort(buf, pos, 0x2248)
+        PlatformAccess.setShort(buf, pos, 0x2248)
         pos += 1
       }
       if (minutes != 0) {
@@ -2464,10 +2464,10 @@ final class JsonWriter private[jsoniter_scala](
           buf(pos) = (minutes | '0').toByte
           pos += 1
         } else {
-          ByteArrayAccess.setShort(buf, pos, ds(minutes))
+          PlatformAccess.setShort(buf, pos, ds(minutes))
           pos += 2
         }
-        ByteArrayAccess.setShort(buf, pos, 0x224D)
+        PlatformAccess.setShort(buf, pos, 0x224D)
         pos += 1
       }
       if ((seconds | nano) != 0) {
@@ -2479,14 +2479,14 @@ final class JsonWriter private[jsoniter_scala](
           buf(pos) = (seconds | '0').toByte
           pos += 1
         } else {
-          ByteArrayAccess.setShort(buf, pos, ds(seconds))
+          PlatformAccess.setShort(buf, pos, ds(seconds))
           pos += 2
         }
         if (nano != 0) {
           if (isNeg) nano = 1000000000 - nano
           pos = writeSignificantFractionDigits(nano, pos, buf, ds)
         }
-        ByteArrayAccess.setShort(buf, pos, 0x2253)
+        PlatformAccess.setShort(buf, pos, 0x2253)
         pos += 1
       }
       pos += 1
@@ -2554,15 +2554,15 @@ final class JsonWriter private[jsoniter_scala](
     buf(pos) = '"'
     pos += 1
     pos = writeYear(year, pos, buf, ds)
-    ByteArrayAccess.setLong(buf, pos, ds(month) << 8 | ds(day).toLong << 32 | 0x5400002D00002DL)
+    PlatformAccess.setLong(buf, pos, ds(month) << 8 | ds(day).toLong << 32 | 0x5400002D00002DL)
     pos += 7
     val q1 = secsOfDay * 37283 // Based on James Anhalt's algorithm: https://jk-jeon.github.io/posts/2022/02/jeaiii-algorithm/
     val q2 = (q1 & 0x7FFFFFF) * 15
     val q3 = (q2 & 0x1FFFFFF) * 15
-    ByteArrayAccess.setLong(buf, pos, ds(q1 >>> 27) | ds(q2 >> 25).toLong << 24 | ds(q3 >> 23).toLong << 48 | 0x3A00003A0000L)
+    PlatformAccess.setLong(buf, pos, ds(q1 >>> 27) | ds(q2 >> 25).toLong << 24 | ds(q3 >> 23).toLong << 48 | 0x3A00003A0000L)
     pos += 8
     if (nano != 0) pos = writeNanos(nano, pos, buf, ds)
-    ByteArrayAccess.setShort(buf, pos, 0x225A)
+    PlatformAccess.setShort(buf, pos, 0x225A)
     count = pos + 2
   }
 
@@ -2626,12 +2626,12 @@ final class JsonWriter private[jsoniter_scala](
     val buf = this.buf
     val ds = digits
     pos = writeYear(year, pos, buf, ds)
-    ByteArrayAccess.setLong(buf, pos, ds(month) << 8 | ds(day).toLong << 32 | 0x5400002D00002DL)
+    PlatformAccess.setLong(buf, pos, ds(month) << 8 | ds(day).toLong << 32 | 0x5400002D00002DL)
     pos += 7
     val q1 = secsOfDay * 37283 // Based on James Anhalt's algorithm: https://jk-jeon.github.io/posts/2022/02/jeaiii-algorithm/
     val q2 = (q1 & 0x7FFFFFF) * 15
     val q3 = (q2 & 0x1FFFFFF) * 15
-    ByteArrayAccess.setLong(buf, pos, ds(q1 >>> 27) | ds(q2 >> 25).toLong << 24 | ds(q3 >> 23).toLong << 48 | 0x3A00003A0000L)
+    PlatformAccess.setLong(buf, pos, ds(q1 >>> 27) | ds(q2 >> 25).toLong << 24 | ds(q3 >> 23).toLong << 48 | 0x3A00003A0000L)
     pos += 8
     if (nano != 0) pos = writeNanos(nano, pos, buf, ds)
     buf(pos) = 'Z'
@@ -2646,7 +2646,7 @@ final class JsonWriter private[jsoniter_scala](
     pos = writeYear(year, pos + 1, buf, ds)
     val d1 = ds(month) << 8
     val d2 = ds(day).toLong << 32
-    ByteArrayAccess.setLong(buf, pos, d1 | d2 | 0x2200002D00002DL)
+    PlatformAccess.setLong(buf, pos, d1 | d2 | 0x2200002D00002DL)
     count = pos + 7
   }
 
@@ -2677,7 +2677,7 @@ final class JsonWriter private[jsoniter_scala](
     buf(pos) = '"'
     val d1 = ds(month) << 16
     val d2 = ds(day).toLong << 40
-    ByteArrayAccess.setLong(buf, pos + 1, d1 | d2 | 0x2200002D00002D2DL)
+    PlatformAccess.setLong(buf, pos + 1, d1 | d2 | 0x2200002D00002D2DL)
     count = pos + 9
   }
 
@@ -2700,7 +2700,7 @@ final class JsonWriter private[jsoniter_scala](
   private[this] def writePeriod(years: Int, months: Int, days: Int): Unit = {
     var pos = ensureBufCapacity(39) // 39 == "P-2147483648Y-2147483648M-2147483648D".length + 2
     val buf = this.buf
-    ByteArrayAccess.setLong(buf, pos, 0x2244305022L)
+    PlatformAccess.setLong(buf, pos, 0x2244305022L)
     if ((years | months | days) == 0) count = pos + 5
     else {
       pos += 2
@@ -2711,7 +2711,7 @@ final class JsonWriter private[jsoniter_scala](
         if (q0 != 0) {
           if (q0 < 0) {
             q0 = -q0
-            ByteArrayAccess.setShort(buf, pos, 0x322D)
+            PlatformAccess.setShort(buf, pos, 0x322D)
             pos += 1
             if (q0 == -2147483648) {
               q0 = 147483648
@@ -2752,7 +2752,7 @@ final class JsonWriter private[jsoniter_scala](
     val ds = digits
     buf(pos) = '"'
     pos = writeYear(year, pos + 1, buf, ds)
-    ByteArrayAccess.setInt(buf, pos, ds(month) << 8 | 0x2200002D)
+    PlatformAccess.setInt(buf, pos, ds(month) << 8 | 0x2200002D)
     count = pos + 4
   }
 
@@ -2773,7 +2773,7 @@ final class JsonWriter private[jsoniter_scala](
       }
       zoneId.getBytes(0, len, buf, pos)
       pos += len
-      ByteArrayAccess.setShort(buf, pos, 0x225D)
+      PlatformAccess.setShort(buf, pos, 0x225D)
       pos += 2
     }
     count = pos
@@ -2784,7 +2784,7 @@ final class JsonWriter private[jsoniter_scala](
     val buf = this.buf
     var q = totalSeconds
     if (q == 0) {
-      ByteArrayAccess.setInt(buf, pos, 0x225A22)
+      PlatformAccess.setInt(buf, pos, 0x225A22)
       pos += 3
     } else {
       val ds = digits
@@ -2793,15 +2793,15 @@ final class JsonWriter private[jsoniter_scala](
       val bs = ds(q >>> 27) << 16 | 0x2230303A00002B22L - (s << 9)
       q &= 0x7FFFFFF
       if (q < 0x8000) { // check if totalSeconds is divisible by 3600
-        ByteArrayAccess.setLong(buf, pos, bs)
+        PlatformAccess.setLong(buf, pos, bs)
         pos += 8
       } else {
         q *= 15
-        ByteArrayAccess.setLong(buf, pos, ds(q >> 25).toLong << 40 | bs)
+        PlatformAccess.setLong(buf, pos, ds(q >> 25).toLong << 40 | bs)
         q &= 0x1FFFFFF
         if (q < 0x80000) pos += 8 // check if totalSeconds is divisible by 60
         else {
-          ByteArrayAccess.setInt(buf, pos + 7, ds(q * 15 >> 23) << 8 | 0x2200003A)
+          PlatformAccess.setInt(buf, pos + 7, ds(q * 15 >> 23) << 8 | 0x2200003A)
           pos += 11
         }
       }
@@ -2813,7 +2813,7 @@ final class JsonWriter private[jsoniter_scala](
     val pos = writeYear(x.getYear, p, buf, ds)
     val d1 = ds(x.getMonthValue) << 8
     val d2 = ds(x.getDayOfMonth).toLong << 32
-    ByteArrayAccess.setLong(buf, pos, d1 | d2 | 0x5400002D00002DL)
+    PlatformAccess.setLong(buf, pos, d1 | d2 | 0x5400002D00002DL)
     pos + 7
   }
 
@@ -2846,11 +2846,11 @@ final class JsonWriter private[jsoniter_scala](
     val d1 = ds(hour) | 0x3A00003A0000L
     val d2 = ds(minute).toLong << 24
     if ((second | nano) == 0) {
-      ByteArrayAccess.setLong(buf, pos, d1 | d2)
+      PlatformAccess.setLong(buf, pos, d1 | d2)
       pos + 5
     } else {
       val d3 = ds(second).toLong << 48
-      ByteArrayAccess.setLong(buf, pos, d1 | d2 | d3)
+      PlatformAccess.setLong(buf, pos, d1 | d2 | d3)
       if (nano == 0) pos + 8
       else writeNanos(nano, pos + 8, buf, ds)
     }
@@ -2865,18 +2865,18 @@ final class JsonWriter private[jsoniter_scala](
     // The same thresholds as in writeSignificantFractionDigits are used for detection of zero remainders
     q2 &= m
     if (q2 < 100000000000L) { // check if x is divisible by 1000000
-      ByteArrayAccess.setInt(buf, pos, bs.toInt)
+      PlatformAccess.setInt(buf, pos, bs.toInt)
       pos + 4
     } else {
       q1 = q2 * q
       q2 = (q1 & m) * q
       bs |= ds((q1 >>> 57).toInt).toLong << 32
       val d = ds((q2 >>> 57).toInt)
-      ByteArrayAccess.setLong(buf, pos, bs | d.toLong << 48)
+      PlatformAccess.setLong(buf, pos, bs | d.toLong << 48)
       q2 &= m
       if (q2 < 1000000000000000L && d <= 0x3039) pos + 7 // check if x is divisible by 1000
       else {
-        ByteArrayAccess.setShort(buf, pos + 8, ds((q2 * q >>> 57).toInt))
+        PlatformAccess.setShort(buf, pos + 8, ds((q2 * q >>> 57).toInt))
         pos + 10
       }
     }
@@ -2885,7 +2885,7 @@ final class JsonWriter private[jsoniter_scala](
   private[this] def writeOffset(x: ZoneOffset, pos: Int, buf: Array[Byte], ds: Array[Short]): Int = {
     var q = x.getTotalSeconds
     if (q == 0) {
-      ByteArrayAccess.setShort(buf, pos, 0x225A)
+      PlatformAccess.setShort(buf, pos, 0x225A)
       pos + 2
     } else {
       val s = q >> 31
@@ -2896,15 +2896,15 @@ final class JsonWriter private[jsoniter_scala](
       // remainders
       q &= 0x7FFFFFF
       if (q < 0x8000) { // check if totalSeconds is divisible by 3600
-        ByteArrayAccess.setLong(buf, pos, bs)
+        PlatformAccess.setLong(buf, pos, bs)
         pos + 7
       } else {
         q *= 15
-        ByteArrayAccess.setLong(buf, pos, ds(q >> 25).toLong << 32 | bs)
+        PlatformAccess.setLong(buf, pos, ds(q >> 25).toLong << 32 | bs)
         q &= 0x1FFFFFF
         if (q < 0x80000) pos + 7 // check if totalSeconds is divisible by 60
         else {
-          ByteArrayAccess.setInt(buf, pos + 6, ds(q * 15 >> 23) << 8 | 0x2200003A)
+          PlatformAccess.setInt(buf, pos + 6, ds(q * 15 >> 23) << 8 | 0x2200003A)
           pos + 10
         }
       }
@@ -2914,7 +2914,7 @@ final class JsonWriter private[jsoniter_scala](
   @inline
   private[this] def write3Digits(x: Int, pos: Int, buf: Array[Byte], ds: Array[Short]): Int = {
     val q1 = x * 1311 >> 17 // divide a small positive int by 100
-    ByteArrayAccess.setInt(buf, pos, ds(x - q1 * 100) << 8 | q1 | '0')
+    PlatformAccess.setInt(buf, pos, ds(x - q1 * 100) << 8 | q1 | '0')
     pos + 3
   }
 
@@ -2923,7 +2923,7 @@ final class JsonWriter private[jsoniter_scala](
     val q1 = x * 5243 >> 19 // divide a small positive int by 100
     val d1 = ds(x - q1 * 100) << 16
     val d2 = ds(q1)
-    ByteArrayAccess.setInt(buf, pos, d1 | d2)
+    PlatformAccess.setInt(buf, pos, d1 | d2)
     pos + 4
   }
 
@@ -2939,7 +2939,7 @@ final class JsonWriter private[jsoniter_scala](
     val d2 = ds((q2 >> 47).toInt) << 16
     val d3 = ds((q3 >> 47).toInt).toLong << 32
     val d4 = ds((q4 >> 47).toInt).toLong << 48
-    ByteArrayAccess.setLong(buf, pos, d1 | d2 | d3 | d4)
+    PlatformAccess.setLong(buf, pos, d1 | d2 | d3 | d4)
     pos + 8
   }
 
@@ -2947,7 +2947,7 @@ final class JsonWriter private[jsoniter_scala](
   private[this] def write18Digits(x: Long, pos: Int, buf: Array[Byte], ds: Array[Short]): Int = {
     val q2 = Math.multiplyHigh(x, 8307674973655724206L) >>> 52 // divide a positive long by 10^16
     val q1 = Math.multiplyHigh(x, 6189700196426901375L) >>> 25 // divide a positive long by 100000000
-    ByteArrayAccess.setShort(buf, pos, ds(q2.toInt))
+    PlatformAccess.setShort(buf, pos, ds(q2.toInt))
     write8Digits(x - q1 * 100000000L, write8Digits(q1 - q2 * 100000000L, pos + 2, buf, ds), buf, ds)
   }
 
@@ -2962,7 +2962,7 @@ final class JsonWriter private[jsoniter_scala](
       pos += 1
     }
     if (q0 < 100) {
-      ByteArrayAccess.setShort(buf, pos, {
+      PlatformAccess.setShort(buf, pos, {
         if (q0 < 10) {
           pos += 1
           (q0 | '0').toShort
@@ -2974,7 +2974,7 @@ final class JsonWriter private[jsoniter_scala](
     } else if (q0 < 10000) {
       val q1 = q0 * 5243 >> 19 // divide a small positive int by 100
       val d2 = ds(q0 - q1 * 100)
-      ByteArrayAccess.setInt(buf, pos, {
+      PlatformAccess.setInt(buf, pos, {
         if (q0 < 1000) {
           pos += 3
           q1 | '0' | d2 << 8
@@ -2992,7 +2992,7 @@ final class JsonWriter private[jsoniter_scala](
       val d1 = (q1 >> 32).toInt | '0'
       val d2 = ds((q2 >> 32).toInt) << 8
       val d3 = ds((q3 >> 32).toInt).toLong << 24
-      ByteArrayAccess.setLong(buf, pos, d1 | d2 | d3)
+      PlatformAccess.setLong(buf, pos, d1 | d2 | d3)
       pos += 5
     }
     count = pos
@@ -3004,7 +3004,7 @@ final class JsonWriter private[jsoniter_scala](
     var q0 = x
     if (x < 0) {
       q0 = -q0
-      ByteArrayAccess.setShort(buf, pos, 0x322D)
+      PlatformAccess.setShort(buf, pos, 0x322D)
       pos += 1
       if (q0 == x) {
         q0 = 147483648
@@ -3024,7 +3024,7 @@ final class JsonWriter private[jsoniter_scala](
     var q0 = x
     if (x < 0) {
       q0 = -q0
-      ByteArrayAccess.setInt(buf, pos, 0x3232392D)
+      PlatformAccess.setInt(buf, pos, 0x3232392D)
       pos += 1
       if (q0 == x) {
         q0 = 3372036854775808L
@@ -3055,7 +3055,7 @@ final class JsonWriter private[jsoniter_scala](
       pos += 1
     }
     if (bits << 1 == 0) {
-      ByteArrayAccess.setInt(buf, pos, 0x302E30)
+      PlatformAccess.setInt(buf, pos, 0x302E30)
       pos += 3
     } else {
       val e2IEEE = bits >> 23 & 0xFF
@@ -3076,7 +3076,7 @@ final class JsonWriter private[jsoniter_scala](
         val h = ((~e10 * 217707) >> 16) + e2
         val pow10 = floatPow10s(31 - e10)
         val halfUlpPlusEven = (pow10 >>> (28 - h)) + (~m2 & 1)
-        val hi64 = ByteArrayAccess.unsignedMultiplyHigh1(pow10, m2.toLong << (h + 37)) // TODO: when dropping JDK 17 support replace by Math.unsignedMultiplyHigh(pow10, m2.toLong << (h + 37))
+        val hi64 = PlatformAccess.unsignedMultiplyHigh1(pow10, m2.toLong << (h + 37))
         val dotOne = hi64 & 0xFFFFFFFFFL
         m10 = (hi64 >>> 36).toInt * 10
         if ({
@@ -3169,10 +3169,10 @@ final class JsonWriter private[jsoniter_scala](
       }
       val tz = java.lang.Long.numberOfLeadingZeros(w ^ 0x3030303030303030L) >> 3
       if (e10 < -3 || e10 >= 7) {
-        ByteArrayAccess.setShort(buf, pos, (d1 | 0x2E00).toShort)
-        ByteArrayAccess.setLong(buf, pos + 2, w)
+        PlatformAccess.setShort(buf, pos, (d1 | 0x2E00).toShort)
+        PlatformAccess.setLong(buf, pos + 2, w)
         pos += Math.max(10 - tz, 3)
-        ByteArrayAccess.setShort(buf, pos, 0x2D45)
+        PlatformAccess.setShort(buf, pos, 0x2D45)
         pos += 1
         if (e10 < 0) {
           e10 = -e10
@@ -3182,28 +3182,28 @@ final class JsonWriter private[jsoniter_scala](
           buf(pos) = (e10 | '0').toByte
           pos += 1
         } else {
-          ByteArrayAccess.setShort(buf, pos, ds(e10))
+          PlatformAccess.setShort(buf, pos, ds(e10))
           pos += 2
         }
       } else if (e10 < 0) {
-        ByteArrayAccess.setInt(buf, pos, 0x30302E30)
+        PlatformAccess.setInt(buf, pos, 0x30302E30)
         pos += 1 - e10
         buf(pos) = d1.toByte
-        ByteArrayAccess.setLong(buf, pos + 1, w)
+        PlatformAccess.setLong(buf, pos + 1, w)
         pos += 9 - tz
       } else if (e10 + tz < 8) {
         val s = e10 << 3
         val lm = -1L << s
         buf(pos) = d1.toByte
-        ByteArrayAccess.setLong(buf, pos + 1, (w & ~lm) | (0x2EL << s) | (w & lm) << 8)
+        PlatformAccess.setLong(buf, pos + 1, (w & ~lm) | (0x2EL << s) | (w & lm) << 8)
         buf(pos + 9) = (w >>> 56).toByte
         pos += 10 - tz
       } else { // whole numbers
         buf(pos) = d1.toByte
         pos += 1
-        ByteArrayAccess.setLong(buf, pos, w)
+        PlatformAccess.setLong(buf, pos, w)
         pos += e10
-        ByteArrayAccess.setShort(buf, pos, 0x302E)
+        PlatformAccess.setShort(buf, pos, 0x302E)
         pos += 2
       }
     }
@@ -3305,39 +3305,39 @@ final class JsonWriter private[jsoniter_scala](
     // The same range of exponents for the plain notation as in `writeDouble`, except zeros that have positive exponents
     if (exp >= -3 && exp < 7 && (e10 <= 0 || m10 != 0L)) {
       if (exp < 0) {
-        ByteArrayAccess.setLong(buf, pos, 0x3030303030302E30L)
+        PlatformAccess.setLong(buf, pos, 0x3030303030302E30L)
         pos += 1 - exp
         buf(pos) = d1.toByte
-        ByteArrayAccess.setLong(buf, pos + 1, w1)
-        ByteArrayAccess.setLong(buf, pos + 9, w2)
+        PlatformAccess.setLong(buf, pos + 1, w1)
+        PlatformAccess.setLong(buf, pos + 9, w2)
         pos += len
       } else if (e10 < 0) {
         val s = exp << 3
         val lm = -1L << s
         buf(pos) = d1.toByte
-        ByteArrayAccess.setLong(buf, pos + 1, (w1 & ~lm) | (0x2EL << s) | (w1 & lm) << 8)
+        PlatformAccess.setLong(buf, pos + 1, (w1 & ~lm) | (0x2EL << s) | (w1 & lm) << 8)
         buf(pos + 9) = (w1 >>> 56).toByte
-        ByteArrayAccess.setLong(buf, pos + 10, w2)
+        PlatformAccess.setLong(buf, pos + 10, w2)
         pos += len + 1
       } else { // whole numbers, up to 7 digits including added trailing zeros
         buf(pos) = d1.toByte
-        ByteArrayAccess.setLong(buf, pos + 1, w1 | 0x3030303030303030L << (len - 1 << 3))
+        PlatformAccess.setLong(buf, pos + 1, w1 | 0x3030303030303030L << (len - 1 << 3))
         pos += exp + 1
       }
     } else {
-      ByteArrayAccess.setShort(buf, pos, (d1 | 0x2E00).toShort)
-      ByteArrayAccess.setLong(buf, pos + 2, w1)
-      ByteArrayAccess.setLong(buf, pos + 10, w2)
+      PlatformAccess.setShort(buf, pos, (d1 | 0x2E00).toShort)
+      PlatformAccess.setLong(buf, pos + 2, w1)
+      PlatformAccess.setLong(buf, pos + 10, w2)
       pos += len
       if (len > 1) pos += 1
-      ByteArrayAccess.setShort(buf, pos, (if (exp < 0) 0x2D45 else 0x2B45).toShort)
+      PlatformAccess.setShort(buf, pos, (if (exp < 0) 0x2D45 else 0x2B45).toShort)
       pos += 2
       val absExp = Math.abs(exp)
       if (absExp < 10) {
         buf(pos) = (absExp | '0').toByte
         pos += 1
       } else if (absExp < 100) {
-        ByteArrayAccess.setShort(buf, pos, ds(absExp))
+        PlatformAccess.setShort(buf, pos, ds(absExp))
         pos += 2
       } else pos = write3Digits(absExp, pos, buf, ds)
     }
@@ -3356,7 +3356,7 @@ final class JsonWriter private[jsoniter_scala](
       pos += 1
     }
     if (bits << 1 == 0L) {
-      ByteArrayAccess.setInt(buf, pos, 0x302E30)
+      PlatformAccess.setInt(buf, pos, 0x302E30)
       pos += 3
     } else {
       val e2IEEE = (bits >> 52).toInt & 0x7FF
@@ -3405,9 +3405,9 @@ final class JsonWriter private[jsoniter_scala](
           val pow10_2 = pow10s(i + 1)
           val halfUlpPlusEven = (pow10_1 >>> -h) + (~m2 & 1L)
           val cb = m2 << (h + 7)
-          val lo64_1 = ByteArrayAccess.unsignedMultiplyHigh2(pow10_2, cb) // TODO: when dropping JDK 17 support replace by Math.unsignedMultiplyHigh(pow10_2, cb)
+          val lo64_1 = PlatformAccess.unsignedMultiplyHigh2(pow10_2, cb)
           val lo64_2 = pow10_1 * cb
-          var hi64 = ByteArrayAccess.unsignedMultiplyHigh1(pow10_1, cb) // TODO: when dropping JDK 17 support replace by Math.unsignedMultiplyHigh(pow10_1, cb)
+          var hi64 = PlatformAccess.unsignedMultiplyHigh1(pow10_1, cb)
           val lo64 = lo64_1 + lo64_2
           hi64 += compareUnsigned(lo64, lo64_1) >>> 31
           val dotOne = (hi64 << 58) | (lo64 >>> 6)
@@ -3425,7 +3425,7 @@ final class JsonWriter private[jsoniter_scala](
               } else compareUnsigned(halfUlpPlusEven >>> 1, dotOne) <= 0
             }
           }) {
-            m10 = (hi64 * 10L + ByteArrayAccess.unsignedMultiplyHigh2(lo64, 10L) + { // TODO: when dropping JDK 17 support replace by Math.unsignedMultiplyHigh(lo64, 10L)
+            m10 = (hi64 * 10L + PlatformAccess.unsignedMultiplyHigh2(lo64, 10L) + {
               if (dotOne == 0x4000000000000000L) 0x1FL
               else 0x20L
             }) >>> 6
@@ -3571,11 +3571,11 @@ final class JsonWriter private[jsoniter_scala](
         if (w2 != 0x3030303030303030L) java.lang.Long.numberOfLeadingZeros(w2 ^ 0x3030303030303030L) >> 3
         else (java.lang.Long.numberOfLeadingZeros(w1 ^ 0x3030303030303030L) >> 3) + 8
       if (e10 < -3 || e10 >= 7) {
-        ByteArrayAccess.setShort(buf, pos, (d1 | 0x2E00).toShort)
-        ByteArrayAccess.setLong(buf, pos + 2, w1)
-        ByteArrayAccess.setLong(buf, pos + 10, w2)
+        PlatformAccess.setShort(buf, pos, (d1 | 0x2E00).toShort)
+        PlatformAccess.setLong(buf, pos + 2, w1)
+        PlatformAccess.setLong(buf, pos + 10, w2)
         pos += Math.max(18 - tz, 3)
-        ByteArrayAccess.setShort(buf, pos, 0x2D45)
+        PlatformAccess.setShort(buf, pos, 0x2D45)
         pos += 1
         if (e10 < 0) {
           e10 = -e10
@@ -3585,30 +3585,30 @@ final class JsonWriter private[jsoniter_scala](
           buf(pos) = (e10 | '0').toByte
           pos += 1
         } else if (e10 < 100) {
-          ByteArrayAccess.setShort(buf, pos, ds(e10))
+          PlatformAccess.setShort(buf, pos, ds(e10))
           pos += 2
         } else pos = write3Digits(e10, pos, buf, ds)
       } else if (e10 < 0) {
-        ByteArrayAccess.setInt(buf, pos, 0x30302E30)
+        PlatformAccess.setInt(buf, pos, 0x30302E30)
         pos += 1 - e10
         buf(pos) = d1.toByte
-        ByteArrayAccess.setLong(buf, pos + 1, w1)
-        ByteArrayAccess.setLong(buf, pos + 9, w2)
+        PlatformAccess.setLong(buf, pos + 1, w1)
+        PlatformAccess.setLong(buf, pos + 9, w2)
         pos += 17 - tz
       } else if (e10 + tz < 16) {
         val s = e10 << 3
         val lm = -1L << s
         buf(pos) = d1.toByte
-        ByteArrayAccess.setLong(buf, pos + 1, (w1 & ~lm) | (0x2EL << s) | (w1 & lm) << 8)
+        PlatformAccess.setLong(buf, pos + 1, (w1 & ~lm) | (0x2EL << s) | (w1 & lm) << 8)
         buf(pos + 9) = (w1 >>> 56).toByte
-        ByteArrayAccess.setLong(buf, pos + 10, w2)
+        PlatformAccess.setLong(buf, pos + 10, w2)
         pos += 18 - tz
       } else { // whole numbers
         buf(pos) = d1.toByte
         pos += 1
-        ByteArrayAccess.setLong(buf, pos, w1)
+        PlatformAccess.setLong(buf, pos, w1)
         pos += e10
-        ByteArrayAccess.setShort(buf, pos, 0x302E)
+        PlatformAccess.setShort(buf, pos, 0x302E)
         pos += 2
       }
     }
@@ -3622,7 +3622,7 @@ final class JsonWriter private[jsoniter_scala](
     // rest pairs of digits are skipped when their remainder is less than the threshold that is greater than the
     // approximation error (less than 0.25 * x * 100^k) and less than the minimal non-zero remainder (2^57 / 10^(8 - 2 * k))
     var q1 = x * 1441151881L
-    ByteArrayAccess.setShort(buf, pos, (q1 >>> 57 << 8 | 0x302E).toShort)
+    PlatformAccess.setShort(buf, pos, (q1 >>> 57 << 8 | 0x302E).toShort)
     val m = 0x1FFFFFFFFFFFFFFL
     var w = 0x3030303030303030L
     q1 &= m
@@ -3643,14 +3643,14 @@ final class JsonWriter private[jsoniter_scala](
         }
       }
     }
-    ByteArrayAccess.setLong(buf, pos + 2, w)
+    PlatformAccess.setLong(buf, pos + 2, w)
     pos - (java.lang.Long.numberOfLeadingZeros(w ^ 0x3030303030303030L) >> 3) + 10
   }
 
   private[this] def writePositiveIntDigits(q0: Int, p: Int, buf: Array[Byte], ds: Array[Short]): Int = {
     var pos = p // Based on James Anhalt's algorithm: https://jk-jeon.github.io/posts/2022/02/jeaiii-algorithm/
     if (q0 < 100) {
-      ByteArrayAccess.setShort(buf, pos, {
+      PlatformAccess.setShort(buf, pos, {
         if (q0 < 10) {
           pos += 1
           (q0 | '0').toByte
@@ -3662,7 +3662,7 @@ final class JsonWriter private[jsoniter_scala](
     } else if (q0 < 10000) {
       val q1 = q0 * 5243 >> 19 // divide a small positive int by 100
       val d2 = ds(q0 - q1 * 100) << 8
-      ByteArrayAccess.setInt(buf, pos, {
+      PlatformAccess.setInt(buf, pos, {
         if (q0 < 1000) {
           pos += 3
           q1 | d2 | '0'
@@ -3680,7 +3680,7 @@ final class JsonWriter private[jsoniter_scala](
       val r1 = (q1 >>> 32).toInt
       val d2 = ds((q2 >>> 32).toInt).toLong << 8
       val d3 = ds((q3 >>> 32).toInt).toLong << 24
-      ByteArrayAccess.setLong(buf, pos, {
+      PlatformAccess.setLong(buf, pos, {
         if (q0 < 100000) {
           pos += 5
           r1 | d2 | d3 | '0'
@@ -3700,7 +3700,7 @@ final class JsonWriter private[jsoniter_scala](
       val d2 = ds((q2 >>> 47).toInt) << 8
       val d3 = ds((q3 >>> 47).toInt).toLong << 24
       val d4 = ds((q4 >>> 47).toInt).toLong << 40
-      ByteArrayAccess.setLong(buf, pos, {
+      PlatformAccess.setLong(buf, pos, {
         if (q0 < 10000000) {
           pos += 7
           r1 | d2 | d3 | d4 | '0'
@@ -3718,7 +3718,7 @@ final class JsonWriter private[jsoniter_scala](
       val q4 = (q3 & m) * q
       val q5 = (q4 & m) * q
       val r1 = (q1 >>> 57).toInt
-      ByteArrayAccess.setShort(buf, pos, {
+      PlatformAccess.setShort(buf, pos, {
         if (q0 < 1000000000) {
           pos += 9
           (r1 | '0').toByte
@@ -3731,7 +3731,7 @@ final class JsonWriter private[jsoniter_scala](
       val d3 = ds((q3 >>> 57).toInt) << 16
       val d4 = ds((q4 >>> 57).toInt).toLong << 32
       val d5 = ds((q5 >>> 57).toInt).toLong << 48
-      ByteArrayAccess.setLong(buf, pos - 8, d2 | d3 | d4 | d5)
+      PlatformAccess.setLong(buf, pos - 8, d2 | d3 | d4 | d5)
     }
     pos
   }

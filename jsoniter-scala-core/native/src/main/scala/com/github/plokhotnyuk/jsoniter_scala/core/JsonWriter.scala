@@ -28,6 +28,7 @@ import java.nio.{BufferOverflowException, ByteBuffer}
 import java.time._
 import java.util.UUID
 import com.github.plokhotnyuk.jsoniter_scala.core.JsonWriter._
+import com.github.plokhotnyuk.jsoniter_scala.core.PlatformAccess._
 import scala.annotation.tailrec
 import scala.{specialized => sp}
 import scala.scalanative.annotation.alwaysinline
@@ -2818,7 +2819,7 @@ final class JsonWriter private[jsoniter_scala](
         val h = ((~e10 * 217707) >> 16) + e2
         val pow10 = floatPow10s(31 - e10)
         val halfUlpPlusEven = (pow10 >>> (28 - h)) + (~m2 & 1)
-        val hi64 = unsignedMultiplyHigh(pow10, m2.toLong << (h + 37)) // TODO: when dropping JDK 17 support replace by Math.unsignedMultiplyHigh(pow10, m2.toLong << (h + 37))
+        val hi64 = unsignedMultiplyHigh(pow10, m2.toLong << (h + 37))
         val dotOne = hi64 & 0xFFFFFFFFFL
         m10 = (hi64 >>> 36).toInt * 10
         if ({
@@ -3147,9 +3148,9 @@ final class JsonWriter private[jsoniter_scala](
           val pow10_2 = pow10s(i + 1)
           val halfUlpPlusEven = (pow10_1 >>> -h) + (~m2 & 1L)
           val cb = m2 << (h + 7)
-          val lo64_1 = unsignedMultiplyHigh(pow10_2, cb) // TODO: when dropping JDK 17 support replace by Math.unsignedMultiplyHigh(pow10_2, cb)
+          val lo64_1 = unsignedMultiplyHigh(pow10_2, cb)
           val lo64_2 = pow10_1 * cb
-          var hi64 = unsignedMultiplyHigh(pow10_1, cb) // TODO: when dropping JDK 17 support replace by Math.unsignedMultiplyHigh(pow10_1, cb)
+          var hi64 = unsignedMultiplyHigh(pow10_1, cb)
           val lo64 = lo64_1 + lo64_2
           hi64 += compareUnsigned(lo64, lo64_1) >>> 31
           val dotOne = (hi64 << 58) | (lo64 >>> 6)
@@ -3167,7 +3168,7 @@ final class JsonWriter private[jsoniter_scala](
               } else compareUnsigned(halfUlpPlusEven >>> 1, dotOne) <= 0
             }
           }) {
-            m10 = (hi64 * 10L + unsignedMultiplyHigh(lo64, 10L) + { // TODO: when dropping JDK 17 support replace by Math.unsignedMultiplyHigh(lo64, 10L)
+            m10 = (hi64 * 10L + unsignedMultiplyHigh(lo64, 10L) + {
               if (dotOne == 0x4000000000000000L) 0x1FL
               else 0x20L
             }) >>> 6
@@ -3536,159 +3537,6 @@ final class JsonWriter private[jsoniter_scala](
 
 /** Checks for chars that can be written without escaping and encoding. */
 object JsonWriter {
-
-  // Layouts of objects and arrays are resolved by Scala Native at linking, because they depend on its version and build
-  // settings, like multithreading and compact object headers
-  @alwaysinline
-  private def bytePtr(buf: Array[Byte], pos: Int): RawPtr = SNA.unsafeElemRawPtr(buf, pos, 0)
-
-  // A raw pointer to the char at the given index, with a 64-bit offset in bytes to avoid overflow of `i << 1` for
-  // indexes that are greater than 2^30
-  @alwaysinline
-  private def charPtr(p: RawPtr, i: Int): RawPtr = SNI.elemRawPtr(p, SNI.castLongToRawSize(i.toLong << 1))
-
-  // Access to fields of `java.lang._String`, to avoid non-inlined calls of `String.charAt` with bounds checks:
-  // `value: AnyRef`, `offset: Int`, `count: Int`, `cachedHashCode: Int`, and `coder: Byte`, where `value` is
-  // `Array[Byte]` when `coder` is 0 (all chars are Latin-1 ones) or `Array[Char]` when `coder` is 1 (UTF-16)
-  @alwaysinline
-  private def PtrSize: Int = SNI.castRawSizeToInt(SNI.sizeOf[RawPtr])
-
-  // Objects and arrays have the same header, but values of arrays go after 2 additional `Int` fields: length and stride
-  @alwaysinline
-  private def stringFieldPtr(s: String, offset: Int): RawPtr = SNA.unsafeElemRawPtr(s, offset - 8, 0)
-
-  @alwaysinline
-  private def stringCoder(s: String): Int = SNI.loadByte(stringFieldPtr(s, PtrSize + 12)).toInt
-
-  // A raw pointer to the first char of a string, that has a size of `1 << coder` bytes
-  @alwaysinline
-  private def stringChars(s: String, coder: Int): RawPtr =
-    SNA.unsafeElemRawPtr(SNI.loadObject(stringFieldPtr(s, 0)), SNI.loadInt(stringFieldPtr(s, PtrSize)), coder)
-
-  @alwaysinline
-  private def charAt(s: String, i: Int): Char = {
-    val coder = stringCoder(s)
-    val src = stringChars(s, coder)
-    if (coder == 0) (SNI.loadByte(SNI.elemRawPtr(src, i)) & 0xFF).toChar
-    else SNI.loadChar(charPtr(src, i))
-  }
-
-  // The same as the deprecated `String.getBytes(Int, Int, Array[Byte], Int)` without range checks: copies lower bytes
-  private def getBytes(s: String, from: Int, to: Int, buf: Array[Byte], pos: Int): Unit = {
-    val coder = stringCoder(s)
-    if (coder == 0) {
-      val offset = SNI.loadInt(stringFieldPtr(s, PtrSize))
-      System.arraycopy(SNI.loadObject(stringFieldPtr(s, 0)), offset + from, buf, pos, to - from)
-    } else {
-      val src = stringChars(s, coder)
-      val dst = bytePtr(buf, pos - from)
-      var i = from
-      while (i < to - 15) {
-        copyLowBytes16(charPtr(src, i), SNI.elemRawPtr(dst, i))
-        i += 16
-      }
-      if (i < to - 7) {
-        copyLowBytes8(charPtr(src, i), SNI.elemRawPtr(dst, i))
-        i += 8
-      }
-      while (i < to) {
-        SNI.storeByte(SNI.elemRawPtr(dst, i), SNI.loadChar(charPtr(src, i)).toByte)
-        i += 1
-      }
-    }
-  }
-
-  // Raw loads and stores of Scala Native are atomic (`unordered`) when multithreading is enabled, so LLVM cannot
-  // vectorize them and SWAR with 64-bit words of 4 chars is used instead. The highest bit of 16-bit lanes is set for
-  // control, '"' and '\\' chars by borrowing, and bits of 0xFF80 masks are set for non-ASCII chars and 0x7F, so
-  // the result is zero only if all 4 chars don't require escaping or encoding.
-  @alwaysinline
-  private def isPlainChars(x: Long): Boolean =
-    ((x + 0x1000100010001L & 0xFF80FF80FF80FF80L) | ((x - 0x20002000200020L | (x ^ 0x22002200220022L) - 0x1000100010001L |
-      (x ^ 0x5C005C005C005CL) - 0x1000100010001L) & 0x8000800080008000L)) == 0
-
-  @alwaysinline
-  private def narrow(x: Long): Long = { // 4 chars with zero higher bytes -> 4 bytes
-    val y = (x | x >>> 8) & 0x0000FFFF0000FFFFL
-    (y | y >>> 16) & 0xFFFFFFFFL
-  }
-
-  // The same check for 8 Latin-1 chars: the 1st term is for control chars and '\\', the 2nd one is for '"', and the last
-  // one is for 0x7F and non-ASCII chars. False borrows and carries come only from lanes that are detected already
-  @alwaysinline
-  private def isPlainBytes(x: Long): Boolean =
-    (((x - 0x2020202020202020L ^ 0x3C3C3C3C3C3C3C3CL) - 0x101010101010101L | (x ^ 0x5D5D5D5D5D5D5D5DL) + 0x101010101010101L |
-      x + 0x101010101010101L) & 0x8080808080808080L) == 0
-
-  // Copies 8 Latin-1 chars, returns `true` if all of them are ASCII chars that don't require escaping
-  @alwaysinline
-  private def copy8(src: RawPtr, dst: RawPtr): Boolean = {
-    val x = SNI.loadLong(src)
-    SNI.storeLong(dst, x)
-    isPlainBytes(x)
-  }
-
-  // Copies 16 Latin-1 chars, returns `true` if all of them are ASCII chars that don't require escaping
-  @alwaysinline
-  private def copy16(src: RawPtr, dst: RawPtr): Boolean =
-    copy8(src, dst) & copy8(SNI.elemRawPtr(src, 8), SNI.elemRawPtr(dst, 8))
-
-  // Copies lower bytes of 8 chars, returns `true` if all of them are ASCII chars that don't require escaping
-  @alwaysinline
-  private def narrow8(src: RawPtr, dst: RawPtr): Boolean = {
-    val x1 = SNI.loadLong(src)
-    val x2 = SNI.loadLong(SNI.elemRawPtr(src, 8))
-    SNI.storeLong(dst, narrow(x1) | narrow(x2) << 32)
-    isPlainChars(x1) & isPlainChars(x2)
-  }
-
-  // Copies lower bytes of 16 chars, returns `true` if all of them are ASCII chars that don't require escaping
-  @alwaysinline
-  private def narrow16(src: RawPtr, dst: RawPtr): Boolean = {
-    val x1 = SNI.loadLong(src)
-    val x2 = SNI.loadLong(SNI.elemRawPtr(src, 8))
-    val x3 = SNI.loadLong(SNI.elemRawPtr(src, 16))
-    val x4 = SNI.loadLong(SNI.elemRawPtr(src, 24))
-    SNI.storeLong(dst, narrow(x1) | narrow(x2) << 32)
-    SNI.storeLong(SNI.elemRawPtr(dst, 8), narrow(x3) | narrow(x4) << 32)
-    isPlainChars(x1) & isPlainChars(x2) & isPlainChars(x3) & isPlainChars(x4)
-  }
-
-  // Copies lower bytes of 8 chars
-  @alwaysinline
-  private def copyLowBytes8(src: RawPtr, dst: RawPtr): Unit = {
-    val m = 0xFF00FF00FF00FFL
-    SNI.storeLong(dst, narrow(SNI.loadLong(src) & m) | narrow(SNI.loadLong(SNI.elemRawPtr(src, 8)) & m) << 32)
-  }
-
-  // Copies lower bytes of 16 chars
-  @alwaysinline
-  private def copyLowBytes16(src: RawPtr, dst: RawPtr): Unit = {
-    copyLowBytes8(src, dst)
-    copyLowBytes8(SNI.elemRawPtr(src, 16), SNI.elemRawPtr(dst, 8))
-  }
-
-  @alwaysinline
-  private def getLong(buf: Array[Byte], pos: Int): Long = SNI.loadLong(bytePtr(buf, pos))
-
-  @alwaysinline
-  private def setLong(buf: Array[Byte], pos: Int, value: Long): Unit = SNI.storeLong(bytePtr(buf, pos), value)
-
-  @alwaysinline
-  private def getInt(buf: Array[Byte], pos: Int): Int = SNI.loadInt(bytePtr(buf, pos))
-
-  @alwaysinline
-  private def setInt(buf: Array[Byte], pos: Int, value: Int): Unit = SNI.storeInt(bytePtr(buf, pos), value)
-
-  @alwaysinline
-  private def setShort(buf: Array[Byte], pos: Int, value: Short): Unit = SNI.storeShort(bytePtr(buf, pos), value)
-
-  @alwaysinline
-  private def getIntReversed(buf: Array[Byte], pos: Int): Int = LLVMI.`llvm.bswap.i32`(getInt(buf, pos))
-
-  @alwaysinline
-  private def unsignedMultiplyHigh(x: Long, y: Long): Long = SNI.unsignedMultiplyHigh(x, y)
-
   private final val escapedChars: Array[Byte] = Array(
     -1, -1, -1, -1, -1, -1, -1, -1, 98, 116, 110, -1, 102, 114, -1, -1,
     -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,

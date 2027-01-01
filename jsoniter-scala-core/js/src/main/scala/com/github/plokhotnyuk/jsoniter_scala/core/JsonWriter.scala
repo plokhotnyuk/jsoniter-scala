@@ -1611,7 +1611,7 @@ final class JsonWriter private[jsoniter_scala](
       comma = false
       disableBufGrowing = false
       codec.encodeValue(x, this)
-      PlatformStrings.fromUtf8Bytes(buf, 0, count)
+      PlatformAccess.fromUtf8Bytes(buf, 0, count)
     } finally {
       if (limit > maxPreferredBufSize) reallocateBuf(maxPreferredBufSize)
     }
@@ -1645,7 +1645,7 @@ final class JsonWriter private[jsoniter_scala](
     comma = false
     disableBufGrowing = false
     codec.encodeValue(x, this)
-    PlatformStrings.fromUtf8Bytes(buf, 0, count)
+    PlatformAccess.fromUtf8Bytes(buf, 0, count)
   }
 
   /**
@@ -3288,9 +3288,9 @@ final class JsonWriter private[jsoniter_scala](
           val pow10_2 = pow10s(i + 1)
           val halfUlpPlusEven = (pow10_1 >>> -h) + (~m2.toInt & 1)
           val cb = m2 << (h + 7)
-          val lo64_1 = unsignedMultiplyHigh(pow10_2, cb) // TODO: when dropping JDK 17 support replace by Math.unsignedMultiplyHigh(pow10_2, cb)
+          val lo64_1 = PlatformAccess.unsignedMultiplyHigh(pow10_2, cb)
           val lo64_2 = pow10_1 * cb
-          var hi64 = unsignedMultiplyHigh(pow10_1, cb) // TODO: when dropping JDK 17 support replace by Math.unsignedMultiplyHigh(pow10_1, cb)
+          var hi64 = PlatformAccess.unsignedMultiplyHigh(pow10_1, cb)
           val lo64 = lo64_1 + lo64_2
           if ((lo64 ^ 0x8000000000000000L) < (lo64_1 ^ 0x8000000000000000L)) hi64 += 1L
           val dotOne = (hi64 << 58) | (lo64 >>> 6)
@@ -3388,19 +3388,6 @@ final class JsonWriter private[jsoniter_scala](
       }
     }
     count = pos
-  }
-
-  // 64-bit unsigned multiplication was adopted from the great Hacker's Delight function
-  // (Henry S. Warren, Hacker's Delight, Addison-Wesley, 2nd edition, Fig. 8.2)
-  // https://doc.lagout.org/security/Hackers%20Delight.pdf
-  @inline
-  private[this] def unsignedMultiplyHigh(x: Long, y: Long): Long = {
-    val xl = x & 0xFFFFFFFFL
-    val xh = x >>> 32
-    val yl = y & 0xFFFFFFFFL
-    val yh = y >>> 32
-    val t = xh * yl + (xl * yl >>> 32)
-    xh * yh + (t >>> 32) + (xl * yh + (t & 0xFFFFFFFFL) >>> 32)
   }
 
   @inline

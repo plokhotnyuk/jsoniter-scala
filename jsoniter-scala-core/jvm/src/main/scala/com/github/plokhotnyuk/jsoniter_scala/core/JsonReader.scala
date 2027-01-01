@@ -1392,18 +1392,18 @@ final class JsonReader private[jsoniter_scala](
           var nanoDigitWeight = 100000000
           var bs = 0
           if (pos + 9 < tail && {
-            bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+            bs = PlatformAccess.getInt(buf, pos) - 0x303030
             ((bs + 0x767676 | bs) & 0x808080) == 0
           } && {
             nano = ((bs * 2561 & 0xFF00FF) * 6553601 >> 16) * 1000000
             pos += 3
-            bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+            bs = PlatformAccess.getInt(buf, pos) - 0x303030
             nanoDigitWeight = 100000
             ((bs + 0x767676 | bs) & 0x808080) == 0
           } && {
             nano += ((bs * 2561 & 0xFF00FF) * 6553601 >> 16) * 1000
             pos += 3
-            bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+            bs = PlatformAccess.getInt(buf, pos) - 0x303030
             nanoDigitWeight = 100
             ((bs + 0x767676 | bs) & 0x808080) == 0
           }) {
@@ -1460,7 +1460,7 @@ final class JsonReader private[jsoniter_scala](
     var secondOfDay = 0L
     var b: Byte = 0
     if (pos + 8 < tail && {
-      secondOfDay = ByteArrayAccess.getLong(buf, pos) - 0x30303A30303A3030L
+      secondOfDay = PlatformAccess.getLong(buf, pos) - 0x30303A30303A3030L
       ((secondOfDay + 0x767A00767A00767DL | secondOfDay) & 0x8080FF8080FF8080L) == 0 && { // Based on the fast parsing of numbers by 8-byte words: https://github.com/wrandelshofer/FastDoubleParser/blob/0903817a765b25e654f02a5a9d4f1476c98a80c9/src/main/java/ch.randelshofer.fastdoubleparser/ch/randelshofer/fastdoubleparser/FastDoubleSimd.java#L114-L130
         secondOfDay *= 2561 // Based on the fast time string to seconds conversion: https://johnnylee-sde.github.io/Fast-time-string-to-seconds/
         secondOfDay = ((secondOfDay & 0x3F00001F00L) * 1979120931962880L >>> 47) + (secondOfDay >> 56)
@@ -1482,18 +1482,18 @@ final class JsonReader private[jsoniter_scala](
       nanoDigitWeight = 100000000
       var bs = 0
       if (pos + 9 < tail && {
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         ((bs + 0x767676 | bs) & 0x808080) == 0
       } && {
         nano = ((bs * 2561 & 0xFF00FF) * 6553601 >> 16) * 1000000
         pos += 3
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         nanoDigitWeight = 100000
         ((bs + 0x767676 | bs) & 0x808080) == 0
       } && {
         nano += ((bs * 2561 & 0xFF00FF) * 6553601 >> 16) * 1000
         pos += 3
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         nanoDigitWeight = 100
         ((bs + 0x767676 | bs) & 0x808080) == 0
       }) {
@@ -1520,7 +1520,7 @@ final class JsonReader private[jsoniter_scala](
     else if (b == '-' || b == '+') {
       var offsetTotal = 0
       if (pos + 4 < tail && {
-        val bs = ByteArrayAccess.getInt(buf, pos).toLong | buf(pos + 4).toLong << 32
+        val bs = PlatformAccess.getInt(buf, pos).toLong | buf(pos + 4).toLong << 32
         offsetTotal = (((bs & 0xF07000F01L) * 2561 & 0x3F00001F00L) * 1979120931962880L >>> 47).toInt // Based on the fast time string to seconds conversion: https://johnnylee-sde.github.io/Fast-time-string-to-seconds/
         (bs + 0x60A00060EL & 0xF0F0FFF0F0L) == 0x30303A3030L && // Based on the fast checking of string for digits by 8-byte words: https://github.com/simdjson/simdjson/blob/7e1893db428936e13457ba0e9a5aac0cdfb7bc15/include/simdjson/generic/numberparsing.h#L344
           (bs & 0xF0F0FFF0F0L) == 0x30303A3030L && offsetTotal <= 64800 // 64800 == 18 * 60 * 60
@@ -1551,7 +1551,7 @@ final class JsonReader private[jsoniter_scala](
     var hour, minute, second = 0
     var b: Byte = 0
     if (pos + 8 < tail && {
-      var dec = ByteArrayAccess.getLong(buf, pos) - 0x30303A30303A3030L
+      var dec = PlatformAccess.getLong(buf, pos) - 0x30303A30303A3030L
       val m = (dec + 0x767A00767A00767DL | dec) & 0x8080FF8080FF8080L
       dec *= 2561
       hour = (dec >> 8).toByte.toInt
@@ -1581,18 +1581,18 @@ final class JsonReader private[jsoniter_scala](
       var nanoDigitWeight = 100000000
       var bs = 0
       if (pos + 9 < tail && {
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         ((bs + 0x767676 | bs) & 0x808080) == 0
       } && {
         nano = ((bs * 2561 & 0xFF00FF) * 6553601 >> 16) * 1000000
         pos += 3
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         nanoDigitWeight = 100000
         ((bs + 0x767676 | bs) & 0x808080) == 0
       } && {
         nano += ((bs * 2561 & 0xFF00FF) * 6553601 >> 16) * 1000
         pos += 3
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         nanoDigitWeight = 100
         ((bs + 0x767676 | bs) & 0x808080) == 0
       }) {
@@ -1628,7 +1628,7 @@ final class JsonReader private[jsoniter_scala](
     var month, day = 0
     val pos = head
     if (pos + 7 < tail && {
-      val bs = ByteArrayAccess.getLong(buf, pos)
+      val bs = PlatformAccess.getLong(buf, pos)
       (bs + 0x60C00060EL & 0xF0F0FFF0F0L) == 0x30302D3030L && (bs & 0xF0F0FFF0F0L) == 0x30302D3030L && { // Based on the fast checking of string for digits by 8-byte words: https://github.com/simdjson/simdjson/blob/7e1893db428936e13457ba0e9a5aac0cdfb7bc15/include/simdjson/generic/numberparsing.h#L344
         val monthDay = ((bs & 0xF03000F01L) * 2561 >> 8).toInt
         month = monthDay.toByte.toInt
@@ -1655,7 +1655,7 @@ final class JsonReader private[jsoniter_scala](
     var hour, minute, second = 0
     var b: Byte = 0
     if (pos + 8 < tail && {
-      var dec = ByteArrayAccess.getLong(buf, pos) - 0x30303A30303A3030L
+      var dec = PlatformAccess.getLong(buf, pos) - 0x30303A30303A3030L
       val m = (dec + 0x767A00767A00767DL | dec) & 0x8080FF8080FF8080L
       dec *= 2561
       hour = (dec >> 8).toByte.toInt
@@ -1685,18 +1685,18 @@ final class JsonReader private[jsoniter_scala](
       var nanoDigitWeight = 100000000
       var bs = 0
       if (pos + 9 < tail && {
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         ((bs + 0x767676 | bs) & 0x808080) == 0
       } && {
         nano = ((bs * 2561 & 0xFF00FF) * 6553601 >> 16) * 1000000
         pos += 3
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         nanoDigitWeight = 100000
         ((bs + 0x767676 | bs) & 0x808080) == 0
       } && {
         nano += ((bs * 2561 & 0xFF00FF) * 6553601 >> 16) * 1000
         pos += 3
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         nanoDigitWeight = 100
         ((bs + 0x767676 | bs) & 0x808080) == 0
       }) {
@@ -1770,7 +1770,7 @@ final class JsonReader private[jsoniter_scala](
     var b: Byte = 0
     var nanoDigitWeight = -1
     if (pos + 8 < tail && {
-      var dec = ByteArrayAccess.getLong(buf, pos) - 0x30303A30303A3030L
+      var dec = PlatformAccess.getLong(buf, pos) - 0x30303A30303A3030L
       val m = (dec + 0x767A00767A00767DL | dec) & 0x8080FF8080FF8080L
       dec *= 2561
       hour = (dec >> 8).toByte.toInt
@@ -1806,18 +1806,18 @@ final class JsonReader private[jsoniter_scala](
       nanoDigitWeight = 100000000
       var bs = 0
       if (pos + 9 < tail && {
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         ((bs + 0x767676 | bs) & 0x808080) == 0
       } && {
         nano = ((bs * 2561 & 0xFF00FF) * 6553601 >> 16) * 1000000
         pos += 3
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         nanoDigitWeight = 100000
         ((bs + 0x767676 | bs) & 0x808080) == 0
       } && {
         nano += ((bs * 2561 & 0xFF00FF) * 6553601 >> 16) * 1000
         pos += 3
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         nanoDigitWeight = 100
         ((bs + 0x767676 | bs) & 0x808080) == 0
       }) {
@@ -1847,7 +1847,7 @@ final class JsonReader private[jsoniter_scala](
       } else if (b == '-' || b == '+') {
         var offsetTotal = 0
         if (pos + 4 < tail && {
-          val bs = ByteArrayAccess.getInt(buf, pos).toLong | buf(pos + 4).toLong << 32
+          val bs = PlatformAccess.getInt(buf, pos).toLong | buf(pos + 4).toLong << 32
           offsetTotal = (((bs & 0xF07000F01L) * 2561 & 0x3F00001F00L) * 1979120931962880L >>> 47).toInt // Based on the fast time string to seconds conversion: https://johnnylee-sde.github.io/Fast-time-string-to-seconds/
           (bs + 0x60A00060EL & 0xF0F0FFF0F0L) == 0x30303A3030L && // Based on the fast checking of string for digits by 8-byte words: https://github.com/simdjson/simdjson/blob/7e1893db428936e13457ba0e9a5aac0cdfb7bc15/include/simdjson/generic/numberparsing.h#L344
             (bs & 0xF0F0FFF0F0L) == 0x30303A3030L && offsetTotal <= 64800 // 64800 == 18 * 60 * 60
@@ -1875,7 +1875,7 @@ final class JsonReader private[jsoniter_scala](
     var b: Byte = 0
     var nanoDigitWeight = -1
     if (pos + 8 < tail && {
-      var dec = ByteArrayAccess.getLong(buf, pos) - 0x30303A30303A3030L
+      var dec = PlatformAccess.getLong(buf, pos) - 0x30303A30303A3030L
       val m = (dec + 0x767A00767A00767DL | dec) & 0x8080FF8080FF8080L
       dec *= 2561
       hour = (dec >> 8).toByte.toInt
@@ -1911,18 +1911,18 @@ final class JsonReader private[jsoniter_scala](
       nanoDigitWeight = 100000000
       var bs = 0
       if (pos + 9 < tail && {
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         ((bs + 0x767676 | bs) & 0x808080) == 0
       } && {
         nano = ((bs * 2561 & 0xFF00FF) * 6553601 >> 16) * 1000000
         pos += 3
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         nanoDigitWeight = 100000
         ((bs + 0x767676 | bs) & 0x808080) == 0
       } && {
         nano += ((bs * 2561 & 0xFF00FF) * 6553601 >> 16) * 1000
         pos += 3
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         nanoDigitWeight = 100
         ((bs + 0x767676 | bs) & 0x808080) == 0
       }) {
@@ -1952,7 +1952,7 @@ final class JsonReader private[jsoniter_scala](
       } else if (b == '-' || b == '+') {
         var offsetTotal = 0
         if (pos + 4 < tail && {
-          val bs = ByteArrayAccess.getInt(buf, pos).toLong | buf(pos + 4).toLong << 32
+          val bs = PlatformAccess.getInt(buf, pos).toLong | buf(pos + 4).toLong << 32
           offsetTotal = (((bs & 0xF07000F01L) * 2561 & 0x3F00001F00L) * 1979120931962880L >>> 47).toInt // Based on the fast time string to seconds conversion: https://johnnylee-sde.github.io/Fast-time-string-to-seconds/
           (bs + 0x60A00060EL & 0xF0F0FFF0F0L) == 0x30303A3030L && // Based on the fast checking of string for digits by 8-byte words: https://github.com/simdjson/simdjson/blob/7e1893db428936e13457ba0e9a5aac0cdfb7bc15/include/simdjson/generic/numberparsing.h#L344
             (bs & 0xF0F0FFF0F0L) == 0x30303A3030L && offsetTotal <= 64800 // 64800 == 18 * 60 * 60
@@ -2086,7 +2086,7 @@ final class JsonReader private[jsoniter_scala](
       if (bs != 0) hash = (hash << 5) - hash + bs
       false
     }) {
-      bs = ByteArrayAccess.getLong(buf, pos)
+      bs = PlatformAccess.getLong(buf, pos)
       hash = (hash << 5) - hash + bs
       pos += 8
     }
@@ -2117,7 +2117,7 @@ final class JsonReader private[jsoniter_scala](
       val buf = this.buf
       var offsetTotal = 0
       if (pos + 4 < tail && {
-        val bs = ByteArrayAccess.getInt(buf, pos).toLong | buf(pos + 4).toLong << 32
+        val bs = PlatformAccess.getInt(buf, pos).toLong | buf(pos + 4).toLong << 32
         offsetTotal = (((bs & 0xF07000F01L) * 2561 & 0x3F00001F00L) * 1979120931962880L >>> 47).toInt // Based on the fast time string to seconds conversion: https://johnnylee-sde.github.io/Fast-time-string-to-seconds/
         (bs + 0x60A00060EL & 0xF0F0FFF0F0L) == 0x30303A3030L && // Based on the fast checking of string for digits by 8-byte words: https://github.com/simdjson/simdjson/blob/7e1893db428936e13457ba0e9a5aac0cdfb7bc15/include/simdjson/generic/numberparsing.h#L344
           (bs & 0xF0F0FFF0F0L) == 0x30303A3030L && offsetTotal <= 64800 // 64800 == 18 * 60 * 60
@@ -2145,7 +2145,7 @@ final class JsonReader private[jsoniter_scala](
     var b: Byte = 0
     var nanoDigitWeight = -1
     if (pos + 8 < tail && {
-      var dec = ByteArrayAccess.getLong(buf, pos) - 0x30303A30303A3030L
+      var dec = PlatformAccess.getLong(buf, pos) - 0x30303A30303A3030L
       val m = (dec + 0x767A00767A00767DL | dec) & 0x8080FF8080FF8080L
       dec *= 2561
       hour = (dec >> 8).toByte.toInt
@@ -2181,18 +2181,18 @@ final class JsonReader private[jsoniter_scala](
       nanoDigitWeight = 100000000
       var bs = 0
       if (pos + 9 < tail && {
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         ((bs + 0x767676 | bs) & 0x808080) == 0
       } && {
         nano = ((bs * 2561 & 0xFF00FF) * 6553601 >> 16) * 1000000
         pos += 3
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         nanoDigitWeight = 100000
         ((bs + 0x767676 | bs) & 0x808080) == 0
       } && {
         nano += ((bs * 2561 & 0xFF00FF) * 6553601 >> 16) * 1000
         pos += 3
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         nanoDigitWeight = 100
         ((bs + 0x767676 | bs) & 0x808080) == 0
       }) {
@@ -2224,7 +2224,7 @@ final class JsonReader private[jsoniter_scala](
         val sb = b
         var offsetTotal = 0
         if (pos + 7 < tail && {
-          val bs = ByteArrayAccess.getLong(buf, pos)
+          val bs = PlatformAccess.getLong(buf, pos)
           offsetTotal = (((bs & 0xF07000F01L) * 2561 & 0x3F00001F00L) * 1979120931962880L >>> 47).toInt // Based on the fast time string to seconds conversion: https://johnnylee-sde.github.io/Fast-time-string-to-seconds/
           b = (bs >> 40).toByte
           (bs + 0x60A00060EL & 0xF0F0FFF0F0L) == 0x30303A3030L && // Based on the fast checking of string for digits by 8-byte words: https://github.com/simdjson/simdjson/blob/7e1893db428936e13457ba0e9a5aac0cdfb7bc15/include/simdjson/generic/numberparsing.h#L344
@@ -2268,7 +2268,7 @@ final class JsonReader private[jsoniter_scala](
         if (bs != 0) hash = (hash << 5) - hash + bs
         false
       }) && {
-        bs = ByteArrayAccess.getLong(buf, pos)
+        bs = PlatformAccess.getLong(buf, pos)
         val m = ((bs ^ 0x5D5D5D5D5D5D5D5DL) - 0x0101010101010101L) & ~bs & 0x8080808080808080L
         m == 0 || {
           val offset = java.lang.Long.numberOfTrailingZeros(m) >> 3
@@ -2313,7 +2313,7 @@ final class JsonReader private[jsoniter_scala](
       val pos = head
       if (pos != 0) {
         if (pos + 2 < tail) {
-          val bs = ByteArrayAccess.getInt(buf, pos - 1)
+          val bs = PlatformAccess.getInt(buf, pos - 1)
           if (bs == 0x6C6C756E) {
             head = pos + 3
             default
@@ -2340,7 +2340,7 @@ final class JsonReader private[jsoniter_scala](
       val pos = head
       if (pos != 0) {
         if (pos + 2 < tail) {
-          val bs = ByteArrayAccess.getInt(buf, pos - 1)
+          val bs = PlatformAccess.getInt(buf, pos - 1)
           if (bs == 0x6C6C756E) {
             head = pos + 3
             default
@@ -2912,8 +2912,8 @@ final class JsonReader private[jsoniter_scala](
   private[this] def isExpectedNonEscapedAsciiKey(s: String, len: Int, pos: Int): Boolean = {
     val buf = this.buf
     if (buf(pos + len) != '"') return false
-    if (StringAccess.ENABLED) {
-      val bs = StringAccess.value(s)
+    if (PlatformAccess.STRING_BYTES_ENABLED) {
+      val bs = PlatformAccess.stringBytes(s)
       if (bs.length == len) return isEqualBytes(bs, len, pos, buf)
     }
     var i = 0
@@ -2929,14 +2929,14 @@ final class JsonReader private[jsoniter_scala](
       val lim = len - 8
       var i = 0
       while (i < lim) {
-        if (ByteArrayAccess.getLong(buf, pos + i) != ByteArrayAccess.getLong(bs, i)) return false
+        if (PlatformAccess.getLong(buf, pos + i) != PlatformAccess.getLong(bs, i)) return false
         i += 8
       }
-      ByteArrayAccess.getLong(buf, pos + lim) == ByteArrayAccess.getLong(bs, lim) // can overlap with the previous one
+      PlatformAccess.getLong(buf, pos + lim) == PlatformAccess.getLong(bs, lim) // can overlap with the previous one
     } else if (len > 3) {
       val lim = len - 4
-      ByteArrayAccess.getInt(buf, pos) == ByteArrayAccess.getInt(bs, 0) &&
-        ByteArrayAccess.getInt(buf, pos + lim) == ByteArrayAccess.getInt(bs, lim)
+      PlatformAccess.getInt(buf, pos) == PlatformAccess.getInt(bs, 0) &&
+        PlatformAccess.getInt(buf, pos + lim) == PlatformAccess.getInt(bs, lim)
     } else {
       var i = 0
       while (i < len) {
@@ -2958,7 +2958,7 @@ final class JsonReader private[jsoniter_scala](
   private[this] def parseInstantYearWithDash(pos: Int): Int =
     if (pos + 4 < tail) {
       val buf = this.buf
-      var year = ByteArrayAccess.getInt(buf, pos) - 0x30303030
+      var year = PlatformAccess.getInt(buf, pos) - 0x30303030
       if (((year + 0x76767676 | year) & 0x80808080) == 0 && buf(pos + 4) == '-') { // Based on the fast parsing of numbers by 8-byte words: https://github.com/wrandelshofer/FastDoubleParser/blob/0903817a765b25e654f02a5a9d4f1476c98a80c9/src/main/java/ch.randelshofer.fastdoubleparser/ch/randelshofer/fastdoubleparser/FastDoubleSimd.java#L114-L130
         year = (year * 2561 >> 8 & 0xFF00FF) * 6553601 >> 16
         head = pos + 5
@@ -2970,7 +2970,7 @@ final class JsonReader private[jsoniter_scala](
   private[this] def parseYearWithByte(t: Byte, pos: Int): Int =
     if (pos + 4 < tail) {
       val buf = this.buf
-      var year = ByteArrayAccess.getInt(buf, pos) - 0x30303030
+      var year = PlatformAccess.getInt(buf, pos) - 0x30303030
       if (((year + 0x76767676 | year) & 0x80808080) == 0 && buf(pos + 4) == t) { // Based on the fast parsing of numbers by 8-byte words: https://github.com/wrandelshofer/FastDoubleParser/blob/0903817a765b25e654f02a5a9d4f1476c98a80c9/src/main/java/ch.randelshofer.fastdoubleparser/ch/randelshofer/fastdoubleparser/FastDoubleSimd.java#L114-L130
         year = (year * 2561 >> 8 & 0xFF00FF) * 6553601 >> 16
         head = pos + 5
@@ -2982,7 +2982,7 @@ final class JsonReader private[jsoniter_scala](
   private[this] def parseYear(pos: Int): Int =
     if (pos + 3 < tail) {
       val buf = this.buf
-      var year = ByteArrayAccess.getInt(buf, pos) - 0x30303030
+      var year = PlatformAccess.getInt(buf, pos) - 0x30303030
       if (((year + 0x76767676 | year) & 0x80808080) == 0) { // Based on the fast parsing of numbers by 8-byte words: https://github.com/wrandelshofer/FastDoubleParser/blob/0903817a765b25e654f02a5a9d4f1476c98a80c9/src/main/java/ch.randelshofer.fastdoubleparser/ch/randelshofer/fastdoubleparser/FastDoubleSimd.java#L114-L130
         year = (year * 2561 >> 8 & 0xFF00FF) * 6553601 >> 16
         head = pos + 4
@@ -2996,7 +2996,7 @@ final class JsonReader private[jsoniter_scala](
     if (b1 != '-' && b1 != '+') fourDigitYearWithByteError(t, p, y)
     var pos = p + 1
     var buf = this.buf
-    var year = ByteArrayAccess.getInt(buf, pos) - 0x30303030
+    var year = PlatformAccess.getInt(buf, pos) - 0x30303030
     val m = (year + 0x76767676 | year) & 0x80808080 // Based on the fast parsing of numbers by 8-byte words: https://github.com/wrandelshofer/FastDoubleParser/blob/0903817a765b25e654f02a5a9d4f1476c98a80c9/src/main/java/ch.randelshofer.fastdoubleparser/ch/randelshofer/fastdoubleparser/FastDoubleSimd.java#L114-L130
     if (m != 0) digitError((java.lang.Integer.numberOfTrailingZeros(m) >> 3) + pos)
     year = (year * 2561 >> 8 & 0xFF00FF) * 6553601 >> 16
@@ -3032,7 +3032,7 @@ final class JsonReader private[jsoniter_scala](
     var pos = p + 1
     while (pos + 3 >= tail) pos = loadMoreOrError(pos)
     var buf = this.buf
-    var year = ByteArrayAccess.getInt(buf, pos) - 0x30303030
+    var year = PlatformAccess.getInt(buf, pos) - 0x30303030
     val m = (year + 0x76767676 | year) & 0x80808080 // Based on the fast parsing of numbers by 8-byte words: https://github.com/wrandelshofer/FastDoubleParser/blob/0903817a765b25e654f02a5a9d4f1476c98a80c9/src/main/java/ch.randelshofer.fastdoubleparser/ch/randelshofer/fastdoubleparser/FastDoubleSimd.java#L114-L130
     if (m != 0) digitError((java.lang.Integer.numberOfTrailingZeros(m) >> 3) + pos)
     year = (year * 2561 >> 8 & 0xFF00FF) * 6553601 >> 16
@@ -3269,7 +3269,7 @@ final class JsonReader private[jsoniter_scala](
       if (bs != 0) hash = (hash << 5) - hash + bs
       false
     }) && {
-      bs = ByteArrayAccess.getLong(buf, pos)
+      bs = PlatformAccess.getLong(buf, pos)
       val m = ((bs ^ 0x2222222222222222L) - 0x0101010101010101L) & ~bs & 0x8080808080808080L
       m == 0 || {
         val offset = java.lang.Long.numberOfTrailingZeros(m) >> 3
@@ -3337,7 +3337,7 @@ final class JsonReader private[jsoniter_scala](
   @tailrec
   private[this] def parseBoolean(isToken: Boolean, pos: Int): Boolean =
     if (pos + 3 < tail) {
-      val bs = ByteArrayAccess.getInt(buf, pos)
+      val bs = PlatformAccess.getInt(buf, pos)
       if (bs == 0x65757274) {
         head = pos + 4
         true
@@ -3483,7 +3483,7 @@ final class JsonReader private[jsoniter_scala](
         }
         false
       }) && {
-        dec = ByteArrayAccess.getInt(buf, pos) - 0x30303030 // Based on the fast parsing of numbers by 8-byte words: https://github.com/wrandelshofer/FastDoubleParser/blob/0903817a765b25e654f02a5a9d4f1476c98a80c9/src/main/java/ch.randelshofer.fastdoubleparser/ch/randelshofer/fastdoubleparser/FastDoubleSimd.java#L114-L130
+        dec = PlatformAccess.getInt(buf, pos) - 0x30303030 // Based on the fast parsing of numbers by 8-byte words: https://github.com/wrandelshofer/FastDoubleParser/blob/0903817a765b25e654f02a5a9d4f1476c98a80c9/src/main/java/ch.randelshofer.fastdoubleparser/ch/randelshofer/fastdoubleparser/FastDoubleSimd.java#L114-L130
         ((dec + 0x76767676 | dec) & 0x80808080) == 0 || {
           var d = 0
           while ({
@@ -3555,7 +3555,7 @@ final class JsonReader private[jsoniter_scala](
         }
         false
       }) && {
-        dec = ByteArrayAccess.getInt(buf, pos) - 0x30303030 // Based on the fast parsing of numbers by 8-byte words: https://github.com/wrandelshofer/FastDoubleParser/blob/0903817a765b25e654f02a5a9d4f1476c98a80c9/src/main/java/ch.randelshofer.fastdoubleparser/ch/randelshofer/fastdoubleparser/FastDoubleSimd.java#L114-L130
+        dec = PlatformAccess.getInt(buf, pos) - 0x30303030 // Based on the fast parsing of numbers by 8-byte words: https://github.com/wrandelshofer/FastDoubleParser/blob/0903817a765b25e654f02a5a9d4f1476c98a80c9/src/main/java/ch.randelshofer.fastdoubleparser/ch/randelshofer/fastdoubleparser/FastDoubleSimd.java#L114-L130
         ((dec + 0x76767676 | dec) & 0x80808080) == 0 || {
           var d = 0
           while ({
@@ -3676,7 +3676,7 @@ final class JsonReader private[jsoniter_scala](
         }
         false
       }) && {
-        dec = ByteArrayAccess.getInt(buf, pos) - 0x30303030 // Based on the fast parsing of numbers by 8-byte words: https://github.com/wrandelshofer/FastDoubleParser/blob/0903817a765b25e654f02a5a9d4f1476c98a80c9/src/main/java/ch.randelshofer.fastdoubleparser/ch/randelshofer/fastdoubleparser/FastDoubleSimd.java#L114-L130
+        dec = PlatformAccess.getInt(buf, pos) - 0x30303030 // Based on the fast parsing of numbers by 8-byte words: https://github.com/wrandelshofer/FastDoubleParser/blob/0903817a765b25e654f02a5a9d4f1476c98a80c9/src/main/java/ch.randelshofer.fastdoubleparser/ch/randelshofer/fastdoubleparser/FastDoubleSimd.java#L114-L130
         ((dec + 0x76767676 | dec) & 0x80808080) == 0 || {
           var d = 0
           while ({
@@ -3836,7 +3836,7 @@ final class JsonReader private[jsoniter_scala](
         }
         false
       }) && {
-        dec = ByteArrayAccess.getInt(buf, pos) - 0x30303030 // Based on the fast parsing of numbers by 8-byte words: https://github.com/wrandelshofer/FastDoubleParser/blob/0903817a765b25e654f02a5a9d4f1476c98a80c9/src/main/java/ch.randelshofer.fastdoubleparser/ch/randelshofer/fastdoubleparser/FastDoubleSimd.java#L114-L130
+        dec = PlatformAccess.getInt(buf, pos) - 0x30303030 // Based on the fast parsing of numbers by 8-byte words: https://github.com/wrandelshofer/FastDoubleParser/blob/0903817a765b25e654f02a5a9d4f1476c98a80c9/src/main/java/ch.randelshofer.fastdoubleparser/ch/randelshofer/fastdoubleparser/FastDoubleSimd.java#L114-L130
         ((dec + 0x76767676 | dec) & 0x80808080) == 0 || {
           var d = 0
           while ({
@@ -3942,7 +3942,7 @@ final class JsonReader private[jsoniter_scala](
       // above the lowest `64 + s` bits. The approximation error is less than 2^63 for any m < 2^63 while remainders are
       // multiples of a value that is not less than 2^63, so the fraction is less than 2^63 only for ties
       val pow10 = pow10Mantissas(343 - n) + 1L
-      val hi = ByteArrayAccess.unsignedMultiplyHigh1(pow10, m) + (1L << s - 1)
+      val hi = PlatformAccess.unsignedMultiplyHigh1(pow10, m) + (1L << s - 1)
       val lo = pow10 * m
       m = hi >>> s
       if ((hi << -s | lo >>> 63 | sticky) == 0L) m &= -2L // round ties to even
@@ -3973,7 +3973,7 @@ final class JsonReader private[jsoniter_scala](
       var shift = java.lang.Long.numberOfLeadingZeros(m10)
       var maxError = 2L // truncation of the power of 10 and truncation of the product give less than 1 unit each
       if (m10 >= 922337203685477580L) maxError += 1L << shift // dropped digits give less than 1 unit before the shift
-      var m2 = ByteArrayAccess.unsignedMultiplyHigh3(pow10Mantissas(e10 + 343), m10 << shift) // FIXME: Use Math.unsignedMultiplyHigh after dropping of JDK 17 support
+      var m2 = PlatformAccess.unsignedMultiplyHigh3(pow10Mantissas(e10 + 343), m10 << shift)
       var e2 = (e10 * 108853 >> 15) - shift + 1 // (e10 * Math.log(10) / Math.log(2)).toInt - shift + 1
       shift = java.lang.Long.numberOfLeadingZeros(m2)
       m2 <<= shift
@@ -4059,7 +4059,7 @@ final class JsonReader private[jsoniter_scala](
       while (i >= 0 && cmp == 0) {
         val s = shift - (i << 3)
         cmp = java.lang.Long.compareUnsigned({
-          if (i < len) ByteArrayAccess.getLong(magnitude, i)
+          if (i < len) PlatformAccess.getLong(magnitude, i)
           else 0L
         }, {
           if (s >= 64 || s <= -64) 0L
@@ -4075,18 +4075,18 @@ final class JsonReader private[jsoniter_scala](
       // log2 of the denominator after skipping of leading zeros, it is equal to the number of rest digits
       val fractionBits = intDigits - shift
       val last = fractionBits >> 6 << 3 // offset of the word with the highest bits of the fractional part
-      ByteArrayAccess.setLong(magnitude, 0, fraction)
+      PlatformAccess.setLong(magnitude, 0, fraction)
       len = multiplyByPow5(magnitude, 8, -intDigits)
       while (len < last + 16) {
-        ByteArrayAccess.setLong(magnitude, len, 0L)
+        PlatformAccess.setLong(magnitude, len, 0L)
         len += 8
       }
-      if ((ByteArrayAccess.getLong(magnitude, last) >>> fractionBits | ByteArrayAccess.getLong(magnitude, last + 8)) != 0) cmp = -1 // the halfway point has fewer leading zeros
+      if ((PlatformAccess.getLong(magnitude, last) >>> fractionBits | PlatformAccess.getLong(magnitude, last + 8)) != 0) cmp = -1 // the halfway point has fewer leading zeros
       var digits = 0 // number of compared digits, it is equal to the number of the lowest bits that became zeros
       while (cmp == 0 && digits < fractionBits && p < limit) {
         val hi = multiplyAdd(magnitude, digits >> 6 << 3, last + 8, 1000000000000000000L, 0L)
-        val lo = ByteArrayAccess.getLong(magnitude, last)
-        ByteArrayAccess.setLong(magnitude, last, lo & (1L << fractionBits) - 1)
+        val lo = PlatformAccess.getLong(magnitude, last)
+        PlatformAccess.setLong(magnitude, last, lo & (1L << fractionBits) - 1)
         val end = digitsEnd(p, dot, limit, 18)
         cmp = java.lang.Long.compare(toLong(buf, p, dot, end, 18), lo >>> fractionBits | hi << 1 << ~fractionBits)
         p = end
@@ -4104,7 +4104,7 @@ final class JsonReader private[jsoniter_scala](
     var pos = from
     var w = 0L
     while (pos + 7 < limit && {
-      w = ByteArrayAccess.getLong(buf, pos) ^ 0x3030303030303030L
+      w = PlatformAccess.getLong(buf, pos) ^ 0x3030303030303030L
       w == 0
     }) pos += 8
     if (w != 0) pos += java.lang.Long.numberOfTrailingZeros(w) >> 3
@@ -4117,7 +4117,7 @@ final class JsonReader private[jsoniter_scala](
     var pos = limit
     var w = 0L
     while (pos > 7 && {
-      w = ByteArrayAccess.getLong(buf, pos - 8) ^ 0x3030303030303030L
+      w = PlatformAccess.getLong(buf, pos - 8) ^ 0x3030303030303030L
       w == 0
     }) pos -= 8
     if (w != 0) pos -= java.lang.Long.numberOfLeadingZeros(w) >> 3
@@ -4130,7 +4130,7 @@ final class JsonReader private[jsoniter_scala](
     var pos = from
     var m = 0L
     while (pos + 7 < limit && {
-      val bs = ByteArrayAccess.getLong(buf, pos)
+      val bs = PlatformAccess.getLong(buf, pos)
       m = (bs + 0x4646464646464646L | bs - 0x3030303030303030L) & 0x8080808080808080L
       m == 0
     }) pos += 8
@@ -4186,7 +4186,7 @@ final class JsonReader private[jsoniter_scala](
     val x = multiplyAdd(magnitude, 0, len, q, a)
     if (x == 0) len
     else {
-      ByteArrayAccess.setLong(magnitude, len, x)
+      PlatformAccess.setLong(magnitude, len, x)
       len + 8
     }
   }
@@ -4196,11 +4196,11 @@ final class JsonReader private[jsoniter_scala](
     var x = a
     var i = from
     while (i < to) {
-      val m = ByteArrayAccess.getLong(magnitude, i)
+      val m = PlatformAccess.getLong(magnitude, i)
       val mq = m * q
       x += mq
-      ByteArrayAccess.setLong(magnitude, i, x)
-      x = ByteArrayAccess.unsignedMultiplyHigh2(m, q) + ((~x & mq) >>> 63)
+      PlatformAccess.setLong(magnitude, i, x)
+      x = PlatformAccess.unsignedMultiplyHigh2(m, q) + ((~x & mq) >>> 63)
       i += 8
     }
     x
@@ -4337,7 +4337,7 @@ final class JsonReader private[jsoniter_scala](
       var shift = java.lang.Long.numberOfLeadingZeros(m10)
       var maxError = 2L // truncation of the power of 10 and truncation of the product give less than 1 unit each
       if (m10 >= 922337203685477580L) maxError += 1L << shift // dropped digits give less than 1 unit before the shift
-      var m2 = ByteArrayAccess.unsignedMultiplyHigh3(pow10Mantissas(e10 + 343), m10 << shift) // FIXME: Use Math.unsignedMultiplyHigh after dropping of JDK 17 support
+      var m2 = PlatformAccess.unsignedMultiplyHigh3(pow10Mantissas(e10 + 343), m10 << shift)
       var e2 = (e10 * 108853 >> 15) - shift + 1 // (e10 * Math.log(10) / Math.log(2)).toInt - shift + 1
       shift = java.lang.Long.numberOfLeadingZeros(m2)
       m2 <<= shift
@@ -4388,7 +4388,7 @@ final class JsonReader private[jsoniter_scala](
       while ({
         m = 0L
         while (pos + 7 < tail && {
-          val bs = ByteArrayAccess.getLong(buf, pos)
+          val bs = PlatformAccess.getLong(buf, pos)
           m = (bs + 0x4646464646464646L | bs - 0x3030303030303030L) & 0x8080808080808080L
           m == 0
         }) pos += 8
@@ -4436,7 +4436,7 @@ final class JsonReader private[jsoniter_scala](
         var from = pos - 1
         var m, bs = 0L
         while (pos + 7 < tail && {
-          bs = ByteArrayAccess.getLong(buf, pos) // Based on the fast parsing of numbers by 8-byte words: https://github.com/wrandelshofer/FastDoubleParser/blob/0903817a765b25e654f02a5a9d4f1476c98a80c9/src/main/java/ch.randelshofer.fastdoubleparser/ch/randelshofer/fastdoubleparser/FastDoubleSimd.java#L114-L130
+          bs = PlatformAccess.getLong(buf, pos) // Based on the fast parsing of numbers by 8-byte words: https://github.com/wrandelshofer/FastDoubleParser/blob/0903817a765b25e654f02a5a9d4f1476c98a80c9/src/main/java/ch.randelshofer.fastdoubleparser/ch/randelshofer/fastdoubleparser/FastDoubleSimd.java#L114-L130
           m = (bs + 0x4646464646464646L | bs - 0x3030303030303030L) & 0x8080808080808080L
           m == 0
         }) pos += 8
@@ -4469,7 +4469,7 @@ final class JsonReader private[jsoniter_scala](
           from += 1
           while (from + 3 < pos) {
             x *= 10000
-            x += ((ByteArrayAccess.getInt(buf, from) - 0x30303030) * 2561 >> 8 & 0xFF00FF) * 6553601 >> 16
+            x += ((PlatformAccess.getInt(buf, from) - 0x30303030) * 2561 >> 8 & 0xFF00FF) * 6553601 >> 16
             from += 4
           }
           while (from < pos) {
@@ -4531,7 +4531,7 @@ final class JsonReader private[jsoniter_scala](
       } else {
         var m, bs = 0L
         while (pos + 7 < tail && {
-          bs = ByteArrayAccess.getLong(buf, pos) // Based on the fast parsing of numbers by 8-byte words: https://github.com/wrandelshofer/FastDoubleParser/blob/0903817a765b25e654f02a5a9d4f1476c98a80c9/src/main/java/ch.randelshofer.fastdoubleparser/ch/randelshofer/fastdoubleparser/FastDoubleSimd.java#L114-L130
+          bs = PlatformAccess.getLong(buf, pos) // Based on the fast parsing of numbers by 8-byte words: https://github.com/wrandelshofer/FastDoubleParser/blob/0903817a765b25e654f02a5a9d4f1476c98a80c9/src/main/java/ch.randelshofer.fastdoubleparser/ch/randelshofer/fastdoubleparser/FastDoubleSimd.java#L114-L130
           m = (bs + 0x4646464646464646L | bs - 0x3030303030303030L) & 0x8080808080808080L
           m == 0
         }) pos += 8
@@ -4563,7 +4563,7 @@ final class JsonReader private[jsoniter_scala](
         pos += 1
         var m, bs = 0L
         while (pos + 7 < tail && {
-          bs = ByteArrayAccess.getLong(buf, pos) // Based on the fast parsing of numbers by 8-byte words: https://github.com/wrandelshofer/FastDoubleParser/blob/0903817a765b25e654f02a5a9d4f1476c98a80c9/src/main/java/ch.randelshofer.fastdoubleparser/ch/randelshofer/fastdoubleparser/FastDoubleSimd.java#L114-L130
+          bs = PlatformAccess.getLong(buf, pos) // Based on the fast parsing of numbers by 8-byte words: https://github.com/wrandelshofer/FastDoubleParser/blob/0903817a765b25e654f02a5a9d4f1476c98a80c9/src/main/java/ch.randelshofer.fastdoubleparser/ch/randelshofer/fastdoubleparser/FastDoubleSimd.java#L114-L130
           m = (bs + 0x4646464646464646L | bs - 0x3030303030303030L) & 0x8080808080808080L
           m == 0
         }) pos += 8
@@ -4654,7 +4654,7 @@ final class JsonReader private[jsoniter_scala](
             from += 1
             while (from + 3 < limit) {
               x *= 10000
-              x += ((ByteArrayAccess.getInt(buf, from) - 0x30303030) * 2561 >> 8 & 0xFF00FF) * 6553601 >> 16
+              x += ((PlatformAccess.getInt(buf, from) - 0x30303030) * 2561 >> 8 & 0xFF00FF) * 6553601 >> 16
               from += 4
             }
             while (from < limit) {
@@ -4688,7 +4688,7 @@ final class JsonReader private[jsoniter_scala](
       pos += 1
       while (pos + 3 < limit) {
         x *= 10000
-        x += ((ByteArrayAccess.getInt(buf, pos) - 0x30303030) * 2561 >> 8 & 0xFF00FF) * 6553601 >> 16
+        x += ((PlatformAccess.getInt(buf, pos) - 0x30303030) * 2561 >> 8 & 0xFF00FF) * 6553601 >> 16
         pos += 4
       }
       while (pos < limit) {
@@ -4726,7 +4726,7 @@ final class JsonReader private[jsoniter_scala](
     pos += 1
     while (pos + 3 < firstBlockLimit) {
       x1 *= 10000
-      x1 += ((ByteArrayAccess.getInt(buf, pos) - 0x30303030) * 2561 >> 8 & 0xFF00FF) * 6553601 >> 16
+      x1 += ((PlatformAccess.getInt(buf, pos) - 0x30303030) * 2561 >> 8 & 0xFF00FF) * 6553601 >> 16
       pos += 4
     }
     while (pos < firstBlockLimit) {
@@ -4734,10 +4734,10 @@ final class JsonReader private[jsoniter_scala](
       pos += 1
     }
     val x2 = ({ // Based on the fast parsing of numbers by 8-byte words: https://github.com/wrandelshofer/FastDoubleParser/blob/0903817a765b25e654f02a5a9d4f1476c98a80c9/src/main/java/ch.randelshofer.fastdoubleparser/ch/randelshofer/fastdoubleparser/FastDoubleSimd.java#L114-L130
-      val dec = (ByteArrayAccess.getLong(buf, pos) - 0x3030303030303030L) * 2561
+      val dec = (PlatformAccess.getLong(buf, pos) - 0x3030303030303030L) * 2561
       (dec >> 8 & 0xFF000000FFL) * 42949672960001000L + (dec >> 24 & 0xFF000000FFL) * 429496729600010L >> 32
     } + buf(pos + 8)) * 1000000000 + {
-      val dec = (ByteArrayAccess.getLong(buf, pos + 9) - 0x3030303030303030L) * 2561
+      val dec = (PlatformAccess.getLong(buf, pos + 9) - 0x3030303030303030L) * 2561
       (dec >> 8 & 0xFF000000FFL) * 42949672960001000L + (dec >> 24 & 0xFF000000FFL) * 429496729600010L >> 32
     } + buf(pos + 17) - 48000000048L
     val q = x1 * 1000000000000000000L
@@ -4750,8 +4750,8 @@ final class JsonReader private[jsoniter_scala](
         magnitude = new Array[Byte](128)
         this.magnitude = magnitude
       }
-      ByteArrayAccess.setLongReversed(magnitude, 0, h)
-      ByteArrayAccess.setLongReversed(magnitude, 8, l)
+      PlatformAccess.setLongReversed(magnitude, 0, h)
+      PlatformAccess.setLongReversed(magnitude, 8, l)
       new BigInt(new java.math.BigInteger(s | 1, magnitude, 0, 16))
     }
   }
@@ -4765,10 +4765,10 @@ final class JsonReader private[jsoniter_scala](
     val x2 =
       if (dot >= pos) digits18(buf, pos, dot)
       else ({ // Based on the fast parsing of numbers by 8-byte words: https://github.com/wrandelshofer/FastDoubleParser/blob/0903817a765b25e654f02a5a9d4f1476c98a80c9/src/main/java/ch.randelshofer.fastdoubleparser/ch/randelshofer/fastdoubleparser/FastDoubleSimd.java#L114-L130
-        val dec = (ByteArrayAccess.getLong(buf, pos) - 0x3030303030303030L) * 2561
+        val dec = (PlatformAccess.getLong(buf, pos) - 0x3030303030303030L) * 2561
         (dec >> 8 & 0xFF000000FFL) * 42949672960001000L + (dec >> 24 & 0xFF000000FFL) * 429496729600010L >> 32
       } + buf(pos + 8)) * 1000000000 + {
-        val dec = (ByteArrayAccess.getLong(buf, pos + 9) - 0x3030303030303030L) * 2561
+        val dec = (PlatformAccess.getLong(buf, pos + 9) - 0x3030303030303030L) * 2561
         (dec >> 8 & 0xFF000000FFL) * 42949672960001000L + (dec >> 24 & 0xFF000000FFL) * 429496729600010L >> 32
       } + buf(pos + 17) - 48000000048L
     val q = x1 * 1000000000000000000L
@@ -4781,8 +4781,8 @@ final class JsonReader private[jsoniter_scala](
         magnitude = new Array[Byte](128)
         this.magnitude = magnitude
       }
-      ByteArrayAccess.setLongReversed(magnitude, 0, h)
-      ByteArrayAccess.setLongReversed(magnitude, 8, l)
+      PlatformAccess.setLongReversed(magnitude, 0, h)
+      PlatformAccess.setLongReversed(magnitude, 8, l)
       new java.math.BigDecimal(new java.math.BigInteger(s | 1, magnitude, 0, 16), scale)
     }
   }
@@ -4794,12 +4794,12 @@ final class JsonReader private[jsoniter_scala](
     ({ // Based on the fast parsing of numbers by 8-byte words: https://github.com/wrandelshofer/FastDoubleParser/blob/0903817a765b25e654f02a5a9d4f1476c98a80c9/src/main/java/ch.randelshofer.fastdoubleparser/ch/randelshofer/fastdoubleparser/FastDoubleSimd.java#L114-L130
       val n = Math.min(Math.max(k, 0), 8)
       val m = (1L << (n << 3)) - 1 | -(n >> 3)
-      val dec = ((ByteArrayAccess.getLong(buf, pos) & m | ByteArrayAccess.getLong(buf, pos + 1) & ~m) - 0x3030303030303030L) * 2561
+      val dec = ((PlatformAccess.getLong(buf, pos) & m | PlatformAccess.getLong(buf, pos + 1) & ~m) - 0x3030303030303030L) * 2561
       (dec >> 8 & 0xFF000000FFL) * 42949672960001000L + (dec >> 24 & 0xFF000000FFL) * 429496729600010L >> 32
     } + buf(pos + 8 + (k - 9 >>> 31))) * 1000000000 + {
       val n = Math.min(Math.max(k - 9, 0), 8)
       val m = (1L << (n << 3)) - 1 | -(n >> 3)
-      val dec = ((ByteArrayAccess.getLong(buf, pos + 9) & m | ByteArrayAccess.getLong(buf, pos + 10) & ~m) - 0x3030303030303030L) * 2561
+      val dec = ((PlatformAccess.getLong(buf, pos + 9) & m | PlatformAccess.getLong(buf, pos + 10) & ~m) - 0x3030303030303030L) * 2561
       (dec >> 8 & 0xFF000000FFL) * 42949672960001000L + (dec >> 24 & 0xFF000000FFL) * 429496729600010L >> 32
     } + buf(pos + 18) - 48000000048L
   }
@@ -4808,10 +4808,10 @@ final class JsonReader private[jsoniter_scala](
   @inline
   private[this] def digits18(buf: Array[Byte], pos: Int): Long =
     ({ // Based on the fast parsing of numbers by 8-byte words: https://github.com/wrandelshofer/FastDoubleParser/blob/0903817a765b25e654f02a5a9d4f1476c98a80c9/src/main/java/ch.randelshofer.fastdoubleparser/ch/randelshofer/fastdoubleparser/FastDoubleSimd.java#L114-L130
-      val dec = (ByteArrayAccess.getLong(buf, pos) - 0x3030303030303030L) * 2561
+      val dec = (PlatformAccess.getLong(buf, pos) - 0x3030303030303030L) * 2561
       (dec >> 8 & 0xFF000000FFL) * 42949672960001000L + (dec >> 24 & 0xFF000000FFL) * 429496729600010L >> 32
     } + buf(pos + 8)) * 1000000000 + {
-      val dec = (ByteArrayAccess.getLong(buf, pos + 9) - 0x3030303030303030L) * 2561
+      val dec = (PlatformAccess.getLong(buf, pos + 9) - 0x3030303030303030L) * 2561
       (dec >> 8 & 0xFF000000FFL) * 42949672960001000L + (dec >> 24 & 0xFF000000FFL) * 429496729600010L >> 32
     } + buf(pos + 17) - 48000000048L
 
@@ -4825,7 +4825,7 @@ final class JsonReader private[jsoniter_scala](
     var x = 0L
     var pos = p
     while (pos + 3 < limit) {
-      x = x * 10000 + (((ByteArrayAccess.getInt(buf, pos) - 0x30303030) * 2561 >> 8 & 0xFF00FF) * 6553601 >> 16)
+      x = x * 10000 + (((PlatformAccess.getInt(buf, pos) - 0x30303030) * 2561 >> 8 & 0xFF00FF) * 6553601 >> 16)
       pos += 4
     }
     while (pos < limit) {
@@ -4847,14 +4847,14 @@ final class JsonReader private[jsoniter_scala](
     } else {
       var i = 0
       while (i < last) {
-        ByteArrayAccess.setLong(magnitude, i, 0L)
+        PlatformAccess.setLong(magnitude, i, 0L)
         i += 8
       }
     }
     var pos = len % 18 + p
     if (dot >= p && dot < pos) pos += 1 // the first block contains the dot
     var x = toLong(buf, p, dot, pos)
-    ByteArrayAccess.setLong(magnitude, last, x)
+    PlatformAccess.setLong(magnitude, last, x)
     var first = last
     while (pos < limit) {
       if (dot >= pos && dot < pos + 18) { // the block of 18 digits contains the dot
@@ -4862,10 +4862,10 @@ final class JsonReader private[jsoniter_scala](
         pos += 19
       } else {
         x = ({ // Based on the fast parsing of numbers by 8-byte words: https://github.com/wrandelshofer/FastDoubleParser/blob/0903817a765b25e654f02a5a9d4f1476c98a80c9/src/main/java/ch.randelshofer.fastdoubleparser/ch/randelshofer/fastdoubleparser/FastDoubleSimd.java#L114-L130
-          val dec = (ByteArrayAccess.getLong(buf, pos) - 0x3030303030303030L) * 2561
+          val dec = (PlatformAccess.getLong(buf, pos) - 0x3030303030303030L) * 2561
           (dec >> 8 & 0xFF000000FFL) * 42949672960001000L + (dec >> 24 & 0xFF000000FFL) * 429496729600010L >> 32
         } + buf(pos + 8)) * 1000000000 + {
-          val dec = (ByteArrayAccess.getLong(buf, pos + 9) - 0x3030303030303030L) * 2561
+          val dec = (PlatformAccess.getLong(buf, pos + 9) - 0x3030303030303030L) * 2561
           (dec >> 8 & 0xFF000000FFL) * 42949672960001000L + (dec >> 24 & 0xFF000000FFL) * 429496729600010L >> 32
         } + buf(pos + 17) - 48000000048L
         pos += 18
@@ -4875,19 +4875,19 @@ final class JsonReader private[jsoniter_scala](
       val q = 1000000000000000000L
       var m, mq = 0L
       while ({
-        m = ByteArrayAccess.getLong(magnitude, i)
+        m = PlatformAccess.getLong(magnitude, i)
         mq = m * q
         x += mq
-        ByteArrayAccess.setLong(magnitude, i, x)
+        PlatformAccess.setLong(magnitude, i, x)
         i -= 8
         i >= first
       }) {
-        x = ByteArrayAccess.unsignedMultiplyHigh2(m, q) + ((~x & mq) >>> 63) // TODO: when dropping JDK 17 support replace by Math.unsignedMultiplyHigh(m, q) + ((~x & mq) >>> 63)
+        x = PlatformAccess.unsignedMultiplyHigh2(m, q) + ((~x & mq) >>> 63)
       }
     }
     var i = 0
     while (i <= last) {
-      ByteArrayAccess.setLongReversed(magnitude, i, ByteArrayAccess.getLong(magnitude, i))
+      PlatformAccess.setLongReversed(magnitude, i, PlatformAccess.getLong(magnitude, i))
       i += 8
     }
     new java.math.BigInteger(s | 1, magnitude, 0, last + 8)
@@ -4931,7 +4931,7 @@ final class JsonReader private[jsoniter_scala](
       } else {
         var m, bs = 0L
         while (pos + 7 < tail && {
-          bs = ByteArrayAccess.getLong(buf, pos) // Based on the fast parsing of numbers by 8-byte words: https://github.com/wrandelshofer/FastDoubleParser/blob/0903817a765b25e654f02a5a9d4f1476c98a80c9/src/main/java/ch.randelshofer.fastdoubleparser/ch/randelshofer/fastdoubleparser/FastDoubleSimd.java#L114-L130
+          bs = PlatformAccess.getLong(buf, pos) // Based on the fast parsing of numbers by 8-byte words: https://github.com/wrandelshofer/FastDoubleParser/blob/0903817a765b25e654f02a5a9d4f1476c98a80c9/src/main/java/ch.randelshofer.fastdoubleparser/ch/randelshofer/fastdoubleparser/FastDoubleSimd.java#L114-L130
           m = (bs + 0x4646464646464646L | bs - 0x3030303030303030L) & 0x8080808080808080L
           m == 0
         }) pos += 8
@@ -4963,7 +4963,7 @@ final class JsonReader private[jsoniter_scala](
         pos += 1
         var m, bs = 0L
         while (pos + 7 < tail && {
-          bs = ByteArrayAccess.getLong(buf, pos) // Based on the fast parsing of numbers by 8-byte words: https://github.com/wrandelshofer/FastDoubleParser/blob/0903817a765b25e654f02a5a9d4f1476c98a80c9/src/main/java/ch.randelshofer.fastdoubleparser/ch/randelshofer/fastdoubleparser/FastDoubleSimd.java#L114-L130
+          bs = PlatformAccess.getLong(buf, pos) // Based on the fast parsing of numbers by 8-byte words: https://github.com/wrandelshofer/FastDoubleParser/blob/0903817a765b25e654f02a5a9d4f1476c98a80c9/src/main/java/ch.randelshofer.fastdoubleparser/ch/randelshofer/fastdoubleparser/FastDoubleSimd.java#L114-L130
           m = (bs + 0x4646464646464646L | bs - 0x3030303030303030L) & 0x8080808080808080L
           m == 0
         }) pos += 8
@@ -5046,7 +5046,7 @@ final class JsonReader private[jsoniter_scala](
           from += 1
           while (from + 3 < limit) {
             x *= 10000
-            x += ((ByteArrayAccess.getInt(buf, from) - 0x30303030) * 2561 >> 8 & 0xFF00FF) * 6553601 >> 16
+            x += ((PlatformAccess.getInt(buf, from) - 0x30303030) * 2561 >> 8 & 0xFF00FF) * 6553601 >> 16
             from += 4
           }
           while (from < limit) {
@@ -5061,7 +5061,7 @@ final class JsonReader private[jsoniter_scala](
           pos += 1
           while (pos + 3 < firstBlockLimit) {
             x1 *= 10000
-            x1 += ((ByteArrayAccess.getInt(buf, pos) - 0x30303030) * 2561 >> 8 & 0xFF00FF) * 6553601 >> 16
+            x1 += ((PlatformAccess.getInt(buf, pos) - 0x30303030) * 2561 >> 8 & 0xFF00FF) * 6553601 >> 16
             pos += 4
           }
           while (pos < firstBlockLimit) {
@@ -5069,10 +5069,10 @@ final class JsonReader private[jsoniter_scala](
             pos += 1
           }
           val x2 = ({ // Based on the fast parsing of numbers by 8-byte words: https://github.com/wrandelshofer/FastDoubleParser/blob/0903817a765b25e654f02a5a9d4f1476c98a80c9/src/main/java/ch.randelshofer.fastdoubleparser/ch/randelshofer/fastdoubleparser/FastDoubleSimd.java#L114-L130
-            val dec = (ByteArrayAccess.getLong(buf, pos) - 0x3030303030303030L) * 2561
+            val dec = (PlatformAccess.getLong(buf, pos) - 0x3030303030303030L) * 2561
             (dec >> 8 & 0xFF000000FFL) * 42949672960001000L + (dec >> 24 & 0xFF000000FFL) * 429496729600010L >> 32
           } + buf(pos + 8)) * 1000000000 + {
-            val dec = (ByteArrayAccess.getLong(buf, pos + 9) - 0x3030303030303030L) * 2561
+            val dec = (PlatformAccess.getLong(buf, pos + 9) - 0x3030303030303030L) * 2561
             (dec >> 8 & 0xFF000000FFL) * 42949672960001000L + (dec >> 24 & 0xFF000000FFL) * 429496729600010L >> 32
           } + buf(pos + 17) - 48000000048L
           val q = x1 * 1000000000000000000L
@@ -5085,8 +5085,8 @@ final class JsonReader private[jsoniter_scala](
               magnitude = new Array[Byte](128)
               this.magnitude = magnitude
             }
-            ByteArrayAccess.setLongReversed(magnitude, 0, h)
-            ByteArrayAccess.setLongReversed(magnitude, 8, l)
+            PlatformAccess.setLongReversed(magnitude, 0, h)
+            PlatformAccess.setLongReversed(magnitude, 8, l)
             new java.math.BigInteger(s | 1, magnitude, 0, 16)
           }
         } else if (digits <= 308) toBigInteger308(buf, from, -1, limit, s)
@@ -5113,7 +5113,7 @@ final class JsonReader private[jsoniter_scala](
             from += 1
             while (from + 3 < limit) {
               x *= 10000
-              x += ((ByteArrayAccess.getInt(buf, from) - 0x30303030) * 2561 >> 8 & 0xFF00FF) * 6553601 >> 16
+              x += ((PlatformAccess.getInt(buf, from) - 0x30303030) * 2561 >> 8 & 0xFF00FF) * 6553601 >> 16
               from += 4
             }
             while (from < limit) {
@@ -5146,7 +5146,7 @@ final class JsonReader private[jsoniter_scala](
   private[this] def readNullOrNumberError[@sp A](default: A, pos: Int): A =
     if (default != null) {
       if (pos + 2 < tail) {
-        val bs = ByteArrayAccess.getInt(buf, pos - 1)
+        val bs = PlatformAccess.getInt(buf, pos - 1)
         if (bs == 0x6C6C756E) {
           head = pos + 3
           default
@@ -5247,18 +5247,18 @@ final class JsonReader private[jsoniter_scala](
           var nanoDigitWeight = 100000000
           var bs = 0
           if (pos + 9 < tail && {
-            bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+            bs = PlatformAccess.getInt(buf, pos) - 0x303030
             ((bs + 0x767676 | bs) & 0x808080) == 0
           } && {
             nano = ((bs * 2561 & 0xFF00FF) * 6553601 >> 16) * 1000000
             pos += 3
-            bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+            bs = PlatformAccess.getInt(buf, pos) - 0x303030
             nanoDigitWeight = 100000
             ((bs + 0x767676 | bs) & 0x808080) == 0
           } && {
             nano += ((bs * 2561 & 0xFF00FF) * 6553601 >> 16) * 1000
             pos += 3
-            bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+            bs = PlatformAccess.getInt(buf, pos) - 0x303030
             nanoDigitWeight = 100
             ((bs + 0x767676 | bs) & 0x808080) == 0
           }) {
@@ -5313,7 +5313,7 @@ final class JsonReader private[jsoniter_scala](
     var secondOfDay = 0L
     var b: Byte = 0
     if (pos + 8 < tail && {
-      secondOfDay = ByteArrayAccess.getLong(buf, pos) - 0x30303A30303A3030L
+      secondOfDay = PlatformAccess.getLong(buf, pos) - 0x30303A30303A3030L
       ((secondOfDay + 0x767A00767A00767DL | secondOfDay) & 0x8080FF8080FF8080L) == 0 && { // Based on the fast parsing of numbers by 8-byte words: https://github.com/wrandelshofer/FastDoubleParser/blob/0903817a765b25e654f02a5a9d4f1476c98a80c9/src/main/java/ch.randelshofer.fastdoubleparser/ch/randelshofer/fastdoubleparser/FastDoubleSimd.java#L114-L130
         secondOfDay *= 2561 // Based on the fast time string to seconds conversion: https://johnnylee-sde.github.io/Fast-time-string-to-seconds/
         secondOfDay = ((secondOfDay & 0x3F00001F00L) * 1979120931962880L >>> 47) + (secondOfDay >> 56)
@@ -5335,18 +5335,18 @@ final class JsonReader private[jsoniter_scala](
       nanoDigitWeight = 100000000
       var bs = 0
       if (pos + 9 < tail && {
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         ((bs + 0x767676 | bs) & 0x808080) == 0
       } && {
         nano = ((bs * 2561 & 0xFF00FF) * 6553601 >> 16) * 1000000
         pos += 3
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         nanoDigitWeight = 100000
         ((bs + 0x767676 | bs) & 0x808080) == 0
       } && {
         nano += ((bs * 2561 & 0xFF00FF) * 6553601 >> 16) * 1000
         pos += 3
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         nanoDigitWeight = 100
         ((bs + 0x767676 | bs) & 0x808080) == 0
       }) {
@@ -5373,7 +5373,7 @@ final class JsonReader private[jsoniter_scala](
     else if (b == '-' || b == '+') {
       var offsetTotal = 0
       if (pos + 7 < tail && {
-        val bs = ByteArrayAccess.getLong(buf, pos)
+        val bs = PlatformAccess.getLong(buf, pos)
         offsetTotal = (((bs & 0xF07000F01L) * 2561 & 0x3F00001F00L) * 1979120931962880L >>> 47).toInt // Based on the fast time string to seconds conversion: https://johnnylee-sde.github.io/Fast-time-string-to-seconds/
         (bs + 0x60A00060EL & 0xFFF0F0FFF0F0L) == 0x2230303A3030L && // Based on the fast checking of string for digits by 8-byte words: https://github.com/simdjson/simdjson/blob/7e1893db428936e13457ba0e9a5aac0cdfb7bc15/include/simdjson/generic/numberparsing.h#L344
           (bs & 0xFFF0F0FFF0F0L) == 0x2230303A3030L && offsetTotal <= 64800 // 64800 == 18 * 60 * 60
@@ -5396,7 +5396,7 @@ final class JsonReader private[jsoniter_scala](
     var month, day = 0
     val pos = head
     if (pos + 7 < tail && {
-      val bs = ByteArrayAccess.getLong(buf, pos)
+      val bs = PlatformAccess.getLong(buf, pos)
       (bs + 0x60C00060EL & 0xFFF0F0FFF0F0L) == 0x2230302D3030L && (bs & 0xFFF0F0FFF0F0L) == 0x2230302D3030L && { // Based on the fast checking of string for digits by 8-byte words: https://github.com/simdjson/simdjson/blob/7e1893db428936e13457ba0e9a5aac0cdfb7bc15/include/simdjson/generic/numberparsing.h#L344
         val monthDay = ((bs & 0xF03000F01L) * 2561 >> 8).toInt
         month = monthDay.toByte.toInt
@@ -5419,7 +5419,7 @@ final class JsonReader private[jsoniter_scala](
     var hour, minute, second = 0
     var b: Byte = 0
     if (pos + 8 < tail && {
-      var dec = ByteArrayAccess.getLong(buf, pos) - 0x30303A30303A3030L
+      var dec = PlatformAccess.getLong(buf, pos) - 0x30303A30303A3030L
       val m = (dec + 0x767A00767A00767DL | dec) & 0x8080FF8080FF8080L
       dec *= 2561
       hour = (dec >> 8).toByte.toInt
@@ -5451,18 +5451,18 @@ final class JsonReader private[jsoniter_scala](
       var nanoDigitWeight = 100000000
       var bs = 0
       if (pos + 9 < tail && {
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         ((bs + 0x767676 | bs) & 0x808080) == 0
       } && {
         nano = ((bs * 2561 & 0xFF00FF) * 6553601 >> 16) * 1000000
         pos += 3
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         nanoDigitWeight = 100000
         ((bs + 0x767676 | bs) & 0x808080) == 0
       } && {
         nano += ((bs * 2561 & 0xFF00FF) * 6553601 >> 16) * 1000
         pos += 3
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         nanoDigitWeight = 100
         ((bs + 0x767676 | bs) & 0x808080) == 0
       }) {
@@ -5496,7 +5496,7 @@ final class JsonReader private[jsoniter_scala](
     var hour, minute, second = 0
     var b: Byte = 0
     if (pos + 8 < tail && {
-      var dec = ByteArrayAccess.getLong(buf, pos) - 0x30303A30303A3030L
+      var dec = PlatformAccess.getLong(buf, pos) - 0x30303A30303A3030L
       val m = (dec + 0x767A00767A00767DL | dec) & 0x8080FF8080FF8080L
       dec *= 2561
       hour = (dec >> 8).toByte.toInt
@@ -5528,18 +5528,18 @@ final class JsonReader private[jsoniter_scala](
       var nanoDigitWeight = 100000000
       var bs = 0
       if (pos + 9 < tail && {
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         ((bs + 0x767676 | bs) & 0x808080) == 0
       } && {
         nano = ((bs * 2561 & 0xFF00FF) * 6553601 >> 16) * 1000000
         pos += 3
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         nanoDigitWeight = 100000
         ((bs + 0x767676 | bs) & 0x808080) == 0
       } && {
         nano += ((bs * 2561 & 0xFF00FF) * 6553601 >> 16) * 1000
         pos += 3
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         nanoDigitWeight = 100
         ((bs + 0x767676 | bs) & 0x808080) == 0
       }) {
@@ -5570,7 +5570,7 @@ final class JsonReader private[jsoniter_scala](
   @tailrec
   private[this] def parseMonthDay(pos: Int): MonthDay =
     if (pos + 7 < tail) {
-      val bs = ByteArrayAccess.getLong(buf, pos) - 0x2230302D30302D2DL
+      val bs = PlatformAccess.getLong(buf, pos) - 0x2230302D30302D2DL
       val monthDay = (bs * 2561 >> 24).toInt
       val month = monthDay.toByte.toInt
       val day = monthDay >> 24
@@ -5584,7 +5584,7 @@ final class JsonReader private[jsoniter_scala](
   private[this] def parseMonthDayWithT(year: Int, pos: Int): Int = {
     var monthDay = 0
     if (pos + 7 < tail && {
-      val bs = ByteArrayAccess.getLong(buf, pos)
+      val bs = PlatformAccess.getLong(buf, pos)
       (bs + 0x60C00060EL & 0xFFF0F0FFF0F0L) == 0x5430302D3030L && (bs & 0xFFF0F0FFF0F0L) == 0x5430302D3030L && { // Based on the fast checking of string for digits by 8-byte words: https://github.com/simdjson/simdjson/blob/7e1893db428936e13457ba0e9a5aac0cdfb7bc15/include/simdjson/generic/numberparsing.h#L344
         monthDay = ((bs & 0xF03000F01L) * 2561 >> 8).toInt
         val month = monthDay.toByte.toInt
@@ -5609,7 +5609,7 @@ final class JsonReader private[jsoniter_scala](
     var b: Byte = 0
     var nanoDigitWeight = -1
     if (pos + 8 < tail && {
-      var dec = ByteArrayAccess.getLong(buf, pos) - 0x30303A30303A3030L
+      var dec = PlatformAccess.getLong(buf, pos) - 0x30303A30303A3030L
       val m = (dec + 0x767A00767A00767DL | dec) & 0x8080FF8080FF8080L
       dec *= 2561
       hour = (dec >> 8).toByte.toInt
@@ -5643,18 +5643,18 @@ final class JsonReader private[jsoniter_scala](
       nanoDigitWeight = 100000000
       var bs = 0
       if (pos + 9 < tail && {
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         ((bs + 0x767676 | bs) & 0x808080) == 0
       } && {
         nano = ((bs * 2561 & 0xFF00FF) * 6553601 >> 16) * 1000000
         pos += 3
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         nanoDigitWeight = 100000
         ((bs + 0x767676 | bs) & 0x808080) == 0
       } && {
         nano += ((bs * 2561 & 0xFF00FF) * 6553601 >> 16) * 1000
         pos += 3
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         nanoDigitWeight = 100
         ((bs + 0x767676 | bs) & 0x808080) == 0
       }) {
@@ -5684,7 +5684,7 @@ final class JsonReader private[jsoniter_scala](
       } else if (b == '-' || b == '+') {
         var offsetTotal = 0
         if (pos + 7 < tail && {
-          val bs = ByteArrayAccess.getLong(buf, pos)
+          val bs = PlatformAccess.getLong(buf, pos)
           offsetTotal = (((bs & 0xF07000F01L) * 2561 & 0x3F00001F00L) * 1979120931962880L >>> 47).toInt // Based on the fast time string to seconds conversion: https://johnnylee-sde.github.io/Fast-time-string-to-seconds/
           (bs + 0x60A00060EL & 0xFFF0F0FFF0F0L) == 0x2230303A3030L && // Based on the fast checking of string for digits by 8-byte words: https://github.com/simdjson/simdjson/blob/7e1893db428936e13457ba0e9a5aac0cdfb7bc15/include/simdjson/generic/numberparsing.h#L344
             (bs & 0xFFF0F0FFF0F0L) == 0x2230303A3030L && offsetTotal <= 64800 // 64800 == 18 * 60 * 60
@@ -5702,7 +5702,7 @@ final class JsonReader private[jsoniter_scala](
     var b: Byte = 0
     var nanoDigitWeight = -1
     if (pos + 8 < tail && {
-      var dec = ByteArrayAccess.getLong(buf, pos) - 0x30303A30303A3030L
+      var dec = PlatformAccess.getLong(buf, pos) - 0x30303A30303A3030L
       val m = (dec + 0x767A00767A00767DL | dec) & 0x8080FF8080FF8080L
       dec *= 2561
       hour = (dec >> 8).toByte.toInt
@@ -5736,18 +5736,18 @@ final class JsonReader private[jsoniter_scala](
       nanoDigitWeight = 100000000
       var bs = 0
       if (pos + 9 < tail && {
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         ((bs + 0x767676 | bs) & 0x808080) == 0
       } && {
         nano = ((bs * 2561 & 0xFF00FF) * 6553601 >> 16) * 1000000
         pos += 3
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         nanoDigitWeight = 100000
         ((bs + 0x767676 | bs) & 0x808080) == 0
       } && {
         nano += ((bs * 2561 & 0xFF00FF) * 6553601 >> 16) * 1000
         pos += 3
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         nanoDigitWeight = 100
         ((bs + 0x767676 | bs) & 0x808080) == 0
       }) {
@@ -5777,7 +5777,7 @@ final class JsonReader private[jsoniter_scala](
       } else if (b == '-' || b == '+') {
         var offsetTotal = 0
         if (pos + 7 < tail && {
-          val bs = ByteArrayAccess.getLong(buf, pos)
+          val bs = PlatformAccess.getLong(buf, pos)
           offsetTotal = (((bs & 0xF07000F01L) * 2561 & 0x3F00001F00L) * 1979120931962880L >>> 47).toInt // Based on the fast time string to seconds conversion: https://johnnylee-sde.github.io/Fast-time-string-to-seconds/
           (bs + 0x60A00060EL & 0xFFF0F0FFF0F0L) == 0x2230303A3030L && // Based on the fast checking of string for digits by 8-byte words: https://github.com/simdjson/simdjson/blob/7e1893db428936e13457ba0e9a5aac0cdfb7bc15/include/simdjson/generic/numberparsing.h#L344
             (bs & 0xFFF0F0FFF0F0L) == 0x2230303A3030L && offsetTotal <= 64800 // 64800 == 18 * 60 * 60
@@ -5851,7 +5851,7 @@ final class JsonReader private[jsoniter_scala](
   private[this] def parseYearMonth(pos: Int): YearMonth = {
     var year, month = 0
     if (pos + 7 < tail && {
-      var yearMonth = ByteArrayAccess.getLong(buf, pos) - 0x2230302D30303030L
+      var yearMonth = PlatformAccess.getLong(buf, pos) - 0x2230302D30303030L
       ((yearMonth + 0x767E0076767676L | yearMonth) & 0xFF8080FF80808080L) == 0 && { // Based on the fast parsing of numbers by 8-byte words: https://github.com/wrandelshofer/FastDoubleParser/blob/0903817a765b25e654f02a5a9d4f1476c98a80c9/src/main/java/ch.randelshofer.fastdoubleparser/ch/randelshofer/fastdoubleparser/FastDoubleSimd.java#L114-L130
         yearMonth *= 2561
         year = (yearMonth.toInt >> 8 & 0xFF00FF) * 6553601 >> 16
@@ -5875,7 +5875,7 @@ final class JsonReader private[jsoniter_scala](
     var b: Byte = 0
     var nanoDigitWeight = -1
     if (pos + 8 < tail && {
-      var dec = ByteArrayAccess.getLong(buf, pos) - 0x30303A30303A3030L
+      var dec = PlatformAccess.getLong(buf, pos) - 0x30303A30303A3030L
       val m = (dec + 0x767A00767A00767DL | dec) & 0x8080FF8080FF8080L
       dec *= 2561
       hour = (dec >> 8).toByte.toInt
@@ -5909,18 +5909,18 @@ final class JsonReader private[jsoniter_scala](
       nanoDigitWeight = 100000000
       var bs = 0
       if (pos + 9 < tail && {
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         ((bs + 0x767676 | bs) & 0x808080) == 0
       } && {
         nano = ((bs * 2561 & 0xFF00FF) * 6553601 >> 16) * 1000000
         pos += 3
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         nanoDigitWeight = 100000
         ((bs + 0x767676 | bs) & 0x808080) == 0
       } && {
         nano += ((bs * 2561 & 0xFF00FF) * 6553601 >> 16) * 1000
         pos += 3
-        bs = ByteArrayAccess.getInt(buf, pos) - 0x303030
+        bs = PlatformAccess.getInt(buf, pos) - 0x303030
         nanoDigitWeight = 100
         ((bs + 0x767676 | bs) & 0x808080) == 0
       }) {
@@ -5953,7 +5953,7 @@ final class JsonReader private[jsoniter_scala](
         nanoDigitWeight = -3
         var offsetTotal = 0
         if (pos + 7 < tail && {
-          val bs = ByteArrayAccess.getLong(buf, pos)
+          val bs = PlatformAccess.getLong(buf, pos)
           offsetTotal = (((bs & 0xF07000F01L) * 2561 & 0x3F00001F00L) * 1979120931962880L >>> 47).toInt // Based on the fast time string to seconds conversion: https://johnnylee-sde.github.io/Fast-time-string-to-seconds/
           b = (bs >> 40).toByte
           (bs + 0x60A00060EL & 0xF0F0FFF0F0L) == 0x30303A3030L && // Based on the fast checking of string for digits by 8-byte words: https://github.com/simdjson/simdjson/blob/7e1893db428936e13457ba0e9a5aac0cdfb7bc15/include/simdjson/generic/numberparsing.h#L344
@@ -6007,7 +6007,7 @@ final class JsonReader private[jsoniter_scala](
         if (bs != 0) hash = (hash << 5) - hash + bs
         false
       }) && {
-        bs = ByteArrayAccess.getLong(buf, pos)
+        bs = PlatformAccess.getLong(buf, pos)
         val m = ((bs ^ 0x5D5D5D5D5D5D5D5DL) - 0x0101010101010101L) & ~bs & 0x8080808080808080L
         m == 0 || {
           val offset = java.lang.Long.numberOfTrailingZeros(m) >> 3
@@ -6093,7 +6093,7 @@ final class JsonReader private[jsoniter_scala](
     } else if (b == '-' || b == '+') {
       var offsetTotal = 0
       if (pos + 7 < tail && {
-        val bs = ByteArrayAccess.getLong(buf, pos)
+        val bs = PlatformAccess.getLong(buf, pos)
         offsetTotal = (((bs & 0xF07000F01L) * 2561 & 0x3F00001F00L) * 1979120931962880L >>> 47).toInt // Based on the fast time string to seconds conversion: https://johnnylee-sde.github.io/Fast-time-string-to-seconds/
         (bs + 0x60A00060EL & 0xFFF0F0FFF0F0L) == 0x2230303A3030L && // Based on the fast checking of string for digits by 8-byte words: https://github.com/simdjson/simdjson/blob/7e1893db428936e13457ba0e9a5aac0cdfb7bc15/include/simdjson/generic/numberparsing.h#L344
           (bs & 0xFFF0F0FFF0F0L) == 0x2230303A3030L && offsetTotal <= 64800 // 64800 == 18 * 60 * 60
@@ -6320,10 +6320,10 @@ final class JsonReader private[jsoniter_scala](
   private[this] def parseUUID(pos: Int): UUID =
     if (pos + 36 < tail) {
       val buf = this.buf
-      val bs1 = ByteArrayAccess.getLong(buf, pos)
-      val bs2 = ByteArrayAccess.getInt(buf, pos + 9) & 0xFFFFFFFFL | ByteArrayAccess.getInt(buf, pos + 14).toLong << 32
-      val bs3 = ByteArrayAccess.getInt(buf, pos + 19) & 0xFFFFFFFFL | ByteArrayAccess.getInt(buf, pos + 24).toLong << 32
-      val bs4 = ByteArrayAccess.getLong(buf, pos + 28)
+      val bs1 = PlatformAccess.getLong(buf, pos)
+      val bs2 = PlatformAccess.getInt(buf, pos + 9) & 0xFFFFFFFFL | PlatformAccess.getInt(buf, pos + 14).toLong << 32
+      val bs3 = PlatformAccess.getInt(buf, pos + 19) & 0xFFFFFFFFL | PlatformAccess.getInt(buf, pos + 24).toLong << 32
+      val bs4 = PlatformAccess.getLong(buf, pos + 28)
       if (((hexDigitErrors(bs1) | hexDigitErrors(bs2) | hexDigitErrors(bs3) | hexDigitErrors(bs4)) & 0x8080808080808080L) != 0 ||
         buf(pos + 8) != '-' || buf(pos + 13) != '-' || buf(pos + 18) != '-' || buf(pos + 23) != '-' || buf(pos + 36) != '"') uuidError(pos)
       head = pos + 37
@@ -6353,7 +6353,7 @@ final class JsonReader private[jsoniter_scala](
     var b = 0x100 // the first '"', '\\', control or non-ASCII byte, or 0x100 if not found
     var bs, m = 0L
     while (m == 0 && p + 7 < tail) {
-      bs = ByteArrayAccess.getLong(buf, p)
+      bs = PlatformAccess.getLong(buf, p)
       m = ((bs - 0x2020202020202020L ^ 0x3C3C3C3C3C3C3C3CL) - 0x101010101010101L |
         (bs ^ 0x5D5D5D5D5D5D5D5DL) + 0x101010101010101L) & 0x8080808080808080L
       p += 8
@@ -6363,7 +6363,7 @@ final class JsonReader private[jsoniter_scala](
       p += (o >> 3) - 8
       b = (bs >> o).toByte
     } else if (p + 3 < tail) {
-      val bi = ByteArrayAccess.getInt(buf, p)
+      val bi = PlatformAccess.getInt(buf, p)
       val mi = ((bi - 0x20202020 ^ 0x3C3C3C3C) - 0x1010101 | (bi ^ 0x5D5D5D5D) + 0x1010101) & 0x80808080
       if (mi != 0) {
         val o = java.lang.Integer.numberOfTrailingZeros(mi) - 7
@@ -6385,7 +6385,7 @@ final class JsonReader private[jsoniter_scala](
 
   @noinline
   private[this] def parseNonAsciiString(pos: Int, endPos: Int): String = {
-    if (StringAccess.NEW_STRING_ENABLED) {
+    if (PlatformAccess.NEW_STRING_ENABLED) {
       val s = decodeString(pos, endPos)
       if (s ne null) return s
     }
@@ -6419,8 +6419,8 @@ final class JsonReader private[jsoniter_scala](
     var nonLatin1 = 0L // is not 0 when some char is greater than 0xFF
     while ({
       var w = 0L // zero bytes are added after the last loaded byte to stop the loop
-      if (p + 7 < tail) w = ByteArrayAccess.getLong(buf, p)
-      else if (p < tail) w = ByteArrayAccess.getLong(buf, tail - 8) >>> ((p + 8 - tail) << 3)
+      if (p + 7 < tail) w = PlatformAccess.getLong(buf, p)
+      else if (p < tail) w = PlatformAccess.getLong(buf, tail - 8) >>> ((p + 8 - tail) << 3)
       val m = ((w ^ 0x2222222222222222L) - m1 | (w ^ 0x5C5C5C5C5C5C5C5CL) - m1 | w - 0x2020202020202020L) & (w ^ m2) & m2
       w &= ((m & -m) >>> 7) - 1L // clear bytes starting from the first '"', '\\', or control byte
       val w1 = w << 1 & w
@@ -6434,7 +6434,7 @@ final class JsonReader private[jsoniter_scala](
         len += 1
         if (buf(p + 1) != 'u') p += 2
         else {
-          if (p + 5 < tail) nonLatin1 |= ByteArrayAccess.getShort(buf, p + 2) ^ 0x3030 // is not 0 when first 2 hex digits are not 00
+          if (p + 5 < tail) nonLatin1 |= PlatformAccess.getShort(buf, p + 2) ^ 0x3030 // is not 0 when first 2 hex digits are not 00
           p += 6
         }
         true
@@ -6457,7 +6457,7 @@ final class JsonReader private[jsoniter_scala](
     while (p < endPos) {
       val b = buf(p)
       if (b < 0) { // 110000bb 10aaaaaa (UTF-8 bytes) -> bbaaaaaa (Latin-1 char)
-        val x = ByteArrayAccess.getShort(buf, p)
+        val x = PlatformAccess.getShort(buf, p)
         if ((x & 0xC0FE) != 0x80C2) return null
         bs(i) = (x >> 8 & 0x3F | x << 6).toByte
         p += 2
@@ -6474,14 +6474,14 @@ final class JsonReader private[jsoniter_scala](
       i += 1
       var n = 8
       while (n == 8 && i + 7 < len) { // SWAR copying of 8 bytes until the next escaped or encoded char
-        val w = ByteArrayAccess.getLong(buf, p)
-        ByteArrayAccess.setLong(bs, i, w) // bytes of special chars will be overwritten
+        val w = PlatformAccess.getLong(buf, p)
+        PlatformAccess.setLong(bs, i, w) // bytes of special chars will be overwritten
         n = java.lang.Long.numberOfTrailingZeros(((w ^ m1) - m2 | w) & m3) >> 3
         p += n
         i += n
       }
     }
-    StringAccess.newString(bs, 0)
+    PlatformAccess.newString(bs, 0)
   }
 
   private[this] def decodeUTF16String(pos: Int, endPos: Int, len: Int, buf: Array[Byte]): String = {
@@ -6496,12 +6496,12 @@ final class JsonReader private[jsoniter_scala](
     while (p < endPos) {
       var n = 8
       while (n == 8 && i + 7 < len && p + 7 < endPos) { // SWAR expanding of 8 bytes until the next escaped or encoded char
-        val w = ByteArrayAccess.getLong(buf, p)
+        val w = PlatformAccess.getLong(buf, p)
         val w1 = w << 16 & m4 | (w & 0xFFFFL)
         val w2 = w >>> 16 & m4 | (w >>> 32 & 0xFFFFL)
         val j = i << 1
-        ByteArrayAccess.setLong(bs, j, (w1 << 8 | w1) & m5) // bytes of special chars will be overwritten
-        ByteArrayAccess.setLong(bs, j + 8, (w2 << 8 | w2) & m5)
+        PlatformAccess.setLong(bs, j, (w1 << 8 | w1) & m5) // bytes of special chars will be overwritten
+        PlatformAccess.setLong(bs, j + 8, (w2 << 8 | w2) & m5)
         n = java.lang.Long.numberOfTrailingZeros(((w ^ m1) - m2 | w) & m3) >> 3
         p += n
         i += n
@@ -6521,10 +6521,10 @@ final class JsonReader private[jsoniter_scala](
               ch = readEscapedUnicode(p + 2, buf)
               p += 6
               if ((ch & 0xF800) == 0xD800) {
-                if (ch >= 0xDC00 || p + 6 > endPos || ByteArrayAccess.getShort(buf, p) != 0x755C) return null // the low surrogate should follow
+                if (ch >= 0xDC00 || p + 6 > endPos || PlatformAccess.getShort(buf, p) != 0x755C) return null // the low surrogate should follow
                 val ch2 = readEscapedUnicode(p + 2, buf)
                 if ((ch2 & 0xFC00) != 0xDC00) return null
-                ByteArrayAccess.setShort(bs, i << 1, ch.toShort)
+                PlatformAccess.setShort(bs, i << 1, ch.toShort)
                 ch = ch2
                 p += 6
                 i += 1
@@ -6532,31 +6532,31 @@ final class JsonReader private[jsoniter_scala](
             }
           }
         } else if ((b & 0xE0) == 0xC0) { // 110bbbbb 10aaaaaa (UTF-8 bytes) -> 00000bbbbbaaaaaa (UTF-16 char)
-          val x = ByteArrayAccess.getShort(buf, p)
+          val x = PlatformAccess.getShort(buf, p)
           ch = x >> 8 & 0x3F | (x << 6 & 0x7C0)
           if ((x & 0xC000) != 0x8000 || ch < 0x80) return null
           p += 2
         } else if ((b & 0xF0) == 0xE0) { // 1110cccc 10bbbbbb 10aaaaaa (UTF-8 bytes) -> ccccbbbbbbaaaaaa (UTF-16 char)
           if (p + 3 > endPos) return null
-          val x = ByteArrayAccess.getInt(buf, p) // the last byte can be a closing quote
+          val x = PlatformAccess.getInt(buf, p) // the last byte can be a closing quote
           ch = x >> 16 & 0x3F | (x >> 2 & 0xFC0) | (x << 12 & 0xF000)
           if ((x & 0xC0C000) != 0x808000 || ch < 0x800 || (ch & 0xF800) == 0xD800) return null
           p += 3
         } else { // 11110ddd 10ddcccc 10bbbbbb 10aaaaaa (UTF-8 bytes) -> 110110uuuuccccbb 110111bbbbaaaaaa (UTF-16 chars), where uuuu = ddddd - 1
           if (p + 4 > endPos) return null
-          val x = ByteArrayAccess.getInt(buf, p)
+          val x = PlatformAccess.getInt(buf, p)
           val cp = x >>> 24 & 0x3F | (x >> 10 & 0xFC0) | (x << 4 & 0x3F000) | (x << 18 & 0x1C0000)
           if ((x & 0xC0C0C0F8) != 0x808080F0 || cp < 0x10000 || cp > 0x10FFFF) return null
-          ByteArrayAccess.setShort(bs, i << 1, ((cp >> 10) + 0xD7C0).toShort) // 0xD7C0 == 0xD800 - (0x10000 >> 10)
+          PlatformAccess.setShort(bs, i << 1, ((cp >> 10) + 0xD7C0).toShort) // 0xD7C0 == 0xD800 - (0x10000 >> 10)
           ch = cp & 0x3FF | 0xDC00
           p += 4
           i += 1
         }
-        ByteArrayAccess.setShort(bs, i << 1, ch.toShort)
+        PlatformAccess.setShort(bs, i << 1, ch.toShort)
         i += 1
       }
     }
-    StringAccess.newString(bs, 1)
+    PlatformAccess.newString(bs, 1)
   }
 
   private[this] def unescape(pos: Int, buf: Array[Byte]): Char =
@@ -6575,7 +6575,7 @@ final class JsonReader private[jsoniter_scala](
   @tailrec
   private[this] def parseString(i: Int, minLim: Int, charBuf: Array[Char], pos: Int): Int =
     if (i + 3 < minLim) { // Based on SWAR routine of JSON string parsing: https://github.com/sirthias/borer/blob/fde9d1ce674d151b0fee1dd0c2565020c3f6633a/core/src/main/scala/io/bullet/borer/json/JsonParser.scala#L456
-      val bs = ByteArrayAccess.getInt(buf, pos)
+      val bs = PlatformAccess.getInt(buf, pos)
       val m = ((bs - 0x20202020 ^ 0x3C3C3C3C) - 0x1010101 | (bs ^ 0x5D5D5D5D) + 0x1010101) & 0x80808080
       charBuf(i) = (bs & 0xFF).toChar
       charBuf(i + 1) = (bs >> 8 & 0xFF).toChar
@@ -6728,7 +6728,7 @@ final class JsonReader private[jsoniter_scala](
   }
 
   private[this] def readEscapedUnicode(pos: Int, buf: Array[Byte]): Char = {
-    val bs = ByteArrayAccess.getInt(buf, pos)
+    val bs = PlatformAccess.getInt(buf, pos)
     val lcs = bs | 0x20202020
     if ((((bs + 0x46464646 | bs - 0x30303030) & // not '0'..'9'
       (0xE0E0E0E0 - lcs | lcs + 0x19191919) | // not 'a'..'f' and not 'A'..'F'
@@ -6745,11 +6745,11 @@ final class JsonReader private[jsoniter_scala](
     var buf = this.buf
     var m = 0L
     while (pos + 7 < tail && { // SWAR search for the closing quote or other bytes less than the smallest digit ('0')
-      m = ByteArrayAccess.getLong(buf, pos) - 0x3030303030303030L & 0x8080808080808080L
+      m = PlatformAccess.getLong(buf, pos) - 0x3030303030303030L & 0x8080808080808080L
       m == 0
     }) pos += 8
     if (m == 0 && pos + 3 < tail) { // SWAR search by 4 bytes for short strings
-      m = (ByteArrayAccess.getInt(buf, pos) - 0x30303030 & 0x80808080).toLong
+      m = (PlatformAccess.getInt(buf, pos) - 0x30303030 & 0x80808080).toLong
       if (m == 0) pos += 4
     }
     if (m != 0) pos += java.lang.Long.numberOfTrailingZeros(m) >> 3
@@ -6766,7 +6766,7 @@ final class JsonReader private[jsoniter_scala](
           buf = this.buf
           pos < tail && {
             while (pos + 7 < tail && {
-              m = ByteArrayAccess.getLong(buf, pos) - 0x3030303030303030L & 0x8080808080808080L
+              m = PlatformAccess.getLong(buf, pos) - 0x3030303030303030L & 0x8080808080808080L
               m == 0
             }) pos += 8
             if (m != 0) {
@@ -6791,9 +6791,9 @@ final class JsonReader private[jsoniter_scala](
     var err = 0L
     val posLim = from + (n & ~0x7)
     while (pos < posLim) {
-      val x = ByteArrayAccess.getLong(buf, pos)
+      val x = PlatformAccess.getLong(buf, pos)
       err |= hexDigitErrors(x)
-      ByteArrayAccess.setIntReversed(bs, i, hexDigits8(x).toInt)
+      PlatformAccess.setIntReversed(bs, i, hexDigits8(x).toInt)
       i += 4
       pos += 8
     }
@@ -6834,11 +6834,11 @@ final class JsonReader private[jsoniter_scala](
     var buf = this.buf
     var m = 0L
     while (pos + 7 < tail && { // SWAR search for the closing quote or other bytes less than the smallest digit ('+')
-      m = ByteArrayAccess.getLong(buf, pos) - 0x2B2B2B2B2B2B2B2BL & 0x8080808080808080L
+      m = PlatformAccess.getLong(buf, pos) - 0x2B2B2B2B2B2B2B2BL & 0x8080808080808080L
       m == 0
     }) pos += 8
     if (m == 0 && pos + 3 < tail) { // SWAR search by 4 bytes for short strings
-      m = (ByteArrayAccess.getInt(buf, pos) - 0x2B2B2B2B & 0x80808080).toLong
+      m = (PlatformAccess.getInt(buf, pos) - 0x2B2B2B2B & 0x80808080).toLong
       if (m == 0) pos += 4
     }
     if (m != 0) pos += java.lang.Long.numberOfTrailingZeros(m) >> 3
@@ -6855,7 +6855,7 @@ final class JsonReader private[jsoniter_scala](
           buf = this.buf
           pos < tail && {
             while (pos + 7 < tail && {
-              m = ByteArrayAccess.getLong(buf, pos) - 0x2B2B2B2B2B2B2B2BL & 0x8080808080808080L
+              m = PlatformAccess.getLong(buf, pos) - 0x2B2B2B2B2B2B2B2BL & 0x8080808080808080L
               m == 0
             }) pos += 8
             if (m != 0) {
@@ -6966,39 +6966,39 @@ final class JsonReader private[jsoniter_scala](
       val lim = i + size
       var j = i
       while (j < lim) { // 2nd pass: converts base-64 digits to sextets in place
-        val x = ByteArrayAccess.getLong(bs, j)
+        val x = PlatformAccess.getLong(bs, j)
         val t1 = x + c1 & m1
         val t2 = x + 0x5050505050505050L & m1
         val t3 = x + 0x3F3F3F3F3F3F3F3FL & m1
         val t4 = x + 0x1F1F1F1F1F1F1F1FL & m1
-        ByteArrayAccess.setLong(bs, j, x + (c2 ^ (t1 - (t1 >>> 7) & c3) ^ (t2 - (t2 >>> 7) & c4) ^
+        PlatformAccess.setLong(bs, j, x + (c2 ^ (t1 - (t1 >>> 7) & c3) ^ (t2 - (t2 >>> 7) & c4) ^
           (t3 - (t3 >>> 7) & 0x3B3B3B3B3B3B3B3BL) ^ (t4 - (t4 >>> 7) & c5)) & m2)
         j += 8
       }
       val offset = pos - i
       j = i
       while (j < lim) { // 3rd pass: validates base-64 digits by converting sextets back
-        val s = ByteArrayAccess.getLong(bs, j)
+        val s = PlatformAccess.getLong(bs, j)
         val u1 = s + 0x6666666666666666L & m1
         val u2 = s + 0x4C4C4C4C4C4C4C4CL & m1
         val u3 = s + 0x4242424242424242L & m1
         val u4 = s + 0x4141414141414141L & m1
-        err |= ByteArrayAccess.getLong(buf, j + offset) ^ (s + (0x4141414141414141L ^
+        err |= PlatformAccess.getLong(buf, j + offset) ^ (s + (0x4141414141414141L ^
           (u1 - (u1 >>> 7) & 0x606060606060606L) ^ (u2 - (u2 >>> 7) & 0x3B3B3B3B3B3B3B3BL) ^ (u3 - (u3 >>> 7) & c6) ^
           (u4 - (u4 >>> 7) & c7)) & 0x7F7F7F7F7F7F7F7FL)
         j += 8
       }
       j = i
       while (j < lim) { // 4th pass: packs sextets in place
-        val s = ByteArrayAccess.getLong(bs, j)
+        val s = PlatformAccess.getLong(bs, j)
         val p = (s >>> 8 & 0x3F003F003F003FL) | (s << 6 & 0xFC00FC00FC00FC0L)
         val q = (p >>> 16 & 0xFFF00000FFFL) | (p << 12 & 0xFFF00000FFF000L)
-        ByteArrayAccess.setLong(bs, j, (q << 24 & 0xFFFFFF000000L) | (q >>> 32))
+        PlatformAccess.setLong(bs, j, (q << 24 & 0xFFFFFF000000L) | (q >>> 32))
         j += 8
       }
       j = i
       while (j < lim) { // 5th pass: copies 6-byte groups in place, without overwriting the next lane
-        ByteArrayAccess.setLongReversed(bs, i, ByteArrayAccess.getLong(bs, j) << 16)
+        PlatformAccess.setLongReversed(bs, i, PlatformAccess.getLong(bs, j) << 16)
         i += 6
         j += 8
       }
@@ -7229,7 +7229,7 @@ final class JsonReader private[jsoniter_scala](
     val limit = tail - 7
     val buf = this.buf
     while (pos < limit) { // SWAR for long strings: find the first '"' or '\\' in the next 8 bytes
-      val bs = ByteArrayAccess.getLong(buf, pos)
+      val bs = PlatformAccess.getLong(buf, pos)
       val m = ((bs ^ 0x2222222222222222L) - 0x101010101010101L | (bs ^ 0x5C5C5C5C5C5C5C5CL) - 0x101010101010101L) &
         ~bs & 0x8080808080808080L // non-ASCII bytes are masked out, the lowest set bit is exact
       if (m != 0) {

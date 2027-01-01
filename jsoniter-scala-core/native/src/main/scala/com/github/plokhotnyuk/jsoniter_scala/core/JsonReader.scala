@@ -28,6 +28,7 @@ import java.time._
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import com.github.plokhotnyuk.jsoniter_scala.core.JsonReader._
+import com.github.plokhotnyuk.jsoniter_scala.core.PlatformAccess._
 import java.nio.charset.StandardCharsets.UTF_8
 import scala.annotation.{switch, tailrec}
 import scala.{specialized => sp}
@@ -3949,7 +3950,7 @@ final class JsonReader private[jsoniter_scala](
       var shift = java.lang.Long.numberOfLeadingZeros(m10)
       var maxError = 2L // truncation of the power of 10 and truncation of the product give less than 1 unit each
       if (m10 >= 922337203685477580L) maxError += 1L << shift // dropped digits give less than 1 unit before the shift
-      var m2 = unsignedMultiplyHigh(pow10Mantissas(e10 + 343), m10 << shift) // FIXME: Use Math.unsignedMultiplyHigh after dropping of JDK 17 support
+      var m2 = unsignedMultiplyHigh(pow10Mantissas(e10 + 343), m10 << shift)
       var e2 = (e10 * 108853 >> 15) - shift + 1 // (e10 * Math.log(10) / Math.log(2)).toInt - shift + 1
       shift = java.lang.Long.numberOfLeadingZeros(m2)
       m2 <<= shift
@@ -4313,7 +4314,7 @@ final class JsonReader private[jsoniter_scala](
       var shift = java.lang.Long.numberOfLeadingZeros(m10)
       var maxError = 2L // truncation of the power of 10 and truncation of the product give less than 1 unit each
       if (m10 >= 922337203685477580L) maxError += 1L << shift // dropped digits give less than 1 unit before the shift
-      var m2 = unsignedMultiplyHigh(pow10Mantissas(e10 + 343), m10 << shift) // FIXME: Use Math.unsignedMultiplyHigh after dropping of JDK 17 support
+      var m2 = unsignedMultiplyHigh(pow10Mantissas(e10 + 343), m10 << shift)
       var e2 = (e10 * 108853 >> 15) - shift + 1 // (e10 * Math.log(10) / Math.log(2)).toInt - shift + 1
       shift = java.lang.Long.numberOfLeadingZeros(m2)
       m2 <<= shift
@@ -4858,7 +4859,7 @@ final class JsonReader private[jsoniter_scala](
         i -= 8
         i >= first
       }) {
-        x = unsignedMultiplyHigh(m, q) + ((~x & mq) >>> 63) // TODO: when dropping JDK 17 support replace by Math.unsignedMultiplyHigh(m, q) + ((~x & mq) >>> 63)
+        x = unsignedMultiplyHigh(m, q) + ((~x & mq) >>> 63)
       }
     }
     var i = 0
@@ -7185,83 +7186,7 @@ final class JsonReader private[jsoniter_scala](
 }
 
 /** Default limits of parsed numbers, and a function for hash codes of keys, that are used by generated codecs. */
-object JsonReader {// Layouts of objects and arrays are resolved by Scala Native at linking, because they depend on its version and build
-  // settings, like multithreading and compact object headers
-  @alwaysinline
-  private def bytePtr(buf: Array[Byte], pos: Int): RawPtr = SNA.unsafeElemRawPtr(buf, pos, 0)
-
-  // A raw pointer to the char at the given index, with a 64-bit offset in bytes to avoid overflow of `i << 1` for
-  // indexes that are greater than 2^30
-  @alwaysinline
-  private def charPtr(p: RawPtr, i: Int): RawPtr = SNI.elemRawPtr(p, SNI.castLongToRawSize(i.toLong << 1))
-
-  // Access to fields of `java.lang._String`, to avoid non-inlined calls of `String.charAt` with bounds checks:
-  // `value: AnyRef`, `offset: Int`, `count: Int`, `cachedHashCode: Int`, and `coder: Byte`, where `value` is
-  // `Array[Byte]` when `coder` is 0 (all chars are Latin-1 ones) or `Array[Char]` when `coder` is 1 (UTF-16)
-  @alwaysinline
-  private def PtrSize: Int = SNI.castRawSizeToInt(SNI.sizeOf[RawPtr])
-
-  // Objects and arrays have the same header, but values of arrays go after 2 additional `Int` fields: length and stride
-  @alwaysinline
-  private def stringFieldPtr(s: String, offset: Int): RawPtr = SNA.unsafeElemRawPtr(s, offset - 8, 0)
-
-  @alwaysinline
-  private def stringCoder(s: String): Int = SNI.loadByte(stringFieldPtr(s, PtrSize + 12)).toInt
-
-  // A raw pointer to the first char of a string, that has a size of `1 << coder` bytes
-  @alwaysinline
-  private def stringChars(s: String, coder: Int): RawPtr =
-    SNA.unsafeElemRawPtr(SNI.loadObject(stringFieldPtr(s, 0)), SNI.loadInt(stringFieldPtr(s, PtrSize)), coder)
-
-  @alwaysinline
-  private def charAt(s: String, i: Int): Char = {
-    val coder = stringCoder(s)
-    val src = stringChars(s, coder)
-    if (coder == 0) (SNI.loadByte(SNI.elemRawPtr(src, i)) & 0xFF).toChar
-    else SNI.loadChar(charPtr(src, i))
-  }
-
-  @alwaysinline
-  private def charsPtr(charBuf: Array[Char], i: Int): RawPtr = SNA.unsafeElemRawPtr(charBuf, i, 1)
-
-  // Raw loads and stores of Scala Native are atomic (`unordered`) when multithreading is enabled, so LLVM cannot
-  // vectorize them and SWAR with 64-bit words is used instead. Each word of 8 bytes is copied to chars unconditionally
-  // and the returned mask has the highest bit set in lanes of bytes that are '"', '\\', control or non-ASCII ones,
-  // the lowest set bit points to the first of them.
-  @alwaysinline
-  private def widen8(src: RawPtr, dst: RawPtr): Long = {
-    val bs = SNI.loadLong(src)
-    SNI.storeLong(dst, widen(bs & 0xFFFFFFFFL))
-    SNI.storeLong(SNI.elemRawPtr(dst, 8), widen(bs >>> 32))
-    ((bs - 0x2020202020202020L ^ 0x3C3C3C3C3C3C3C3CL) - 0x101010101010101L |
-      (bs ^ 0x5D5D5D5D5D5D5D5DL) + 0x101010101010101L) & 0x8080808080808080L
-  }
-
-  @alwaysinline
-  private def widen(x: Long): Long = { // 4 bytes -> 4 chars
-    val y = (x | x << 16) & 0x0000FFFF0000FFFFL
-    (y | y << 8) & 0x00FF00FF00FF00FFL
-  }
-
-  @alwaysinline
-  private def getLong(buf: Array[Byte], pos: Int): Long = SNI.loadLong(bytePtr(buf, pos))
-
-  @alwaysinline
-  private def setLong(buf: Array[Byte], pos: Int, value: Long): Unit = SNI.storeLong(bytePtr(buf, pos), value)
-
-  @alwaysinline
-  private def getInt(buf: Array[Byte], pos: Int): Int = SNI.loadInt(bytePtr(buf, pos))
-
-  @alwaysinline
-  private def setLongReversed(buf: Array[Byte], pos: Int, value: Long): Unit =
-    SNI.storeLong(bytePtr(buf, pos), LLVMI.`llvm.bswap.i64`(value))
-
-  @alwaysinline
-  private def setIntReversed(buf: Array[Byte], pos: Int, value: Int): Unit =
-    SNI.storeInt(bytePtr(buf, pos), LLVMI.`llvm.bswap.i32`(value))
-
-  @alwaysinline
-  private def unsignedMultiplyHigh(x: Long, y: Long): Long = SNI.unsignedMultiplyHigh(x, y)
+object JsonReader {
   private final val pow10Doubles: Array[Double] =
     Array(1e-22, 1e-21, 1e-20, 1e-19, 1e-18, 1e-17, 1e-16, 1e-15, 1e-14, 1e-13, 1e-12, 1e-11,
       1e-10, 1e-9, 1e-8, 1e-7, 1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1, 1e+1, 1e+2, 1e+3, 1e+4, 1e+5, 1e+6, 1e+7, 1e+8,

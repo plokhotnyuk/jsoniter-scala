@@ -210,26 +210,29 @@ lazy val `jsoniter-scala-core` = crossProject(JVMPlatform, JSPlatform, NativePla
     )
   )
 
-// Compiles classes that replace ones with the same names on JDK 24+, see `java-24` directories
-lazy val Java24 = config("java24").hide
+// Compiles classes that replace ones with the same names on JDK 18+, see `java-18` directories
+lazy val Java18 = config("java18").hide
 
 lazy val `jsoniter-scala-coreJVM` = `jsoniter-scala-core`.jvm
-  .configs(Java24)
+  .configs(Java18)
   .settings(
-    inConfig(Java24)(Defaults.configSettings ++ Seq(
-      unmanagedSourceDirectories := Seq(baseDirectory.value / "src" / "main" / "java-24"),
-      unmanagedResourceDirectories := Nil
+    inConfig(Java18)(Defaults.configSettings ++ Seq(
+      unmanagedSourceDirectories := Seq(baseDirectory.value / "src" / "main" / "java-18"),
+      unmanagedResourceDirectories := Nil,
+      // JDK 17 has no `Math.unsignedMultiplyHigh`, so its declaration is taken from a stub that isn't compatible with `--release`
+      javacOptions := Seq("-source", "11", "-target", "11", "-Xlint:-options", "-implicit:none",
+        "--patch-module", s"java.base=${baseDirectory.value / "src" / "main" / "java-18-stubs"}")
     )),
-    headerSettings(Java24),
+    headerSettings(Java18),
     packageOptions += Package.ManifestAttributes("Multi-Release" -> "true"),
     Compile / packageBin / mappings ++= {
-      val _ = (Java24 / compile).value
-      val classDir = (Java24 / classDirectory).value
-      (classDir ** "*.class").get.map(f => f -> s"META-INF/versions/24/${IO.relativize(classDir, f).get}")
+      val _ = (Java18 / compile).value
+      val classDir = (Java18 / classDirectory).value
+      (classDir ** "*.class").get.map(f => f -> s"META-INF/versions/18/${IO.relativize(classDir, f).get}")
     },
     Compile / packageSrc / mappings ++= {
-      val sourceDir = baseDirectory.value / "src" / "main" / "java-24"
-      (sourceDir ** "*.java").get.map(f => f -> s"META-INF/versions/24/${IO.relativize(sourceDir, f).get}")
+      val sourceDir = baseDirectory.value / "src" / "main" / "java-18"
+      (sourceDir ** "*.java").get.map(f => f -> s"META-INF/versions/18/${IO.relativize(sourceDir, f).get}")
     },
     exportJars := true // classes for other JDK versions are loaded only from JARs, so use it for tests and benchmarks too
   )
