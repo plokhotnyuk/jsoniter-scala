@@ -11,7 +11,7 @@ Versions are numbered as `major.minor.patch` by the
 | Minor | 2.46.0 → 2.47.0 | Backward: code compiled with the older version works with the newer one |
 | Major | 2.x → 3.x | Can be broken |
 
-It is checked with [MiMa](https://github.com/lightbend-labs/mima) against the previous release. Artifacts for Scala 3 are
+It is checked with [MiMa](https://github.com/scala-garden/mima) against the previous release. Artifacts for Scala 3 are
 built by Scala 3.3 (LTS), so they work with all later versions.
 
 Derived codecs are a part of your code, and they call the core module. So in runtime use the same version of the core as

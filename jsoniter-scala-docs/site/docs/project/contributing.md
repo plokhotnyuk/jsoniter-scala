@@ -76,7 +76,7 @@ See how well tests cover the code:
 sbt ++2.13.18 clean coverage jsoniter-scala-coreJVM/test jsoniter-scala-circeJVM/test jsoniter-scala-macrosJVM/test jsoniter-scala-benchmarkJVM/test coverageReport
 ```
 
-New versions are also tested with other projects by [the community build](https://github.com/scala/community-builds) for
+New versions are also tested with other projects by [the community build](https://github.com/scala/community-build) for
 Scala 2, and [the open community build](https://github.com/VirtusLab/community-build3) for Scala 3.
 
 ## Improve the site
