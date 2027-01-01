@@ -21,11 +21,8 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.decimal64
 
-import com.github.plokhotnyuk.jsoniter_scala.opt.Opt
-import java.io.File
 import java.lang.management.ManagementFactory
 import java.math.RoundingMode
-import java.nio.file.Paths
 import java.util.function.LongSupplier
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
@@ -33,15 +30,8 @@ import org.scalatest.wordspec.AnyWordSpec
 class Decimal64FmaJVMSpec extends AnyWordSpec with Matchers {
   "Decimal64" should {
     "convert from and to floating point without allocations and with the same results when FMA instructions are missing" in {
-      // The class path of sbt isn't available by system properties
-      val classPath = Seq(Decimal64FmaChecks.getClass, Decimal64.getClass, classOf[Opt.LongBits[?]], classOf[Option[?]], classOf[scala.deriving.Mirror])
-        .map(x => new File(x.getProtectionDomain.getCodeSource.getLocation.toURI).getPath).distinct.mkString(File.pathSeparator)
-      val process = new ProcessBuilder(Paths.get(System.getProperty("java.home"), "bin", "java").toString, "-XX:-UseFMA", "-cp", classPath,
-        "com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64FmaChecks").redirectErrorStream(true).start()
-      val output = new String(process.getInputStream.readAllBytes)
-      process.waitFor()
-      // Skips messages of the JVM, like about the picked up `JAVA_TOOL_OPTIONS` environment variable
-      output.linesIterator.filter(_.contains(": checksum=")).toSeq shouldBe Decimal64FmaChecks.names.zip(Decimal64FmaChecks.checksums).map { case (name, checksum) =>
+      val output = OtherJVM.run("-XX:-UseFMA", Decimal64FmaChecks.getClass)
+      output.filter(_.contains(": checksum=")) shouldBe Decimal64FmaChecks.names.zip(Decimal64FmaChecks.checksums).map { case (name, checksum) =>
         s"$name: checksum=$checksum allocated=0"
       }
     }

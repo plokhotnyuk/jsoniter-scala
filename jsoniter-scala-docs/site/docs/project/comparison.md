@@ -16,6 +16,8 @@ We don't retell what docs promise. Each time when this page is built, all librar
 shows what they did:
 
 - **Error** means that the library refused the message. For wrong messages and attacks it is the safe answer
+- **StackOverflowError** means that the library didn't refuse the message, but ran out of the stack. Handlers with
+  `NonFatal` don't catch it, so one message can stop a thread or the whole application
 - **Skipped safely** means that the library ignored the unknown field without overflow of the stack
 - **Accepted** means that the message was parsed. For wrong messages and attacks it is a risk
 - A value, like `User(Ann,2)`, is what your code would get
@@ -23,13 +25,20 @@ shows what they did:
   a custom codec instead
 - **Fixed limit** means that the library refused a huge value, and we found no option to change the limit
 - **Needs extra code** means that there is no codec by default, so you write or configure it
+- **Used by default** and **Always** mean that no option is needed. **Yes by default** and **No by default** show what happens
+  without the option
 
 Configuration is grouped as in jsoniter-scala: options of [codecs](../reference/codec-options.md) that are set in compile time, and
 [options of routines](../reference/runtime-configuration.md) that can be changed for each call. Other libraries can set them in
-other places, see "Where codecs are configured". The build checks that all these options exist in the compared versions.
+other places, see "Where codecs are configured". The build checks that all these options exist in the compared versions, and
+[tests](https://github.com/plokhotnyuk/jsoniter-scala/blob/master/jsoniter-scala-docs/src/test/scala/com/github/plokhotnyuk/jsoniter_scala/docs/ComparedOptionsSpec.scala)
+turn on options to check that they change results. Options for sizes of buffers are checked only for existence.
 
-"Basics" are taken from docs of libraries and Maven repositories on January 1, 2027. Options were tried by calling the
-libraries, because names of some of them promise more than they do.
+Reading and writing of huge arrays is checked by
+[other tests](https://github.com/plokhotnyuk/jsoniter-scala/blob/master/jsoniter-scala-docs/src/test/scala/com/github/plokhotnyuk/jsoniter_scala/docs/HugeArraysSpec.scala):
+54 MB of JSON with 2 million objects should be processed by JVM with 48 MB of memory.
+
+Other facts in "Basics" are taken from docs of libraries and Maven repositories on January 1, 2027.
 
 Libraries have default settings, and codecs are made in the simplest way from their docs. A lot of them can be
 configured to be stricter, or to write other JSON.

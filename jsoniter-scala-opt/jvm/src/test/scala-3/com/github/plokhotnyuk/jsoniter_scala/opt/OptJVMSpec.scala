@@ -23,6 +23,7 @@ package com.github.plokhotnyuk.jsoniter_scala.opt
 
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
+import java.lang.management.ManagementFactory
 import java.nio.charset.StandardCharsets.ISO_8859_1
 
 class OptFields(val i: Opt[Int], val l: Opt[Long], val d: Opt[Double], val f: Opt[Float],
@@ -60,7 +61,31 @@ class OptFields(val i: Opt[Int], val l: Opt[Long], val d: Opt[Double], val f: Op
     else 0
 }
 
+// Is the example from docs, arguments don't allow the compiler to calculate the result
+object OptPixels {
+  def pixels(width: Int, height: Int): Opt[Int] = for {
+    w <- Opt(width)
+    h <- Opt(height)
+  } yield w * h
+
+  def pixelsOfOptions(width: Int, height: Int): Option[Int] = for {
+    w <- Option(width)
+    h <- Option(height)
+  } yield w * h
+}
+
 class OptJVMSpec extends AnyWordSpec with Matchers {
+  // The minimum of few rounds skips allocations of class loading, and JIT compilers have no time to remove other ones
+  private def allocated(f: () => Unit): Long = {
+    val threads = ManagementFactory.getThreadMXBean.asInstanceOf[com.sun.management.ThreadMXBean]
+    val id = Thread.currentThread.getId
+    (1 to 10).foldLeft(Long.MaxValue) { (min, _) =>
+      val before = threads.getThreadAllocatedBytes(id)
+      f()
+      Math.min(min, threads.getThreadAllocatedBytes(id) - before)
+    }
+  }
+
   "Opt" should {
     "be stored without boxing" in {
       classOf[OptFields].getDeclaredFields.map(x => (x.getName, x.getType.getName)).toSet shouldBe Set(
@@ -91,6 +116,12 @@ class OptJVMSpec extends AnyWordSpec with Matchers {
         constants should not include "opt/Opt$;"
       } finally in.close()
       classOf[OptNoAllocations].getClassLoader.getResource(classOf[OptNoAllocations].getName.replace('.', '/') + "$$anon$1.class") shouldBe null
+    }
+    "not allocate in `for` expressions" in {
+      OptPixels.pixels(300, 250).get shouldBe 75000
+      OptPixels.getClass.getDeclaredMethods.map(_.getName).filter(_.contains("pixels$")) shouldBe empty
+      allocated(() => OptPixels.pixels(300, 250)) shouldBe 0L
+      allocated(() => OptPixels.pixelsOfOptions(300, 250)) should be > 0L // checks that allocations are found
     }
     "not add unused references to singletons" in { // otherwise the bytecode of big methods can exceed the limit of HotSpot JVMs
       val in = classOf[OptFields].getResourceAsStream("OptFields.class")

@@ -28,92 +28,106 @@ import scala.util.control.NonFatal
 
 /**
   * Tables that compare jsoniter-scala with each of other libraries. Behavior is found by calling of libraries during
-  * the build, so the page can't be outdated after updates of them. Other facts are from their docs and Maven
-  * repositories.
+  * the build, so the page can't be outdated after updates of them. Options and facts about
+  * huge arrays are checked by tests of this module. Other facts are from docs of libraries and Maven repositories.
   */
 object Comparison {
   /** Facts that can't be found by calling of the library. Texts are in HTML. */
   private final case class Facts(id: String, title: String, url: String, library: ComparedLibrary, platforms: String,
-                                 scala: String, codecs: String, tree: String, arrays: String, formats: String,
-                                 chooseFor: String, options: ComparedOptions)
+                                 scala: String, codecs: String, tree: String, reading: String,
+                                 writing: String, formats: String, chooseFor: String, options: ComparedOptions)
 
   private val all = "JVM, Scala.js, Scala Native"
   private val allScala = "2.12, 2.13, 3"
   private val direct = "No, JSON is converted directly"
   private val byMacros = "Derived in compile time"
   private val bySchemas = "Built at runtime when they are initialized, from schemas that are derived in compile time"
+  private val scans = "with <a href=\"../tutorials/streams.html\">scan routines</a>"
+  private val readingOfTrees = s"Yes, $scans of jsoniter-scala. Each element is parsed to a tree first"
+  private val writingOfTrees = "Yes, from <code>Iterator</code> of trees"
+  private val jsonWriter = "Yes, by <code>JsonWriter.streaming</code>. Each element is converted to a tree first"
+  private val lazyIterable = "Yes, from <code>Iterable</code> that calculates elements when they are needed"
+  private val visitor = "Only with your own <code>Visitor</code>"
+  private val notFound = "Not found"
   private val own = Facts("jsoniter-scala", "jsoniter-scala", "", JsoniterScalaLibrary, all, allScala, byMacros,
     direct + ". Use trees of circe or play-json if you need them",
-    "Yes, with <a href=\"../tutorials/streams.html\">scan routines</a>", "No",
+    s"Yes, $scans", "Yes, from <code>Iterator</code>", "No",
     "Speed, strict parsing, and safe defaults",
     ComparedOptions.jsoniterScala)
   private val others = Seq(
     Facts("borer", "borer", "https://github.com/sirthias/borer", BorerLibrary, all,
       "3. Older versions for 2.12 and 2.13", byMacros, "Optional",
-      "Yes", "CBOR",
+      "Yes, by <code>Json.reader</code>", "Yes, by <code>writeIterator</code>", "CBOR",
       "The same codecs for CBOR and JSON",
       ComparedOptions.borer),
     Facts("circe", "circe", "https://github.com/circe/circe", CirceLibrary, all, allScala, byMacros,
-      "Always", "With <a href=\"https://github.com/circe/circe-fs2\">circe-fs2</a>",
+      "Always",
+      "Yes, with <a href=\"https://github.com/circe/circe-fs2\">circe-fs2</a>. Each element is parsed to a tree first", notFound,
       "YAML, with <a href=\"https://github.com/circe/circe-yaml\">circe-yaml</a>",
       "Editing of JSON trees, and a lot of integrations in the Typelevel ecosystem",
       ComparedOptions.circe),
     Facts("circe-jsoniter", "circe with jsoniter-scala", "../how-tos/circe.html", CirceJsoniterLibrary, all, allScala,
-      "Derived in compile time by circe", "Always", "Yes, each element as a tree", "The same as for circe",
+      "Derived in compile time by circe", "Always", readingOfTrees, writingOfTrees, "The same as for circe",
       "Existing code with circe, that should be faster and safer after a small change",
       ComparedOptions.circeJsoniter),
     Facts("fory-json-scala", "fory-json-scala", "https://fory.apache.org/docs/next/json/scala", ForyLibrary, "JVM",
-      "2.13, 3", "Generated at runtime. In compile time for enums and sealed traits", "Optional", "Yes",
+      "2.13, 3", "Generated at runtime. Macros only list cases of sealed traits and enums", "Optional",
+      "Yes, by <code>newArrayStreamDecoder</code>. But <code>fromJson</code> reads the whole stream to memory",
+      "No, the whole JSON is kept in memory before writing to a stream",
       "Binary formats, with other modules of Apache Fory",
       "Projects that share data types with Java",
       ComparedOptions.foryJson),
     Facts("jackson-module-scala", "jackson-module-scala", "https://github.com/FasterXML/jackson-module-scala",
-      JacksonLibrary, "JVM", allScala, "Reflection at runtime", "Optional", "Yes",
+      JacksonLibrary, "JVM", allScala, "Reflection at runtime", "Optional", "Yes, by <code>readValues</code>",
+      "Yes, from <code>Iterator</code>",
       "YAML, XML, CBOR, CSV, Avro, Protobuf, and more",
       "Java projects, a lot of formats, and types that are known only at runtime",
       ComparedOptions.jackson),
     Facts("json4s-jackson", "json4s-jackson", "https://github.com/json4s/json4s", Json4sJacksonLibrary, "JVM", allScala,
-      "Reflection at runtime", "Always", "Not documented", "XML",
+      "Reflection at runtime", "Always", notFound, jsonWriter, "XML",
       "Older projects, and types that are known only at runtime",
       ComparedOptions.json4sJackson),
     Facts("json4s-native", "json4s-native", "https://github.com/json4s/json4s", Json4sNativeLibrary, "JVM", allScala,
-      "Reflection at runtime", "Always", "With a low-level pull parser", "XML",
+      "Reflection at runtime", "Always",
+      "Not found. The pull parser keeps the whole text in memory", jsonWriter, "XML",
       "Older projects, and types that are known only at runtime",
       ComparedOptions.json4sNative),
     Facts("play-json", "play-json", "https://github.com/playframework/play-json", PlayJsonLibrary,
-      "JVM, Scala.js. Scala Native in milestones", allScala, byMacros, "Always", "Not documented", "No",
+      "JVM, Scala.js. Scala Native in milestones", allScala, byMacros, "Always", notFound, notFound, "No",
       "Play applications, and editing of JSON trees",
       ComparedOptions.playJson),
     Facts("play-json-jsoniter", "play-json with jsoniter-scala", "https://github.com/evolution-gaming/play-json-tools",
-      PlayJsonJsoniterLibrary, "JVM, Scala.js", allScala, "Derived in compile time by play-json", "Always",
-      "Yes, each element as a tree", "No", "Existing code with play-json, that should be faster after a small change",
+      PlayJsonJsoniterLibrary,
+      "JVM, Scala.js. It is published to <a href=\"https://evolution.jfrog.io/artifactory/public\">its own repository</a> only", allScala, "Derived in compile time by play-json", "Always",
+      readingOfTrees, writingOfTrees, "No", "Existing code with play-json, that should be faster after a small change",
       ComparedOptions.playJsonJsoniter),
     Facts("smithy4s-json", "smithy4s-json", "https://github.com/disneystreaming/smithy4s", Smithy4sLibrary,
       "JVM, Scala.js. Scala Native for Scala 3", allScala,
       "Built at runtime when they are initialized, from schemas that are generated from Smithy models", "Optional",
-      "Its codecs work with routines of jsoniter-scala", "XML, Protobuf, and URL-encoded forms",
+      s"Yes, $scans of jsoniter-scala", "Yes, from <code>Iterator</code> by jsoniter-scala", "XML, Protobuf, and URL-encoded forms",
       "APIs that are described by Smithy. It uses jsoniter-scala inside",
       ComparedOptions.smithy4s),
     Facts("spray-json", "spray-json", "https://github.com/spray/spray-json", SprayJsonLibrary, "JVM", allScala,
-      "A line of code for each class, like <code>jsonFormat2(User.apply)</code>", "Always", "Not documented", "No",
+      "A line of code for each class, like <code>jsonFormat2(User.apply)</code>", "Always", notFound, notFound, "No",
       "Existing Akka HTTP applications",
       ComparedOptions.sprayJson),
     Facts("upickle", "uPickle", "https://github.com/com-lihaoyi/upickle", UPickleLibrary, all, allScala, byMacros,
-      "Optional", "Not documented", "MessagePack", "Scripts, and other libraries of its author",
+      "Optional", visitor, lazyIterable, "MessagePack", "Scripts, and other libraries of its author",
       ComparedOptions.uPickle),
     Facts("weepickle", "weePickle", "https://github.com/rallyhealth/weePickle", WeePickleLibrary, "JVM", allScala,
-      byMacros, "Optional", "Not documented", "YAML, XML, CBOR, MessagePack, and more",
+      byMacros, "Optional", visitor, lazyIterable, "YAML, XML, CBOR, MessagePack, and more",
       "Conversion between formats without trees",
       ComparedOptions.weePickle),
     Facts("zio-blocks", "zio-blocks", "https://github.com/zio/zio-blocks", ZioBlocksLibrary, "JVM, Scala.js", "2.13, 3",
-      bySchemas, "Optional", "Not documented", "Avro, BSON, CSV, MessagePack, Thrift, XML, YAML, and more",
+      bySchemas, "Optional", "Only with your own <code>JsonCodec</code>", "Only with your own <code>JsonCodec</code>",
+      "Avro, BSON, CSV, MessagePack, Thrift, XML, YAML, and more",
       "One schema for many formats",
       ComparedOptions.zioBlocks),
     Facts("zio-json", "zio-json", "https://github.com/zio/zio-json", ZioJsonLibrary, all, allScala, byMacros,
-      "Optional", "Yes, with ZIO streams on JVM", "YAML", "ZIO applications",
+      "Optional", "Yes, with ZIO streams on JVM", "Yes, with ZIO streams on JVM", "YAML", "ZIO applications",
       ComparedOptions.zioJson),
     Facts("zio-schema-json", "zio-schema-json", "https://github.com/zio/zio-schema", ZioSchemaJsonLibrary, all,
-      allScala, bySchemas, "Optional", "Yes, with ZIO streams", "Avro, BSON, MessagePack, Protobuf, Thrift, XML",
+      allScala, bySchemas, "Optional", "Yes, with ZIO streams", "Yes, with ZIO streams", "Avro, BSON, MessagePack, Protobuf, Thrift, XML",
       "One schema for many formats in ZIO applications",
       ComparedOptions.zioSchemaJson)
   )
@@ -122,14 +136,16 @@ object Comparison {
 
   private val digits = "9" * 200000
   private val nestedArrays = s"""{"name":"Ann","x":${"[" * 100000}${"]" * 100000},"age":1}""".getBytes(UTF_8)
+  private val longString = s"""{"name":"${"x" * 25000000}","age":1}""".getBytes(UTF_8)
   private val sections: Seq[(String, Seq[Row])] = Seq(
     "Basics" -> Seq(
       Row("Choose it for", "", _.chooseFor),
       Row("Platforms", "", _.platforms),
       Row("Scala versions", "", _.scala),
       Row("Codecs", "", _.codecs),
-      Row("Trees of JSON values", "", _.tree),
-      Row("Huge arrays, element by element", "", _.arrays),
+      Row("Trees of JSON values", "Are they created when JSON is converted to your types?", _.tree),
+      Row("Reading of huge arrays", "From a stream, without keeping of all JSON or all elements in memory", _.reading),
+      Row("Writing of huge arrays", "To a stream, without keeping of all JSON or all elements in memory", _.writing),
       Row("Other formats", "", _.formats)
     ),
     "Wrong messages" -> Seq(
@@ -166,6 +182,10 @@ object Comparison {
         code("""Settings(name: String, theme: String = "dark")"""), f => shown {
         f.library.settings("""{"name":"Ann"}""".getBytes(UTF_8))
       }),
+      Row("Number with 40 digits", code("""{"n":1234567890123456789012345678901234567890}""") +
+        " for <code>BigInt</code>. Are the last digits the same?", f => shown {
+        amount(f.library, "1234567890123456789012345678901234567890")
+      }),
       Row("Empty values", code("Order(1, None, Nil)"), f => written(f.library.order(Order(1, None, Nil)))),
       Row("Sealed trait", code("""Card("42"): Payment"""), f => derived(f.library.payment)(Card("42"))),
       Row("Date and time", code("Event(Instant)"), f => derived(f.library.event) {
@@ -177,20 +197,32 @@ object Comparison {
       option("Where codecs are configured", _.codecs),
       option("Names of all fields", _.names),
       option("Name of one field", _.name),
-      option("Discriminator of sealed traits", _.discriminator),
+      option("Discriminator of sealed traits", _.discriminator, "How the name of the class is written"),
+      Row("Default values for missing fields", "", f => {
+        val isSupported = accepts(f.library.settings("""{"name":"Ann"}""".getBytes(UTF_8))) != error
+        (isSupported, ComparedOptions.html(f.options.defaults)) match {
+          case (true, _) => "Used by default"
+          case (false, "") => notFound
+          case (false, x) => s"Not used by default. Option: $x"
+        }
+      }),
+      strictness("Errors for missing fields", """{"name":"Ann"}""", _.missing),
+      strictness("Errors for <code>null</code> instead of a string", """{"name":null,"age":1}""", _.nulls),
       strictness("Errors for unknown fields", """{"name":"Ann","age":1,"x":2}""", _.unknown),
       strictness("Errors for duplicated fields", """{"name":"Ann","age":1,"age":2}""", _.duplicated),
       option("Writing of default and empty values", _.output),
-      limit("Limits for big numbers", _.digits, library => amount(library, "9" * 20000))
+      limit("Limits for big numbers", _.digits, library => amount(library, "9" * 20000),
+        "Parsing of long numbers can take a lot of CPU time"),
+      option("Limits for collections", _.collections, "Protect from messages that take a lot of memory or CPU time")
     ),
     "Runtime configuration" -> Seq(
       option("Indentation", _.indentation),
       option("Escaping of non-ASCII characters", _.ascii),
       strictness("Errors for text after JSON", """{"name":"Ann","age":1} oops""", _.tail),
-      limit("Depth of nested values", _.depth, _.user(nestedArrays)),
-      option("Length of strings", _.strings),
-      option("Sizes of buffers", _.buffers),
-      option("Details of errors", _.errors)
+      limit("Depth of nested values", _.depth, _.user(nestedArrays), "Protects from overflow of the stack"),
+      limit("Length of strings", _.strings, _.user(longString), "The biggest string that is accepted"),
+      option("Sizes of buffers", _.buffers, "Bigger buffers can be faster for big messages, smaller ones take less memory"),
+      option("Details of errors", _.errors, "What is added to messages of errors, or removed from them")
     )
   )
 
@@ -231,29 +263,27 @@ object Comparison {
     if (problems.nonEmpty) sys.error(s"${facts.title} can't parse valid messages: ${problems.mkString(", ")}")
   }
 
-  private def option(title: String, text: ComparedOptions => String): Row = Row(title, "", f => text(f.options) match {
-    case "" => "Not found"
+  private def option(title: String, text: ComparedOptions => String, note: String = ""): Row = Row(title, note, f => text(f.options) match {
+    case "" => notFound
     case x => ComparedOptions.html(x)
   })
 
   /** Finds limits that can't be changed, because there are no options for them. */
-  private def limit(title: String, text: ComparedOptions => String, call: ComparedLibrary => Any): Row = {
-    val row = option(title, text)
+  private def limit(title: String, text: ComparedOptions => String, call: ComparedLibrary => Any,
+                    note: String): Row = {
+    val row = option(title, text, note)
     row.copy(cell = f =>
-      if (text(f.options).isEmpty && accepts(call(f.library)) == "Error") "Fixed limit"
+      if (text(f.options).isEmpty && accepts(call(f.library)) == error) "Fixed limit"
       else row.cell(f))
   }
 
   /** Shows what happens by default, and the option to change it. */
   private def strictness(title: String, json: String, text: ComparedOptions => String): Row = Row(title, "", f => {
-    val isStrict = outcome {
-      f.library.user(json.getBytes(UTF_8))
-      ""
-    }.nonEmpty
+    val isStrict = accepts(f.library.user(json.getBytes(UTF_8))) == error
     (isStrict, ComparedOptions.html(text(f.options))) match {
       case (true, "") => "Always"
       case (true, x) => s"Yes by default. Option: $x"
-      case (false, "") => "Not found"
+      case (false, "") => notFound
       case (false, x) => s"No by default. Option: $x"
     }
   })
@@ -278,12 +308,18 @@ object Comparison {
 
   private def derived[A](write: Option[A => String])(x: A): String = write.fold("Needs extra code")(f => written(f(x)))
 
+  private val error = "Error"
+
+  /** Distinguishes refused messages from overflows of the stack, also when libraries wrap them by own exceptions. */
   private def outcome(f: => String): String =
     try f
     catch {
-      case _: StackOverflowError => code("StackOverflowError")
-      case NonFatal(_) => "Error"
+      case ex: Throwable if isStackOverflow(ex) => "<strong class=\"overflow\">StackOverflowError</strong>"
+      case NonFatal(_) => error
     }
+
+  private def isStackOverflow(ex: Throwable): Boolean =
+    Iterator.iterate(ex)(_.getCause).takeWhile(_ ne null).exists(_.isInstanceOf[StackOverflowError])
 
   private def errorDetails(f: => Any): String =
     try {

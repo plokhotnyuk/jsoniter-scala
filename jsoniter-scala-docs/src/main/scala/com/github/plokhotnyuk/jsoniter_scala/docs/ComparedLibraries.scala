@@ -53,7 +53,11 @@ trait ComparedLibrary {
   def event: Option[Event => String]
   def payment: Option[Payment => String]
 
-  protected def right[A](result: Either[Any, A]): A = result.fold(e => sys.error(e.toString), identity)
+  protected def right[A](result: Either[Any, A]): A = result match {
+    case Right(x) => x
+    case Left(ex: Throwable) => throw ex
+    case Left(x) => sys.error(x.toString)
+  }
 
   protected def text(json: Array[Byte]): String = new String(json, UTF_8)
 }
@@ -135,9 +139,9 @@ object CirceJsoniterLibrary extends CirceLibrary {
 }
 
 object ForyLibrary extends ComparedLibrary {
-  import org.apache.fory.json.scala.ForyJsonScala
+  import org.apache.fory.json.scala.{ForyJsonScala, register}
 
-  private val json = ForyJsonScala.builder().build()
+  private val json = ForyJsonScala.builder().register[Payment].build()
 
   def user(bytes: Array[Byte]): User = json.fromJson(bytes, classOf[User])
   def settings(bytes: Array[Byte]): Settings = json.fromJson(bytes, classOf[Settings])
@@ -145,7 +149,7 @@ object ForyLibrary extends ComparedLibrary {
   def ratio(x: Ratio): String = json.toJson(x)
   def order(x: Order): String = json.toJson(x)
   def event: Option[Event => String] = Some(json.toJson(_))
-  def payment: Option[Payment => String] = None
+  def payment: Option[Payment => String] = Some(json.toJson(_, classOf[Payment]))
 }
 
 object JacksonLibrary extends ComparedLibrary {

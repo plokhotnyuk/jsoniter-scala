@@ -27,17 +27,21 @@ import java.util.regex.Matcher
 /**
   * Options of a library that are shown in the comparison. Empty texts mean that no option was found in its API. Names
   * are written like `{package.Class#member}` or `{package.Class=shown text}`, and are checked by
-  * [[ComparedOptions.html]].
+  * [[ComparedOptions.html]]. Tests in `ComparedOptionsSpec` check that they work.
   */
 final case class ComparedOptions(
   codecs: String, // where codecs are configured
   names: String = "", // of all fields
   name: String = "", // of one field
   discriminator: String = "",
+  defaults: String = "", // turns on default values for missing fields
+  missing: String = "", // makes missing fields errors
+  nulls: String = "", // makes `null` values of strings errors
   unknown: String = "", // makes unknown fields errors
   duplicated: String = "", // makes duplicated fields errors
   output: String = "", // of default and empty values
   digits: String = "", // limits for big numbers
+  collections: String = "", // limits for the size
   indentation: String = "",
   ascii: String = "", // escaping of other characters
   tail: String = "", // text after JSON
@@ -71,8 +75,11 @@ object ComparedOptions {
       s"and {$maker#withTransientNone=withTransientNone}",
     digits = s"{$maker#withBigIntDigitsLimit=withBigIntDigitsLimit}, " +
       s"{$maker#withBigDecimalDigitsLimit=withBigDecimalDigitsLimit}, and more",
+    collections = s"{$maker#withMapMaxInsertNumber=withMapMaxInsertNumber}, " +
+      s"{$maker#withSetMaxInsertNumber=withSetMaxInsertNumber}, and {$maker#withBitSetValueLimit=withBitSetValueLimit}, " +
+      "1024 by default. No limit for others",
     depth = "No limit for unknown fields. Recursive types need " +
-      s"{$maker#withAllowRecursiveTypes=withAllowRecursiveTypes}")
+      s"{$maker#withAllowRecursiveTypes=withAllowRecursiveTypes}, and too deep values of them overflow the stack")
 
   val borer: ComparedOptions = ComparedOptions(
     codecs = "By implicit values and annotations",
@@ -93,6 +100,7 @@ object ComparedOptions {
     names = s"{$circeConfiguration#withTransformMemberNames}",
     name = "{io.circe.Codec#forProduct2}, and others with names of all fields",
     discriminator = s"{$circeConfiguration#withDiscriminator}",
+    defaults = s"{$circeConfiguration#withDefaults}",
     unknown = s"{$circeConfiguration#withStrictDecoding}",
     duplicated = "{io.circe.jawn.JawnParser=JawnParser(allowDuplicateKeys = false)}",
     output = "{io.circe.Printer#dropNullValues} for <code>null</code> only",
@@ -108,6 +116,7 @@ object ComparedOptions {
     names = circe.names,
     name = circe.name,
     discriminator = circe.discriminator,
+    defaults = circe.defaults,
     unknown = circe.unknown,
     output = s"<code>doSerialize</code> of {$circeCodec=jsonCodec}",
     digits = s"<code>numberParser</code> of {$circeCodec=jsonCodec}",
@@ -119,8 +128,12 @@ object ComparedOptions {
     names = s"{$fory#withPropertyNamingStrategy=withPropertyNamingStrategy}",
     name = "{@org.apache.fory.json.annotation.JsonProperty}",
     discriminator = "{@org.apache.fory.json.annotation.JsonSubTypes}",
+    missing = s"{$fory#failOnMissingRequiredProperties=failOnMissingRequiredProperties}",
+    nulls = s"{$fory#onNullRead=onNullRead(FAIL)}, also for options",
     duplicated = s"{$fory#failOnDuplicateProperties=failOnDuplicateProperties}",
-    output = s"{$fory#defaultPropertyInclusion=defaultPropertyInclusion}",
+    output = s"{$fory#defaultPropertyInclusion=defaultPropertyInclusion} for empty values, and " +
+      "{@org.apache.fory.json.annotation.JsonInclude} for default ones",
+    collections = s"{$fory#withMaxGraphMemoryBytes=withMaxGraphMemoryBytes} for all parsed objects, 128 MB by default",
     indentation = "{org.apache.fory.json.ForyJson#toPrettyJson=toPrettyJson}",
     ascii = s"{$fory#escapeNonAscii=escapeNonAscii}",
     depth = s"{$fory#maxDepth=maxDepth}, 20 by default",
@@ -131,16 +144,23 @@ object ComparedOptions {
     codecs = "At runtime, by <code>JsonMapper.builder()</code> and annotations",
     names = "{tools.jackson.databind.PropertyNamingStrategies}",
     name = "{@com.fasterxml.jackson.annotation.JsonProperty}",
-    discriminator = "{@com.fasterxml.jackson.annotation.JsonTypeInfo}",
+    discriminator = "{@com.fasterxml.jackson.annotation.JsonTypeInfo}, with " +
+      "{@com.fasterxml.jackson.annotation.JsonSubTypes} for reading by short names",
+    missing = "{tools.jackson.databind.DeserializationFeature#FAIL_ON_MISSING_CREATOR_PROPERTIES=" +
+      "FAIL_ON_MISSING_CREATOR_PROPERTIES}, also for fields with default values",
+    nulls = "{tools.jackson.databind.DeserializationFeature#FAIL_ON_NULL_CREATOR_PROPERTIES=" +
+      "FAIL_ON_NULL_CREATOR_PROPERTIES}",
     unknown = "{tools.jackson.databind.DeserializationFeature#FAIL_ON_UNKNOWN_PROPERTIES=FAIL_ON_UNKNOWN_PROPERTIES}",
     duplicated = "{tools.jackson.core.StreamReadFeature#STRICT_DUPLICATE_DETECTION=STRICT_DUPLICATE_DETECTION}",
-    output = "{@com.fasterxml.jackson.annotation.JsonInclude}",
+    output = "{@com.fasterxml.jackson.annotation.JsonInclude} for empty values only",
     digits = s"{$constraints#maxNumberLength=StreamReadConstraints.maxNumberLength}",
+    collections = s"{$constraints#maxTokenCount=StreamReadConstraints.maxTokenCount} for the whole message, no limit by " +
+      "default",
     indentation = "{tools.jackson.databind.SerializationFeature#INDENT_OUTPUT=INDENT_OUTPUT}",
     ascii = "{tools.jackson.core.json.JsonWriteFeature#ESCAPE_NON_ASCII=ESCAPE_NON_ASCII}",
     tail = "{tools.jackson.databind.DeserializationFeature#FAIL_ON_TRAILING_TOKENS=FAIL_ON_TRAILING_TOKENS}",
     depth = s"{$constraints#maxNestingDepth=StreamReadConstraints.maxNestingDepth}, 500 by default",
-    strings = s"{$constraints#maxStringLength=StreamReadConstraints.maxStringLength}",
+    strings = s"{$constraints#maxStringLength=StreamReadConstraints.maxStringLength}, 100000000 by default",
     errors = "{tools.jackson.core.StreamReadFeature#INCLUDE_SOURCE_IN_LOCATION=INCLUDE_SOURCE_IN_LOCATION}")
 
   private val json4s = ComparedOptions(
@@ -149,11 +169,13 @@ object ComparedOptions {
       "{org.json4s.MonadicJValue#camelizeKeys=camelizeKeys}, and others for trees",
     name = "{org.json4s.FieldSerializer#renameFrom} and {org.json4s.FieldSerializer#renameTo}",
     discriminator = "{org.json4s.ShortTypeHints} or {org.json4s.FullTypeHints}",
+    nulls = "{org.json4s.Formats#disallowNull}",
     unknown = "{org.json4s.Formats#withStrictFieldDeserialization} with {org.json4s.FieldSerializer} for the class",
     output = "{org.json4s.Formats#withEmptyValueStrategy}")
   private val json4sMapper = "Options of Jackson, by {org.json4s.jackson.JsonMethods#mapper=mapper}"
   val json4sJackson: ComparedOptions = json4s.copy(
     digits = json4sMapper,
+    collections = json4sMapper,
     indentation = "{org.json4s.jackson.JsonMethods#pretty=pretty}",
     ascii = json4sMapper,
     tail = "{com.fasterxml.jackson.databind.DeserializationFeature#FAIL_ON_TRAILING_TOKENS=FAIL_ON_TRAILING_TOKENS} " +
@@ -186,7 +208,8 @@ object ComparedOptions {
     codecs = "By traits in Smithy models",
     name = "{smithy.api.JsonName=@jsonName}",
     discriminator = "{alloy.Discriminated=@discriminated} and {alloy.Untagged=@untagged}",
-    output = "{smithy4s.json.JsoniterCodecCompiler#withFieldFilter}")
+    output = "{smithy4s.json.JsoniterCodecCompiler#withFieldFilter}",
+    collections = "{smithy4s.json.JsoniterCodecCompiler#withMaxArity}, 1024 by default")
 
   val sprayJson: ComparedOptions = ComparedOptions(
     codecs = "At runtime, by arguments of <code>jsonFormat</code>",
@@ -208,7 +231,7 @@ object ComparedOptions {
     output = s"{$upickle#serializeDefaults=serializeDefaults}",
     indentation = s"<code>indent</code> of {$upickle#write=write}",
     ascii = s"<code>escapeUnicode</code> of {$upickle#write=write}",
-    errors = s"<code>trace</code> of {$upickle#read=read}")
+    errors = s"<code>trace</code> of {$upickle#read=read} for the path, that is added by default")
 
   private val weepickle = "com.rallyhealth.weepickle.v1.implicits"
   private val weepickleParser = "Options of Jackson, by own {com.rallyhealth.weejson.v1.jackson.JsonParserOps}"
@@ -220,6 +243,7 @@ object ComparedOptions {
       "STRICT_DUPLICATE_DETECTION} of Jackson, by own {com.rallyhealth.weejson.v1.jackson.JsonParserOps}",
     output = s"{@$weepickle.dropDefault}",
     digits = weepickleParser,
+    collections = weepickleParser,
     indentation = "{com.rallyhealth.weejson.v1.jackson.ToPrettyJson$}",
     ascii = "Options of Jackson, by own {com.rallyhealth.weejson.v1.jackson.JsonGeneratorOps}",
     depth = weepickleParser,

@@ -433,6 +433,7 @@ lazy val `jsoniter-scala-docs` = project
     libraryDependencies ++= Seq(
       "io.github.iltotore" %% "iron-jsoniter" % "3.4.1", // for a sample in known issues
       // for the comparison of features, use the same versions as in benchmarks
+      "co.fs2" %% "fs2-io" % "3.12.2" % Test,
       "com.disneystreaming.smithy4s" %% "smithy4s-json" % "0.19.14",
       "com.evolutiongaming" %% "play-json-jsoniter" % "0.10.3" intransitive(),
       "com.lihaoyi" %% "upickle" % "4.4.3",
@@ -442,6 +443,7 @@ lazy val `jsoniter-scala-docs` = project
       "dev.zio" %% "zio-schema-derivation" % "1.9.2",
       "dev.zio" %% "zio-schema-json" % "1.9.2",
       "io.bullet" %% "borer-derivation" % "1.19.0",
+      "io.circe" %% "circe-fs2" % "0.14.1" % Test,
       "io.circe" %% "circe-generic" % "0.14.17",
       "io.circe" %% "circe-jawn" % "0.14.17",
       "io.github.json4s" %% "json4s-jackson" % "4.1.1",
@@ -451,6 +453,7 @@ lazy val `jsoniter-scala-docs` = project
       "org.playframework" %% "play-json" % "3.0.6",
       "tools.jackson.module" %% "jackson-module-scala" % "3.3.1"
     ),
+    Test / fork := true, // allows to start other JVMs with the same class path
     mdocIn := baseDirectory.value / "site",
     mdocVariables := Map("VERSION" -> version.value, "RELEASE" -> oldVersion),
     mdocExtraArguments := Seq("--check-link-hygiene"),
