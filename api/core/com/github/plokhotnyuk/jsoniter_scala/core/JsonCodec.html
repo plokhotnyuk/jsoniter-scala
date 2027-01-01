@@ -326,12 +326,12 @@ node6 -> node5;
            <div class="originInfo"></div>
            <div class="memberDocumentation">
             <div class="documentableBrief doc">
-             <p>Returns the initial value of variables for fields of type <code>A</code> in generated codecs. It is passed to <code>decodeValue</code> as <code>default</code>.</p>
+             <p>Returns the initial value of variables for fields of type <code>A</code> in generated codecs. It is passed to <code>decodeValue</code> as <code>default</code>, and is the result for missing fields that aren't required and have no default value.</p>
             </div>
             <div class="cover">
              <div class="doc">
-              <p>Returns the initial value of variables for fields of type <code>A</code> in generated codecs. It is passed to <code>decodeValue</code> as <code>default</code>.</p>
-              <p>Return <code>null</code> for reference types, and <code>0</code> or <code>false</code> for primitive types.</p>
+              <p>Returns the initial value of variables for fields of type <code>A</code> in generated codecs. It is passed to <code>decodeValue</code> as <code>default</code>, and is the result for missing fields that aren't required and have no default value.</p>
+              <p>Return an empty value for collections and optional values, because they aren't required by default, <code>0</code> or <code>false</code> for primitive types, and <code>null</code> for other types.</p>
              </div>
              <h2 class="h200">Attributes</h2>
              <dl class="attributes attributes-small">

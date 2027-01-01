@@ -135,18 +135,30 @@
 </tbody>
 </table>
 <h2 id="dependencies">Dependencies</h2>
-<pre class="code"><code class="language-scala">libraryDependencies ++= <span class="t">Seq</span>(
-  <span class="s">&quot;com.github.plokhotnyuk.jsoniter-scala&quot;</span> %% <span class="s">&quot;jsoniter-scala-core&quot;</span> % <span class="s">&quot;2.46.0&quot;</span>,
-  <span class="s">&quot;com.github.plokhotnyuk.jsoniter-scala&quot;</span> %% <span class="s">&quot;jsoniter-scala-macros&quot;</span> % <span class="s">&quot;2.46.0&quot;</span> % <span class="s">&quot;compile-internal&quot;</span>,
+<pre class="code"><code class="language-scala">resolvers += <span class="t">Resolver</span>.sonatypeCentralSnapshots <span class="c">// only for snapshots</span>
+libraryDependencies ++= <span class="t">Seq</span>(
+  <span class="s">&quot;com.github.plokhotnyuk.jsoniter-scala&quot;</span> %% <span class="s">&quot;jsoniter-scala-core&quot;</span> % <span class="s">&quot;2.46.0-SNAPSHOT&quot;</span>,
+  <span class="s">&quot;com.github.plokhotnyuk.jsoniter-scala&quot;</span> %% <span class="s">&quot;jsoniter-scala-macros&quot;</span> % <span class="s">&quot;2.46.0-SNAPSHOT&quot;</span> % <span class="s">&quot;compile-internal&quot;</span>,
   <span class="c">// Only when you use them:</span>
-  <span class="s">&quot;com.github.plokhotnyuk.jsoniter-scala&quot;</span> %% <span class="s">&quot;jsoniter-scala-decimal64&quot;</span> % <span class="s">&quot;2.46.0&quot;</span>,
-  <span class="s">&quot;com.github.plokhotnyuk.jsoniter-scala&quot;</span> %% <span class="s">&quot;jsoniter-scala-opt&quot;</span> % <span class="s">&quot;2.46.0&quot;</span>
+  <span class="s">&quot;com.github.plokhotnyuk.jsoniter-scala&quot;</span> %% <span class="s">&quot;jsoniter-scala-decimal64&quot;</span> % <span class="s">&quot;2.46.0-SNAPSHOT&quot;</span>,
+  <span class="s">&quot;com.github.plokhotnyuk.jsoniter-scala&quot;</span> %% <span class="s">&quot;jsoniter-scala-opt&quot;</span> % <span class="s">&quot;2.46.0-SNAPSHOT&quot;</span>
 )</code></pre>
 <ul>
 <li>Use <code>%%%</code> instead of <code>%%</code> for Scala.js and Scala Native</li>
 <li>Macros aren't needed in runtime, except <a href="make-methods.html#the-derives-keyword">the <code>derives</code> keyword</a>. Use the &quot;provided&quot; scope if your build tool doesn't support &quot;compile-internal&quot;</li>
 <li>Use the same version for all modules. Different versions on the classpath cause
 <a href="../project/known-issues.html#configuration-cannot-be-evaluated">compilation errors</a></li>
+</ul>
+<h2 id="snapshots">Snapshots</h2>
+<p>Docs describe the current state of the code, so samples use its version, <code>2.46.0-SNAPSHOT</code>. It's published to the repository of
+snapshots after each change of code, when all tests are passed. That takes about an hour, while docs are updated in minutes.</p>
+<ul>
+<li>Use snapshots to try new features and fixes, and <a href="https://github.com/plokhotnyuk/jsoniter-scala/releases/latest">the latest release</a>,
+2.45.0, in production: the next snapshot replaces the previous one with the same version</li>
+<li>sbt before 1.11 has no <code>Resolver.sonatypeCentralSnapshots</code>, use
+<code>&quot;central-snapshots&quot; at &quot;https://central.sonatype.com/repository/maven-snapshots&quot;</code> instead</li>
+<li>Build tools cache snapshots for a day. To get the newest one earlier, call <code>sbt update</code> or <code>scala-cli</code> with <code>COURSIER_TTL=0s</code></li>
+<li>Snapshots are deleted after 90 days without changes</li>
 </ul>
 <h2 id="platforms">Platforms</h2>
 <table>
@@ -188,6 +200,7 @@ example, Scala.js 1.22.0 fails to link with &quot;You may need to upgrade the Sc
 <ul>
 <li><a href="#modules">Modules</a></li>
 <li><a href="#dependencies">Dependencies</a></li>
+<li><a href="#snapshots">Snapshots</a></li>
 <li><a href="#platforms">Platforms</a></li>
 <li><a href="#last-releases-for-older-platforms">Last releases for older platforms</a></li>
 </ul>

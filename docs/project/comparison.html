@@ -126,7 +126,7 @@
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Basics</th></tr>
 <tr><th scope="row">Choose it for</th><td>Speed, strict parsing, and safe defaults</td><td>The same codecs for CBOR and JSON</td></tr>
-<tr><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM, Scala.js. Scala Native in release candidates</td></tr>
+<tr class="same"><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM, Scala.js, Scala Native</td></tr>
 <tr><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>3. Older versions for 2.12 and 2.13</td></tr>
 <tr class="same"><th scope="row">Codecs</th><td>Derived in compile time</td><td>Derived in compile time</td></tr>
 <tr><th scope="row">Trees of JSON values</th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
@@ -163,7 +163,7 @@
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Compile-time configuration</th></tr>
-<tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>In compile time, by implicit values and annotations</td></tr>
+<tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>By implicit values and annotations</td></tr>
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td>Not found</td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>@key</code></td></tr>
 <tr><th scope="row">Discriminator of sealed traits</th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>Adt<wbr>Encoding<wbr>Strategy.flat</code></td></tr>
@@ -178,8 +178,8 @@
 <tr><th scope="row">Escaping of non-ASCII characters</th><td><code>Writer<wbr>Config.with<wbr>Escape<wbr>Unicode</code></td><td>Not found</td></tr>
 <tr><th scope="row">Errors for text after JSON</th><td>Yes by default. Option: <code>Reader<wbr>Config.with<wbr>Check<wbr>For<wbr>End<wbr>Of<wbr>Input</code></td><td>Yes by default. Option: <code>with<wbr>Prefix<wbr>Only</code></td></tr>
 <tr><th scope="row">Depth of nested values</th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code></td><td>Fixed limit</td></tr>
-<tr><th scope="row">Length of strings</th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
-<tr><th scope="row">Sizes of buffers</th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td><code>Encoding<wbr>Config.buffer<wbr>Size</code></td></tr>
+<tr><th scope="row">Length of strings</th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td><code>Decoding<wbr>Config.max<wbr>String<wbr>Length</code>, that isn't checked for strings that fit in the buffer</td></tr>
+<tr><th scope="row">Sizes of buffers</th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td><code>Decoding<wbr>Config.initial<wbr>Charbuffer<wbr>Size</code> and <code>Encoding<wbr>Config.buffer<wbr>Size</code></td></tr>
 <tr><th scope="row">Details of errors</th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td>Not found</td></tr>
 </tbody>
 </table>
@@ -229,7 +229,7 @@
 <tr class="section"><th colspan="3" scope="rowgroup">Compile-time configuration</th></tr>
 <tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>At runtime, by an implicit <code>Configuration</code></td></tr>
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>Configuration.with<wbr>Transform<wbr>Member<wbr>Names</code></td></tr>
-<tr><th scope="row">Name of one field</th><td><code>@named</code></td><td>Not found</td></tr>
+<tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>Codec.for<wbr>Product2</code>, and others with names of all fields</td></tr>
 <tr><th scope="row">Discriminator of sealed traits</th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>Configuration.with<wbr>Discriminator</code></td></tr>
 <tr><th scope="row">Errors for unknown fields</th><td>No by default. Option: <code>with<wbr>Skip<wbr>Unexpected<wbr>Fields</code></td><td>No by default. Option: <code>Configuration.with<wbr>Strict<wbr>Decoding</code></td></tr>
 <tr><th scope="row">Errors for duplicated fields</th><td>Yes by default. Option: <code>with<wbr>Check<wbr>Field<wbr>Duplication</code></td><td>No by default. Option: <code>Jawn<wbr>Parser(allow<wbr>Duplicate<wbr>Keys = false)</code></td></tr>
@@ -293,7 +293,7 @@
 <tr class="section"><th colspan="3" scope="rowgroup">Compile-time configuration</th></tr>
 <tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>At runtime, by an implicit <code>Configuration</code></td></tr>
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>Configuration.with<wbr>Transform<wbr>Member<wbr>Names</code></td></tr>
-<tr><th scope="row">Name of one field</th><td><code>@named</code></td><td>Not found</td></tr>
+<tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>Codec.for<wbr>Product2</code>, and others with names of all fields</td></tr>
 <tr><th scope="row">Discriminator of sealed traits</th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>Configuration.with<wbr>Discriminator</code></td></tr>
 <tr><th scope="row">Errors for unknown fields</th><td>No by default. Option: <code>with<wbr>Skip<wbr>Unexpected<wbr>Fields</code></td><td>No by default. Option: <code>Configuration.with<wbr>Strict<wbr>Decoding</code></td></tr>
 <tr><th scope="row">Errors for duplicated fields</th><td>Yes by default. Option: <code>with<wbr>Check<wbr>Field<wbr>Duplication</code></td><td>Not found</td></tr>
@@ -321,9 +321,9 @@
 <tr><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM</td></tr>
 <tr><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.13, 3</td></tr>
 <tr><th scope="row">Codecs</th><td>Derived in compile time</td><td>Generated at runtime. In compile time for enums and sealed traits</td></tr>
-<tr><th scope="row">Trees of JSON values</th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>No, JSON is converted directly</td></tr>
-<tr><th scope="row">Huge arrays, element by element</th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Not documented</td></tr>
-<tr class="same"><th scope="row">Other formats</th><td>No</td><td>No</td></tr>
+<tr><th scope="row">Trees of JSON values</th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
+<tr><th scope="row">Huge arrays, element by element</th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes</td></tr>
+<tr><th scope="row">Other formats</th><td>No</td><td>Binary formats, with other modules of Apache Fory</td></tr>
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Wrong messages</th></tr>
@@ -487,20 +487,20 @@
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>snakize<wbr>Keys</code>, <code>camelize<wbr>Keys</code>, and others for trees</td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>Field<wbr>Serializer.rename<wbr>From</code> and <code>Field<wbr>Serializer.rename<wbr>To</code></td></tr>
 <tr><th scope="row">Discriminator of sealed traits</th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>Short<wbr>Type<wbr>Hints</code> or <code>Full<wbr>Type<wbr>Hints</code></td></tr>
-<tr><th scope="row">Errors for unknown fields</th><td>No by default. Option: <code>with<wbr>Skip<wbr>Unexpected<wbr>Fields</code></td><td>Not found</td></tr>
+<tr><th scope="row">Errors for unknown fields</th><td>No by default. Option: <code>with<wbr>Skip<wbr>Unexpected<wbr>Fields</code></td><td>No by default. Option: <code>Formats.with<wbr>Strict<wbr>Field<wbr>Deserialization</code> with <code>Field<wbr>Serializer</code> for the class</td></tr>
 <tr><th scope="row">Errors for duplicated fields</th><td>Yes by default. Option: <code>with<wbr>Check<wbr>Field<wbr>Duplication</code></td><td>Always</td></tr>
 <tr><th scope="row">Writing of default and empty values</th><td><code>with<wbr>Transient<wbr>Default</code>, <code>with<wbr>Transient<wbr>Empty</code>, and <code>with<wbr>Transient<wbr>None</code></td><td><code>Formats.with<wbr>Empty<wbr>Value<wbr>Strategy</code></td></tr>
-<tr><th scope="row">Limits for big numbers</th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td>Limits of Jackson, by <code>mapper</code></td></tr>
+<tr><th scope="row">Limits for big numbers</th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td>Options of Jackson, by <code>mapper</code></td></tr>
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Runtime configuration</th></tr>
 <tr><th scope="row">Indentation</th><td><code>Writer<wbr>Config.with<wbr>Indention<wbr>Step</code></td><td><code>pretty</code></td></tr>
-<tr><th scope="row">Escaping of non-ASCII characters</th><td><code>Writer<wbr>Config.with<wbr>Escape<wbr>Unicode</code></td><td><code>Formats.with<wbr>Escape<wbr>Unicode</code></td></tr>
-<tr><th scope="row">Errors for text after JSON</th><td>Yes by default. Option: <code>Reader<wbr>Config.with<wbr>Check<wbr>For<wbr>End<wbr>Of<wbr>Input</code></td><td>Not found</td></tr>
-<tr><th scope="row">Depth of nested values</th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code></td><td>Limits of Jackson, by <code>mapper</code></td></tr>
-<tr><th scope="row">Length of strings</th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td>Limits of Jackson, by <code>mapper</code></td></tr>
+<tr><th scope="row">Escaping of non-ASCII characters</th><td><code>Writer<wbr>Config.with<wbr>Escape<wbr>Unicode</code></td><td>Options of Jackson, by <code>mapper</code></td></tr>
+<tr><th scope="row">Errors for text after JSON</th><td>Yes by default. Option: <code>Reader<wbr>Config.with<wbr>Check<wbr>For<wbr>End<wbr>Of<wbr>Input</code></td><td>No by default. Option: <code>FAIL_ON_TRAILING_TOKENS</code> of Jackson, by <code>mapper</code></td></tr>
+<tr><th scope="row">Depth of nested values</th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code></td><td>Options of Jackson, by <code>mapper</code></td></tr>
+<tr><th scope="row">Length of strings</th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td>Options of Jackson, by <code>mapper</code></td></tr>
 <tr><th scope="row">Sizes of buffers</th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
-<tr><th scope="row">Details of errors</th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td>Not found</td></tr>
+<tr><th scope="row">Details of errors</th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td>Options of Jackson, by <code>mapper</code></td></tr>
 </tbody>
 </table>
 <table class="versus" id="json4s-native" data-title="json4s-native">
@@ -551,7 +551,7 @@
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>snakize<wbr>Keys</code>, <code>camelize<wbr>Keys</code>, and others for trees</td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>Field<wbr>Serializer.rename<wbr>From</code> and <code>Field<wbr>Serializer.rename<wbr>To</code></td></tr>
 <tr><th scope="row">Discriminator of sealed traits</th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>Short<wbr>Type<wbr>Hints</code> or <code>Full<wbr>Type<wbr>Hints</code></td></tr>
-<tr><th scope="row">Errors for unknown fields</th><td>No by default. Option: <code>with<wbr>Skip<wbr>Unexpected<wbr>Fields</code></td><td>Not found</td></tr>
+<tr><th scope="row">Errors for unknown fields</th><td>No by default. Option: <code>with<wbr>Skip<wbr>Unexpected<wbr>Fields</code></td><td>No by default. Option: <code>Formats.with<wbr>Strict<wbr>Field<wbr>Deserialization</code> with <code>Field<wbr>Serializer</code> for the class</td></tr>
 <tr><th scope="row">Errors for duplicated fields</th><td>Yes by default. Option: <code>with<wbr>Check<wbr>Field<wbr>Duplication</code></td><td>Always</td></tr>
 <tr><th scope="row">Writing of default and empty values</th><td><code>with<wbr>Transient<wbr>Default</code>, <code>with<wbr>Transient<wbr>Empty</code>, and <code>with<wbr>Transient<wbr>None</code></td><td><code>Formats.with<wbr>Empty<wbr>Value<wbr>Strategy</code></td></tr>
 <tr><th scope="row">Limits for big numbers</th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td>Not found</td></tr>
@@ -613,7 +613,7 @@
 <tr class="section"><th colspan="3" scope="rowgroup">Compile-time configuration</th></tr>
 <tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>By an implicit <code>JsonConfiguration</code>, and by macro options in compile time</td></tr>
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>Json<wbr>Configuration.naming</code></td></tr>
-<tr><th scope="row">Name of one field</th><td><code>@named</code></td><td>Not found</td></tr>
+<tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>Js<wbr>Path</code> with names of all fields</td></tr>
 <tr><th scope="row">Discriminator of sealed traits</th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>Json<wbr>Configuration.discriminator</code> and <code>Json<wbr>Configuration.type<wbr>Naming</code></td></tr>
 <tr><th scope="row">Errors for unknown fields</th><td>No by default. Option: <code>with<wbr>Skip<wbr>Unexpected<wbr>Fields</code></td><td>Not found</td></tr>
 <tr><th scope="row">Errors for duplicated fields</th><td>Yes by default. Option: <code>with<wbr>Check<wbr>Field<wbr>Duplication</code></td><td>Not found</td></tr>
@@ -639,7 +639,7 @@
 <tr class="section"><th colspan="3" scope="rowgroup">Basics</th></tr>
 <tr><th scope="row">Choose it for</th><td>Speed, strict parsing, and safe defaults</td><td>Existing code with play-json, that should be faster after a small change</td></tr>
 <tr><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM, Scala.js</td></tr>
-<tr><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.13, 3</td></tr>
+<tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
 <tr><th scope="row">Codecs</th><td>Derived in compile time</td><td>Derived in compile time by play-json</td></tr>
 <tr><th scope="row">Trees of JSON values</th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Always</td></tr>
 <tr><th scope="row">Huge arrays, element by element</th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, each element as a tree</td></tr>
@@ -677,7 +677,7 @@
 <tr class="section"><th colspan="3" scope="rowgroup">Compile-time configuration</th></tr>
 <tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>By an implicit <code>JsonConfiguration</code>, and by macro options in compile time</td></tr>
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>Json<wbr>Configuration.naming</code></td></tr>
-<tr><th scope="row">Name of one field</th><td><code>@named</code></td><td>Not found</td></tr>
+<tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>Js<wbr>Path</code> with names of all fields</td></tr>
 <tr><th scope="row">Discriminator of sealed traits</th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>Json<wbr>Configuration.discriminator</code> and <code>Json<wbr>Configuration.type<wbr>Naming</code></td></tr>
 <tr><th scope="row">Errors for unknown fields</th><td>No by default. Option: <code>with<wbr>Skip<wbr>Unexpected<wbr>Fields</code></td><td>Not found</td></tr>
 <tr><th scope="row">Errors for duplicated fields</th><td>Yes by default. Option: <code>with<wbr>Check<wbr>Field<wbr>Duplication</code></td><td>Not found</td></tr>
@@ -704,8 +704,8 @@
 <tr><th scope="row">Choose it for</th><td>Speed, strict parsing, and safe defaults</td><td>APIs that are described by Smithy. It uses jsoniter-scala inside</td></tr>
 <tr><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM, Scala.js. Scala Native for Scala 3</td></tr>
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
-<tr><th scope="row">Codecs</th><td>Derived in compile time</td><td>Generated from Smithy models with data types</td></tr>
-<tr><th scope="row">Trees of JSON values</th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>No, JSON is converted directly</td></tr>
+<tr><th scope="row">Codecs</th><td>Derived in compile time</td><td>Built at runtime when they are initialized, from schemas that are generated from Smithy models</td></tr>
+<tr><th scope="row">Trees of JSON values</th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
 <tr><th scope="row">Huge arrays, element by element</th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Its codecs work with routines of jsoniter-scala</td></tr>
 <tr><th scope="row">Other formats</th><td>No</td><td>XML, Protobuf, and URL-encoded forms</td></tr>
 </tbody>
@@ -804,7 +804,7 @@
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Compile-time configuration</th></tr>
 <tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>At runtime, by arguments of <code>jsonFormat</code></td></tr>
-<tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td>Not found</td></tr>
+<tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>extract<wbr>Field<wbr>Names</code>, that can be overridden</td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>json<wbr>Format</code> with names of all fields</td></tr>
 <tr><th scope="row">Discriminator of sealed traits</th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td>Not found</td></tr>
 <tr><th scope="row">Errors for unknown fields</th><td>No by default. Option: <code>with<wbr>Skip<wbr>Unexpected<wbr>Fields</code></td><td>Not found</td></tr>
@@ -884,7 +884,7 @@
 <tr><th scope="row">Depth of nested values</th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code></td><td>Not found</td></tr>
 <tr><th scope="row">Length of strings</th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
 <tr><th scope="row">Sizes of buffers</th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
-<tr><th scope="row">Details of errors</th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td>Not found</td></tr>
+<tr><th scope="row">Details of errors</th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td><code>trace</code> of <code>read</code></td></tr>
 </tbody>
 </table>
 <table class="versus" id="weepickle" data-title="weePickle">
@@ -936,19 +936,19 @@
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>@key</code></td></tr>
 <tr><th scope="row">Discriminator of sealed traits</th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>@discriminator</code></td></tr>
 <tr><th scope="row">Errors for unknown fields</th><td>No by default. Option: <code>with<wbr>Skip<wbr>Unexpected<wbr>Fields</code></td><td>Not found</td></tr>
-<tr><th scope="row">Errors for duplicated fields</th><td>Yes by default. Option: <code>with<wbr>Check<wbr>Field<wbr>Duplication</code></td><td>Not found</td></tr>
+<tr><th scope="row">Errors for duplicated fields</th><td>Yes by default. Option: <code>with<wbr>Check<wbr>Field<wbr>Duplication</code></td><td>No by default. Option: <code>STRICT_DUPLICATE_DETECTION</code> of Jackson, by own <code>Json<wbr>Parser<wbr>Ops</code></td></tr>
 <tr><th scope="row">Writing of default and empty values</th><td><code>with<wbr>Transient<wbr>Default</code>, <code>with<wbr>Transient<wbr>Empty</code>, and <code>with<wbr>Transient<wbr>None</code></td><td><code>@drop<wbr>Default</code></td></tr>
-<tr><th scope="row">Limits for big numbers</th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td>Fixed limit</td></tr>
+<tr><th scope="row">Limits for big numbers</th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td>Options of Jackson, by own <code>Json<wbr>Parser<wbr>Ops</code></td></tr>
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Runtime configuration</th></tr>
 <tr><th scope="row">Indentation</th><td><code>Writer<wbr>Config.with<wbr>Indention<wbr>Step</code></td><td><code>To<wbr>Pretty<wbr>Json</code></td></tr>
-<tr><th scope="row">Escaping of non-ASCII characters</th><td><code>Writer<wbr>Config.with<wbr>Escape<wbr>Unicode</code></td><td>Not found</td></tr>
+<tr><th scope="row">Escaping of non-ASCII characters</th><td><code>Writer<wbr>Config.with<wbr>Escape<wbr>Unicode</code></td><td>Options of Jackson, by own <code>Json<wbr>Generator<wbr>Ops</code></td></tr>
 <tr><th scope="row">Errors for text after JSON</th><td>Yes by default. Option: <code>Reader<wbr>Config.with<wbr>Check<wbr>For<wbr>End<wbr>Of<wbr>Input</code></td><td>Always</td></tr>
-<tr><th scope="row">Depth of nested values</th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code></td><td>Fixed limit</td></tr>
-<tr><th scope="row">Length of strings</th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
+<tr><th scope="row">Depth of nested values</th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code></td><td>Options of Jackson, by own <code>Json<wbr>Parser<wbr>Ops</code></td></tr>
+<tr><th scope="row">Length of strings</th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td>Options of Jackson, by own <code>Json<wbr>Parser<wbr>Ops</code></td></tr>
 <tr><th scope="row">Sizes of buffers</th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
-<tr><th scope="row">Details of errors</th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td>Not found</td></tr>
+<tr><th scope="row">Details of errors</th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td>Options of Jackson, by own <code>Json<wbr>Parser<wbr>Ops</code></td></tr>
 </tbody>
 </table>
 <table class="versus" id="zio-blocks" data-title="zio-blocks">
@@ -960,7 +960,7 @@
 <tr><th scope="row">Choose it for</th><td>Speed, strict parsing, and safe defaults</td><td>One schema for many formats</td></tr>
 <tr><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM, Scala.js</td></tr>
 <tr><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.13, 3</td></tr>
-<tr class="same"><th scope="row">Codecs</th><td>Derived in compile time</td><td>Derived in compile time</td></tr>
+<tr><th scope="row">Codecs</th><td>Derived in compile time</td><td>Built at runtime when they are initialized, from schemas that are derived in compile time</td></tr>
 <tr><th scope="row">Trees of JSON values</th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
 <tr><th scope="row">Huge arrays, element by element</th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Not documented</td></tr>
 <tr><th scope="row">Other formats</th><td>No</td><td>Avro, BSON, CSV, MessagePack, Thrift, XML, YAML, and more</td></tr>
@@ -1060,10 +1060,10 @@
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Compile-time configuration</th></tr>
 <tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>By annotations, or by an implicit <code>JsonCodecConfiguration</code></td></tr>
-<tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>@json<wbr>Member<wbr>Names</code></td></tr>
+<tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>@json<wbr>Member<wbr>Names</code> or <code>Json<wbr>Codec<wbr>Configuration.field<wbr>Name<wbr>Mapping</code></td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>@json<wbr>Field</code></td></tr>
 <tr><th scope="row">Discriminator of sealed traits</th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>@json<wbr>Discriminator</code> and <code>@json<wbr>Hint<wbr>Names</code></td></tr>
-<tr><th scope="row">Errors for unknown fields</th><td>No by default. Option: <code>with<wbr>Skip<wbr>Unexpected<wbr>Fields</code></td><td>No by default. Option: <code>@json<wbr>No<wbr>Extra<wbr>Fields</code></td></tr>
+<tr><th scope="row">Errors for unknown fields</th><td>No by default. Option: <code>with<wbr>Skip<wbr>Unexpected<wbr>Fields</code></td><td>No by default. Option: <code>@json<wbr>No<wbr>Extra<wbr>Fields</code> or <code>Json<wbr>Codec<wbr>Configuration.allow<wbr>Extra<wbr>Fields</code></td></tr>
 <tr><th scope="row">Errors for duplicated fields</th><td>Yes by default. Option: <code>with<wbr>Check<wbr>Field<wbr>Duplication</code></td><td>Always</td></tr>
 <tr><th scope="row">Writing of default and empty values</th><td><code>with<wbr>Transient<wbr>Default</code>, <code>with<wbr>Transient<wbr>Empty</code>, and <code>with<wbr>Transient<wbr>None</code></td><td><code>@json<wbr>Explicit<wbr>Null</code> and <code>@json<wbr>Explicit<wbr>Empty<wbr>Collections</code></td></tr>
 <tr><th scope="row">Limits for big numbers</th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td>Fixed limit, 256 bits for <code>BigInt</code></td></tr>
@@ -1088,10 +1088,10 @@
 <tr><th scope="row">Choose it for</th><td>Speed, strict parsing, and safe defaults</td><td>One schema for many formats in ZIO applications</td></tr>
 <tr class="same"><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM, Scala.js, Scala Native</td></tr>
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
-<tr class="same"><th scope="row">Codecs</th><td>Derived in compile time</td><td>Derived in compile time</td></tr>
+<tr><th scope="row">Codecs</th><td>Derived in compile time</td><td>Built at runtime when they are initialized, from schemas that are derived in compile time</td></tr>
 <tr><th scope="row">Trees of JSON values</th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
 <tr><th scope="row">Huge arrays, element by element</th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, with ZIO streams</td></tr>
-<tr><th scope="row">Other formats</th><td>No</td><td>Avro, BSON, MessagePack, Protobuf, Thrift</td></tr>
+<tr><th scope="row">Other formats</th><td>No</td><td>Avro, BSON, MessagePack, Protobuf, Thrift, XML</td></tr>
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Wrong messages</th></tr>
@@ -1127,10 +1127,10 @@
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>Configuration.field<wbr>Name<wbr>Format</code></td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>@field<wbr>Name</code></td></tr>
 <tr><th scope="row">Discriminator of sealed traits</th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>Configuration.discriminator<wbr>Settings</code></td></tr>
-<tr><th scope="row">Errors for unknown fields</th><td>No by default. Option: <code>with<wbr>Skip<wbr>Unexpected<wbr>Fields</code></td><td>No by default. Option: <code>@reject<wbr>Extra<wbr>Fields</code></td></tr>
+<tr><th scope="row">Errors for unknown fields</th><td>No by default. Option: <code>with<wbr>Skip<wbr>Unexpected<wbr>Fields</code></td><td>No by default. Option: <code>@reject<wbr>Extra<wbr>Fields</code> or <code>Configuration.reject<wbr>Extra<wbr>Fields</code></td></tr>
 <tr><th scope="row">Errors for duplicated fields</th><td>Yes by default. Option: <code>with<wbr>Check<wbr>Field<wbr>Duplication</code></td><td>Always</td></tr>
 <tr><th scope="row">Writing of default and empty values</th><td><code>with<wbr>Transient<wbr>Default</code>, <code>with<wbr>Transient<wbr>Empty</code>, and <code>with<wbr>Transient<wbr>None</code></td><td><code>Configuration.explicit<wbr>Nulls</code> and <code>Configuration.explicit<wbr>Empty<wbr>Collections</code></td></tr>
-<tr><th scope="row">Limits for big numbers</th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td>Fixed limit</td></tr>
+<tr><th scope="row">Limits for big numbers</th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td>Fixed limit, 256 bits for <code>BigInt</code></td></tr>
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Runtime configuration</th></tr>
@@ -1159,11 +1159,13 @@ a custom codec instead</li>
 <p>Configuration is grouped as in jsoniter-scala: options of <a href="../reference/codec-options.html">codecs</a> that are set in compile time, and
 <a href="../reference/runtime-configuration.html">options of routines</a> that can be changed for each call. Other libraries can set them in
 other places, see &quot;Where codecs are configured&quot;. The build checks that all these options exist in the compared versions.</p>
-<p>&quot;Basics&quot; are taken from docs of libraries and Maven repositories on December 31, 2026.</p>
+<p>&quot;Basics&quot; are taken from docs of libraries and Maven repositories on January 1, 2027. Options were tried by calling the
+libraries, because names of some of them promise more than they do.</p>
 <p>Libraries have default settings, and codecs are made in the simplest way from their docs. A lot of them can be
 configured to be stricter, or to write other JSON.</p>
 <p>Versions are the same as in <a href="../../benchmarks/index.html">benchmarks</a>: <a href="https://github.com/plokhotnyuk/jsoniter-scala/blob/master/jsoniter-scala-docs/src/main/scala/com/github/plokhotnyuk/jsoniter_scala/docs/ComparedLibraries.scala">the code</a>
-runs with Scala 3 on JVM.</p>
+runs with Scala 3 on JVM. Libraries that read only strings get bytes decoded by <code>new String(bytes, UTF_8)</code>, that accepts broken
+UTF-8.</p>
 <p>Is something wrong or unfair? <a href="reporting.html">Tell us</a>, and we will fix it.</p>
 <h2 id="when-to-choose-another-library">When to choose another library</h2>
 <ul>

@@ -143,7 +143,8 @@ for most cases. Dependencies are the same as in <a href="getting-started.html">G
 <ul>
 <li><code>decodeValue</code> reads one value. <code>default</code> is a value to return for JSON <code>null</code></li>
 <li><code>encodeValue</code> writes one value</li>
-<li><code>nullValue</code> is an initial value for variables, and usually is <code>null</code>, or <code>0</code> for numbers</li>
+<li><code>nullValue</code> is an initial value for variables, and usually is <code>null</code>, or <code>0</code> for numbers. Return an empty value for
+collections and options, because it's used when their fields are missing</li>
 </ul>
 <p>Derived codecs find <code>base64Codec</code> in the scope by its type.</p>
 <h2 id="choose-by-the-next-token">Choose by the next token</h2>

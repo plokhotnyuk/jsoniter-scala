@@ -169,6 +169,7 @@ Scala 2, and <a href="https://github.com/VirtusLab/community-build3">the open co
 <pre class="code"><code class="language-sh">sbt clean +publishLocal</code></pre>
 <p>Or to the Maven one:</p>
 <pre class="code"><code class="language-sh">sbt clean +publishM2</code></pre>
+<p>Changes that are merged to <code>master</code> are published as <a href="../reference/modules.html#snapshots">snapshots</a> after all tests are passed.</p>
 <h2 id="update-dependencies">Update dependencies</h2>
 <p>List available updates of libraries and plugins:</p>
 <pre class="code"><code class="language-sh">sbt <span class="s">&quot;;dependencyUpdates; reload plugins; dependencyUpdates; reload return&quot;</span></code></pre>
@@ -194,6 +195,10 @@ machine, so edit them first:</p>
 <p>Don't push to GitHub until the new version can be downloaded from
 <a href="https://repo1.maven.org/maven2/com/github/plokhotnyuk/jsoniter-scala">Maven Central</a>. Otherwise, checks of binary
 compatibility fail in CI.</p>
+<p>Snapshots are published by the <code>build</code> workflow. It needs the
+<a href="https://central.sonatype.org/publish/generate-portal-token/">token</a> in <code>SONATYPE_USERNAME</code> and <code>SONATYPE_PASSWORD</code> secrets of
+the repository, and snapshots that are enabled for the namespace in Maven Central. If they were deleted after 90 days without
+changes, run this workflow manually.</p>
 <p>At the end, update the text of the tag in <a href="https://github.com/plokhotnyuk/jsoniter-scala/releases">the list of releases</a>.</p>
 
 <footer>

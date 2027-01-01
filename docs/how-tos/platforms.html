@@ -123,9 +123,10 @@
 <p>Use <code>%%%</code> instead of <code>%%</code> in projects of <a href="https://github.com/portable-scala/sbt-crossproject">sbt-crossproject</a>:</p>
 <pre class="code"><code class="language-scala"><span class="k">lazy</span> <span class="k">val</span> messages = crossProject(<span class="t">JVMPlatform</span>, <span class="t">JSPlatform</span>, <span class="t">NativePlatform</span>)
   .settings(
+    resolvers += <span class="t">Resolver</span>.sonatypeCentralSnapshots,
     libraryDependencies ++= <span class="t">Seq</span>(
-      <span class="s">&quot;com.github.plokhotnyuk.jsoniter-scala&quot;</span> %%% <span class="s">&quot;jsoniter-scala-core&quot;</span> % <span class="s">&quot;2.46.0&quot;</span>,
-      <span class="s">&quot;com.github.plokhotnyuk.jsoniter-scala&quot;</span> %%% <span class="s">&quot;jsoniter-scala-macros&quot;</span> % <span class="s">&quot;2.46.0&quot;</span> % <span class="s">&quot;compile-internal&quot;</span>
+      <span class="s">&quot;com.github.plokhotnyuk.jsoniter-scala&quot;</span> %%% <span class="s">&quot;jsoniter-scala-core&quot;</span> % <span class="s">&quot;2.46.0-SNAPSHOT&quot;</span>,
+      <span class="s">&quot;com.github.plokhotnyuk.jsoniter-scala&quot;</span> %%% <span class="s">&quot;jsoniter-scala-macros&quot;</span> % <span class="s">&quot;2.46.0-SNAPSHOT&quot;</span> % <span class="s">&quot;compile-internal&quot;</span>
     )
   )</code></pre>
 <p>Versions of plugins are in <a href="../reference/modules.html#platforms">the reference</a>.</p>
