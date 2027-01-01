@@ -36,7 +36,8 @@ println(writeToString(Attachment("hi.txt", "Hello".getBytes)))
 
 - `decodeValue` reads one value. `default` is a value to return for JSON `null`
 - `encodeValue` writes one value
-- `nullValue` is an initial value for variables, and usually is `null`, or `0` for numbers
+- `nullValue` is an initial value for variables, and usually is `null`, or `0` for numbers. Return an empty value for
+  collections and options, because it's used when their fields are missing
 
 Derived codecs find `base64Codec` in the scope by its type.
 

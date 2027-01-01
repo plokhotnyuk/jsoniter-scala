@@ -74,9 +74,10 @@ trait JsonValueCodec[@sp A] extends Serializable {
 
   /**
     * Returns the initial value of variables for fields of type `A` in generated codecs. It is passed to `decodeValue`
-    * as `default`.
+    * as `default`, and is the result for missing fields that aren't required and have no default value.
     *
-    * Return `null` for reference types, and `0` or `false` for primitive types.
+    * Return an empty value for collections and optional values, because they aren't required by default, `0` or `false`
+    * for primitive types, and `null` for other types.
     */
   def nullValue: A
 }
