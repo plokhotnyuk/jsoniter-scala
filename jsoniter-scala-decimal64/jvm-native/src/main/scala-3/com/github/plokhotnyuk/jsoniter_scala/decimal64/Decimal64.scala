@@ -458,26 +458,28 @@ object Decimal64 extends Decimal64Units {
     */
   def fromFloatLiteral(x: Float): Decimal64 = {
     val absX = Math.abs(x.toDouble)
-    if (absX == 0.0 || !(absX <= 3.4028234663852886E38)) fromAnyDouble(x.toDouble, 6) // RoundingMode.HALF_EVEN
+    val bits = java.lang.Double.doubleToRawLongBits(absX)
+    if (!(absX >= 1.1754943508222875E-38 && absX <= 3.4028234663852886E38)) fromAnyFloatLiteral(x)
     else {
       val sign = (java.lang.Float.floatToRawIntBits(x) & 0x80000000).toLong << 32
-      // Scales to 6 digits, or less by 1, see comments in `fromDouble`. Only one number of up to 6 digits can be rounded to normal
-      // floats, and 9 digits are always enough
-      var k = 5 - Math.multiplyHigh(java.lang.Double.doubleToRawLongBits(absX) - 0x3FEE8DB800000000L, 1233L).toInt
-      if (absX < 1.1754943508222875E-38) k -= 5 // less digits can be enough for subnormal floats
-      var m = 0
-      while ({
-        val j = (k << 1) + 128
-        val pow10 = preciseDoublePow10s(j & 254)
-        val p = absX * pow10
-        m = p.toInt
-        val r = productError(absX, pow10, p) + preciseDoublePow10s(j & 254 | 1) * absX + (p - m.toDouble)
-        if (r > 0.5 || r == 0.5 && (m & 1) != 0) m += 1
-        val f = positiveToFloat(m.toLong, 64 - k << 1)
-        k += 1
-        f.toDouble != absX
-      }) ()
-      pack(sign, m.toLong, 399 - k)
+      // Scales to 9 digits, or less by 1, see comments in `fromDouble`. They are always enough, and the shortest number is in the
+      // interval of scaled numbers that are rounded to `x`. All floats were checked to have the required precision here
+      val k = 8 - Math.multiplyHigh(bits - 0x3FEE8DB800000000L, 1233L).toInt
+      val j = (k << 1) + 128
+      val pow10 = preciseDoublePow10s(j & 254)
+      val p = absX * pow10
+      val q = p.toLong
+      val r = productError(absX, pow10, p) + preciseDoublePow10s(j & 254 | 1) * absX + (p - q.toDouble)
+      // The scaled half of the distance to the previous float, is corrected by 2^-44 or -2^-45 of it to include bounds of the
+      // interval for even significands only
+      val h = java.lang.Double.longBitsToDouble((bits - 1L & 0x7FF0000000000000L) - 0x17FFFFFFFFFFF00L - (bits >>> 20 & 512L)) * pow10
+      val above = (r + h).toLong
+      val max = q + above
+      val width = (h - r).toLong + above // has a multiple of 10^n if the remainder of `max / 10^n` isn't greater
+      val q3 = max * 274877907L >>> 38
+      if (max - q3 * 1000L <= width) packInput(sign, q3, 401 - k)
+      else if ((bits & 0xFFFFFFFFFFFFFL) == 0L) fromAnyFloatLiteral(x) // the distance to the next float is greater for powers of 2
+      else toLongFloatLiteral(sign, q, r, max, width, k)
     }
   }
 
@@ -1579,6 +1581,47 @@ object Decimal64 extends Decimal64Units {
       }
     }
     z
+  }
+
+  // Drops up to 2 digits of the number that is scaled to 9 digits
+  private def toLongFloatLiteral(sign: Long, q: Long, r: Double, max: Long, width: Long, k: Int): Long = {
+    // All numbers that are divisible by 100 are divisible by 10 too, so the sum of masks gives the number of digits to drop
+    val q1 = max * 1717986919L >>> 34
+    val q2 = max * 171798692L >>> 34
+    val mask1 = width - (max - q1 * 10L) >> 63
+    val mask2 = width - (max - q2 * 100L) >> 63
+    val masks = (mask1 + mask2).toInt
+    // An even number that is close to the result, so the distance to it is rounded half to even as the result should be
+    val m = (((max - q1 & mask1) + q1 - q2 & mask2) + q2) & -2L
+    val d = Math.rint(((q - powerOf10(masks + 2) * m).toDouble + r) * preciseDoublePow10s(124 - (masks << 1)))
+    ((400L - k + masks) << 53) + (d.toLong + m) + sign
+  }
+
+  // Supports any numbers, including zeros, non-finite and subnormal ones, and powers of 2
+  @noinline
+  private def fromAnyFloatLiteral(x: Float): Long = {
+    val absX = Math.abs(x.toDouble)
+    if (absX == 0.0 || !(absX <= 3.4028234663852886E38)) fromAnyDouble(x.toDouble, 6) // RoundingMode.HALF_EVEN
+    else {
+      val sign = (java.lang.Float.floatToRawIntBits(x) & 0x80000000).toLong << 32
+      // Scales to 6 digits, or less by 1, see comments in `fromDouble`. Only one number of up to 6 digits can be rounded to normal
+      // floats, and 9 digits are always enough
+      var k = 5 - Math.multiplyHigh(java.lang.Double.doubleToRawLongBits(absX) - 0x3FEE8DB800000000L, 1233L).toInt
+      if (absX < 1.1754943508222875E-38) k -= 5 // less digits can be enough for subnormal floats
+      var m = 0
+      while ({
+        val j = (k << 1) + 128
+        val pow10 = preciseDoublePow10s(j & 254)
+        val p = absX * pow10
+        m = p.toInt
+        val r = productError(absX, pow10, p) + preciseDoublePow10s(j & 254 | 1) * absX + (p - m.toDouble)
+        if (r > 0.5 || r == 0.5 && (m & 1) != 0) m += 1
+        val f = positiveToFloat(m.toLong, 64 - k << 1)
+        k += 1
+        f.toDouble != absX
+      }) ()
+      pack(sign, m.toLong, 399 - k)
+    }
   }
 
   // Supports any numbers, including zeros, non-finite ones, and those that are close to ties
