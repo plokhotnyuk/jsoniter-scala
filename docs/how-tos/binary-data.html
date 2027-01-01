@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Use Base16 and Base64 for bytes - jsoniter-scala</title>
-<meta name="description" content="By default, an array of bytes is written as an array of numbers. Text is up to 3 times shorter.">
+<meta name="description" content="By default, an array of bytes is written as an array of numbers. For random bytes Base64 is 2.7 times shorter, and Base16 is 1.8 times shorter.">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../assets/style.css">
@@ -120,7 +120,8 @@
 </nav>
 <main id="content">
 <h1 id="use-base16-and-base64-for-bytes">Use Base16 and Base64 for bytes</h1>
-<p>By default, an array of bytes is written as an array of numbers. Text is up to 3 times shorter.</p>
+<p>By default, an array of bytes is written as an array of numbers. For random bytes Base64 is 2.7 times shorter, and Base16
+is 1.8 times shorter.</p>
 <pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
 <span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._</code></pre>
 <pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Bytes</span>(value: <span class="t">Array</span>[<span class="t">Byte</span>])

@@ -171,7 +171,8 @@ println(writeToString(account)(<span class="k">using</span> <span class="t">Json
 <h2 id="things-to-know">Things to know</h2>
 <ul>
 <li><code>makeCirceLike</code> accepts integers as <code>1.0</code>, <code>1e0</code>, or <code>&quot;1&quot;</code>, as circe does, so it parses them slower than <code>make</code>. Value
-classes are written as their values, not as objects.</li>
+classes are written as their values, not as objects. Times are <a href="circe.html#codecs">shorter</a>: <code>12:30</code> instead of
+<code>12:30:00</code>.</li>
 <li><code>makeOpenapiLike</code> methods allow recursive types, so untrusted input can cause a stack overflow for them. The ones with
 a discriminator name accept it in any position, that can overuse CPU for deeply nested objects.</li>
 </ul>

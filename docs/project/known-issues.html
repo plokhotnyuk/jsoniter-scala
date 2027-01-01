@@ -276,7 +276,8 @@ object calls the custom one, so both can call each other endlessly</li>
 </ul>
 <h3 id="codecs-of-opaque-types-arent-used-in-their-scope">Codecs of opaque types aren't used in their scope</h3>
 <p>Inside the object that defines <code>opaque type Cents = Long</code>, it is the same type as <code>Long</code>. A codec derived there uses the
-representation of <code>Long</code>, and ignores the implicit codec for <code>Cents</code> without a warning. Derive codecs outside of that object.</p>
+representation of <code>Long</code>, and ignores the implicit codec from the companion of <code>Cents</code> without a warning, until you import it. Derive
+codecs outside of that object.</p>
 <h3 id="constraints-of-opaque-types-arent-checked">Constraints of opaque types aren't checked</h3>
 <p>Codecs for types like <code>Int :| Positive</code> of <a href="https://github.com/Iltotore/iron">iron</a> are derived without validation, and
 without a warning, when an implicit codec isn't found. Add the <code>iron-jsoniter</code> dependency, and import its codecs:</p>
@@ -309,8 +310,8 @@ doesn't box sums:</p>
 <span class="c">// 20</span></code></pre>
 <p>Don't call <code>amounts.toArray.total</code>, because the conversion allocates more. Store numbers in arrays from the beginning.</p>
 <h3 id="the-compiler-crashes-for-the-alias-as-a-type-argument">The compiler crashes for the alias as a type argument</h3>
-<p>Scala 3.9 and later <a href="https://github.com/scala/scala3/issues/27930">crashes</a> when <code>Decimal64Of</code> is passed as <code>F[_]</code>. Pass
-<code>Decimal64.Of</code> instead: <code>new Repo[Decimal64.Of]</code>.</p>
+<p>Scala 3.9 and later <a href="https://github.com/scala/scala3/issues/27930">crashes</a> when <code>Decimal64Of</code> is passed as <code>F[_]</code> in
+types of class members, like <code>val repo = new Repo[Decimal64Of]</code>. Pass <code>Decimal64.Of</code> instead: <code>new Repo[Decimal64.Of]</code>.</p>
 
 <footer>
 <div class="siblings"><a href="../../docs/project/comparison.html"><small>Previous</small>Feature comparison</a><a href="../../docs/project/reporting.html"><small>Next</small>Report an issue</a></div>

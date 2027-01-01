@@ -180,7 +180,8 @@ checks of reserved values.</p>
 <h2 id="differences-from-option">Differences from Option</h2>
 <ul>
 <li>There are no <code>Some</code> and <code>None</code> for pattern matching: use <code>fold</code>, <code>isDefined</code>, or <code>collect</code></li>
-<li><code>toString</code> prints the stored value, like <code>-2147483648</code> for the empty <code>Opt[Int]</code>: use <code>x.fold(&quot;none&quot;)(_.toString)</code></li>
+<li><code>toString</code> prints the stored value, like <code>-2147483648</code> for the empty <code>Opt[Int]</code>, and throws <code>NullPointerException</code> for empty
+values of reference types: use <code>x.fold(&quot;none&quot;)(_.toString)</code></li>
 <li><code>map</code> returns the empty value for <code>null</code> results, and throws <code>IllegalArgumentException</code> for reserved values</li>
 <li>Elements of a new array are <code>0</code> or <code>false</code>, not empty: use <code>Array.fill(n)(Opt.empty[Int])</code></li>
 <li>Values are boxed in generic code, like <code>List[Opt[Int]]</code></li>

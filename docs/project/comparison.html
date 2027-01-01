@@ -131,8 +131,9 @@
 <tr class="same"><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM, Scala.js, Scala Native</td></tr>
 <tr><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>3. Older versions for 2.12 and 2.13</td></tr>
 <tr class="same"><th scope="row">Codecs</th><td>Derived in compile time</td><td>Derived in compile time</td></tr>
-<tr><th scope="row">Trees of JSON values</th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
-<tr><th scope="row">Huge arrays, element by element</th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes</td></tr>
+<tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
+<tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, by <code>Json.reader</code></td></tr>
+<tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, by <code>writeIterator</code></td></tr>
 <tr><th scope="row">Other formats</th><td>No</td><td>CBOR</td></tr>
 </tbody>
 <tbody>
@@ -158,6 +159,7 @@
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">JSON by default</th></tr>
 <tr class="same"><th scope="row">Missing field with a default value<small><code>{&quot;name&quot;:&quot;Ann&quot;}</code> for <code>Settings(name: String, theme: String = &quot;dark&quot;)</code></small></th><td><code>Settings(Ann,dark)</code></td><td><code>Settings(Ann,dark)</code></td></tr>
+<tr><th scope="row">Number with 40 digits<small><code>{&quot;n&quot;:1234567890123456789012345678901234567890}</code> for <code>BigInt</code>. Are the last digits the same?</small></th><td><code>Amount(1234567890123456789012345678901234567890)</code></td><td>Error</td></tr>
 <tr><th scope="row">Empty values<small><code>Order(1, None, Nil)</code></small></th><td><code>{&quot;id&quot;:1}</code></td><td><code>{&quot;id&quot;:1,&quot;note&quot;:[],&quot;tags&quot;:[]}</code></td></tr>
 <tr><th scope="row">Sealed trait<small><code>Card(&quot;42&quot;): Payment</code></small></th><td><code>{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td><td><code>{&quot;Card&quot;:{&quot;number&quot;:&quot;42&quot;}}</code></td></tr>
 <tr><th scope="row">Date and time<small><code>Event(Instant)</code></small></th><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td><td>Needs extra code</td></tr>
@@ -168,21 +170,25 @@
 <tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>By implicit values and annotations</td></tr>
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td>Not found</td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>@key</code></td></tr>
-<tr><th scope="row">Discriminator of sealed traits</th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>Adt<wbr>Encoding<wbr>Strategy.flat</code></td></tr>
+<tr><th scope="row">Discriminator of sealed traits<small>How the name of the class is written</small></th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>Adt<wbr>Encoding<wbr>Strategy.flat</code></td></tr>
+<tr class="same"><th scope="row">Default values for missing fields</th><td>Used by default</td><td>Used by default</td></tr>
+<tr class="same"><th scope="row">Errors for missing fields</th><td>Always</td><td>Always</td></tr>
+<tr class="same"><th scope="row">Errors for <code>null</code> instead of a string</th><td>Always</td><td>Always</td></tr>
 <tr><th scope="row">Errors for unknown fields</th><td>No by default. Option: <code>with<wbr>Skip<wbr>Unexpected<wbr>Fields</code></td><td>Not found</td></tr>
 <tr><th scope="row">Errors for duplicated fields</th><td>Yes by default. Option: <code>with<wbr>Check<wbr>Field<wbr>Duplication</code></td><td>Not found</td></tr>
 <tr><th scope="row">Writing of default and empty values</th><td><code>with<wbr>Transient<wbr>Default</code>, <code>with<wbr>Transient<wbr>Empty</code>, and <code>with<wbr>Transient<wbr>None</code></td><td><code>Derivation<wbr>Config.encode<wbr>Case<wbr>Class<wbr>Member<wbr>Default<wbr>Values</code></td></tr>
-<tr><th scope="row">Limits for big numbers</th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td><code>Decoding<wbr>Config.max<wbr>Number<wbr>Mantissa<wbr>Digits</code></td></tr>
+<tr><th scope="row">Limits for big numbers<small>Parsing of long numbers can take a lot of CPU time</small></th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td><code>Decoding<wbr>Config.max<wbr>Number<wbr>Mantissa<wbr>Digits</code></td></tr>
+<tr><th scope="row">Limits for collections<small>Protect from messages that take a lot of memory or CPU time</small></th><td><code>with<wbr>Map<wbr>Max<wbr>Insert<wbr>Number</code>, <code>with<wbr>Set<wbr>Max<wbr>Insert<wbr>Number</code>, and <code>with<wbr>Bit<wbr>Set<wbr>Value<wbr>Limit</code>, 1024 by default. No limit for others</td><td>Not found</td></tr>
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Runtime configuration</th></tr>
 <tr><th scope="row">Indentation</th><td><code>Writer<wbr>Config.with<wbr>Indention<wbr>Step</code></td><td><code>with<wbr>Pretty<wbr>Rendering</code></td></tr>
 <tr><th scope="row">Escaping of non-ASCII characters</th><td><code>Writer<wbr>Config.with<wbr>Escape<wbr>Unicode</code></td><td>Not found</td></tr>
 <tr><th scope="row">Errors for text after JSON</th><td>Yes by default. Option: <code>Reader<wbr>Config.with<wbr>Check<wbr>For<wbr>End<wbr>Of<wbr>Input</code></td><td>Yes by default. Option: <code>with<wbr>Prefix<wbr>Only</code></td></tr>
-<tr><th scope="row">Depth of nested values</th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code></td><td>Fixed limit</td></tr>
-<tr><th scope="row">Length of strings</th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td><code>Decoding<wbr>Config.max<wbr>String<wbr>Length</code>, that isn't checked for strings that fit in the buffer</td></tr>
-<tr><th scope="row">Sizes of buffers</th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td><code>Decoding<wbr>Config.initial<wbr>Charbuffer<wbr>Size</code> and <code>Encoding<wbr>Config.buffer<wbr>Size</code></td></tr>
-<tr><th scope="row">Details of errors</th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td>Not found</td></tr>
+<tr><th scope="row">Depth of nested values<small>Protects from overflow of the stack</small></th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code>, and too deep values of them overflow the stack</td><td>Fixed limit</td></tr>
+<tr><th scope="row">Length of strings<small>The biggest string that is accepted</small></th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td><code>Decoding<wbr>Config.max<wbr>String<wbr>Length</code>, that isn't checked for strings that fit in the buffer</td></tr>
+<tr><th scope="row">Sizes of buffers<small>Bigger buffers can be faster for big messages, smaller ones take less memory</small></th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td><code>Decoding<wbr>Config.initial<wbr>Charbuffer<wbr>Size</code> and <code>Encoding<wbr>Config.buffer<wbr>Size</code></td></tr>
+<tr><th scope="row">Details of errors<small>What is added to messages of errors, or removed from them</small></th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td>Not found</td></tr>
 </tbody>
 </table>
 <table class="versus" id="circe" data-title="circe">
@@ -195,8 +201,9 @@
 <tr class="same"><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM, Scala.js, Scala Native</td></tr>
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
 <tr class="same"><th scope="row">Codecs</th><td>Derived in compile time</td><td>Derived in compile time</td></tr>
-<tr><th scope="row">Trees of JSON values</th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Always</td></tr>
-<tr><th scope="row">Huge arrays, element by element</th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>With <a href="https://github.com/circe/circe-fs2">circe-fs2</a></td></tr>
+<tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Always</td></tr>
+<tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, with <a href="https://github.com/circe/circe-fs2">circe-fs2</a>. Each element is parsed to a tree first</td></tr>
+<tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Not found</td></tr>
 <tr><th scope="row">Other formats</th><td>No</td><td>YAML, with <a href="https://github.com/circe/circe-yaml">circe-yaml</a></td></tr>
 </tbody>
 <tbody>
@@ -222,6 +229,7 @@
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">JSON by default</th></tr>
 <tr><th scope="row">Missing field with a default value<small><code>{&quot;name&quot;:&quot;Ann&quot;}</code> for <code>Settings(name: String, theme: String = &quot;dark&quot;)</code></small></th><td><code>Settings(Ann,dark)</code></td><td>Error</td></tr>
+<tr class="same"><th scope="row">Number with 40 digits<small><code>{&quot;n&quot;:1234567890123456789012345678901234567890}</code> for <code>BigInt</code>. Are the last digits the same?</small></th><td><code>Amount(1234567890123456789012345678901234567890)</code></td><td><code>Amount(1234567890123456789012345678901234567890)</code></td></tr>
 <tr><th scope="row">Empty values<small><code>Order(1, None, Nil)</code></small></th><td><code>{&quot;id&quot;:1}</code></td><td><code>{&quot;id&quot;:1,&quot;note&quot;:null,&quot;tags&quot;:[]}</code></td></tr>
 <tr><th scope="row">Sealed trait<small><code>Card(&quot;42&quot;): Payment</code></small></th><td><code>{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td><td><code>{&quot;Card&quot;:{&quot;number&quot;:&quot;42&quot;}}</code></td></tr>
 <tr class="same"><th scope="row">Date and time<small><code>Event(Instant)</code></small></th><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td></tr>
@@ -232,21 +240,25 @@
 <tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>At runtime, by an implicit <code>Configuration</code></td></tr>
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>Configuration.with<wbr>Transform<wbr>Member<wbr>Names</code></td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>Codec.for<wbr>Product2</code>, and others with names of all fields</td></tr>
-<tr><th scope="row">Discriminator of sealed traits</th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>Configuration.with<wbr>Discriminator</code></td></tr>
+<tr><th scope="row">Discriminator of sealed traits<small>How the name of the class is written</small></th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>Configuration.with<wbr>Discriminator</code></td></tr>
+<tr><th scope="row">Default values for missing fields</th><td>Used by default</td><td>Not used by default. Option: <code>Configuration.with<wbr>Defaults</code></td></tr>
+<tr class="same"><th scope="row">Errors for missing fields</th><td>Always</td><td>Always</td></tr>
+<tr class="same"><th scope="row">Errors for <code>null</code> instead of a string</th><td>Always</td><td>Always</td></tr>
 <tr><th scope="row">Errors for unknown fields</th><td>No by default. Option: <code>with<wbr>Skip<wbr>Unexpected<wbr>Fields</code></td><td>No by default. Option: <code>Configuration.with<wbr>Strict<wbr>Decoding</code></td></tr>
 <tr><th scope="row">Errors for duplicated fields</th><td>Yes by default. Option: <code>with<wbr>Check<wbr>Field<wbr>Duplication</code></td><td>No by default. Option: <code>Jawn<wbr>Parser(allow<wbr>Duplicate<wbr>Keys = false)</code></td></tr>
 <tr><th scope="row">Writing of default and empty values</th><td><code>with<wbr>Transient<wbr>Default</code>, <code>with<wbr>Transient<wbr>Empty</code>, and <code>with<wbr>Transient<wbr>None</code></td><td><code>Printer.drop<wbr>Null<wbr>Values</code> for <code>null</code> only</td></tr>
-<tr><th scope="row">Limits for big numbers</th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td><code>Jawn<wbr>Parser(max<wbr>Value<wbr>Size)</code></td></tr>
+<tr><th scope="row">Limits for big numbers<small>Parsing of long numbers can take a lot of CPU time</small></th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td><code>Jawn<wbr>Parser(max<wbr>Value<wbr>Size)</code></td></tr>
+<tr><th scope="row">Limits for collections<small>Protect from messages that take a lot of memory or CPU time</small></th><td><code>with<wbr>Map<wbr>Max<wbr>Insert<wbr>Number</code>, <code>with<wbr>Set<wbr>Max<wbr>Insert<wbr>Number</code>, and <code>with<wbr>Bit<wbr>Set<wbr>Value<wbr>Limit</code>, 1024 by default. No limit for others</td><td>Not found</td></tr>
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Runtime configuration</th></tr>
 <tr><th scope="row">Indentation</th><td><code>Writer<wbr>Config.with<wbr>Indention<wbr>Step</code></td><td><code>Printer.indented</code></td></tr>
 <tr><th scope="row">Escaping of non-ASCII characters</th><td><code>Writer<wbr>Config.with<wbr>Escape<wbr>Unicode</code></td><td><code>Printer.escape<wbr>Non<wbr>Ascii</code></td></tr>
 <tr><th scope="row">Errors for text after JSON</th><td>Yes by default. Option: <code>Reader<wbr>Config.with<wbr>Check<wbr>For<wbr>End<wbr>Of<wbr>Input</code></td><td>Always</td></tr>
-<tr><th scope="row">Depth of nested values</th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code></td><td>Fixed limit</td></tr>
-<tr><th scope="row">Length of strings</th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td><code>Jawn<wbr>Parser(max<wbr>Value<wbr>Size)</code></td></tr>
-<tr><th scope="row">Sizes of buffers</th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td><code>Printer.predict<wbr>Size</code></td></tr>
-<tr><th scope="row">Details of errors</th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td>Not found</td></tr>
+<tr><th scope="row">Depth of nested values<small>Protects from overflow of the stack</small></th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code>, and too deep values of them overflow the stack</td><td>Fixed limit</td></tr>
+<tr><th scope="row">Length of strings<small>The biggest string that is accepted</small></th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td><code>Jawn<wbr>Parser(max<wbr>Value<wbr>Size)</code></td></tr>
+<tr><th scope="row">Sizes of buffers<small>Bigger buffers can be faster for big messages, smaller ones take less memory</small></th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td><code>Printer.predict<wbr>Size</code></td></tr>
+<tr><th scope="row">Details of errors<small>What is added to messages of errors, or removed from them</small></th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td>Not found</td></tr>
 </tbody>
 </table>
 <table class="versus" id="circe-jsoniter" data-title="circe with jsoniter-scala">
@@ -259,8 +271,9 @@
 <tr class="same"><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM, Scala.js, Scala Native</td></tr>
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
 <tr><th scope="row">Codecs</th><td>Derived in compile time</td><td>Derived in compile time by circe</td></tr>
-<tr><th scope="row">Trees of JSON values</th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Always</td></tr>
-<tr><th scope="row">Huge arrays, element by element</th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, each element as a tree</td></tr>
+<tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Always</td></tr>
+<tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, with <a href="../tutorials/streams.html">scan routines</a> of jsoniter-scala. Each element is parsed to a tree first</td></tr>
+<tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, from <code>Iterator</code> of trees</td></tr>
 <tr><th scope="row">Other formats</th><td>No</td><td>The same as for circe</td></tr>
 </tbody>
 <tbody>
@@ -286,6 +299,7 @@
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">JSON by default</th></tr>
 <tr><th scope="row">Missing field with a default value<small><code>{&quot;name&quot;:&quot;Ann&quot;}</code> for <code>Settings(name: String, theme: String = &quot;dark&quot;)</code></small></th><td><code>Settings(Ann,dark)</code></td><td>Error</td></tr>
+<tr class="same"><th scope="row">Number with 40 digits<small><code>{&quot;n&quot;:1234567890123456789012345678901234567890}</code> for <code>BigInt</code>. Are the last digits the same?</small></th><td><code>Amount(1234567890123456789012345678901234567890)</code></td><td><code>Amount(1234567890123456789012345678901234567890)</code></td></tr>
 <tr><th scope="row">Empty values<small><code>Order(1, None, Nil)</code></small></th><td><code>{&quot;id&quot;:1}</code></td><td><code>{&quot;id&quot;:1,&quot;note&quot;:null,&quot;tags&quot;:[]}</code></td></tr>
 <tr><th scope="row">Sealed trait<small><code>Card(&quot;42&quot;): Payment</code></small></th><td><code>{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td><td><code>{&quot;Card&quot;:{&quot;number&quot;:&quot;42&quot;}}</code></td></tr>
 <tr class="same"><th scope="row">Date and time<small><code>Event(Instant)</code></small></th><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td></tr>
@@ -296,21 +310,25 @@
 <tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>At runtime, by an implicit <code>Configuration</code></td></tr>
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>Configuration.with<wbr>Transform<wbr>Member<wbr>Names</code></td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>Codec.for<wbr>Product2</code>, and others with names of all fields</td></tr>
-<tr><th scope="row">Discriminator of sealed traits</th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>Configuration.with<wbr>Discriminator</code></td></tr>
+<tr><th scope="row">Discriminator of sealed traits<small>How the name of the class is written</small></th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>Configuration.with<wbr>Discriminator</code></td></tr>
+<tr><th scope="row">Default values for missing fields</th><td>Used by default</td><td>Not used by default. Option: <code>Configuration.with<wbr>Defaults</code></td></tr>
+<tr class="same"><th scope="row">Errors for missing fields</th><td>Always</td><td>Always</td></tr>
+<tr class="same"><th scope="row">Errors for <code>null</code> instead of a string</th><td>Always</td><td>Always</td></tr>
 <tr><th scope="row">Errors for unknown fields</th><td>No by default. Option: <code>with<wbr>Skip<wbr>Unexpected<wbr>Fields</code></td><td>No by default. Option: <code>Configuration.with<wbr>Strict<wbr>Decoding</code></td></tr>
 <tr><th scope="row">Errors for duplicated fields</th><td>Yes by default. Option: <code>with<wbr>Check<wbr>Field<wbr>Duplication</code></td><td>Not found</td></tr>
 <tr><th scope="row">Writing of default and empty values</th><td><code>with<wbr>Transient<wbr>Default</code>, <code>with<wbr>Transient<wbr>Empty</code>, and <code>with<wbr>Transient<wbr>None</code></td><td><code>doSerialize</code> of <code>json<wbr>Codec</code></td></tr>
-<tr><th scope="row">Limits for big numbers</th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td><code>numberParser</code> of <code>json<wbr>Codec</code></td></tr>
+<tr><th scope="row">Limits for big numbers<small>Parsing of long numbers can take a lot of CPU time</small></th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td><code>numberParser</code> of <code>json<wbr>Codec</code></td></tr>
+<tr><th scope="row">Limits for collections<small>Protect from messages that take a lot of memory or CPU time</small></th><td><code>with<wbr>Map<wbr>Max<wbr>Insert<wbr>Number</code>, <code>with<wbr>Set<wbr>Max<wbr>Insert<wbr>Number</code>, and <code>with<wbr>Bit<wbr>Set<wbr>Value<wbr>Limit</code>, 1024 by default. No limit for others</td><td>Not found</td></tr>
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Runtime configuration</th></tr>
 <tr class="same"><th scope="row">Indentation</th><td><code>Writer<wbr>Config.with<wbr>Indention<wbr>Step</code></td><td><code>Writer<wbr>Config.with<wbr>Indention<wbr>Step</code></td></tr>
 <tr class="same"><th scope="row">Escaping of non-ASCII characters</th><td><code>Writer<wbr>Config.with<wbr>Escape<wbr>Unicode</code></td><td><code>Writer<wbr>Config.with<wbr>Escape<wbr>Unicode</code></td></tr>
 <tr class="same"><th scope="row">Errors for text after JSON</th><td>Yes by default. Option: <code>Reader<wbr>Config.with<wbr>Check<wbr>For<wbr>End<wbr>Of<wbr>Input</code></td><td>Yes by default. Option: <code>Reader<wbr>Config.with<wbr>Check<wbr>For<wbr>End<wbr>Of<wbr>Input</code></td></tr>
-<tr><th scope="row">Depth of nested values</th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code></td><td><code>maxDepth</code> of <code>json<wbr>Codec</code></td></tr>
-<tr class="same"><th scope="row">Length of strings</th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td></tr>
-<tr class="same"><th scope="row">Sizes of buffers</th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td></tr>
-<tr class="same"><th scope="row">Details of errors</th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td></tr>
+<tr><th scope="row">Depth of nested values<small>Protects from overflow of the stack</small></th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code>, and too deep values of them overflow the stack</td><td><code>maxDepth</code> of <code>json<wbr>Codec</code></td></tr>
+<tr class="same"><th scope="row">Length of strings<small>The biggest string that is accepted</small></th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td></tr>
+<tr class="same"><th scope="row">Sizes of buffers<small>Bigger buffers can be faster for big messages, smaller ones take less memory</small></th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td></tr>
+<tr class="same"><th scope="row">Details of errors<small>What is added to messages of errors, or removed from them</small></th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td></tr>
 </tbody>
 </table>
 <table class="versus" id="fory-json-scala" data-title="fory-json-scala">
@@ -322,9 +340,10 @@
 <tr><th scope="row">Choose it for</th><td>Speed, strict parsing, and safe defaults</td><td>Projects that share data types with Java</td></tr>
 <tr><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM</td></tr>
 <tr><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.13, 3</td></tr>
-<tr><th scope="row">Codecs</th><td>Derived in compile time</td><td>Generated at runtime. In compile time for enums and sealed traits</td></tr>
-<tr><th scope="row">Trees of JSON values</th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
-<tr><th scope="row">Huge arrays, element by element</th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes</td></tr>
+<tr><th scope="row">Codecs</th><td>Derived in compile time</td><td>Generated at runtime. Macros only list cases of sealed traits and enums</td></tr>
+<tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
+<tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, by <code>newArrayStreamDecoder</code>. But <code>fromJson</code> reads the whole stream to memory</td></tr>
+<tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>No, the whole JSON is kept in memory before writing to a stream</td></tr>
 <tr><th scope="row">Other formats</th><td>No</td><td>Binary formats, with other modules of Apache Fory</td></tr>
 </tbody>
 <tbody>
@@ -350,8 +369,9 @@
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">JSON by default</th></tr>
 <tr class="same"><th scope="row">Missing field with a default value<small><code>{&quot;name&quot;:&quot;Ann&quot;}</code> for <code>Settings(name: String, theme: String = &quot;dark&quot;)</code></small></th><td><code>Settings(Ann,dark)</code></td><td><code>Settings(Ann,dark)</code></td></tr>
+<tr class="same"><th scope="row">Number with 40 digits<small><code>{&quot;n&quot;:1234567890123456789012345678901234567890}</code> for <code>BigInt</code>. Are the last digits the same?</small></th><td><code>Amount(1234567890123456789012345678901234567890)</code></td><td><code>Amount(1234567890123456789012345678901234567890)</code></td></tr>
 <tr><th scope="row">Empty values<small><code>Order(1, None, Nil)</code></small></th><td><code>{&quot;id&quot;:1}</code></td><td><code>{&quot;id&quot;:1,&quot;note&quot;:null,&quot;tags&quot;:[]}</code></td></tr>
-<tr><th scope="row">Sealed trait<small><code>Card(&quot;42&quot;): Payment</code></small></th><td><code>{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td><td>Needs extra code</td></tr>
+<tr><th scope="row">Sealed trait<small><code>Card(&quot;42&quot;): Payment</code></small></th><td><code>{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td><td><code>{&quot;Card&quot;:{&quot;number&quot;:&quot;42&quot;}}</code></td></tr>
 <tr class="same"><th scope="row">Date and time<small><code>Event(Instant)</code></small></th><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td></tr>
 <tr><th scope="row">Not a number<small><code>Ratio(Double.NaN)</code></small></th><td>Error</td><td><code>{&quot;x&quot;:&quot;NaN&quot;}</code></td></tr>
 </tbody>
@@ -360,21 +380,25 @@
 <tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>At runtime, by <code>ForyJsonBuilder</code> and annotations</td></tr>
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>with<wbr>Property<wbr>Naming<wbr>Strategy</code></td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>@Json<wbr>Property</code></td></tr>
-<tr><th scope="row">Discriminator of sealed traits</th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>@Json<wbr>Sub<wbr>Types</code></td></tr>
+<tr><th scope="row">Discriminator of sealed traits<small>How the name of the class is written</small></th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>@Json<wbr>Sub<wbr>Types</code></td></tr>
+<tr class="same"><th scope="row">Default values for missing fields</th><td>Used by default</td><td>Used by default</td></tr>
+<tr><th scope="row">Errors for missing fields</th><td>Always</td><td>No by default. Option: <code>fail<wbr>On<wbr>Missing<wbr>Required<wbr>Properties</code></td></tr>
+<tr><th scope="row">Errors for <code>null</code> instead of a string</th><td>Always</td><td>No by default. Option: <code>on<wbr>Null<wbr>Read(FAIL)</code>, also for options</td></tr>
 <tr><th scope="row">Errors for unknown fields</th><td>No by default. Option: <code>with<wbr>Skip<wbr>Unexpected<wbr>Fields</code></td><td>Not found</td></tr>
 <tr><th scope="row">Errors for duplicated fields</th><td>Yes by default. Option: <code>with<wbr>Check<wbr>Field<wbr>Duplication</code></td><td>No by default. Option: <code>fail<wbr>On<wbr>Duplicate<wbr>Properties</code></td></tr>
-<tr><th scope="row">Writing of default and empty values</th><td><code>with<wbr>Transient<wbr>Default</code>, <code>with<wbr>Transient<wbr>Empty</code>, and <code>with<wbr>Transient<wbr>None</code></td><td><code>default<wbr>Property<wbr>Inclusion</code></td></tr>
-<tr><th scope="row">Limits for big numbers</th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td>Fixed limit</td></tr>
+<tr><th scope="row">Writing of default and empty values</th><td><code>with<wbr>Transient<wbr>Default</code>, <code>with<wbr>Transient<wbr>Empty</code>, and <code>with<wbr>Transient<wbr>None</code></td><td><code>default<wbr>Property<wbr>Inclusion</code> for empty values, and <code>@Json<wbr>Include</code> for default ones</td></tr>
+<tr><th scope="row">Limits for big numbers<small>Parsing of long numbers can take a lot of CPU time</small></th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td>Fixed limit</td></tr>
+<tr><th scope="row">Limits for collections<small>Protect from messages that take a lot of memory or CPU time</small></th><td><code>with<wbr>Map<wbr>Max<wbr>Insert<wbr>Number</code>, <code>with<wbr>Set<wbr>Max<wbr>Insert<wbr>Number</code>, and <code>with<wbr>Bit<wbr>Set<wbr>Value<wbr>Limit</code>, 1024 by default. No limit for others</td><td><code>with<wbr>Max<wbr>Graph<wbr>Memory<wbr>Bytes</code> for all parsed objects, 128 MB by default</td></tr>
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Runtime configuration</th></tr>
 <tr><th scope="row">Indentation</th><td><code>Writer<wbr>Config.with<wbr>Indention<wbr>Step</code></td><td><code>to<wbr>Pretty<wbr>Json</code></td></tr>
 <tr><th scope="row">Escaping of non-ASCII characters</th><td><code>Writer<wbr>Config.with<wbr>Escape<wbr>Unicode</code></td><td><code>escape<wbr>Non<wbr>Ascii</code></td></tr>
 <tr><th scope="row">Errors for text after JSON</th><td>Yes by default. Option: <code>Reader<wbr>Config.with<wbr>Check<wbr>For<wbr>End<wbr>Of<wbr>Input</code></td><td>Always</td></tr>
-<tr><th scope="row">Depth of nested values</th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code></td><td><code>max<wbr>Depth</code>, 20 by default</td></tr>
-<tr><th scope="row">Length of strings</th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
-<tr><th scope="row">Sizes of buffers</th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td><code>with<wbr>Buffer<wbr>Size<wbr>Limit<wbr>Bytes</code></td></tr>
-<tr><th scope="row">Details of errors</th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td>Not found</td></tr>
+<tr><th scope="row">Depth of nested values<small>Protects from overflow of the stack</small></th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code>, and too deep values of them overflow the stack</td><td><code>max<wbr>Depth</code>, 20 by default</td></tr>
+<tr><th scope="row">Length of strings<small>The biggest string that is accepted</small></th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
+<tr><th scope="row">Sizes of buffers<small>Bigger buffers can be faster for big messages, smaller ones take less memory</small></th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td><code>with<wbr>Buffer<wbr>Size<wbr>Limit<wbr>Bytes</code></td></tr>
+<tr><th scope="row">Details of errors<small>What is added to messages of errors, or removed from them</small></th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td>Not found</td></tr>
 </tbody>
 </table>
 <table class="versus" id="jackson-module-scala" data-title="jackson-module-scala">
@@ -387,8 +411,9 @@
 <tr><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM</td></tr>
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
 <tr><th scope="row">Codecs</th><td>Derived in compile time</td><td>Reflection at runtime</td></tr>
-<tr><th scope="row">Trees of JSON values</th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
-<tr><th scope="row">Huge arrays, element by element</th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes</td></tr>
+<tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
+<tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, by <code>readValues</code></td></tr>
+<tr class="same"><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, from <code>Iterator</code></td></tr>
 <tr><th scope="row">Other formats</th><td>No</td><td>YAML, XML, CBOR, CSV, Avro, Protobuf, and more</td></tr>
 </tbody>
 <tbody>
@@ -414,6 +439,7 @@
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">JSON by default</th></tr>
 <tr class="same"><th scope="row">Missing field with a default value<small><code>{&quot;name&quot;:&quot;Ann&quot;}</code> for <code>Settings(name: String, theme: String = &quot;dark&quot;)</code></small></th><td><code>Settings(Ann,dark)</code></td><td><code>Settings(Ann,dark)</code></td></tr>
+<tr class="same"><th scope="row">Number with 40 digits<small><code>{&quot;n&quot;:1234567890123456789012345678901234567890}</code> for <code>BigInt</code>. Are the last digits the same?</small></th><td><code>Amount(1234567890123456789012345678901234567890)</code></td><td><code>Amount(1234567890123456789012345678901234567890)</code></td></tr>
 <tr><th scope="row">Empty values<small><code>Order(1, None, Nil)</code></small></th><td><code>{&quot;id&quot;:1}</code></td><td><code>{&quot;id&quot;:1,&quot;note&quot;:null,&quot;tags&quot;:[]}</code></td></tr>
 <tr><th scope="row">Sealed trait<small><code>Card(&quot;42&quot;): Payment</code></small></th><td><code>{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td><td>Needs extra code</td></tr>
 <tr class="same"><th scope="row">Date and time<small><code>Event(Instant)</code></small></th><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td></tr>
@@ -424,21 +450,25 @@
 <tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>At runtime, by <code>JsonMapper.builder()</code> and annotations</td></tr>
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>Property<wbr>Naming<wbr>Strategies</code></td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>@Json<wbr>Property</code></td></tr>
-<tr><th scope="row">Discriminator of sealed traits</th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>@Json<wbr>Type<wbr>Info</code></td></tr>
+<tr><th scope="row">Discriminator of sealed traits<small>How the name of the class is written</small></th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>@Json<wbr>Type<wbr>Info</code>, with <code>@Json<wbr>Sub<wbr>Types</code> for reading by short names</td></tr>
+<tr class="same"><th scope="row">Default values for missing fields</th><td>Used by default</td><td>Used by default</td></tr>
+<tr><th scope="row">Errors for missing fields</th><td>Always</td><td>No by default. Option: <code>FAIL_ON_MISSING_CREATOR_PROPERTIES</code>, also for fields with default values</td></tr>
+<tr><th scope="row">Errors for <code>null</code> instead of a string</th><td>Always</td><td>No by default. Option: <code>FAIL_ON_NULL_CREATOR_PROPERTIES</code></td></tr>
 <tr><th scope="row">Errors for unknown fields</th><td>No by default. Option: <code>with<wbr>Skip<wbr>Unexpected<wbr>Fields</code></td><td>No by default. Option: <code>FAIL_ON_UNKNOWN_PROPERTIES</code></td></tr>
 <tr><th scope="row">Errors for duplicated fields</th><td>Yes by default. Option: <code>with<wbr>Check<wbr>Field<wbr>Duplication</code></td><td>No by default. Option: <code>STRICT_DUPLICATE_DETECTION</code></td></tr>
-<tr><th scope="row">Writing of default and empty values</th><td><code>with<wbr>Transient<wbr>Default</code>, <code>with<wbr>Transient<wbr>Empty</code>, and <code>with<wbr>Transient<wbr>None</code></td><td><code>@Json<wbr>Include</code></td></tr>
-<tr><th scope="row">Limits for big numbers</th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td><code>Stream<wbr>Read<wbr>Constraints.max<wbr>Number<wbr>Length</code></td></tr>
+<tr><th scope="row">Writing of default and empty values</th><td><code>with<wbr>Transient<wbr>Default</code>, <code>with<wbr>Transient<wbr>Empty</code>, and <code>with<wbr>Transient<wbr>None</code></td><td><code>@Json<wbr>Include</code> for empty values only</td></tr>
+<tr><th scope="row">Limits for big numbers<small>Parsing of long numbers can take a lot of CPU time</small></th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td><code>Stream<wbr>Read<wbr>Constraints.max<wbr>Number<wbr>Length</code></td></tr>
+<tr><th scope="row">Limits for collections<small>Protect from messages that take a lot of memory or CPU time</small></th><td><code>with<wbr>Map<wbr>Max<wbr>Insert<wbr>Number</code>, <code>with<wbr>Set<wbr>Max<wbr>Insert<wbr>Number</code>, and <code>with<wbr>Bit<wbr>Set<wbr>Value<wbr>Limit</code>, 1024 by default. No limit for others</td><td><code>Stream<wbr>Read<wbr>Constraints.max<wbr>Token<wbr>Count</code> for the whole message, no limit by default</td></tr>
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Runtime configuration</th></tr>
 <tr><th scope="row">Indentation</th><td><code>Writer<wbr>Config.with<wbr>Indention<wbr>Step</code></td><td><code>INDENT_OUTPUT</code></td></tr>
 <tr><th scope="row">Escaping of non-ASCII characters</th><td><code>Writer<wbr>Config.with<wbr>Escape<wbr>Unicode</code></td><td><code>ESCAPE_NON_ASCII</code></td></tr>
 <tr><th scope="row">Errors for text after JSON</th><td>Yes by default. Option: <code>Reader<wbr>Config.with<wbr>Check<wbr>For<wbr>End<wbr>Of<wbr>Input</code></td><td>Yes by default. Option: <code>FAIL_ON_TRAILING_TOKENS</code></td></tr>
-<tr><th scope="row">Depth of nested values</th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code></td><td><code>Stream<wbr>Read<wbr>Constraints.max<wbr>Nesting<wbr>Depth</code>, 500 by default</td></tr>
-<tr><th scope="row">Length of strings</th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td><code>Stream<wbr>Read<wbr>Constraints.max<wbr>String<wbr>Length</code></td></tr>
-<tr><th scope="row">Sizes of buffers</th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
-<tr><th scope="row">Details of errors</th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td><code>INCLUDE_SOURCE_IN_LOCATION</code></td></tr>
+<tr><th scope="row">Depth of nested values<small>Protects from overflow of the stack</small></th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code>, and too deep values of them overflow the stack</td><td><code>Stream<wbr>Read<wbr>Constraints.max<wbr>Nesting<wbr>Depth</code>, 500 by default</td></tr>
+<tr><th scope="row">Length of strings<small>The biggest string that is accepted</small></th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td><code>Stream<wbr>Read<wbr>Constraints.max<wbr>String<wbr>Length</code>, 100000000 by default</td></tr>
+<tr><th scope="row">Sizes of buffers<small>Bigger buffers can be faster for big messages, smaller ones take less memory</small></th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
+<tr><th scope="row">Details of errors<small>What is added to messages of errors, or removed from them</small></th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td><code>INCLUDE_SOURCE_IN_LOCATION</code></td></tr>
 </tbody>
 </table>
 <table class="versus" id="json4s-jackson" data-title="json4s-jackson">
@@ -451,8 +481,9 @@
 <tr><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM</td></tr>
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
 <tr><th scope="row">Codecs</th><td>Derived in compile time</td><td>Reflection at runtime</td></tr>
-<tr><th scope="row">Trees of JSON values</th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Always</td></tr>
-<tr><th scope="row">Huge arrays, element by element</th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Not documented</td></tr>
+<tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Always</td></tr>
+<tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Not found</td></tr>
+<tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, by <code>JsonWriter.streaming</code>. Each element is converted to a tree first</td></tr>
 <tr><th scope="row">Other formats</th><td>No</td><td>XML</td></tr>
 </tbody>
 <tbody>
@@ -478,6 +509,7 @@
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">JSON by default</th></tr>
 <tr class="same"><th scope="row">Missing field with a default value<small><code>{&quot;name&quot;:&quot;Ann&quot;}</code> for <code>Settings(name: String, theme: String = &quot;dark&quot;)</code></small></th><td><code>Settings(Ann,dark)</code></td><td><code>Settings(Ann,dark)</code></td></tr>
+<tr class="same"><th scope="row">Number with 40 digits<small><code>{&quot;n&quot;:1234567890123456789012345678901234567890}</code> for <code>BigInt</code>. Are the last digits the same?</small></th><td><code>Amount(1234567890123456789012345678901234567890)</code></td><td><code>Amount(1234567890123456789012345678901234567890)</code></td></tr>
 <tr><th scope="row">Empty values<small><code>Order(1, None, Nil)</code></small></th><td><code>{&quot;id&quot;:1}</code></td><td><code>{&quot;id&quot;:1,&quot;tags&quot;:[]}</code></td></tr>
 <tr><th scope="row">Sealed trait<small><code>Card(&quot;42&quot;): Payment</code></small></th><td><code>{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td><td>Needs extra code</td></tr>
 <tr><th scope="row">Date and time<small><code>Event(Instant)</code></small></th><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td><td>Needs extra code</td></tr>
@@ -488,21 +520,25 @@
 <tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>At runtime, by an implicit <code>Formats</code></td></tr>
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>snakize<wbr>Keys</code>, <code>camelize<wbr>Keys</code>, and others for trees</td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>Field<wbr>Serializer.rename<wbr>From</code> and <code>Field<wbr>Serializer.rename<wbr>To</code></td></tr>
-<tr><th scope="row">Discriminator of sealed traits</th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>Short<wbr>Type<wbr>Hints</code> or <code>Full<wbr>Type<wbr>Hints</code></td></tr>
+<tr><th scope="row">Discriminator of sealed traits<small>How the name of the class is written</small></th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>Short<wbr>Type<wbr>Hints</code> or <code>Full<wbr>Type<wbr>Hints</code></td></tr>
+<tr class="same"><th scope="row">Default values for missing fields</th><td>Used by default</td><td>Used by default</td></tr>
+<tr class="same"><th scope="row">Errors for missing fields</th><td>Always</td><td>Always</td></tr>
+<tr><th scope="row">Errors for <code>null</code> instead of a string</th><td>Always</td><td>No by default. Option: <code>Formats.disallow<wbr>Null</code></td></tr>
 <tr><th scope="row">Errors for unknown fields</th><td>No by default. Option: <code>with<wbr>Skip<wbr>Unexpected<wbr>Fields</code></td><td>No by default. Option: <code>Formats.with<wbr>Strict<wbr>Field<wbr>Deserialization</code> with <code>Field<wbr>Serializer</code> for the class</td></tr>
 <tr><th scope="row">Errors for duplicated fields</th><td>Yes by default. Option: <code>with<wbr>Check<wbr>Field<wbr>Duplication</code></td><td>Always</td></tr>
 <tr><th scope="row">Writing of default and empty values</th><td><code>with<wbr>Transient<wbr>Default</code>, <code>with<wbr>Transient<wbr>Empty</code>, and <code>with<wbr>Transient<wbr>None</code></td><td><code>Formats.with<wbr>Empty<wbr>Value<wbr>Strategy</code></td></tr>
-<tr><th scope="row">Limits for big numbers</th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td>Options of Jackson, by <code>mapper</code></td></tr>
+<tr><th scope="row">Limits for big numbers<small>Parsing of long numbers can take a lot of CPU time</small></th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td>Options of Jackson, by <code>mapper</code></td></tr>
+<tr><th scope="row">Limits for collections<small>Protect from messages that take a lot of memory or CPU time</small></th><td><code>with<wbr>Map<wbr>Max<wbr>Insert<wbr>Number</code>, <code>with<wbr>Set<wbr>Max<wbr>Insert<wbr>Number</code>, and <code>with<wbr>Bit<wbr>Set<wbr>Value<wbr>Limit</code>, 1024 by default. No limit for others</td><td>Options of Jackson, by <code>mapper</code></td></tr>
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Runtime configuration</th></tr>
 <tr><th scope="row">Indentation</th><td><code>Writer<wbr>Config.with<wbr>Indention<wbr>Step</code></td><td><code>pretty</code></td></tr>
 <tr><th scope="row">Escaping of non-ASCII characters</th><td><code>Writer<wbr>Config.with<wbr>Escape<wbr>Unicode</code></td><td>Options of Jackson, by <code>mapper</code></td></tr>
 <tr><th scope="row">Errors for text after JSON</th><td>Yes by default. Option: <code>Reader<wbr>Config.with<wbr>Check<wbr>For<wbr>End<wbr>Of<wbr>Input</code></td><td>No by default. Option: <code>FAIL_ON_TRAILING_TOKENS</code> of Jackson, by <code>mapper</code></td></tr>
-<tr><th scope="row">Depth of nested values</th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code></td><td>Options of Jackson, by <code>mapper</code></td></tr>
-<tr><th scope="row">Length of strings</th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td>Options of Jackson, by <code>mapper</code></td></tr>
-<tr><th scope="row">Sizes of buffers</th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
-<tr><th scope="row">Details of errors</th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td>Options of Jackson, by <code>mapper</code></td></tr>
+<tr><th scope="row">Depth of nested values<small>Protects from overflow of the stack</small></th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code>, and too deep values of them overflow the stack</td><td>Options of Jackson, by <code>mapper</code></td></tr>
+<tr><th scope="row">Length of strings<small>The biggest string that is accepted</small></th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td>Options of Jackson, by <code>mapper</code></td></tr>
+<tr><th scope="row">Sizes of buffers<small>Bigger buffers can be faster for big messages, smaller ones take less memory</small></th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
+<tr><th scope="row">Details of errors<small>What is added to messages of errors, or removed from them</small></th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td>Options of Jackson, by <code>mapper</code></td></tr>
 </tbody>
 </table>
 <table class="versus" id="json4s-native" data-title="json4s-native">
@@ -515,8 +551,9 @@
 <tr><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM</td></tr>
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
 <tr><th scope="row">Codecs</th><td>Derived in compile time</td><td>Reflection at runtime</td></tr>
-<tr><th scope="row">Trees of JSON values</th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Always</td></tr>
-<tr><th scope="row">Huge arrays, element by element</th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>With a low-level pull parser</td></tr>
+<tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Always</td></tr>
+<tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Not found. The pull parser keeps the whole text in memory</td></tr>
+<tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, by <code>JsonWriter.streaming</code>. Each element is converted to a tree first</td></tr>
 <tr><th scope="row">Other formats</th><td>No</td><td>XML</td></tr>
 </tbody>
 <tbody>
@@ -537,11 +574,12 @@
 <tr class="section"><th colspan="3" scope="rowgroup">Attacks</th></tr>
 <tr><th scope="row">200,000 digits for <code>BigInt</code></th><td>Error</td><td>Accepted</td></tr>
 <tr class="same"><th scope="row">Huge exponent for <code>BigInt</code><small><code>{&quot;n&quot;:1e1000000}</code></small></th><td>Error</td><td>Error</td></tr>
-<tr><th scope="row">100,000 nested arrays in an unknown field</th><td>Skipped safely</td><td><code>StackOverflowError</code></td></tr>
+<tr><th scope="row">100,000 nested arrays in an unknown field</th><td>Skipped safely</td><td><strong class="overflow">StackOverflowError</strong></td></tr>
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">JSON by default</th></tr>
 <tr class="same"><th scope="row">Missing field with a default value<small><code>{&quot;name&quot;:&quot;Ann&quot;}</code> for <code>Settings(name: String, theme: String = &quot;dark&quot;)</code></small></th><td><code>Settings(Ann,dark)</code></td><td><code>Settings(Ann,dark)</code></td></tr>
+<tr class="same"><th scope="row">Number with 40 digits<small><code>{&quot;n&quot;:1234567890123456789012345678901234567890}</code> for <code>BigInt</code>. Are the last digits the same?</small></th><td><code>Amount(1234567890123456789012345678901234567890)</code></td><td><code>Amount(1234567890123456789012345678901234567890)</code></td></tr>
 <tr><th scope="row">Empty values<small><code>Order(1, None, Nil)</code></small></th><td><code>{&quot;id&quot;:1}</code></td><td><code>{&quot;id&quot;:1,&quot;tags&quot;:[]}</code></td></tr>
 <tr><th scope="row">Sealed trait<small><code>Card(&quot;42&quot;): Payment</code></small></th><td><code>{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td><td>Needs extra code</td></tr>
 <tr><th scope="row">Date and time<small><code>Event(Instant)</code></small></th><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td><td>Needs extra code</td></tr>
@@ -552,21 +590,25 @@
 <tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>At runtime, by an implicit <code>Formats</code></td></tr>
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>snakize<wbr>Keys</code>, <code>camelize<wbr>Keys</code>, and others for trees</td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>Field<wbr>Serializer.rename<wbr>From</code> and <code>Field<wbr>Serializer.rename<wbr>To</code></td></tr>
-<tr><th scope="row">Discriminator of sealed traits</th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>Short<wbr>Type<wbr>Hints</code> or <code>Full<wbr>Type<wbr>Hints</code></td></tr>
+<tr><th scope="row">Discriminator of sealed traits<small>How the name of the class is written</small></th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>Short<wbr>Type<wbr>Hints</code> or <code>Full<wbr>Type<wbr>Hints</code></td></tr>
+<tr class="same"><th scope="row">Default values for missing fields</th><td>Used by default</td><td>Used by default</td></tr>
+<tr class="same"><th scope="row">Errors for missing fields</th><td>Always</td><td>Always</td></tr>
+<tr><th scope="row">Errors for <code>null</code> instead of a string</th><td>Always</td><td>No by default. Option: <code>Formats.disallow<wbr>Null</code></td></tr>
 <tr><th scope="row">Errors for unknown fields</th><td>No by default. Option: <code>with<wbr>Skip<wbr>Unexpected<wbr>Fields</code></td><td>No by default. Option: <code>Formats.with<wbr>Strict<wbr>Field<wbr>Deserialization</code> with <code>Field<wbr>Serializer</code> for the class</td></tr>
 <tr><th scope="row">Errors for duplicated fields</th><td>Yes by default. Option: <code>with<wbr>Check<wbr>Field<wbr>Duplication</code></td><td>Always</td></tr>
 <tr><th scope="row">Writing of default and empty values</th><td><code>with<wbr>Transient<wbr>Default</code>, <code>with<wbr>Transient<wbr>Empty</code>, and <code>with<wbr>Transient<wbr>None</code></td><td><code>Formats.with<wbr>Empty<wbr>Value<wbr>Strategy</code></td></tr>
-<tr><th scope="row">Limits for big numbers</th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td>Not found</td></tr>
+<tr><th scope="row">Limits for big numbers<small>Parsing of long numbers can take a lot of CPU time</small></th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td>Not found</td></tr>
+<tr><th scope="row">Limits for collections<small>Protect from messages that take a lot of memory or CPU time</small></th><td><code>with<wbr>Map<wbr>Max<wbr>Insert<wbr>Number</code>, <code>with<wbr>Set<wbr>Max<wbr>Insert<wbr>Number</code>, and <code>with<wbr>Bit<wbr>Set<wbr>Value<wbr>Limit</code>, 1024 by default. No limit for others</td><td>Not found</td></tr>
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Runtime configuration</th></tr>
 <tr><th scope="row">Indentation</th><td><code>Writer<wbr>Config.with<wbr>Indention<wbr>Step</code></td><td><code>pretty</code></td></tr>
 <tr><th scope="row">Escaping of non-ASCII characters</th><td><code>Writer<wbr>Config.with<wbr>Escape<wbr>Unicode</code></td><td><code>Formats.with<wbr>Escape<wbr>Unicode</code></td></tr>
 <tr><th scope="row">Errors for text after JSON</th><td>Yes by default. Option: <code>Reader<wbr>Config.with<wbr>Check<wbr>For<wbr>End<wbr>Of<wbr>Input</code></td><td>Always</td></tr>
-<tr><th scope="row">Depth of nested values</th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code></td><td>Not found</td></tr>
-<tr><th scope="row">Length of strings</th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
-<tr><th scope="row">Sizes of buffers</th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
-<tr><th scope="row">Details of errors</th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td>Not found</td></tr>
+<tr><th scope="row">Depth of nested values<small>Protects from overflow of the stack</small></th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code>, and too deep values of them overflow the stack</td><td>Not found</td></tr>
+<tr><th scope="row">Length of strings<small>The biggest string that is accepted</small></th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
+<tr><th scope="row">Sizes of buffers<small>Bigger buffers can be faster for big messages, smaller ones take less memory</small></th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
+<tr><th scope="row">Details of errors<small>What is added to messages of errors, or removed from them</small></th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td>Not found</td></tr>
 </tbody>
 </table>
 <table class="versus" id="play-json" data-title="play-json">
@@ -579,8 +621,9 @@
 <tr><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM, Scala.js. Scala Native in milestones</td></tr>
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
 <tr class="same"><th scope="row">Codecs</th><td>Derived in compile time</td><td>Derived in compile time</td></tr>
-<tr><th scope="row">Trees of JSON values</th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Always</td></tr>
-<tr><th scope="row">Huge arrays, element by element</th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Not documented</td></tr>
+<tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Always</td></tr>
+<tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Not found</td></tr>
+<tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Not found</td></tr>
 <tr class="same"><th scope="row">Other formats</th><td>No</td><td>No</td></tr>
 </tbody>
 <tbody>
@@ -606,6 +649,7 @@
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">JSON by default</th></tr>
 <tr class="same"><th scope="row">Missing field with a default value<small><code>{&quot;name&quot;:&quot;Ann&quot;}</code> for <code>Settings(name: String, theme: String = &quot;dark&quot;)</code></small></th><td><code>Settings(Ann,dark)</code></td><td><code>Settings(Ann,dark)</code></td></tr>
+<tr><th scope="row">Number with 40 digits<small><code>{&quot;n&quot;:1234567890123456789012345678901234567890}</code> for <code>BigInt</code>. Are the last digits the same?</small></th><td><code>Amount(1234567890123456789012345678901234567890)</code></td><td><code>Amount(1234567890123456789012345678901235000000)</code></td></tr>
 <tr><th scope="row">Empty values<small><code>Order(1, None, Nil)</code></small></th><td><code>{&quot;id&quot;:1}</code></td><td><code>{&quot;id&quot;:1,&quot;tags&quot;:[]}</code></td></tr>
 <tr><th scope="row">Sealed trait<small><code>Card(&quot;42&quot;): Payment</code></small></th><td><code>{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td><td><code>{&quot;number&quot;:&quot;42&quot;,&quot;_type&quot;:&quot;com.github.plokhotnyuk.jsoniter_scala.docs.Card&quot;}</code></td></tr>
 <tr class="same"><th scope="row">Date and time<small><code>Event(Instant)</code></small></th><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td></tr>
@@ -616,21 +660,25 @@
 <tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>By an implicit <code>JsonConfiguration</code>, and by macro options in compile time</td></tr>
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>Json<wbr>Configuration.naming</code></td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>Js<wbr>Path</code> with names of all fields</td></tr>
-<tr><th scope="row">Discriminator of sealed traits</th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>Json<wbr>Configuration.discriminator</code> and <code>Json<wbr>Configuration.type<wbr>Naming</code></td></tr>
+<tr><th scope="row">Discriminator of sealed traits<small>How the name of the class is written</small></th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>Json<wbr>Configuration.discriminator</code> and <code>Json<wbr>Configuration.type<wbr>Naming</code></td></tr>
+<tr class="same"><th scope="row">Default values for missing fields</th><td>Used by default</td><td>Used by default</td></tr>
+<tr class="same"><th scope="row">Errors for missing fields</th><td>Always</td><td>Always</td></tr>
+<tr class="same"><th scope="row">Errors for <code>null</code> instead of a string</th><td>Always</td><td>Always</td></tr>
 <tr><th scope="row">Errors for unknown fields</th><td>No by default. Option: <code>with<wbr>Skip<wbr>Unexpected<wbr>Fields</code></td><td>Not found</td></tr>
 <tr><th scope="row">Errors for duplicated fields</th><td>Yes by default. Option: <code>with<wbr>Check<wbr>Field<wbr>Duplication</code></td><td>Not found</td></tr>
 <tr><th scope="row">Writing of default and empty values</th><td><code>with<wbr>Transient<wbr>Default</code>, <code>with<wbr>Transient<wbr>Empty</code>, and <code>with<wbr>Transient<wbr>None</code></td><td><code>Option<wbr>Handlers</code> for <code>None</code></td></tr>
-<tr><th scope="row">Limits for big numbers</th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td>System properties, like <code>Json<wbr>Config.digits<wbr>Limit<wbr>Property</code></td></tr>
+<tr><th scope="row">Limits for big numbers<small>Parsing of long numbers can take a lot of CPU time</small></th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td>System properties, like <code>Json<wbr>Config.digits<wbr>Limit<wbr>Property</code></td></tr>
+<tr><th scope="row">Limits for collections<small>Protect from messages that take a lot of memory or CPU time</small></th><td><code>with<wbr>Map<wbr>Max<wbr>Insert<wbr>Number</code>, <code>with<wbr>Set<wbr>Max<wbr>Insert<wbr>Number</code>, and <code>with<wbr>Bit<wbr>Set<wbr>Value<wbr>Limit</code>, 1024 by default. No limit for others</td><td>Not found</td></tr>
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Runtime configuration</th></tr>
 <tr><th scope="row">Indentation</th><td><code>Writer<wbr>Config.with<wbr>Indention<wbr>Step</code></td><td><code>Json.pretty<wbr>Print</code></td></tr>
 <tr><th scope="row">Escaping of non-ASCII characters</th><td><code>Writer<wbr>Config.with<wbr>Escape<wbr>Unicode</code></td><td><code>Json.ascii<wbr>Stringify</code></td></tr>
 <tr><th scope="row">Errors for text after JSON</th><td>Yes by default. Option: <code>Reader<wbr>Config.with<wbr>Check<wbr>For<wbr>End<wbr>Of<wbr>Input</code></td><td>Always</td></tr>
-<tr><th scope="row">Depth of nested values</th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code></td><td>Fixed limit</td></tr>
-<tr><th scope="row">Length of strings</th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
-<tr><th scope="row">Sizes of buffers</th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
-<tr><th scope="row">Details of errors</th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td>Not found</td></tr>
+<tr><th scope="row">Depth of nested values<small>Protects from overflow of the stack</small></th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code>, and too deep values of them overflow the stack</td><td>Fixed limit</td></tr>
+<tr><th scope="row">Length of strings<small>The biggest string that is accepted</small></th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td>Fixed limit</td></tr>
+<tr><th scope="row">Sizes of buffers<small>Bigger buffers can be faster for big messages, smaller ones take less memory</small></th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
+<tr><th scope="row">Details of errors<small>What is added to messages of errors, or removed from them</small></th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td>Not found</td></tr>
 </tbody>
 </table>
 <table class="versus" id="play-json-jsoniter" data-title="play-json with jsoniter-scala">
@@ -640,11 +688,12 @@
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Basics</th></tr>
 <tr><th scope="row">Choose it for</th><td>Speed, strict parsing, and safe defaults</td><td>Existing code with play-json, that should be faster after a small change</td></tr>
-<tr><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM, Scala.js</td></tr>
+<tr><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM, Scala.js. It is published to <a href="https://evolution.jfrog.io/artifactory/public">its own repository</a> only</td></tr>
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
 <tr><th scope="row">Codecs</th><td>Derived in compile time</td><td>Derived in compile time by play-json</td></tr>
-<tr><th scope="row">Trees of JSON values</th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Always</td></tr>
-<tr><th scope="row">Huge arrays, element by element</th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, each element as a tree</td></tr>
+<tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Always</td></tr>
+<tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, with <a href="../tutorials/streams.html">scan routines</a> of jsoniter-scala. Each element is parsed to a tree first</td></tr>
+<tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, from <code>Iterator</code> of trees</td></tr>
 <tr class="same"><th scope="row">Other formats</th><td>No</td><td>No</td></tr>
 </tbody>
 <tbody>
@@ -665,11 +714,12 @@
 <tr class="section"><th colspan="3" scope="rowgroup">Attacks</th></tr>
 <tr class="same"><th scope="row">200,000 digits for <code>BigInt</code></th><td>Error</td><td>Error</td></tr>
 <tr class="same"><th scope="row">Huge exponent for <code>BigInt</code><small><code>{&quot;n&quot;:1e1000000}</code></small></th><td>Error</td><td>Error</td></tr>
-<tr><th scope="row">100,000 nested arrays in an unknown field</th><td>Skipped safely</td><td><code>StackOverflowError</code></td></tr>
+<tr><th scope="row">100,000 nested arrays in an unknown field</th><td>Skipped safely</td><td><strong class="overflow">StackOverflowError</strong></td></tr>
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">JSON by default</th></tr>
 <tr class="same"><th scope="row">Missing field with a default value<small><code>{&quot;name&quot;:&quot;Ann&quot;}</code> for <code>Settings(name: String, theme: String = &quot;dark&quot;)</code></small></th><td><code>Settings(Ann,dark)</code></td><td><code>Settings(Ann,dark)</code></td></tr>
+<tr><th scope="row">Number with 40 digits<small><code>{&quot;n&quot;:1234567890123456789012345678901234567890}</code> for <code>BigInt</code>. Are the last digits the same?</small></th><td><code>Amount(1234567890123456789012345678901234567890)</code></td><td><code>Amount(1234567890123456789012345678901235000000)</code></td></tr>
 <tr><th scope="row">Empty values<small><code>Order(1, None, Nil)</code></small></th><td><code>{&quot;id&quot;:1}</code></td><td><code>{&quot;id&quot;:1,&quot;tags&quot;:[]}</code></td></tr>
 <tr><th scope="row">Sealed trait<small><code>Card(&quot;42&quot;): Payment</code></small></th><td><code>{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td><td><code>{&quot;number&quot;:&quot;42&quot;,&quot;_type&quot;:&quot;com.github.plokhotnyuk.jsoniter_scala.docs.Card&quot;}</code></td></tr>
 <tr class="same"><th scope="row">Date and time<small><code>Event(Instant)</code></small></th><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td></tr>
@@ -680,21 +730,25 @@
 <tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>By an implicit <code>JsonConfiguration</code>, and by macro options in compile time</td></tr>
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>Json<wbr>Configuration.naming</code></td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>Js<wbr>Path</code> with names of all fields</td></tr>
-<tr><th scope="row">Discriminator of sealed traits</th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>Json<wbr>Configuration.discriminator</code> and <code>Json<wbr>Configuration.type<wbr>Naming</code></td></tr>
+<tr><th scope="row">Discriminator of sealed traits<small>How the name of the class is written</small></th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>Json<wbr>Configuration.discriminator</code> and <code>Json<wbr>Configuration.type<wbr>Naming</code></td></tr>
+<tr class="same"><th scope="row">Default values for missing fields</th><td>Used by default</td><td>Used by default</td></tr>
+<tr class="same"><th scope="row">Errors for missing fields</th><td>Always</td><td>Always</td></tr>
+<tr class="same"><th scope="row">Errors for <code>null</code> instead of a string</th><td>Always</td><td>Always</td></tr>
 <tr><th scope="row">Errors for unknown fields</th><td>No by default. Option: <code>with<wbr>Skip<wbr>Unexpected<wbr>Fields</code></td><td>Not found</td></tr>
 <tr><th scope="row">Errors for duplicated fields</th><td>Yes by default. Option: <code>with<wbr>Check<wbr>Field<wbr>Duplication</code></td><td>Not found</td></tr>
 <tr><th scope="row">Writing of default and empty values</th><td><code>with<wbr>Transient<wbr>Default</code>, <code>with<wbr>Transient<wbr>Empty</code>, and <code>with<wbr>Transient<wbr>None</code></td><td><code>Option<wbr>Handlers</code> for <code>None</code></td></tr>
-<tr><th scope="row">Limits for big numbers</th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td>Fixed limit</td></tr>
+<tr><th scope="row">Limits for big numbers<small>Parsing of long numbers can take a lot of CPU time</small></th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td>Fixed limit</td></tr>
+<tr><th scope="row">Limits for collections<small>Protect from messages that take a lot of memory or CPU time</small></th><td><code>with<wbr>Map<wbr>Max<wbr>Insert<wbr>Number</code>, <code>with<wbr>Set<wbr>Max<wbr>Insert<wbr>Number</code>, and <code>with<wbr>Bit<wbr>Set<wbr>Value<wbr>Limit</code>, 1024 by default. No limit for others</td><td>Not found</td></tr>
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Runtime configuration</th></tr>
 <tr class="same"><th scope="row">Indentation</th><td><code>Writer<wbr>Config.with<wbr>Indention<wbr>Step</code></td><td><code>Writer<wbr>Config.with<wbr>Indention<wbr>Step</code></td></tr>
 <tr class="same"><th scope="row">Escaping of non-ASCII characters</th><td><code>Writer<wbr>Config.with<wbr>Escape<wbr>Unicode</code></td><td><code>Writer<wbr>Config.with<wbr>Escape<wbr>Unicode</code></td></tr>
 <tr class="same"><th scope="row">Errors for text after JSON</th><td>Yes by default. Option: <code>Reader<wbr>Config.with<wbr>Check<wbr>For<wbr>End<wbr>Of<wbr>Input</code></td><td>Yes by default. Option: <code>Reader<wbr>Config.with<wbr>Check<wbr>For<wbr>End<wbr>Of<wbr>Input</code></td></tr>
-<tr><th scope="row">Depth of nested values</th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code></td><td>Not found</td></tr>
-<tr class="same"><th scope="row">Length of strings</th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td></tr>
-<tr class="same"><th scope="row">Sizes of buffers</th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td></tr>
-<tr class="same"><th scope="row">Details of errors</th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td></tr>
+<tr><th scope="row">Depth of nested values<small>Protects from overflow of the stack</small></th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code>, and too deep values of them overflow the stack</td><td>Not found</td></tr>
+<tr class="same"><th scope="row">Length of strings<small>The biggest string that is accepted</small></th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td></tr>
+<tr class="same"><th scope="row">Sizes of buffers<small>Bigger buffers can be faster for big messages, smaller ones take less memory</small></th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td></tr>
+<tr class="same"><th scope="row">Details of errors<small>What is added to messages of errors, or removed from them</small></th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td></tr>
 </tbody>
 </table>
 <table class="versus" id="smithy4s-json" data-title="smithy4s-json">
@@ -707,8 +761,9 @@
 <tr><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM, Scala.js. Scala Native for Scala 3</td></tr>
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
 <tr><th scope="row">Codecs</th><td>Derived in compile time</td><td>Built at runtime when they are initialized, from schemas that are generated from Smithy models</td></tr>
-<tr><th scope="row">Trees of JSON values</th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
-<tr><th scope="row">Huge arrays, element by element</th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Its codecs work with routines of jsoniter-scala</td></tr>
+<tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
+<tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, with <a href="../tutorials/streams.html">scan routines</a> of jsoniter-scala</td></tr>
+<tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, from <code>Iterator</code> by jsoniter-scala</td></tr>
 <tr><th scope="row">Other formats</th><td>No</td><td>XML, Protobuf, and URL-encoded forms</td></tr>
 </tbody>
 <tbody>
@@ -734,6 +789,7 @@
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">JSON by default</th></tr>
 <tr class="same"><th scope="row">Missing field with a default value<small><code>{&quot;name&quot;:&quot;Ann&quot;}</code> for <code>Settings(name: String, theme: String = &quot;dark&quot;)</code></small></th><td><code>Settings(Ann,dark)</code></td><td><code>Settings(Ann,dark)</code></td></tr>
+<tr class="same"><th scope="row">Number with 40 digits<small><code>{&quot;n&quot;:1234567890123456789012345678901234567890}</code> for <code>BigInt</code>. Are the last digits the same?</small></th><td><code>Amount(1234567890123456789012345678901234567890)</code></td><td><code>Amount(1234567890123456789012345678901234567890)</code></td></tr>
 <tr><th scope="row">Empty values<small><code>Order(1, None, Nil)</code></small></th><td><code>{&quot;id&quot;:1}</code></td><td><code>{&quot;id&quot;:1,&quot;tags&quot;:[]}</code></td></tr>
 <tr><th scope="row">Sealed trait<small><code>Card(&quot;42&quot;): Payment</code></small></th><td><code>{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td><td><code>{&quot;Card&quot;:{&quot;number&quot;:&quot;42&quot;}}</code></td></tr>
 <tr><th scope="row">Date and time<small><code>Event(Instant)</code></small></th><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td><td><code>{&quot;at&quot;:1798720245}</code></td></tr>
@@ -744,21 +800,25 @@
 <tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>By traits in Smithy models</td></tr>
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td>Not found</td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>@json<wbr>Name</code></td></tr>
-<tr><th scope="row">Discriminator of sealed traits</th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>@discriminated</code> and <code>@untagged</code></td></tr>
+<tr><th scope="row">Discriminator of sealed traits<small>How the name of the class is written</small></th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>@discriminated</code> and <code>@untagged</code></td></tr>
+<tr class="same"><th scope="row">Default values for missing fields</th><td>Used by default</td><td>Used by default</td></tr>
+<tr class="same"><th scope="row">Errors for missing fields</th><td>Always</td><td>Always</td></tr>
+<tr class="same"><th scope="row">Errors for <code>null</code> instead of a string</th><td>Always</td><td>Always</td></tr>
 <tr><th scope="row">Errors for unknown fields</th><td>No by default. Option: <code>with<wbr>Skip<wbr>Unexpected<wbr>Fields</code></td><td>Not found</td></tr>
 <tr><th scope="row">Errors for duplicated fields</th><td>Yes by default. Option: <code>with<wbr>Check<wbr>Field<wbr>Duplication</code></td><td>Not found</td></tr>
 <tr><th scope="row">Writing of default and empty values</th><td><code>with<wbr>Transient<wbr>Default</code>, <code>with<wbr>Transient<wbr>Empty</code>, and <code>with<wbr>Transient<wbr>None</code></td><td><code>Jsoniter<wbr>Codec<wbr>Compiler.with<wbr>Field<wbr>Filter</code></td></tr>
-<tr><th scope="row">Limits for big numbers</th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td>Fixed limit</td></tr>
+<tr><th scope="row">Limits for big numbers<small>Parsing of long numbers can take a lot of CPU time</small></th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td>Fixed limit</td></tr>
+<tr><th scope="row">Limits for collections<small>Protect from messages that take a lot of memory or CPU time</small></th><td><code>with<wbr>Map<wbr>Max<wbr>Insert<wbr>Number</code>, <code>with<wbr>Set<wbr>Max<wbr>Insert<wbr>Number</code>, and <code>with<wbr>Bit<wbr>Set<wbr>Value<wbr>Limit</code>, 1024 by default. No limit for others</td><td><code>Jsoniter<wbr>Codec<wbr>Compiler.with<wbr>Max<wbr>Arity</code>, 1024 by default</td></tr>
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Runtime configuration</th></tr>
 <tr class="same"><th scope="row">Indentation</th><td><code>Writer<wbr>Config.with<wbr>Indention<wbr>Step</code></td><td><code>Writer<wbr>Config.with<wbr>Indention<wbr>Step</code></td></tr>
 <tr class="same"><th scope="row">Escaping of non-ASCII characters</th><td><code>Writer<wbr>Config.with<wbr>Escape<wbr>Unicode</code></td><td><code>Writer<wbr>Config.with<wbr>Escape<wbr>Unicode</code></td></tr>
 <tr><th scope="row">Errors for text after JSON</th><td>Yes by default. Option: <code>Reader<wbr>Config.with<wbr>Check<wbr>For<wbr>End<wbr>Of<wbr>Input</code></td><td>No by default. Option: <code>Reader<wbr>Config.with<wbr>Check<wbr>For<wbr>End<wbr>Of<wbr>Input</code></td></tr>
-<tr><th scope="row">Depth of nested values</th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code></td><td>Not found</td></tr>
-<tr class="same"><th scope="row">Length of strings</th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td></tr>
-<tr class="same"><th scope="row">Sizes of buffers</th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td></tr>
-<tr class="same"><th scope="row">Details of errors</th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td></tr>
+<tr><th scope="row">Depth of nested values<small>Protects from overflow of the stack</small></th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code>, and too deep values of them overflow the stack</td><td>Not found</td></tr>
+<tr class="same"><th scope="row">Length of strings<small>The biggest string that is accepted</small></th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td></tr>
+<tr class="same"><th scope="row">Sizes of buffers<small>Bigger buffers can be faster for big messages, smaller ones take less memory</small></th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td></tr>
+<tr class="same"><th scope="row">Details of errors<small>What is added to messages of errors, or removed from them</small></th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td></tr>
 </tbody>
 </table>
 <table class="versus" id="spray-json" data-title="spray-json">
@@ -771,8 +831,9 @@
 <tr><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM</td></tr>
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
 <tr><th scope="row">Codecs</th><td>Derived in compile time</td><td>A line of code for each class, like <code>jsonFormat2(User.apply)</code></td></tr>
-<tr><th scope="row">Trees of JSON values</th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Always</td></tr>
-<tr><th scope="row">Huge arrays, element by element</th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Not documented</td></tr>
+<tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Always</td></tr>
+<tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Not found</td></tr>
+<tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Not found</td></tr>
 <tr class="same"><th scope="row">Other formats</th><td>No</td><td>No</td></tr>
 </tbody>
 <tbody>
@@ -798,6 +859,7 @@
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">JSON by default</th></tr>
 <tr><th scope="row">Missing field with a default value<small><code>{&quot;name&quot;:&quot;Ann&quot;}</code> for <code>Settings(name: String, theme: String = &quot;dark&quot;)</code></small></th><td><code>Settings(Ann,dark)</code></td><td>Error</td></tr>
+<tr class="same"><th scope="row">Number with 40 digits<small><code>{&quot;n&quot;:1234567890123456789012345678901234567890}</code> for <code>BigInt</code>. Are the last digits the same?</small></th><td><code>Amount(1234567890123456789012345678901234567890)</code></td><td><code>Amount(1234567890123456789012345678901234567890)</code></td></tr>
 <tr><th scope="row">Empty values<small><code>Order(1, None, Nil)</code></small></th><td><code>{&quot;id&quot;:1}</code></td><td><code>{&quot;id&quot;:1,&quot;tags&quot;:[]}</code></td></tr>
 <tr><th scope="row">Sealed trait<small><code>Card(&quot;42&quot;): Payment</code></small></th><td><code>{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td><td>Needs extra code</td></tr>
 <tr><th scope="row">Date and time<small><code>Event(Instant)</code></small></th><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td><td>Needs extra code</td></tr>
@@ -808,21 +870,25 @@
 <tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>At runtime, by arguments of <code>jsonFormat</code></td></tr>
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>extract<wbr>Field<wbr>Names</code>, that can be overridden</td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>json<wbr>Format</code> with names of all fields</td></tr>
-<tr><th scope="row">Discriminator of sealed traits</th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td>Not found</td></tr>
+<tr><th scope="row">Discriminator of sealed traits<small>How the name of the class is written</small></th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td>Not found</td></tr>
+<tr><th scope="row">Default values for missing fields</th><td>Used by default</td><td>Not found</td></tr>
+<tr class="same"><th scope="row">Errors for missing fields</th><td>Always</td><td>Always</td></tr>
+<tr class="same"><th scope="row">Errors for <code>null</code> instead of a string</th><td>Always</td><td>Always</td></tr>
 <tr><th scope="row">Errors for unknown fields</th><td>No by default. Option: <code>with<wbr>Skip<wbr>Unexpected<wbr>Fields</code></td><td>Not found</td></tr>
 <tr><th scope="row">Errors for duplicated fields</th><td>Yes by default. Option: <code>with<wbr>Check<wbr>Field<wbr>Duplication</code></td><td>Not found</td></tr>
 <tr><th scope="row">Writing of default and empty values</th><td><code>with<wbr>Transient<wbr>Default</code>, <code>with<wbr>Transient<wbr>Empty</code>, and <code>with<wbr>Transient<wbr>None</code></td><td><code>Null<wbr>Options</code> for <code>None</code></td></tr>
-<tr><th scope="row">Limits for big numbers</th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td><code>Json<wbr>Parser<wbr>Settings.with<wbr>Max<wbr>Number<wbr>Characters</code></td></tr>
+<tr><th scope="row">Limits for big numbers<small>Parsing of long numbers can take a lot of CPU time</small></th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td><code>Json<wbr>Parser<wbr>Settings.with<wbr>Max<wbr>Number<wbr>Characters</code></td></tr>
+<tr><th scope="row">Limits for collections<small>Protect from messages that take a lot of memory or CPU time</small></th><td><code>with<wbr>Map<wbr>Max<wbr>Insert<wbr>Number</code>, <code>with<wbr>Set<wbr>Max<wbr>Insert<wbr>Number</code>, and <code>with<wbr>Bit<wbr>Set<wbr>Value<wbr>Limit</code>, 1024 by default. No limit for others</td><td>Not found</td></tr>
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Runtime configuration</th></tr>
 <tr><th scope="row">Indentation</th><td><code>Writer<wbr>Config.with<wbr>Indention<wbr>Step</code></td><td><code>pretty<wbr>Print</code></td></tr>
 <tr><th scope="row">Escaping of non-ASCII characters</th><td><code>Writer<wbr>Config.with<wbr>Escape<wbr>Unicode</code></td><td>Not found</td></tr>
 <tr><th scope="row">Errors for text after JSON</th><td>Yes by default. Option: <code>Reader<wbr>Config.with<wbr>Check<wbr>For<wbr>End<wbr>Of<wbr>Input</code></td><td>Always</td></tr>
-<tr><th scope="row">Depth of nested values</th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code></td><td><code>Json<wbr>Parser<wbr>Settings.with<wbr>Max<wbr>Depth</code>, 1000 by default</td></tr>
-<tr><th scope="row">Length of strings</th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
-<tr><th scope="row">Sizes of buffers</th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
-<tr><th scope="row">Details of errors</th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td>Not found</td></tr>
+<tr><th scope="row">Depth of nested values<small>Protects from overflow of the stack</small></th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code>, and too deep values of them overflow the stack</td><td><code>Json<wbr>Parser<wbr>Settings.with<wbr>Max<wbr>Depth</code>, 1000 by default</td></tr>
+<tr><th scope="row">Length of strings<small>The biggest string that is accepted</small></th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
+<tr><th scope="row">Sizes of buffers<small>Bigger buffers can be faster for big messages, smaller ones take less memory</small></th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
+<tr><th scope="row">Details of errors<small>What is added to messages of errors, or removed from them</small></th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td>Not found</td></tr>
 </tbody>
 </table>
 <table class="versus" id="upickle" data-title="uPickle">
@@ -835,8 +901,9 @@
 <tr class="same"><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM, Scala.js, Scala Native</td></tr>
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
 <tr class="same"><th scope="row">Codecs</th><td>Derived in compile time</td><td>Derived in compile time</td></tr>
-<tr><th scope="row">Trees of JSON values</th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
-<tr><th scope="row">Huge arrays, element by element</th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Not documented</td></tr>
+<tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
+<tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Only with your own <code>Visitor</code></td></tr>
+<tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, from <code>Iterable</code> that calculates elements when they are needed</td></tr>
 <tr><th scope="row">Other formats</th><td>No</td><td>MessagePack</td></tr>
 </tbody>
 <tbody>
@@ -862,6 +929,7 @@
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">JSON by default</th></tr>
 <tr class="same"><th scope="row">Missing field with a default value<small><code>{&quot;name&quot;:&quot;Ann&quot;}</code> for <code>Settings(name: String, theme: String = &quot;dark&quot;)</code></small></th><td><code>Settings(Ann,dark)</code></td><td><code>Settings(Ann,dark)</code></td></tr>
+<tr class="same"><th scope="row">Number with 40 digits<small><code>{&quot;n&quot;:1234567890123456789012345678901234567890}</code> for <code>BigInt</code>. Are the last digits the same?</small></th><td><code>Amount(1234567890123456789012345678901234567890)</code></td><td><code>Amount(1234567890123456789012345678901234567890)</code></td></tr>
 <tr><th scope="row">Empty values<small><code>Order(1, None, Nil)</code></small></th><td><code>{&quot;id&quot;:1}</code></td><td><code>{&quot;id&quot;:1,&quot;note&quot;:null,&quot;tags&quot;:[]}</code></td></tr>
 <tr><th scope="row">Sealed trait<small><code>Card(&quot;42&quot;): Payment</code></small></th><td><code>{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td><td><code>{&quot;$type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td></tr>
 <tr><th scope="row">Date and time<small><code>Event(Instant)</code></small></th><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td><td>Needs extra code</td></tr>
@@ -872,21 +940,25 @@
 <tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>In your own object instead of <code>upickle.default</code>, and by annotations</td></tr>
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>object<wbr>Attribute<wbr>Key<wbr>Read<wbr>Map</code> and <code>object<wbr>Attribute<wbr>Key<wbr>Write<wbr>Map</code></td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>@key</code></td></tr>
-<tr><th scope="row">Discriminator of sealed traits</th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>tag<wbr>Name</code></td></tr>
+<tr><th scope="row">Discriminator of sealed traits<small>How the name of the class is written</small></th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>tag<wbr>Name</code></td></tr>
+<tr class="same"><th scope="row">Default values for missing fields</th><td>Used by default</td><td>Used by default</td></tr>
+<tr class="same"><th scope="row">Errors for missing fields</th><td>Always</td><td>Always</td></tr>
+<tr><th scope="row">Errors for <code>null</code> instead of a string</th><td>Always</td><td>Not found</td></tr>
 <tr><th scope="row">Errors for unknown fields</th><td>No by default. Option: <code>with<wbr>Skip<wbr>Unexpected<wbr>Fields</code></td><td>No by default. Option: <code>allow<wbr>Unknown<wbr>Keys</code></td></tr>
 <tr><th scope="row">Errors for duplicated fields</th><td>Yes by default. Option: <code>with<wbr>Check<wbr>Field<wbr>Duplication</code></td><td>Not found</td></tr>
 <tr><th scope="row">Writing of default and empty values</th><td><code>with<wbr>Transient<wbr>Default</code>, <code>with<wbr>Transient<wbr>Empty</code>, and <code>with<wbr>Transient<wbr>None</code></td><td><code>serialize<wbr>Defaults</code></td></tr>
-<tr><th scope="row">Limits for big numbers</th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td>Not found</td></tr>
+<tr><th scope="row">Limits for big numbers<small>Parsing of long numbers can take a lot of CPU time</small></th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td>Not found</td></tr>
+<tr><th scope="row">Limits for collections<small>Protect from messages that take a lot of memory or CPU time</small></th><td><code>with<wbr>Map<wbr>Max<wbr>Insert<wbr>Number</code>, <code>with<wbr>Set<wbr>Max<wbr>Insert<wbr>Number</code>, and <code>with<wbr>Bit<wbr>Set<wbr>Value<wbr>Limit</code>, 1024 by default. No limit for others</td><td>Not found</td></tr>
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Runtime configuration</th></tr>
 <tr><th scope="row">Indentation</th><td><code>Writer<wbr>Config.with<wbr>Indention<wbr>Step</code></td><td><code>indent</code> of <code>write</code></td></tr>
 <tr><th scope="row">Escaping of non-ASCII characters</th><td><code>Writer<wbr>Config.with<wbr>Escape<wbr>Unicode</code></td><td><code>escapeUnicode</code> of <code>write</code></td></tr>
 <tr><th scope="row">Errors for text after JSON</th><td>Yes by default. Option: <code>Reader<wbr>Config.with<wbr>Check<wbr>For<wbr>End<wbr>Of<wbr>Input</code></td><td>Always</td></tr>
-<tr><th scope="row">Depth of nested values</th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code></td><td>Not found</td></tr>
-<tr><th scope="row">Length of strings</th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
-<tr><th scope="row">Sizes of buffers</th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
-<tr><th scope="row">Details of errors</th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td><code>trace</code> of <code>read</code></td></tr>
+<tr><th scope="row">Depth of nested values<small>Protects from overflow of the stack</small></th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code>, and too deep values of them overflow the stack</td><td>Not found</td></tr>
+<tr><th scope="row">Length of strings<small>The biggest string that is accepted</small></th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
+<tr><th scope="row">Sizes of buffers<small>Bigger buffers can be faster for big messages, smaller ones take less memory</small></th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
+<tr><th scope="row">Details of errors<small>What is added to messages of errors, or removed from them</small></th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td><code>trace</code> of <code>read</code> for the path, that is added by default</td></tr>
 </tbody>
 </table>
 <table class="versus" id="weepickle" data-title="weePickle">
@@ -899,8 +971,9 @@
 <tr><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM</td></tr>
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
 <tr class="same"><th scope="row">Codecs</th><td>Derived in compile time</td><td>Derived in compile time</td></tr>
-<tr><th scope="row">Trees of JSON values</th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
-<tr><th scope="row">Huge arrays, element by element</th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Not documented</td></tr>
+<tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
+<tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Only with your own <code>Visitor</code></td></tr>
+<tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, from <code>Iterable</code> that calculates elements when they are needed</td></tr>
 <tr><th scope="row">Other formats</th><td>No</td><td>YAML, XML, CBOR, MessagePack, and more</td></tr>
 </tbody>
 <tbody>
@@ -926,6 +999,7 @@
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">JSON by default</th></tr>
 <tr class="same"><th scope="row">Missing field with a default value<small><code>{&quot;name&quot;:&quot;Ann&quot;}</code> for <code>Settings(name: String, theme: String = &quot;dark&quot;)</code></small></th><td><code>Settings(Ann,dark)</code></td><td><code>Settings(Ann,dark)</code></td></tr>
+<tr class="same"><th scope="row">Number with 40 digits<small><code>{&quot;n&quot;:1234567890123456789012345678901234567890}</code> for <code>BigInt</code>. Are the last digits the same?</small></th><td><code>Amount(1234567890123456789012345678901234567890)</code></td><td><code>Amount(1234567890123456789012345678901234567890)</code></td></tr>
 <tr><th scope="row">Empty values<small><code>Order(1, None, Nil)</code></small></th><td><code>{&quot;id&quot;:1}</code></td><td><code>{&quot;id&quot;:1,&quot;note&quot;:null,&quot;tags&quot;:[]}</code></td></tr>
 <tr><th scope="row">Sealed trait<small><code>Card(&quot;42&quot;): Payment</code></small></th><td><code>{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td><td><code>{&quot;$type&quot;:&quot;com.github.plokhotnyuk.jsoniter_scala.docs.Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td></tr>
 <tr class="same"><th scope="row">Date and time<small><code>Event(Instant)</code></small></th><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td></tr>
@@ -936,21 +1010,25 @@
 <tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>In compile time, by annotations</td></tr>
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td>Not found</td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>@key</code></td></tr>
-<tr><th scope="row">Discriminator of sealed traits</th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>@discriminator</code></td></tr>
+<tr><th scope="row">Discriminator of sealed traits<small>How the name of the class is written</small></th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>@discriminator</code></td></tr>
+<tr class="same"><th scope="row">Default values for missing fields</th><td>Used by default</td><td>Used by default</td></tr>
+<tr class="same"><th scope="row">Errors for missing fields</th><td>Always</td><td>Always</td></tr>
+<tr class="same"><th scope="row">Errors for <code>null</code> instead of a string</th><td>Always</td><td>Always</td></tr>
 <tr><th scope="row">Errors for unknown fields</th><td>No by default. Option: <code>with<wbr>Skip<wbr>Unexpected<wbr>Fields</code></td><td>Not found</td></tr>
 <tr><th scope="row">Errors for duplicated fields</th><td>Yes by default. Option: <code>with<wbr>Check<wbr>Field<wbr>Duplication</code></td><td>No by default. Option: <code>STRICT_DUPLICATE_DETECTION</code> of Jackson, by own <code>Json<wbr>Parser<wbr>Ops</code></td></tr>
 <tr><th scope="row">Writing of default and empty values</th><td><code>with<wbr>Transient<wbr>Default</code>, <code>with<wbr>Transient<wbr>Empty</code>, and <code>with<wbr>Transient<wbr>None</code></td><td><code>@drop<wbr>Default</code></td></tr>
-<tr><th scope="row">Limits for big numbers</th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td>Options of Jackson, by own <code>Json<wbr>Parser<wbr>Ops</code></td></tr>
+<tr><th scope="row">Limits for big numbers<small>Parsing of long numbers can take a lot of CPU time</small></th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td>Options of Jackson, by own <code>Json<wbr>Parser<wbr>Ops</code></td></tr>
+<tr><th scope="row">Limits for collections<small>Protect from messages that take a lot of memory or CPU time</small></th><td><code>with<wbr>Map<wbr>Max<wbr>Insert<wbr>Number</code>, <code>with<wbr>Set<wbr>Max<wbr>Insert<wbr>Number</code>, and <code>with<wbr>Bit<wbr>Set<wbr>Value<wbr>Limit</code>, 1024 by default. No limit for others</td><td>Options of Jackson, by own <code>Json<wbr>Parser<wbr>Ops</code></td></tr>
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Runtime configuration</th></tr>
 <tr><th scope="row">Indentation</th><td><code>Writer<wbr>Config.with<wbr>Indention<wbr>Step</code></td><td><code>To<wbr>Pretty<wbr>Json</code></td></tr>
 <tr><th scope="row">Escaping of non-ASCII characters</th><td><code>Writer<wbr>Config.with<wbr>Escape<wbr>Unicode</code></td><td>Options of Jackson, by own <code>Json<wbr>Generator<wbr>Ops</code></td></tr>
 <tr><th scope="row">Errors for text after JSON</th><td>Yes by default. Option: <code>Reader<wbr>Config.with<wbr>Check<wbr>For<wbr>End<wbr>Of<wbr>Input</code></td><td>Always</td></tr>
-<tr><th scope="row">Depth of nested values</th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code></td><td>Options of Jackson, by own <code>Json<wbr>Parser<wbr>Ops</code></td></tr>
-<tr><th scope="row">Length of strings</th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td>Options of Jackson, by own <code>Json<wbr>Parser<wbr>Ops</code></td></tr>
-<tr><th scope="row">Sizes of buffers</th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
-<tr><th scope="row">Details of errors</th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td>Options of Jackson, by own <code>Json<wbr>Parser<wbr>Ops</code></td></tr>
+<tr><th scope="row">Depth of nested values<small>Protects from overflow of the stack</small></th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code>, and too deep values of them overflow the stack</td><td>Options of Jackson, by own <code>Json<wbr>Parser<wbr>Ops</code></td></tr>
+<tr><th scope="row">Length of strings<small>The biggest string that is accepted</small></th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td>Options of Jackson, by own <code>Json<wbr>Parser<wbr>Ops</code></td></tr>
+<tr><th scope="row">Sizes of buffers<small>Bigger buffers can be faster for big messages, smaller ones take less memory</small></th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
+<tr><th scope="row">Details of errors<small>What is added to messages of errors, or removed from them</small></th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td>Options of Jackson, by own <code>Json<wbr>Parser<wbr>Ops</code></td></tr>
 </tbody>
 </table>
 <table class="versus" id="zio-blocks" data-title="zio-blocks">
@@ -963,8 +1041,9 @@
 <tr><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM, Scala.js</td></tr>
 <tr><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.13, 3</td></tr>
 <tr><th scope="row">Codecs</th><td>Derived in compile time</td><td>Built at runtime when they are initialized, from schemas that are derived in compile time</td></tr>
-<tr><th scope="row">Trees of JSON values</th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
-<tr><th scope="row">Huge arrays, element by element</th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Not documented</td></tr>
+<tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
+<tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Only with your own <code>JsonCodec</code></td></tr>
+<tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Only with your own <code>JsonCodec</code></td></tr>
 <tr><th scope="row">Other formats</th><td>No</td><td>Avro, BSON, CSV, MessagePack, Thrift, XML, YAML, and more</td></tr>
 </tbody>
 <tbody>
@@ -990,6 +1069,7 @@
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">JSON by default</th></tr>
 <tr class="same"><th scope="row">Missing field with a default value<small><code>{&quot;name&quot;:&quot;Ann&quot;}</code> for <code>Settings(name: String, theme: String = &quot;dark&quot;)</code></small></th><td><code>Settings(Ann,dark)</code></td><td><code>Settings(Ann,dark)</code></td></tr>
+<tr class="same"><th scope="row">Number with 40 digits<small><code>{&quot;n&quot;:1234567890123456789012345678901234567890}</code> for <code>BigInt</code>. Are the last digits the same?</small></th><td><code>Amount(1234567890123456789012345678901234567890)</code></td><td><code>Amount(1234567890123456789012345678901234567890)</code></td></tr>
 <tr class="same"><th scope="row">Empty values<small><code>Order(1, None, Nil)</code></small></th><td><code>{&quot;id&quot;:1}</code></td><td><code>{&quot;id&quot;:1}</code></td></tr>
 <tr><th scope="row">Sealed trait<small><code>Card(&quot;42&quot;): Payment</code></small></th><td><code>{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td><td><code>{&quot;Card&quot;:{&quot;number&quot;:&quot;42&quot;}}</code></td></tr>
 <tr class="same"><th scope="row">Date and time<small><code>Event(Instant)</code></small></th><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td></tr>
@@ -1000,21 +1080,25 @@
 <tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>At runtime, by <code>JsonCodecDeriver</code> and annotations</td></tr>
 <tr class="same"><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>@Modifier.rename</code></td></tr>
-<tr><th scope="row">Discriminator of sealed traits</th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>with<wbr>Discriminator<wbr>Kind</code></td></tr>
+<tr><th scope="row">Discriminator of sealed traits<small>How the name of the class is written</small></th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>with<wbr>Discriminator<wbr>Kind</code></td></tr>
+<tr class="same"><th scope="row">Default values for missing fields</th><td>Used by default</td><td>Used by default</td></tr>
+<tr class="same"><th scope="row">Errors for missing fields</th><td>Always</td><td>Always</td></tr>
+<tr class="same"><th scope="row">Errors for <code>null</code> instead of a string</th><td>Always</td><td>Always</td></tr>
 <tr><th scope="row">Errors for unknown fields</th><td>No by default. Option: <code>with<wbr>Skip<wbr>Unexpected<wbr>Fields</code></td><td>No by default. Option: <code>with<wbr>Reject<wbr>Extra<wbr>Fields</code></td></tr>
 <tr><th scope="row">Errors for duplicated fields</th><td>Yes by default. Option: <code>with<wbr>Check<wbr>Field<wbr>Duplication</code></td><td>Always</td></tr>
 <tr><th scope="row">Writing of default and empty values</th><td><code>with<wbr>Transient<wbr>Default</code>, <code>with<wbr>Transient<wbr>Empty</code>, and <code>with<wbr>Transient<wbr>None</code></td><td><code>with<wbr>Transient<wbr>Default<wbr>Value</code>, <code>with<wbr>Transient<wbr>Empty<wbr>Collection</code>, and <code>with<wbr>Transient<wbr>None</code></td></tr>
-<tr><th scope="row">Limits for big numbers</th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td>Fixed limit</td></tr>
+<tr><th scope="row">Limits for big numbers<small>Parsing of long numbers can take a lot of CPU time</small></th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td>Fixed limit</td></tr>
+<tr><th scope="row">Limits for collections<small>Protect from messages that take a lot of memory or CPU time</small></th><td><code>with<wbr>Map<wbr>Max<wbr>Insert<wbr>Number</code>, <code>with<wbr>Set<wbr>Max<wbr>Insert<wbr>Number</code>, and <code>with<wbr>Bit<wbr>Set<wbr>Value<wbr>Limit</code>, 1024 by default. No limit for others</td><td>Not found</td></tr>
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Runtime configuration</th></tr>
 <tr class="same"><th scope="row">Indentation</th><td><code>Writer<wbr>Config.with<wbr>Indention<wbr>Step</code></td><td><code>Writer<wbr>Config.with<wbr>Indention<wbr>Step</code></td></tr>
 <tr class="same"><th scope="row">Escaping of non-ASCII characters</th><td><code>Writer<wbr>Config.with<wbr>Escape<wbr>Unicode</code></td><td><code>Writer<wbr>Config.with<wbr>Escape<wbr>Unicode</code></td></tr>
 <tr class="same"><th scope="row">Errors for text after JSON</th><td>Yes by default. Option: <code>Reader<wbr>Config.with<wbr>Check<wbr>For<wbr>End<wbr>Of<wbr>Input</code></td><td>Yes by default. Option: <code>Reader<wbr>Config.with<wbr>Check<wbr>For<wbr>End<wbr>Of<wbr>Input</code></td></tr>
-<tr><th scope="row">Depth of nested values</th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code></td><td>Not found</td></tr>
-<tr class="same"><th scope="row">Length of strings</th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td></tr>
-<tr class="same"><th scope="row">Sizes of buffers</th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td></tr>
-<tr><th scope="row">Details of errors</th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td>Not found</td></tr>
+<tr><th scope="row">Depth of nested values<small>Protects from overflow of the stack</small></th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code>, and too deep values of them overflow the stack</td><td>Not found</td></tr>
+<tr class="same"><th scope="row">Length of strings<small>The biggest string that is accepted</small></th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td></tr>
+<tr class="same"><th scope="row">Sizes of buffers<small>Bigger buffers can be faster for big messages, smaller ones take less memory</small></th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td></tr>
+<tr><th scope="row">Details of errors<small>What is added to messages of errors, or removed from them</small></th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td>Not found</td></tr>
 </tbody>
 </table>
 <table class="versus" id="zio-json" data-title="zio-json">
@@ -1027,8 +1111,9 @@
 <tr class="same"><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM, Scala.js, Scala Native</td></tr>
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
 <tr class="same"><th scope="row">Codecs</th><td>Derived in compile time</td><td>Derived in compile time</td></tr>
-<tr><th scope="row">Trees of JSON values</th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
-<tr><th scope="row">Huge arrays, element by element</th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, with ZIO streams on JVM</td></tr>
+<tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
+<tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, with ZIO streams on JVM</td></tr>
+<tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, with ZIO streams on JVM</td></tr>
 <tr><th scope="row">Other formats</th><td>No</td><td>YAML</td></tr>
 </tbody>
 <tbody>
@@ -1054,6 +1139,7 @@
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">JSON by default</th></tr>
 <tr class="same"><th scope="row">Missing field with a default value<small><code>{&quot;name&quot;:&quot;Ann&quot;}</code> for <code>Settings(name: String, theme: String = &quot;dark&quot;)</code></small></th><td><code>Settings(Ann,dark)</code></td><td><code>Settings(Ann,dark)</code></td></tr>
+<tr class="same"><th scope="row">Number with 40 digits<small><code>{&quot;n&quot;:1234567890123456789012345678901234567890}</code> for <code>BigInt</code>. Are the last digits the same?</small></th><td><code>Amount(1234567890123456789012345678901234567890)</code></td><td><code>Amount(1234567890123456789012345678901234567890)</code></td></tr>
 <tr><th scope="row">Empty values<small><code>Order(1, None, Nil)</code></small></th><td><code>{&quot;id&quot;:1}</code></td><td><code>{&quot;id&quot;:1,&quot;tags&quot;:[]}</code></td></tr>
 <tr><th scope="row">Sealed trait<small><code>Card(&quot;42&quot;): Payment</code></small></th><td><code>{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td><td><code>{&quot;Card&quot;:{&quot;number&quot;:&quot;42&quot;}}</code></td></tr>
 <tr class="same"><th scope="row">Date and time<small><code>Event(Instant)</code></small></th><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td></tr>
@@ -1064,21 +1150,25 @@
 <tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>By annotations, or by an implicit <code>JsonCodecConfiguration</code></td></tr>
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>@json<wbr>Member<wbr>Names</code> or <code>Json<wbr>Codec<wbr>Configuration.field<wbr>Name<wbr>Mapping</code></td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>@json<wbr>Field</code></td></tr>
-<tr><th scope="row">Discriminator of sealed traits</th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>@json<wbr>Discriminator</code> and <code>@json<wbr>Hint<wbr>Names</code></td></tr>
+<tr><th scope="row">Discriminator of sealed traits<small>How the name of the class is written</small></th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>@json<wbr>Discriminator</code> and <code>@json<wbr>Hint<wbr>Names</code></td></tr>
+<tr class="same"><th scope="row">Default values for missing fields</th><td>Used by default</td><td>Used by default</td></tr>
+<tr class="same"><th scope="row">Errors for missing fields</th><td>Always</td><td>Always</td></tr>
+<tr class="same"><th scope="row">Errors for <code>null</code> instead of a string</th><td>Always</td><td>Always</td></tr>
 <tr><th scope="row">Errors for unknown fields</th><td>No by default. Option: <code>with<wbr>Skip<wbr>Unexpected<wbr>Fields</code></td><td>No by default. Option: <code>@json<wbr>No<wbr>Extra<wbr>Fields</code> or <code>Json<wbr>Codec<wbr>Configuration.allow<wbr>Extra<wbr>Fields</code></td></tr>
 <tr><th scope="row">Errors for duplicated fields</th><td>Yes by default. Option: <code>with<wbr>Check<wbr>Field<wbr>Duplication</code></td><td>Always</td></tr>
 <tr><th scope="row">Writing of default and empty values</th><td><code>with<wbr>Transient<wbr>Default</code>, <code>with<wbr>Transient<wbr>Empty</code>, and <code>with<wbr>Transient<wbr>None</code></td><td><code>@json<wbr>Explicit<wbr>Null</code> and <code>@json<wbr>Explicit<wbr>Empty<wbr>Collections</code></td></tr>
-<tr><th scope="row">Limits for big numbers</th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td>Fixed limit, 256 bits for <code>BigInt</code></td></tr>
+<tr><th scope="row">Limits for big numbers<small>Parsing of long numbers can take a lot of CPU time</small></th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td>Fixed limit, 256 bits for <code>BigInt</code></td></tr>
+<tr><th scope="row">Limits for collections<small>Protect from messages that take a lot of memory or CPU time</small></th><td><code>with<wbr>Map<wbr>Max<wbr>Insert<wbr>Number</code>, <code>with<wbr>Set<wbr>Max<wbr>Insert<wbr>Number</code>, and <code>with<wbr>Bit<wbr>Set<wbr>Value<wbr>Limit</code>, 1024 by default. No limit for others</td><td>Not found</td></tr>
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Runtime configuration</th></tr>
 <tr><th scope="row">Indentation</th><td><code>Writer<wbr>Config.with<wbr>Indention<wbr>Step</code></td><td><code>to<wbr>Json<wbr>Pretty</code></td></tr>
 <tr><th scope="row">Escaping of non-ASCII characters</th><td><code>Writer<wbr>Config.with<wbr>Escape<wbr>Unicode</code></td><td>Not found</td></tr>
 <tr><th scope="row">Errors for text after JSON</th><td>Yes by default. Option: <code>Reader<wbr>Config.with<wbr>Check<wbr>For<wbr>End<wbr>Of<wbr>Input</code></td><td>Not found</td></tr>
-<tr><th scope="row">Depth of nested values</th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code></td><td>Not found</td></tr>
-<tr><th scope="row">Length of strings</th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
-<tr><th scope="row">Sizes of buffers</th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
-<tr><th scope="row">Details of errors</th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td>Not found</td></tr>
+<tr><th scope="row">Depth of nested values<small>Protects from overflow of the stack</small></th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code>, and too deep values of them overflow the stack</td><td>Not found</td></tr>
+<tr><th scope="row">Length of strings<small>The biggest string that is accepted</small></th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
+<tr><th scope="row">Sizes of buffers<small>Bigger buffers can be faster for big messages, smaller ones take less memory</small></th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
+<tr><th scope="row">Details of errors<small>What is added to messages of errors, or removed from them</small></th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td>Not found</td></tr>
 </tbody>
 </table>
 <table class="versus" id="zio-schema-json" data-title="zio-schema-json">
@@ -1091,8 +1181,9 @@
 <tr class="same"><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM, Scala.js, Scala Native</td></tr>
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
 <tr><th scope="row">Codecs</th><td>Derived in compile time</td><td>Built at runtime when they are initialized, from schemas that are derived in compile time</td></tr>
-<tr><th scope="row">Trees of JSON values</th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
-<tr><th scope="row">Huge arrays, element by element</th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, with ZIO streams</td></tr>
+<tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
+<tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, with ZIO streams</td></tr>
+<tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, with ZIO streams</td></tr>
 <tr><th scope="row">Other formats</th><td>No</td><td>Avro, BSON, MessagePack, Protobuf, Thrift, XML</td></tr>
 </tbody>
 <tbody>
@@ -1118,6 +1209,7 @@
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">JSON by default</th></tr>
 <tr class="same"><th scope="row">Missing field with a default value<small><code>{&quot;name&quot;:&quot;Ann&quot;}</code> for <code>Settings(name: String, theme: String = &quot;dark&quot;)</code></small></th><td><code>Settings(Ann,dark)</code></td><td><code>Settings(Ann,dark)</code></td></tr>
+<tr class="same"><th scope="row">Number with 40 digits<small><code>{&quot;n&quot;:1234567890123456789012345678901234567890}</code> for <code>BigInt</code>. Are the last digits the same?</small></th><td><code>Amount(1234567890123456789012345678901234567890)</code></td><td><code>Amount(1234567890123456789012345678901234567890)</code></td></tr>
 <tr><th scope="row">Empty values<small><code>Order(1, None, Nil)</code></small></th><td><code>{&quot;id&quot;:1}</code></td><td><code>{&quot;id&quot;:1,&quot;note&quot;:null,&quot;tags&quot;:[]}</code></td></tr>
 <tr><th scope="row">Sealed trait<small><code>Card(&quot;42&quot;): Payment</code></small></th><td><code>{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td><td><code>{&quot;Card&quot;:{&quot;number&quot;:&quot;42&quot;}}</code></td></tr>
 <tr class="same"><th scope="row">Date and time<small><code>Event(Instant)</code></small></th><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td></tr>
@@ -1128,21 +1220,25 @@
 <tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>At runtime, by <code>JsonCodec.Configuration</code> and annotations</td></tr>
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>Configuration.field<wbr>Name<wbr>Format</code></td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>@field<wbr>Name</code></td></tr>
-<tr><th scope="row">Discriminator of sealed traits</th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>Configuration.discriminator<wbr>Settings</code></td></tr>
+<tr><th scope="row">Discriminator of sealed traits<small>How the name of the class is written</small></th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>Configuration.discriminator<wbr>Settings</code></td></tr>
+<tr class="same"><th scope="row">Default values for missing fields</th><td>Used by default</td><td>Used by default</td></tr>
+<tr class="same"><th scope="row">Errors for missing fields</th><td>Always</td><td>Always</td></tr>
+<tr class="same"><th scope="row">Errors for <code>null</code> instead of a string</th><td>Always</td><td>Always</td></tr>
 <tr><th scope="row">Errors for unknown fields</th><td>No by default. Option: <code>with<wbr>Skip<wbr>Unexpected<wbr>Fields</code></td><td>No by default. Option: <code>@reject<wbr>Extra<wbr>Fields</code> or <code>Configuration.reject<wbr>Extra<wbr>Fields</code></td></tr>
 <tr><th scope="row">Errors for duplicated fields</th><td>Yes by default. Option: <code>with<wbr>Check<wbr>Field<wbr>Duplication</code></td><td>Always</td></tr>
 <tr><th scope="row">Writing of default and empty values</th><td><code>with<wbr>Transient<wbr>Default</code>, <code>with<wbr>Transient<wbr>Empty</code>, and <code>with<wbr>Transient<wbr>None</code></td><td><code>Configuration.explicit<wbr>Nulls</code> and <code>Configuration.explicit<wbr>Empty<wbr>Collections</code></td></tr>
-<tr><th scope="row">Limits for big numbers</th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td>Fixed limit, 256 bits for <code>BigInt</code></td></tr>
+<tr><th scope="row">Limits for big numbers<small>Parsing of long numbers can take a lot of CPU time</small></th><td><code>with<wbr>Big<wbr>Int<wbr>Digits<wbr>Limit</code>, <code>with<wbr>Big<wbr>Decimal<wbr>Digits<wbr>Limit</code>, and more</td><td>Fixed limit, 256 bits for <code>BigInt</code></td></tr>
+<tr><th scope="row">Limits for collections<small>Protect from messages that take a lot of memory or CPU time</small></th><td><code>with<wbr>Map<wbr>Max<wbr>Insert<wbr>Number</code>, <code>with<wbr>Set<wbr>Max<wbr>Insert<wbr>Number</code>, and <code>with<wbr>Bit<wbr>Set<wbr>Value<wbr>Limit</code>, 1024 by default. No limit for others</td><td>Not found</td></tr>
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Runtime configuration</th></tr>
 <tr><th scope="row">Indentation</th><td><code>Writer<wbr>Config.with<wbr>Indention<wbr>Step</code></td><td><code>indent</code> of <code>encode<wbr>Json</code></td></tr>
 <tr><th scope="row">Escaping of non-ASCII characters</th><td><code>Writer<wbr>Config.with<wbr>Escape<wbr>Unicode</code></td><td>Not found</td></tr>
 <tr><th scope="row">Errors for text after JSON</th><td>Yes by default. Option: <code>Reader<wbr>Config.with<wbr>Check<wbr>For<wbr>End<wbr>Of<wbr>Input</code></td><td>Not found</td></tr>
-<tr><th scope="row">Depth of nested values</th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code></td><td>Not found</td></tr>
-<tr><th scope="row">Length of strings</th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
-<tr><th scope="row">Sizes of buffers</th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
-<tr><th scope="row">Details of errors</th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td>Not found</td></tr>
+<tr><th scope="row">Depth of nested values<small>Protects from overflow of the stack</small></th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code>, and too deep values of them overflow the stack</td><td>Not found</td></tr>
+<tr><th scope="row">Length of strings<small>The biggest string that is accepted</small></th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
+<tr><th scope="row">Sizes of buffers<small>Bigger buffers can be faster for big messages, smaller ones take less memory</small></th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
+<tr><th scope="row">Details of errors<small>What is added to messages of errors, or removed from them</small></th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td>Not found</td></tr>
 </tbody>
 </table>
 <h2 id="how-it-was-compared">How it was compared</h2>
@@ -1150,6 +1246,8 @@
 shows what they did:</p>
 <ul>
 <li><strong>Error</strong> means that the library refused the message. For wrong messages and attacks it is the safe answer</li>
+<li><strong>StackOverflowError</strong> means that the library didn't refuse the message, but ran out of the stack. Handlers with
+<code>NonFatal</code> don't catch it, so one message can stop a thread or the whole application</li>
 <li><strong>Skipped safely</strong> means that the library ignored the unknown field without overflow of the stack</li>
 <li><strong>Accepted</strong> means that the message was parsed. For wrong messages and attacks it is a risk</li>
 <li>A value, like <code>User(Ann,2)</code>, is what your code would get</li>
@@ -1157,12 +1255,18 @@ shows what they did:</p>
 a custom codec instead</li>
 <li><strong>Fixed limit</strong> means that the library refused a huge value, and we found no option to change the limit</li>
 <li><strong>Needs extra code</strong> means that there is no codec by default, so you write or configure it</li>
+<li><strong>Used by default</strong> and <strong>Always</strong> mean that no option is needed. <strong>Yes by default</strong> and <strong>No by default</strong> show what happens
+without the option</li>
 </ul>
 <p>Configuration is grouped as in jsoniter-scala: options of <a href="../reference/codec-options.html">codecs</a> that are set in compile time, and
 <a href="../reference/runtime-configuration.html">options of routines</a> that can be changed for each call. Other libraries can set them in
-other places, see &quot;Where codecs are configured&quot;. The build checks that all these options exist in the compared versions.</p>
-<p>&quot;Basics&quot; are taken from docs of libraries and Maven repositories on January 1, 2027. Options were tried by calling the
-libraries, because names of some of them promise more than they do.</p>
+other places, see &quot;Where codecs are configured&quot;. The build checks that all these options exist in the compared versions, and
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/blob/master/jsoniter-scala-docs/src/test/scala/com/github/plokhotnyuk/jsoniter_scala/docs/ComparedOptionsSpec.scala">tests</a>
+turn on options to check that they change results. Options for sizes of buffers are checked only for existence.</p>
+<p>Reading and writing of huge arrays is checked by
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/blob/master/jsoniter-scala-docs/src/test/scala/com/github/plokhotnyuk/jsoniter_scala/docs/HugeArraysSpec.scala">other tests</a>:
+54 MB of JSON with 2 million objects should be processed by JVM with 48 MB of memory.</p>
+<p>Other facts in &quot;Basics&quot; are taken from docs of libraries and Maven repositories on January 1, 2027.</p>
 <p>Libraries have default settings, and codecs are made in the simplest way from their docs. A lot of them can be
 configured to be stricter, or to write other JSON.</p>
 <p>Versions are the same as in <a href="../../benchmarks/index.html">benchmarks</a>: <a href="https://github.com/plokhotnyuk/jsoniter-scala/blob/master/jsoniter-scala-docs/src/main/scala/com/github/plokhotnyuk/jsoniter_scala/docs/ComparedLibraries.scala">the code</a>

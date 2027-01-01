@@ -200,7 +200,7 @@ is written only when both <code>transientDefault</code> and <code>transientEmpty
 <tr><td><code>requireDefaultFields</code></td><td data-label="Default"><code>false</code></td><td>Missing fields with default values are errors, except collections and options. Needs <code>transientDefault</code> to be <code>false</code></td></tr>
 <tr><td><code>useDefaultForNullOrEmpty</code></td><td data-label="Default"><code>true</code></td><td><code>null</code> options, and <code>null</code> or empty collections, are parsed to default values of their fields. When <code>false</code>, only missing fields are</td></tr>
 <tr><td><code>allowNullForCollections</code></td><td data-label="Default"><code>true</code></td><td><code>null</code> is parsed to an empty collection. When <code>false</code>, it is an error</td></tr>
-<tr><td><code>skipNestedOptionValues</code></td><td data-label="Default"><code>false</code></td><td>Makes <code>null</code> and missing fields different for <code>Option[Option[_]]</code></td></tr>
+<tr><td><code>skipNestedOptionValues</code></td><td data-label="Default"><code>false</code></td><td>Makes <code>null</code> and missing fields different for <code>Option[Option[_]]</code>. When <code>false</code>, nested options are written as ADTs, like <code>{&quot;type&quot;:&quot;Some&quot;,&quot;value&quot;:1}</code></td></tr>
 <tr><td><code>distinguishNull<wbr>AndMissingNestedOptions</code></td><td data-label="Default"><code>true</code></td><td>When <code>false</code>, both are parsed to <code>None</code> with <code>skipNestedOptionValues</code> turned on</td></tr>
 </tbody>
 </table>

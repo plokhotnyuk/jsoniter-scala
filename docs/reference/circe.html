@@ -156,6 +156,7 @@ libraryDependencies += <span class="s">&quot;com.github.plokhotnyuk.jsoniter-sca
 <span class="c">// Right(Device(1,HTC One X,None))</span>
 println(writeToString(<span class="t">Device</span>(<span class="n">2</span>, <span class="s">&quot;iPhone X&quot;</span>).asJson))
 <span class="c">// {&quot;id&quot;:2,&quot;model&quot;:&quot;iPhone X&quot;,&quot;note&quot;:null}</span></code></pre>
+<p><code>deepDropNullValues</code> also drops <code>null</code> elements of arrays, and the codec with <code>doSerialize</code> keeps them.</p>
 <p>Use byte arrays, byte buffers, or streams instead of strings by <a href="routines.html">other routines</a>, for more speed.</p>
 <p>Illegal JSON throws <code>JsonReaderException</code> instead of returning <code>Left(ParsingFailure)</code>.</p>
 <h2 id="options-of-the-parser-and-printer">Options of the parser and printer</h2>
@@ -243,10 +244,23 @@ println(readFromString[<span class="t">Json</span>](<span class="s">&quot;&quot;
 <tr><td>Strings with broken surrogate pairs, like <code>&quot;\ud800&quot;</code></td><td data-label="circe">Parsed</td><td data-label="Booster">Error</td></tr>
 </tbody>
 </table>
+<p>Values of parsed numbers are the same, but their exponents can be printed in other form: <code>1E+100</code> from <code>1e100</code>, and <code>1E-7</code> from
+<code>0.0000001</code>. circe prints the original text.</p>
 <p>These limits protect from <a href="security.html">untrusted input</a>. The number of fields in objects isn't limited, so limit the
 length of input.</p>
 <h3 id="codecs">Codecs</h3>
-<p>JSON of values is the same, but decoding is stricter:</p>
+<p>JSON of values is the same, except times and dates with times, other than <code>Instant</code>. They are written as by their <code>toString</code>,
+and circe decodes them too:</p>
+<table>
+<thead>
+<tr><th>Value</th><th>circe</th><th>Booster</th></tr>
+</thead>
+<tbody>
+<tr><td>Without seconds</td><td data-label="circe"><code>&quot;12:30:00&quot;</code></td><td data-label="Booster"><code>&quot;12:30&quot;</code></td></tr>
+<tr><td>With a fraction of a second</td><td data-label="circe"><code>&quot;12:30:45.12&quot;</code></td><td data-label="Booster"><code>&quot;12:30:45.120&quot;</code></td></tr>
+</tbody>
+</table>
+<p>Decoding is stricter:</p>
 <table>
 <thead>
 <tr><th>Input</th><th>circe</th><th>Booster</th></tr>

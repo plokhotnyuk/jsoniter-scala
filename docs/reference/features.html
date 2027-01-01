@@ -127,8 +127,8 @@
 <li>Only classes that were known in compile time are created, so JSON can't run other code</li>
 <li>Parsing stops at the first error, and shows its offset with <a href="runtime-configuration.html">a dump of bytes around it</a></li>
 <li>Duplicated fields are errors, and unknown fields <a href="codec-options.html#parsing-of-fields">can be errors too</a></li>
-<li>Codecs never write or return <code>null</code> by surprise: it is accepted only for optional values, collections, and fields with
-default values that aren't <code>null</code></li>
+<li>Codecs never write or return <code>null</code> by surprise: it is accepted only for optional values, collections, and
+<a href="../how-tos/default-and-null-values.html#decide-what-null-means">fields with default values</a></li>
 </ul>
 <h2 id="correctness">Correctness</h2>
 <ul>

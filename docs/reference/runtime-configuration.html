@@ -138,7 +138,7 @@
 <tr><td><code>preferredBufSize</code></td><td data-label="Default">32768</td><td>Initial size in bytes of the buffer for streams and direct byte buffers, at least 12</td></tr>
 <tr><td><code>maxBufSize</code></td><td data-label="Default">33554432</td><td>Maximum size of that buffer, up to 2147483645</td></tr>
 <tr><td><code>preferredCharBufSize</code></td><td data-label="Default">4096</td><td>Initial size in chars of the buffer for strings, at least 0</td></tr>
-<tr><td><code>maxCharBufSize</code></td><td data-label="Default">4194304</td><td>Maximum size of that buffer, so also of parsed strings, up to 2147483645</td></tr>
+<tr><td><code>maxCharBufSize</code></td><td data-label="Default">4194304</td><td>Maximum size of that buffer, up to 2147483645. Parsed strings should be at least 2 chars shorter</td></tr>
 </tbody>
 </table>
 <pre class="code"><code class="language-scala"><span class="k">implicit</span> <span class="k">val</span> intsCodec: <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Int</span>]] = <span class="t">JsonCodecMaker</span>.make
@@ -155,7 +155,7 @@
 <tr><td><code>indentionStep</code></td><td data-label="Default">0</td><td>Spaces per level of indentation, 0 for compact output</td></tr>
 <tr><td><code>escapeUnicode</code></td><td data-label="Default"><code>false</code></td><td>Escapes all non-ASCII characters</td></tr>
 <tr><td><code>throwWriterExceptionWithStackTrace</code></td><td data-label="Default"><code>false</code></td><td>Adds stack traces to errors for debugging</td></tr>
-<tr><td><code>preferredBufSize</code></td><td data-label="Default">32768</td><td>Initial size in bytes of the output buffer, at least 1. Isn't used for passed arrays and heap byte buffers</td></tr>
+<tr><td><code>preferredBufSize</code></td><td data-label="Default">32768</td><td>Size in bytes of the output buffer that is kept between calls, and of parts that are written to streams, at least 1. Isn't used for passed arrays and heap byte buffers</td></tr>
 </tbody>
 </table>
 <pre class="code"><code class="language-scala">println(writeToString(<span class="t">List</span>(<span class="n">1</span>, <span class="n">2</span>), <span class="t">WriterConfig</span>.withIndentionStep(<span class="n">2</span>)))
@@ -166,7 +166,8 @@
 <h2 id="when-to-change-them">When to change them</h2>
 <ul>
 <li><strong>Errors are frequent</strong>, like under attack: turn off hex dumps, and keep stack traces off</li>
-<li><strong>Messages are larger than 32 KB</strong>: increase <code>preferredBufSize</code> to avoid copying of growing buffers</li>
+<li><strong>Written messages are larger than 32 KB</strong>: increase <code>preferredBufSize</code> of <code>WriterConfig</code> to avoid copying of growing
+buffers in <code>writeToArray</code> and <code>writeToString</code></li>
 <li><strong>Input isn't trusted</strong>: decrease <code>maxBufSize</code> and <code>maxCharBufSize</code> to values that your messages need. If they are
 below the preferred sizes, then decrease those first</li>
 </ul>

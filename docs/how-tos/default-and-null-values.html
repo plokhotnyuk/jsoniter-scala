@@ -155,7 +155,9 @@ println(writeToString(task)(<span class="k">using</span> <span class="t">JsonCod
 <span class="c">// JsonReaderException: missing required field &quot;priority&quot;, offset: 0x00000007</span></code></pre>
 <p>Collections are required by <code>makeWithRequiredCollectionFields</code>.</p>
 <h2 id="decide-what-null-means">Decide what null means</h2>
-<p><code>null</code> is accepted for options and collections only. It gives the default value of the field, if there is one:</p>
+<p><code>null</code> is accepted for options, collections, and fields with default values. But it's an error for fields of numeric
+primitives, <code>Boolean</code>, <code>Char</code>, value classes, and literal types, even when they have default values.</p>
+<p><code>null</code> gives the default value of the field, if there is one:</p>
 <pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Settings</span>(sizes: <span class="t">List</span>[<span class="t">Int</span>] = <span class="t">List</span>(<span class="n">10</span>), theme: <span class="t">Option</span>[<span class="t">String</span>] = <span class="t">Some</span>(<span class="s">&quot;dark&quot;</span>))
 
 <span class="k">val</span> json = <span class="s">&quot;&quot;&quot;{&quot;sizes&quot;:null,&quot;theme&quot;:null}&quot;&quot;&quot;</span></code></pre>

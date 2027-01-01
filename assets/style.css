@@ -180,7 +180,8 @@ main details[open] summary { margin-bottom: .8rem; }
 .versus .section button[aria-expanded="true"]::before { content: "\25BE"; }
 .versus .closed tr:not(.section) { display: none; }
 .versus small { display: block; color: var(--dim); }
-.versus code { overflow-wrap: anywhere; }
+.versus code, .versus .overflow { overflow-wrap: anywhere; }
+.versus .overflow { color: var(--accent); }
 .versus select { max-width: 100%; min-height: 2.2rem; padding: 0 .4rem; font: inherit; color: var(--accent); background: var(--bg);
   border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
 .versus.only-differences .same, table[hidden] { display: none; }
