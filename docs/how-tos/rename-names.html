@@ -19,6 +19,7 @@
 <a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
 <nav aria-label="Site">
 <a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+
 <a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
 <a class="menu-link" href="#menu">Menu</a>
 </nav>
@@ -169,6 +170,8 @@ println(writeToString[<span class="t">Event</span>](<span class="t">Event</span>
 <pre class="code"><code class="language-scala">println(writeToString(<span class="t">List</span>(<span class="t">Level</span>.<span class="t">High</span>, <span class="t">Level</span>.<span class="t">Low</span>))(<span class="k">using</span> levelsCodec))
 <span class="c">// [&quot;high&quot;,&quot;low&quot;]</span></code></pre>
 <p><code>@named</code> works for cases of such enums too. Names are case-sensitive when parsed.</p>
+<p>For enums of <a href="https://github.com/lloydmeta/enumeratum">Enumeratum</a> use <code>makeWithoutDiscriminator</code> with <code>@named</code>. To take names
+from <code>entryName</code>, <a href="unions-and-refined-types.html#convert-from-another-type">convert them from strings</a> by <code>withNameOption</code>.</p>
 <h2 id="use-the-same-rules-everywhere">Use the same rules everywhere</h2>
 <p>Put the configuration in an <code>inline def</code>, as in <a href="../tutorials/compile-time-configuration.html#share-a-configuration">the tutorial</a>.
 There are no global settings.</p>

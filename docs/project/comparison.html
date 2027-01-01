@@ -19,6 +19,7 @@
 <a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
 <nav aria-label="Site">
 <a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+
 <a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
 <a class="menu-link" href="#menu">Menu</a>
 </nav>
@@ -165,6 +166,7 @@
 <tr><th scope="row">Number with 40 digits<small><code>{&quot;n&quot;:1234567890123456789012345678901234567890}</code> for <code>BigInt</code>. Are the last digits the same?</small></th><td><code>Amount(1234567890123456789012345678901234567890)</code></td><td>Error</td></tr>
 <tr><th scope="row">Empty values<small><code>Order(1, None, Nil)</code></small></th><td><code>{&quot;id&quot;:1}</code></td><td><code>{&quot;id&quot;:1,&quot;note&quot;:[],&quot;tags&quot;:[]}</code></td></tr>
 <tr><th scope="row">Sealed trait<small><code>Card(&quot;42&quot;): Payment</code></small></th><td><code>{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td><td><code>{&quot;Card&quot;:{&quot;number&quot;:&quot;42&quot;}}</code></td></tr>
+<tr><th scope="row">Named tuple<small><code>(name = &quot;Ann&quot;, age = 1)</code></small></th><td><code>{&quot;name&quot;:&quot;Ann&quot;,&quot;age&quot;:1}</code></td><td>Needs extra code</td></tr>
 <tr><th scope="row">Date and time<small><code>Event(Instant)</code></small></th><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td><td>Needs extra code</td></tr>
 <tr class="same"><th scope="row">Not a number<small><code>Ratio(Double.NaN)</code></small></th><td>Error</td><td>Error</td></tr>
 </tbody>
@@ -235,6 +237,7 @@
 <tr class="same"><th scope="row">Number with 40 digits<small><code>{&quot;n&quot;:1234567890123456789012345678901234567890}</code> for <code>BigInt</code>. Are the last digits the same?</small></th><td><code>Amount(1234567890123456789012345678901234567890)</code></td><td><code>Amount(1234567890123456789012345678901234567890)</code></td></tr>
 <tr><th scope="row">Empty values<small><code>Order(1, None, Nil)</code></small></th><td><code>{&quot;id&quot;:1}</code></td><td><code>{&quot;id&quot;:1,&quot;note&quot;:null,&quot;tags&quot;:[]}</code></td></tr>
 <tr><th scope="row">Sealed trait<small><code>Card(&quot;42&quot;): Payment</code></small></th><td><code>{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td><td><code>{&quot;Card&quot;:{&quot;number&quot;:&quot;42&quot;}}</code></td></tr>
+<tr class="same"><th scope="row">Named tuple<small><code>(name = &quot;Ann&quot;, age = 1)</code></small></th><td><code>{&quot;name&quot;:&quot;Ann&quot;,&quot;age&quot;:1}</code></td><td><code>{&quot;name&quot;:&quot;Ann&quot;,&quot;age&quot;:1}</code></td></tr>
 <tr class="same"><th scope="row">Date and time<small><code>Event(Instant)</code></small></th><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td></tr>
 <tr><th scope="row">Not a number<small><code>Ratio(Double.NaN)</code></small></th><td>Error</td><td><code>{&quot;x&quot;:null}</code></td></tr>
 </tbody>
@@ -305,6 +308,7 @@
 <tr class="same"><th scope="row">Number with 40 digits<small><code>{&quot;n&quot;:1234567890123456789012345678901234567890}</code> for <code>BigInt</code>. Are the last digits the same?</small></th><td><code>Amount(1234567890123456789012345678901234567890)</code></td><td><code>Amount(1234567890123456789012345678901234567890)</code></td></tr>
 <tr><th scope="row">Empty values<small><code>Order(1, None, Nil)</code></small></th><td><code>{&quot;id&quot;:1}</code></td><td><code>{&quot;id&quot;:1,&quot;note&quot;:null,&quot;tags&quot;:[]}</code></td></tr>
 <tr><th scope="row">Sealed trait<small><code>Card(&quot;42&quot;): Payment</code></small></th><td><code>{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td><td><code>{&quot;Card&quot;:{&quot;number&quot;:&quot;42&quot;}}</code></td></tr>
+<tr class="same"><th scope="row">Named tuple<small><code>(name = &quot;Ann&quot;, age = 1)</code></small></th><td><code>{&quot;name&quot;:&quot;Ann&quot;,&quot;age&quot;:1}</code></td><td><code>{&quot;name&quot;:&quot;Ann&quot;,&quot;age&quot;:1}</code></td></tr>
 <tr class="same"><th scope="row">Date and time<small><code>Event(Instant)</code></small></th><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td></tr>
 <tr><th scope="row">Not a number<small><code>Ratio(Double.NaN)</code></small></th><td>Error</td><td><code>{&quot;x&quot;:null}</code></td></tr>
 </tbody>
@@ -375,6 +379,7 @@
 <tr class="same"><th scope="row">Number with 40 digits<small><code>{&quot;n&quot;:1234567890123456789012345678901234567890}</code> for <code>BigInt</code>. Are the last digits the same?</small></th><td><code>Amount(1234567890123456789012345678901234567890)</code></td><td><code>Amount(1234567890123456789012345678901234567890)</code></td></tr>
 <tr><th scope="row">Empty values<small><code>Order(1, None, Nil)</code></small></th><td><code>{&quot;id&quot;:1}</code></td><td><code>{&quot;id&quot;:1,&quot;note&quot;:null,&quot;tags&quot;:[]}</code></td></tr>
 <tr><th scope="row">Sealed trait<small><code>Card(&quot;42&quot;): Payment</code></small></th><td><code>{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td><td><code>{&quot;Card&quot;:{&quot;number&quot;:&quot;42&quot;}}</code></td></tr>
+<tr><th scope="row">Named tuple<small><code>(name = &quot;Ann&quot;, age = 1)</code></small></th><td><code>{&quot;name&quot;:&quot;Ann&quot;,&quot;age&quot;:1}</code></td><td><code>[&quot;Ann&quot;,1]</code></td></tr>
 <tr class="same"><th scope="row">Date and time<small><code>Event(Instant)</code></small></th><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td></tr>
 <tr><th scope="row">Not a number<small><code>Ratio(Double.NaN)</code></small></th><td>Error</td><td><code>{&quot;x&quot;:&quot;NaN&quot;}</code></td></tr>
 </tbody>
@@ -445,6 +450,7 @@
 <tr class="same"><th scope="row">Number with 40 digits<small><code>{&quot;n&quot;:1234567890123456789012345678901234567890}</code> for <code>BigInt</code>. Are the last digits the same?</small></th><td><code>Amount(1234567890123456789012345678901234567890)</code></td><td><code>Amount(1234567890123456789012345678901234567890)</code></td></tr>
 <tr><th scope="row">Empty values<small><code>Order(1, None, Nil)</code></small></th><td><code>{&quot;id&quot;:1}</code></td><td><code>{&quot;id&quot;:1,&quot;note&quot;:null,&quot;tags&quot;:[]}</code></td></tr>
 <tr><th scope="row">Sealed trait<small><code>Card(&quot;42&quot;): Payment</code></small></th><td><code>{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td><td>Needs extra code</td></tr>
+<tr><th scope="row">Named tuple<small><code>(name = &quot;Ann&quot;, age = 1)</code></small></th><td><code>{&quot;name&quot;:&quot;Ann&quot;,&quot;age&quot;:1}</code></td><td><code>[&quot;Ann&quot;,1]</code></td></tr>
 <tr class="same"><th scope="row">Date and time<small><code>Event(Instant)</code></small></th><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td></tr>
 <tr><th scope="row">Not a number<small><code>Ratio(Double.NaN)</code></small></th><td>Error</td><td><code>{&quot;x&quot;:&quot;NaN&quot;}</code></td></tr>
 </tbody>
@@ -515,6 +521,7 @@
 <tr class="same"><th scope="row">Number with 40 digits<small><code>{&quot;n&quot;:1234567890123456789012345678901234567890}</code> for <code>BigInt</code>. Are the last digits the same?</small></th><td><code>Amount(1234567890123456789012345678901234567890)</code></td><td><code>Amount(1234567890123456789012345678901234567890)</code></td></tr>
 <tr><th scope="row">Empty values<small><code>Order(1, None, Nil)</code></small></th><td><code>{&quot;id&quot;:1}</code></td><td><code>{&quot;id&quot;:1,&quot;tags&quot;:[]}</code></td></tr>
 <tr><th scope="row">Sealed trait<small><code>Card(&quot;42&quot;): Payment</code></small></th><td><code>{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td><td>Needs extra code</td></tr>
+<tr><th scope="row">Named tuple<small><code>(name = &quot;Ann&quot;, age = 1)</code></small></th><td><code>{&quot;name&quot;:&quot;Ann&quot;,&quot;age&quot;:1}</code></td><td>Needs extra code</td></tr>
 <tr><th scope="row">Date and time<small><code>Event(Instant)</code></small></th><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td><td>Needs extra code</td></tr>
 <tr><th scope="row">Not a number<small><code>Ratio(Double.NaN)</code></small></th><td>Error</td><td><code>{&quot;x&quot;:null}</code></td></tr>
 </tbody>
@@ -585,6 +592,7 @@
 <tr class="same"><th scope="row">Number with 40 digits<small><code>{&quot;n&quot;:1234567890123456789012345678901234567890}</code> for <code>BigInt</code>. Are the last digits the same?</small></th><td><code>Amount(1234567890123456789012345678901234567890)</code></td><td><code>Amount(1234567890123456789012345678901234567890)</code></td></tr>
 <tr><th scope="row">Empty values<small><code>Order(1, None, Nil)</code></small></th><td><code>{&quot;id&quot;:1}</code></td><td><code>{&quot;id&quot;:1,&quot;tags&quot;:[]}</code></td></tr>
 <tr><th scope="row">Sealed trait<small><code>Card(&quot;42&quot;): Payment</code></small></th><td><code>{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td><td>Needs extra code</td></tr>
+<tr><th scope="row">Named tuple<small><code>(name = &quot;Ann&quot;, age = 1)</code></small></th><td><code>{&quot;name&quot;:&quot;Ann&quot;,&quot;age&quot;:1}</code></td><td><code>{&quot;Ann&quot;:1}</code></td></tr>
 <tr><th scope="row">Date and time<small><code>Event(Instant)</code></small></th><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td><td>Needs extra code</td></tr>
 <tr><th scope="row">Not a number<small><code>Ratio(Double.NaN)</code></small></th><td>Error</td><td><code>{&quot;x&quot;:null}</code></td></tr>
 </tbody>
@@ -655,6 +663,7 @@
 <tr><th scope="row">Number with 40 digits<small><code>{&quot;n&quot;:1234567890123456789012345678901234567890}</code> for <code>BigInt</code>. Are the last digits the same?</small></th><td><code>Amount(1234567890123456789012345678901234567890)</code></td><td><code>Amount(1234567890123456789012345678901235000000)</code></td></tr>
 <tr><th scope="row">Empty values<small><code>Order(1, None, Nil)</code></small></th><td><code>{&quot;id&quot;:1}</code></td><td><code>{&quot;id&quot;:1,&quot;tags&quot;:[]}</code></td></tr>
 <tr><th scope="row">Sealed trait<small><code>Card(&quot;42&quot;): Payment</code></small></th><td><code>{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td><td><code>{&quot;number&quot;:&quot;42&quot;,&quot;_type&quot;:&quot;com.github.plokhotnyuk.jsoniter_scala.docs.Card&quot;}</code></td></tr>
+<tr><th scope="row">Named tuple<small><code>(name = &quot;Ann&quot;, age = 1)</code></small></th><td><code>{&quot;name&quot;:&quot;Ann&quot;,&quot;age&quot;:1}</code></td><td>Needs extra code</td></tr>
 <tr class="same"><th scope="row">Date and time<small><code>Event(Instant)</code></small></th><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td></tr>
 <tr class="same"><th scope="row">Not a number<small><code>Ratio(Double.NaN)</code></small></th><td>Error</td><td>Error</td></tr>
 </tbody>
@@ -725,6 +734,7 @@
 <tr><th scope="row">Number with 40 digits<small><code>{&quot;n&quot;:1234567890123456789012345678901234567890}</code> for <code>BigInt</code>. Are the last digits the same?</small></th><td><code>Amount(1234567890123456789012345678901234567890)</code></td><td><code>Amount(1234567890123456789012345678901235000000)</code></td></tr>
 <tr><th scope="row">Empty values<small><code>Order(1, None, Nil)</code></small></th><td><code>{&quot;id&quot;:1}</code></td><td><code>{&quot;id&quot;:1,&quot;tags&quot;:[]}</code></td></tr>
 <tr><th scope="row">Sealed trait<small><code>Card(&quot;42&quot;): Payment</code></small></th><td><code>{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td><td><code>{&quot;number&quot;:&quot;42&quot;,&quot;_type&quot;:&quot;com.github.plokhotnyuk.jsoniter_scala.docs.Card&quot;}</code></td></tr>
+<tr><th scope="row">Named tuple<small><code>(name = &quot;Ann&quot;, age = 1)</code></small></th><td><code>{&quot;name&quot;:&quot;Ann&quot;,&quot;age&quot;:1}</code></td><td>Needs extra code</td></tr>
 <tr class="same"><th scope="row">Date and time<small><code>Event(Instant)</code></small></th><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td></tr>
 <tr class="same"><th scope="row">Not a number<small><code>Ratio(Double.NaN)</code></small></th><td>Error</td><td>Error</td></tr>
 </tbody>
@@ -795,6 +805,7 @@
 <tr class="same"><th scope="row">Number with 40 digits<small><code>{&quot;n&quot;:1234567890123456789012345678901234567890}</code> for <code>BigInt</code>. Are the last digits the same?</small></th><td><code>Amount(1234567890123456789012345678901234567890)</code></td><td><code>Amount(1234567890123456789012345678901234567890)</code></td></tr>
 <tr><th scope="row">Empty values<small><code>Order(1, None, Nil)</code></small></th><td><code>{&quot;id&quot;:1}</code></td><td><code>{&quot;id&quot;:1,&quot;tags&quot;:[]}</code></td></tr>
 <tr><th scope="row">Sealed trait<small><code>Card(&quot;42&quot;): Payment</code></small></th><td><code>{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td><td><code>{&quot;Card&quot;:{&quot;number&quot;:&quot;42&quot;}}</code></td></tr>
+<tr><th scope="row">Named tuple<small><code>(name = &quot;Ann&quot;, age = 1)</code></small></th><td><code>{&quot;name&quot;:&quot;Ann&quot;,&quot;age&quot;:1}</code></td><td>Needs extra code</td></tr>
 <tr><th scope="row">Date and time<small><code>Event(Instant)</code></small></th><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td><td><code>{&quot;at&quot;:1798720245}</code></td></tr>
 <tr class="same"><th scope="row">Not a number<small><code>Ratio(Double.NaN)</code></small></th><td>Error</td><td>Error</td></tr>
 </tbody>
@@ -865,6 +876,7 @@
 <tr class="same"><th scope="row">Number with 40 digits<small><code>{&quot;n&quot;:1234567890123456789012345678901234567890}</code> for <code>BigInt</code>. Are the last digits the same?</small></th><td><code>Amount(1234567890123456789012345678901234567890)</code></td><td><code>Amount(1234567890123456789012345678901234567890)</code></td></tr>
 <tr><th scope="row">Empty values<small><code>Order(1, None, Nil)</code></small></th><td><code>{&quot;id&quot;:1}</code></td><td><code>{&quot;id&quot;:1,&quot;tags&quot;:[]}</code></td></tr>
 <tr><th scope="row">Sealed trait<small><code>Card(&quot;42&quot;): Payment</code></small></th><td><code>{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td><td>Needs extra code</td></tr>
+<tr><th scope="row">Named tuple<small><code>(name = &quot;Ann&quot;, age = 1)</code></small></th><td><code>{&quot;name&quot;:&quot;Ann&quot;,&quot;age&quot;:1}</code></td><td>Needs extra code</td></tr>
 <tr><th scope="row">Date and time<small><code>Event(Instant)</code></small></th><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td><td>Needs extra code</td></tr>
 <tr><th scope="row">Not a number<small><code>Ratio(Double.NaN)</code></small></th><td>Error</td><td><code>{&quot;x&quot;:null}</code></td></tr>
 </tbody>
@@ -935,6 +947,7 @@
 <tr class="same"><th scope="row">Number with 40 digits<small><code>{&quot;n&quot;:1234567890123456789012345678901234567890}</code> for <code>BigInt</code>. Are the last digits the same?</small></th><td><code>Amount(1234567890123456789012345678901234567890)</code></td><td><code>Amount(1234567890123456789012345678901234567890)</code></td></tr>
 <tr><th scope="row">Empty values<small><code>Order(1, None, Nil)</code></small></th><td><code>{&quot;id&quot;:1}</code></td><td><code>{&quot;id&quot;:1,&quot;note&quot;:null,&quot;tags&quot;:[]}</code></td></tr>
 <tr><th scope="row">Sealed trait<small><code>Card(&quot;42&quot;): Payment</code></small></th><td><code>{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td><td><code>{&quot;$type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td></tr>
+<tr class="same"><th scope="row">Named tuple<small><code>(name = &quot;Ann&quot;, age = 1)</code></small></th><td><code>{&quot;name&quot;:&quot;Ann&quot;,&quot;age&quot;:1}</code></td><td><code>{&quot;name&quot;:&quot;Ann&quot;,&quot;age&quot;:1}</code></td></tr>
 <tr><th scope="row">Date and time<small><code>Event(Instant)</code></small></th><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td><td>Needs extra code</td></tr>
 <tr><th scope="row">Not a number<small><code>Ratio(Double.NaN)</code></small></th><td>Error</td><td><code>{&quot;x&quot;:&quot;NaN&quot;}</code></td></tr>
 </tbody>
@@ -1005,6 +1018,7 @@
 <tr class="same"><th scope="row">Number with 40 digits<small><code>{&quot;n&quot;:1234567890123456789012345678901234567890}</code> for <code>BigInt</code>. Are the last digits the same?</small></th><td><code>Amount(1234567890123456789012345678901234567890)</code></td><td><code>Amount(1234567890123456789012345678901234567890)</code></td></tr>
 <tr><th scope="row">Empty values<small><code>Order(1, None, Nil)</code></small></th><td><code>{&quot;id&quot;:1}</code></td><td><code>{&quot;id&quot;:1,&quot;note&quot;:null,&quot;tags&quot;:[]}</code></td></tr>
 <tr><th scope="row">Sealed trait<small><code>Card(&quot;42&quot;): Payment</code></small></th><td><code>{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td><td><code>{&quot;$type&quot;:&quot;com.github.plokhotnyuk.jsoniter_scala.docs.Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td></tr>
+<tr><th scope="row">Named tuple<small><code>(name = &quot;Ann&quot;, age = 1)</code></small></th><td><code>{&quot;name&quot;:&quot;Ann&quot;,&quot;age&quot;:1}</code></td><td>Error</td></tr>
 <tr class="same"><th scope="row">Date and time<small><code>Event(Instant)</code></small></th><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td></tr>
 <tr><th scope="row">Not a number<small><code>Ratio(Double.NaN)</code></small></th><td>Error</td><td><code>{&quot;x&quot;:&quot;NaN&quot;}</code></td></tr>
 </tbody>
@@ -1075,6 +1089,7 @@
 <tr class="same"><th scope="row">Number with 40 digits<small><code>{&quot;n&quot;:1234567890123456789012345678901234567890}</code> for <code>BigInt</code>. Are the last digits the same?</small></th><td><code>Amount(1234567890123456789012345678901234567890)</code></td><td><code>Amount(1234567890123456789012345678901234567890)</code></td></tr>
 <tr class="same"><th scope="row">Empty values<small><code>Order(1, None, Nil)</code></small></th><td><code>{&quot;id&quot;:1}</code></td><td><code>{&quot;id&quot;:1}</code></td></tr>
 <tr><th scope="row">Sealed trait<small><code>Card(&quot;42&quot;): Payment</code></small></th><td><code>{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td><td><code>{&quot;Card&quot;:{&quot;number&quot;:&quot;42&quot;}}</code></td></tr>
+<tr class="same"><th scope="row">Named tuple<small><code>(name = &quot;Ann&quot;, age = 1)</code></small></th><td><code>{&quot;name&quot;:&quot;Ann&quot;,&quot;age&quot;:1}</code></td><td><code>{&quot;name&quot;:&quot;Ann&quot;,&quot;age&quot;:1}</code></td></tr>
 <tr class="same"><th scope="row">Date and time<small><code>Event(Instant)</code></small></th><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td></tr>
 <tr class="same"><th scope="row">Not a number<small><code>Ratio(Double.NaN)</code></small></th><td>Error</td><td>Error</td></tr>
 </tbody>
@@ -1145,6 +1160,7 @@
 <tr class="same"><th scope="row">Number with 40 digits<small><code>{&quot;n&quot;:1234567890123456789012345678901234567890}</code> for <code>BigInt</code>. Are the last digits the same?</small></th><td><code>Amount(1234567890123456789012345678901234567890)</code></td><td><code>Amount(1234567890123456789012345678901234567890)</code></td></tr>
 <tr><th scope="row">Empty values<small><code>Order(1, None, Nil)</code></small></th><td><code>{&quot;id&quot;:1}</code></td><td><code>{&quot;id&quot;:1,&quot;tags&quot;:[]}</code></td></tr>
 <tr><th scope="row">Sealed trait<small><code>Card(&quot;42&quot;): Payment</code></small></th><td><code>{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td><td><code>{&quot;Card&quot;:{&quot;number&quot;:&quot;42&quot;}}</code></td></tr>
+<tr><th scope="row">Named tuple<small><code>(name = &quot;Ann&quot;, age = 1)</code></small></th><td><code>{&quot;name&quot;:&quot;Ann&quot;,&quot;age&quot;:1}</code></td><td><code>{}</code></td></tr>
 <tr class="same"><th scope="row">Date and time<small><code>Event(Instant)</code></small></th><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td></tr>
 <tr><th scope="row">Not a number<small><code>Ratio(Double.NaN)</code></small></th><td>Error</td><td><code>{&quot;x&quot;:&quot;NaN&quot;}</code></td></tr>
 </tbody>
@@ -1215,6 +1231,7 @@
 <tr class="same"><th scope="row">Number with 40 digits<small><code>{&quot;n&quot;:1234567890123456789012345678901234567890}</code> for <code>BigInt</code>. Are the last digits the same?</small></th><td><code>Amount(1234567890123456789012345678901234567890)</code></td><td><code>Amount(1234567890123456789012345678901234567890)</code></td></tr>
 <tr><th scope="row">Empty values<small><code>Order(1, None, Nil)</code></small></th><td><code>{&quot;id&quot;:1}</code></td><td><code>{&quot;id&quot;:1,&quot;note&quot;:null,&quot;tags&quot;:[]}</code></td></tr>
 <tr><th scope="row">Sealed trait<small><code>Card(&quot;42&quot;): Payment</code></small></th><td><code>{&quot;type&quot;:&quot;Card&quot;,&quot;number&quot;:&quot;42&quot;}</code></td><td><code>{&quot;Card&quot;:{&quot;number&quot;:&quot;42&quot;}}</code></td></tr>
+<tr><th scope="row">Named tuple<small><code>(name = &quot;Ann&quot;, age = 1)</code></small></th><td><code>{&quot;name&quot;:&quot;Ann&quot;,&quot;age&quot;:1}</code></td><td>Needs extra code</td></tr>
 <tr class="same"><th scope="row">Date and time<small><code>Event(Instant)</code></small></th><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td><td><code>{&quot;at&quot;:&quot;2026-12-31T12:30:45Z&quot;}</code></td></tr>
 <tr><th scope="row">Not a number<small><code>Ratio(Double.NaN)</code></small></th><td>Error</td><td><code>{&quot;x&quot;:&quot;NaN&quot;}</code></td></tr>
 </tbody>

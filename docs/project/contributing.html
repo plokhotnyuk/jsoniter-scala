@@ -19,6 +19,7 @@
 <a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
 <nav aria-label="Site">
 <a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+
 <a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
 <a class="menu-link" href="#menu">Menu</a>
 </nav>
@@ -162,7 +163,7 @@ git fetch --tags upstream</code></pre>
 <pre class="code"><code class="language-sh">sbt clean +test +mimaReportBinaryIssues</code></pre>
 <p>See how well tests cover the code:</p>
 <pre class="code"><code class="language-sh">sbt ++2.13.18 clean coverage jsoniter-scala-coreJVM/test jsoniter-scala-circeJVM/test jsoniter-scala-macrosJVM/test jsoniter-scala-benchmarkJVM/test coverageReport</code></pre>
-<p>New versions are also tested with other projects by <a href="https://github.com/scala/community-builds">the community build</a> for
+<p>New versions are also tested with other projects by <a href="https://github.com/scala/community-build">the community build</a> for
 Scala 2, and <a href="https://github.com/VirtusLab/community-build3">the open community build</a> for Scala 3.</p>
 <h2 id="improve-the-site">Improve the site</h2>
 <p>Pages are Markdown files in <code>jsoniter-scala-docs/site</code>. All code samples are compiled and run by

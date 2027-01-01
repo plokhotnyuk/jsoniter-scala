@@ -19,6 +19,7 @@
 <a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
 <nav aria-label="Site">
 <a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+
 <a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
 <a class="menu-link" href="#menu">Menu</a>
 </nav>
@@ -176,11 +177,41 @@ JSON has no numbers for them: serialization throws <code>JsonWriterException</co
 <tr><td><code>(id: Int, name: String)</code></td><td><code>{&quot;id&quot;:1,&quot;name&quot;:&quot;a&quot;}</code></td></tr>
 </tbody>
 </table>
-<p>Tuples can have any size. Named tuples need Scala 3.7 or later.</p>
+<p>Tuples can have any size. Types that are calculated from tuples are supported too, like <code>Tuple.Concat[A, B]</code> or
+<code>Tuple.Map[A, Option]</code>.</p>
 <p>All standard collections are supported: immutable and mutable, sorted and not. An implicit <code>Ordering</code> from the scope of
 the <code>make</code> call is used for sorted ones.</p>
 <p>Keys of maps can be numbers, booleans, strings, enums, <code>java.util.UUID</code>, <code>java.time.*</code>, literal types, and value classes
 of them. For other keys define a <code>JsonKeyCodec</code>, or use the <a href="codec-options.html#maps"><code>mapAsArray</code></a> option.</p>
+<h2 id="named-tuples">Named tuples</h2>
+<p>They are written as JSON objects, like case classes, but don't need a definition. Use them for small messages that are
+needed in one place. Scala 3.7 or later is required:</p>
+<pre class="code"><code class="language-scala"><span class="k">type</span> <span class="t">Flight</span> = (number: <span class="t">String</span>, from: <span class="t">String</span>, to: <span class="t">String</span>, gate: <span class="t">Option</span>[<span class="t">String</span>])
+
+<span class="k">implicit</span> <span class="k">val</span> flightCodec: <span class="t">JsonValueCodec</span>[<span class="t">Flight</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<pre class="code"><code class="language-scala"><span class="k">val</span> flight = readFromString[<span class="t">Flight</span>](<span class="s">&quot;&quot;&quot;{&quot;to&quot;:&quot;WAW&quot;,&quot;from&quot;:&quot;KBP&quot;,&quot;number&quot;:&quot;PS 101&quot;}&quot;&quot;&quot;</span>)</code></pre>
+<pre class="code"><code class="language-scala">println(s<span class="s">&quot;${flight.number} to ${flight.to}, gate ${flight.gate.getOrElse(&quot;</span>is unknown<span class="s">&quot;)}&quot;</span>)
+<span class="c">// PS 101 to WAW, gate is unknown</span></code></pre>
+<p>Add fields to a value without a new class:</p>
+<pre class="code"><code class="language-scala">println(writeToString(flight ++ (delay = <span class="n">45</span>, isBoarding = <span class="k">false</span>))(<span class="k">using</span> <span class="t">JsonCodecMaker</span>.make))
+<span class="c">// {&quot;number&quot;:&quot;PS 101&quot;,&quot;from&quot;:&quot;KBP&quot;,&quot;to&quot;:&quot;WAW&quot;,&quot;delay&quot;:45,&quot;isBoarding&quot;:false}</span></code></pre>
+<p>Or let the compiler calculate the type from a class. Here all fields of <code>Profile</code> become optional, to accept partial updates:</p>
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Profile</span>(name: <span class="t">String</span>, city: <span class="t">String</span>, age: <span class="t">Int</span>)
+
+<span class="k">type</span> <span class="t">ProfilePatch</span> = <span class="t">NamedTuple</span>.<span class="t">Map</span>[<span class="t">NamedTuple</span>.<span class="t">From</span>[<span class="t">Profile</span>], <span class="t">Option</span>]
+
+<span class="k">implicit</span> <span class="k">val</span> patchCodec: <span class="t">JsonValueCodec</span>[<span class="t">ProfilePatch</span>] = <span class="t">JsonCodecMaker</span>.make
+
+<span class="k">def</span> update(x: <span class="t">Profile</span>, patch: <span class="t">ProfilePatch</span>): <span class="t">Profile</span> =
+  <span class="t">Profile</span>(patch.name.getOrElse(x.name), patch.city.getOrElse(x.city), patch.age.getOrElse(x.age))</code></pre>
+<pre class="code"><code class="language-scala">println(update(<span class="t">Profile</span>(<span class="s">&quot;Ann&quot;</span>, <span class="s">&quot;Kyiv&quot;</span>, <span class="n">30</span>), readFromString[<span class="t">ProfilePatch</span>](<span class="s">&quot;&quot;&quot;{&quot;city&quot;:&quot;Lviv&quot;}&quot;&quot;&quot;</span>)))
+<span class="c">// Profile(Ann,Lviv,30)</span></code></pre>
+<ul>
+<li>Other operations work too: <code>Concat</code>, <code>Take</code>, <code>Drop</code>, <code>Zip</code>, and more. <code>NamedTuple.DropNames</code> gives an array instead of an object</li>
+<li>Options of codecs are applied as for classes: names are mapped, <code>None</code> and empty collections are skipped, and missing
+required fields are errors</li>
+<li>There are no default values and annotations. Use case classes if you need them</li>
+</ul>
 <h2 id="optional-values">Optional values</h2>
 <table>
 <thead><tr><th>Type</th><th>JSON</th></tr></thead>
@@ -202,9 +233,54 @@ println(writeToString(<span class="t">Device</span>(<span class="n">1</span>, <s
 <li>Case classes, and other classes with getters for all arguments of the primary constructor</li>
 <li>Multiple parameter lists and default values, including those that depend on preceding parameters</li>
 <li>Value classes and opaque types, serialized as their underlying values</li>
-<li>Generic and higher-kinded types, when all their type parameters are known at the <code>make</code> call</li>
+<li><a href="#generic-classes">Generic and higher-kinded types</a></li>
 <li>Recursive types, when <a href="codec-options.html#limits-for-untrusted-input"><code>allowRecursiveTypes</code></a> is on</li>
 </ul>
+<h2 id="generic-classes">Generic classes</h2>
+<p>Define a wrapper once, and derive codecs for each type of its elements:</p>
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Page</span>[<span class="t">A</span>](items: <span class="t">List</span>[<span class="t">A</span>], next: <span class="t">Option</span>[<span class="t">String</span>] = <span class="t">None</span>)
+
+<span class="k">case</span> <span class="k">class</span> <span class="t">Track</span>(title: <span class="t">String</span>, seconds: <span class="t">Int</span>)
+
+<span class="k">implicit</span> <span class="k">val</span> tracksCodec: <span class="t">JsonValueCodec</span>[<span class="t">Page</span>[<span class="t">Track</span>]] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<pre class="code"><code class="language-scala">println(writeToString(<span class="t">Page</span>(<span class="t">List</span>(<span class="t">Track</span>(<span class="s">&quot;Shchedryk&quot;</span>, <span class="n">74</span>), <span class="t">Track</span>(<span class="s">&quot;Oi u luzi&quot;</span>, <span class="n">185</span>)), <span class="t">Some</span>(<span class="s">&quot;p2&quot;</span>))))
+<span class="c">// {&quot;items&quot;:[{&quot;title&quot;:&quot;Shchedryk&quot;,&quot;seconds&quot;:74},{&quot;title&quot;:&quot;Oi u luzi&quot;,&quot;seconds&quot;:185}],&quot;next&quot;:&quot;p2&quot;}</span></code></pre>
+<p>When there are many types of elements, use a method that takes their codec. The code of <code>Page</code> is generated once, and the
+compiler reports an error if the codec of elements is missing:</p>
+<pre class="code"><code class="language-scala"><span class="k">def</span> pageCodec[<span class="t">A</span>](<span class="k">implicit</span> codec: <span class="t">JsonValueCodec</span>[<span class="t">A</span>]): <span class="t">JsonValueCodec</span>[<span class="t">Page</span>[<span class="t">A</span>]] = <span class="t">JsonCodecMaker</span>.make
+
+<span class="k">case</span> <span class="k">class</span> <span class="t">Artist</span>(name: <span class="t">String</span>, country: <span class="t">String</span>)
+
+<span class="k">implicit</span> <span class="k">val</span> artistCodec: <span class="t">JsonValueCodec</span>[<span class="t">Artist</span>] = <span class="t">JsonCodecMaker</span>.make
+<span class="k">implicit</span> <span class="k">val</span> artistsCodec: <span class="t">JsonValueCodec</span>[<span class="t">Page</span>[<span class="t">Artist</span>]] = pageCodec</code></pre>
+<pre class="code"><code class="language-scala">println(readFromString[<span class="t">Page</span>[<span class="t">Artist</span>]](<span class="s">&quot;&quot;&quot;{&quot;items&quot;:[{&quot;name&quot;:&quot;DakhaBrakha&quot;,&quot;country&quot;:&quot;UA&quot;}]}&quot;&quot;&quot;</span>))
+<span class="c">// Page(List(Artist(DakhaBrakha,UA)),None)</span></code></pre>
+<p>Each call of the method creates a new codec, so keep results in <code>val</code>s, as above.</p>
+<p>Sealed traits can be generic too, like a reply of an API with any result:</p>
+<pre class="code"><code class="language-scala"><span class="k">sealed</span> <span class="k">trait</span> <span class="t">Reply</span>[+<span class="t">A</span>]
+
+<span class="k">object</span> <span class="t">Reply</span> {
+  <span class="k">case</span> <span class="k">class</span> <span class="t">Done</span>[<span class="t">A</span>](result: <span class="t">A</span>) <span class="k">extends</span> <span class="t">Reply</span>[<span class="t">A</span>]
+  <span class="k">case</span> <span class="k">class</span> <span class="t">Failed</span>(reason: <span class="t">String</span>) <span class="k">extends</span> <span class="t">Reply</span>[<span class="t">Nothing</span>]
+}
+
+<span class="k">implicit</span> <span class="k">val</span> replyCodec: <span class="t">JsonValueCodec</span>[<span class="t">Reply</span>[<span class="t">Track</span>]] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<pre class="code"><code class="language-scala">println(writeToString[<span class="t">Reply</span>[<span class="t">Track</span>]](<span class="t">Reply</span>.<span class="t">Done</span>(<span class="t">Track</span>(<span class="s">&quot;Shchedryk&quot;</span>, <span class="n">74</span>))))
+<span class="c">// {&quot;type&quot;:&quot;Done&quot;,&quot;result&quot;:{&quot;title&quot;:&quot;Shchedryk&quot;,&quot;seconds&quot;:74}}</span>
+println(writeToString[<span class="t">Reply</span>[<span class="t">Track</span>]](<span class="t">Reply</span>.<span class="t">Failed</span>(<span class="s">&quot;not found&quot;</span>)))
+<span class="c">// {&quot;type&quot;:&quot;Failed&quot;,&quot;reason&quot;:&quot;not found&quot;}</span></code></pre>
+<p>A parameter can be a type with its own parameter (a higher-kinded type). So one class describes both a draft, where anything
+can be missing, and a published book:</p>
+<pre class="code"><code class="language-scala"><span class="k">type</span> <span class="t">Id</span>[<span class="t">A</span>] = <span class="t">A</span>
+
+<span class="k">case</span> <span class="k">class</span> <span class="t">Book</span>[<span class="t">F</span>[_]](title: <span class="t">F</span>[<span class="t">String</span>], year: <span class="t">F</span>[<span class="t">Int</span>])
+
+<span class="k">val</span> draftCodec: <span class="t">JsonValueCodec</span>[<span class="t">Book</span>[<span class="t">Option</span>]] = <span class="t">JsonCodecMaker</span>.make
+<span class="k">val</span> bookCodec: <span class="t">JsonValueCodec</span>[<span class="t">Book</span>[<span class="t">Id</span>]] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<pre class="code"><code class="language-scala">println(readFromString(<span class="s">&quot;&quot;&quot;{&quot;title&quot;:&quot;Tygrolovy&quot;}&quot;&quot;&quot;</span>)(<span class="k">using</span> draftCodec))
+<span class="c">// Book(Some(Tygrolovy),None)</span>
+println(readFromString(<span class="s">&quot;&quot;&quot;{&quot;title&quot;:&quot;Tygrolovy&quot;,&quot;year&quot;:1944}&quot;&quot;&quot;</span>)(<span class="k">using</span> bookCodec))
+<span class="c">// Book(Tygrolovy,1944)</span></code></pre>
 <h2 id="enums-and-adts">Enums and ADTs</h2>
 <pre class="code"><code class="language-scala"><span class="k">enum</span> <span class="t">Color</span> <span class="k">extends</span> java.lang.<span class="t">Enum</span>[<span class="t">Color</span>]:
   <span class="k">case</span> <span class="t">Red</span>, <span class="t">Green</span>
@@ -228,6 +304,32 @@ println(writeToString(<span class="t">List</span>[<span class="t">Shape</span>](
 <a href="make-methods.html">without it</a></li>
 <li>Literal types, and unions of literals of the same type, like <code>&quot;A&quot; | &quot;B&quot;</code>, are written as their values</li>
 </ul>
+<h2 id="scala-3-types">Scala 3 types</h2>
+<p><a href="#named-tuples">Named tuples</a> and <a href="#enums-and-adts">enums</a> are described above. Here are others, all in one ticket:</p>
+<pre class="code"><code class="language-scala"><span class="k">object</span> <span class="t">Train</span> {
+  <span class="k">opaque</span> <span class="k">type</span> <span class="t">Seat</span> = <span class="t">Int</span>
+
+  <span class="k">object</span> <span class="t">Seat</span> {
+    <span class="k">def</span> apply(x: <span class="t">Int</span>): <span class="t">Seat</span> = x
+  }
+}
+
+<span class="k">case</span> <span class="k">class</span> <span class="t">Ticket</span>(
+  seat: <span class="t">Train</span>.<span class="t">Seat</span>,           <span class="c">// an opaque type is written as its underlying type</span>
+  wagon: <span class="s">&quot;sleeper&quot;</span> | <span class="s">&quot;couch&quot;</span>, <span class="c">// only these values are accepted</span>
+  extras: <span class="t">IArray</span>[<span class="t">String</span>],     <span class="c">// an immutable array without wrappers</span>
+  discount: <span class="t">Int</span> | <span class="t">Null</span>,       <span class="c">// null without Option</span>
+  stops: <span class="t">String</span> *: (<span class="t">String</span>, <span class="t">String</span>) <span class="c">// the same as (String, String, String)</span>
+)
+
+<span class="k">implicit</span> <span class="k">val</span> ticketCodec: <span class="t">JsonValueCodec</span>[<span class="t">Ticket</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<pre class="code"><code class="language-scala">println(writeToString(<span class="t">Ticket</span>(<span class="t">Train</span>.<span class="t">Seat</span>(<span class="n">17</span>), <span class="s">&quot;couch&quot;</span>, <span class="t">IArray</span>(<span class="s">&quot;tea&quot;</span>), <span class="k">null</span>, (<span class="s">&quot;Kyiv&quot;</span>, <span class="s">&quot;Lviv&quot;</span>, <span class="s">&quot;Przemysl&quot;</span>))))
+<span class="c">// {&quot;seat&quot;:17,&quot;wagon&quot;:&quot;couch&quot;,&quot;extras&quot;:[&quot;tea&quot;],&quot;discount&quot;:null,&quot;stops&quot;:[&quot;Kyiv&quot;,&quot;Lviv&quot;,&quot;Przemysl&quot;]}</span></code></pre>
+<ul>
+<li>Checks of opaque types aren't called by derived codecs, see <a href="../how-tos/unions-and-refined-types.html#opaque-types-with-checks">how to add them</a></li>
+<li>Opaque types can have parameters, like <code>opaque type Id[T] = Long</code> that differs for users and orders</li>
+<li><a href="opt.html"><code>Opt</code></a> and <a href="decimal64.html"><code>Decimal64</code></a> replace <code>Option</code> and <code>BigDecimal</code> without allocations</li>
+</ul>
 <h2 id="not-supported">Not supported</h2>
 <p>These types need <a href="../how-tos/unions-and-refined-types.html">a custom codec</a>:</p>
 <ul>
@@ -248,9 +350,12 @@ println(writeToString(<span class="t">List</span>[<span class="t">Shape</span>](
 <li><a href="#numbers-strings-and-booleans">Numbers, strings, and booleans</a></li>
 <li><a href="#date-and-time">Date and time</a></li>
 <li><a href="#collections-and-tuples">Collections and tuples</a></li>
+<li><a href="#named-tuples">Named tuples</a></li>
 <li><a href="#optional-values">Optional values</a></li>
 <li><a href="#classes">Classes</a></li>
+<li><a href="#generic-classes">Generic classes</a></li>
 <li><a href="#enums-and-adts">Enums and ADTs</a></li>
+<li><a href="#scala-3-types">Scala 3 types</a></li>
 <li><a href="#not-supported">Not supported</a></li>
 </ul>
 </nav>

@@ -19,6 +19,7 @@
 <a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
 <nav aria-label="Site">
 <a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+
 <a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
 <a class="menu-link" href="#menu">Menu</a>
 </nav>
@@ -168,6 +169,7 @@ by a class like <code>Bytes</code>.</p>
 <pre class="code"><code class="language-scala">readFromString(<span class="s">&quot;\&quot;0g\&quot;&quot;</span>, <span class="t">ReaderConfig</span>.withAppendHexDumpToParseException(<span class="k">false</span>))(<span class="k">using</span> base16)
 <span class="c">// JsonReaderException: expected hex digit, offset: 0x00000002</span></code></pre>
 <p>Escaped characters, like <code>\/</code> in Base64, <a href="../project/known-issues.html#escaped-characters-arent-parsed-for-some-types">aren't supported</a>.</p>
+<p>Long arrays of <code>Float</code> and other numbers can be written as Base64 too, see <a href="performance.html#make-messages-shorter">an example</a>.</p>
 
 <footer>
 <div class="siblings"><a href="../../docs/how-tos/validate-json.html"><small>Previous</small>Validate JSON</a><a href="../../docs/how-tos/unions-and-refined-types.html"><small>Next</small>Define codecs for unions, opaque, and refined types</a></div>

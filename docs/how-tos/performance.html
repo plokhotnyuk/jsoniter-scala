@@ -19,6 +19,7 @@
 <a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
 <nav aria-label="Site">
 <a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+
 <a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
 <a class="menu-link" href="#menu">Menu</a>
 </nav>
@@ -153,7 +154,7 @@ keys still should be parsed and compressed</li>
 <li><strong>Default values</strong> for the most frequent cases: they aren't written. Both sides should know them, and changing them
 changes the meaning of stored messages</li>
 <li><strong>Numbers for time</strong>: <a href="timestamps.html#milliseconds">milliseconds</a> instead of ISO-8601 strings</li>
-<li><strong>Base64</strong> <a href="binary-data.html">for bytes</a> instead of arrays of numbers</li>
+<li><strong>Base64</strong> <a href="binary-data.html">for bytes</a> instead of arrays of numbers, and for long arrays of <code>Float</code>, see below</li>
 <li><strong>Rounded numbers</strong>: <code>0.1 + 0.2</code> is written as <code>0.30000000000000004</code>. <a href="replace-double.html">Decimal64</a> has no such tails</li>
 <li><strong>Tuples for tiny objects</strong>: <code>(Double, Double)</code> is written as <code>[49.84,24.03]</code>. New elements break old readers, so use
 them for things that don't change, like coordinates</li>
@@ -172,6 +173,47 @@ them for things that don't change, like coordinates</li>
 <span class="c">// 37101</span>
 println(writeToArray(columns).length)
 <span class="c">// 20122</span></code></pre>
+<p>Long arrays of numbers that people never read, like embeddings of texts or samples of sound, can be sent as bytes in
+one Base64 string:</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> java.nio.{<span class="t">ByteBuffer</span>, <span class="t">ByteOrder</span>}
+
+<span class="k">case</span> <span class="k">class</span> <span class="t">Embedding</span>(text: <span class="t">String</span>, vector: <span class="t">Array</span>[<span class="t">Float</span>])
+
+<span class="k">val</span> plainCodec: <span class="t">JsonValueCodec</span>[<span class="t">Embedding</span>] = <span class="t">JsonCodecMaker</span>.make
+
+<span class="k">val</span> compactCodec: <span class="t">JsonValueCodec</span>[<span class="t">Embedding</span>] = {
+  <span class="k">implicit</span> <span class="k">val</span> floatsCodec: <span class="t">JsonValueCodec</span>[<span class="t">Array</span>[<span class="t">Float</span>]] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Array</span>[<span class="t">Float</span>]] {
+    <span class="k">def</span> decodeValue(in: <span class="t">JsonReader</span>, default: <span class="t">Array</span>[<span class="t">Float</span>]): <span class="t">Array</span>[<span class="t">Float</span>] = {
+      <span class="k">val</span> bytes = in.readBase64AsBytes(<span class="k">null</span>)
+      <span class="k">if</span> ((bytes.length &amp; <span class="n">3</span>) != <span class="n">0</span>) in.decodeError(<span class="s">&quot;illegal length of vector&quot;</span>)
+      <span class="k">val</span> xs = <span class="k">new</span> <span class="t">Array</span>[<span class="t">Float</span>](bytes.length &gt;&gt; <span class="n">2</span>)
+      <span class="t">ByteBuffer</span>.wrap(bytes).order(<span class="t">ByteOrder</span>.<span class="t">LITTLE_ENDIAN</span>).asFloatBuffer.get(xs)
+      xs
+    }
+
+    <span class="k">def</span> encodeValue(x: <span class="t">Array</span>[<span class="t">Float</span>], out: <span class="t">JsonWriter</span>): <span class="t">Unit</span> = {
+      <span class="k">val</span> bytes = <span class="t">ByteBuffer</span>.allocate(x.length &lt;&lt; <span class="n">2</span>).order(<span class="t">ByteOrder</span>.<span class="t">LITTLE_ENDIAN</span>)
+      bytes.asFloatBuffer.put(x)
+      out.writeBase64Val(bytes.array, doPadding = <span class="k">true</span>)
+    }
+
+    <span class="k">def</span> nullValue: <span class="t">Array</span>[<span class="t">Float</span>] = <span class="k">null</span>
+  }
+  <span class="t">JsonCodecMaker</span>.make
+}
+
+<span class="k">val</span> random = <span class="k">new</span> scala.util.<span class="t">Random</span>(<span class="n">42</span>)
+<span class="k">val</span> embedding = <span class="t">Embedding</span>(<span class="s">&quot;Hello&quot;</span>, <span class="t">Array</span>.fill(<span class="n">1536</span>)(random.nextFloat() * <span class="n">2</span> - <span class="n">1</span>))</code></pre>
+<pre class="code"><code class="language-scala">println(writeToArray(embedding)(<span class="k">using</span> plainCodec).length)
+<span class="c">// 17134</span>
+println(writeToArray(embedding)(<span class="k">using</span> compactCodec).length)
+<span class="c">// 8220</span></code></pre>
+<ul>
+<li>All bits are kept, also for <code>NaN</code> and infinite values, that can't be written as JSON numbers</li>
+<li>Both sides should use the same order of bytes. Little-endian is native for most processors, and for typed
+arrays of JavaScript on them</li>
+<li><code>Float</code> takes 5.3 characters, and <code>Long</code> or <code>Double</code> 10.7. So short numbers, like <code>0.5</code> or <code>42</code>, are better as they are</li>
+</ul>
 <h2 id="do-less-work">Do less work</h2>
 <ul>
 <li>Remove fields that you don't use from classes: skipping is faster than parsing</li>
@@ -202,7 +244,7 @@ println(writeToArray(columns).length)
 </thead>
 <tbody>
 <tr><td><code>List[Int]</code></td><td data-label="Allocates">40 KB</td><td data-label="Use"><code>Array[Int]</code>, <code>IArray[Int]</code>, or <code>ArraySeq[Int]</code></td><td data-label="Allocates">12 KB</td></tr>
-<tr><td><code>Set[Int]</code></td><td data-label="Allocates">139 KB</td><td data-label="Use"><code>BitSet</code></td><td data-label="Allocates">less than 1 KB</td></tr>
+<tr><td><code>Set[Int]</code></td><td data-label="Allocates">151 KB</td><td data-label="Use"><code>BitSet</code></td><td data-label="Allocates">less than 1 KB</td></tr>
 <tr><td><code>Map[Long, Int]</code></td><td data-label="Allocates">254 KB</td><td data-label="Use"><code>mutable.LongMap[Int]</code></td><td data-label="Allocates">64 KB</td></tr>
 <tr><td><code>Array[BigDecimal]</code></td><td data-label="Allocates">76 KB</td><td data-label="Use"><code>Array[Decimal64]</code></td><td data-label="Allocates">24 KB</td></tr>
 <tr><td><code>Array[Option[Int]]</code></td><td data-label="Allocates">44 KB</td><td data-label="Use"><code>Array[Opt[Int]]</code></td><td data-label="Allocates">12 KB</td></tr>

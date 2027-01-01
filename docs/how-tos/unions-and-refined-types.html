@@ -19,6 +19,7 @@
 <a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
 <nav aria-label="Site">
 <a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+
 <a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
 <a class="menu-link" href="#menu">Menu</a>
 </nav>
@@ -136,6 +137,7 @@
 <h2 id="unions-of-different-types">Unions of different types</h2>
 <ul>
 <li><code>Int | String</code>: choose by <a href="../tutorials/custom-codecs.html#choose-by-the-next-token">the next token</a></li>
+<li><code>Either[Int, String]</code>: the same, because a derived codec writes it as an ADT with <code>Left</code> and <code>Right</code> cases</li>
 <li>Unions of classes: choose <a href="adt-representations.html#work-without-any-discriminator">by a field</a>, or replace the union by an
 enum</li>
 <li>Types with the same first character, like numbers: try the first one, and return back if it fails</li>
@@ -189,7 +191,15 @@ enum</li>
 <span class="c">// https://example.com/a?b=1</span></code></pre>
 <pre class="code"><code class="language-scala">readFromString[java.net.<span class="t">URI</span>](<span class="s">&quot;\&quot;a b\&quot;&quot;</span>, shortErrors)
 <span class="c">// JsonReaderException: illegal URI, offset: 0x00000004</span></code></pre>
-<p>JSON <code>null</code> is an error for this codec. Use <code>Option</code> for fields that can be <code>null</code>.</p>
+<p>In the same way write a class as an array, by converting it from a tuple:</p>
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Point</span>(x: <span class="t">Double</span>, y: <span class="t">Double</span>)
+
+<span class="k">implicit</span> <span class="k">val</span> pointCodec: <span class="t">JsonValueCodec</span>[<span class="t">Point</span>] =
+  convert(<span class="t">JsonCodecMaker</span>.make[(<span class="t">Double</span>, <span class="t">Double</span>)])(t =&gt; <span class="t">Right</span>(<span class="t">Point</span>(t._1, t._2)))(p =&gt; (p.x, p.y))</code></pre>
+<pre class="code"><code class="language-scala">println(writeToString(<span class="t">Point</span>(<span class="n">49.84</span>, <span class="n">24.03</span>)))
+<span class="c">// [49.84,24.03]</span></code></pre>
+<p><a href="../reference/reader-and-writer.html#codec-for-values">A codec without the tuple</a> is longer, but creates fewer objects.</p>
+<p>JSON <code>null</code> is an error for these codecs. Use <code>Option</code> for fields that can be <code>null</code>.</p>
 <h2 id="opaque-types-with-checks">Opaque types with checks</h2>
 <p>Derived codecs read opaque types without your checks. Define a codec in the companion, so it is always found:</p>
 <pre class="code"><code class="language-scala"><span class="k">object</span> <span class="t">Types</span> {

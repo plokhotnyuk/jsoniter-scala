@@ -19,6 +19,7 @@
 <a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
 <nav aria-label="Site">
 <a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+
 <a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
 <a class="menu-link" href="#menu">Menu</a>
 </nav>
@@ -134,34 +135,59 @@
 </ol>
 <p>How they are reached is in <a href="../reference/features.html">features and limitations</a>.</p>
 <h2 id="who-uses-it">Who uses it</h2>
-<table>
-<thead>
-<tr><th>Project</th><th>What it does</th></tr>
-</thead>
-<tbody>
-<tr><td><a href="https://github.com/hseeberger/akka-http-json">akka-http-json</a>, <a href="https://github.com/pjfanning/pekko-http-json">pekko-http-json</a></td><td>JSON libraries for Akka HTTP and Pekko HTTP</td></tr>
-<tr><td><a href="https://github.com/softwaremill/bootzooka">bootzooka</a></td><td>A template of web applications</td></tr>
-<tr><td><a href="https://github.com/ghostdogpr/caliban">caliban</a></td><td>GraphQL servers and clients</td></tr>
-<tr><td><a href="https://github.com/constructive-programming/eo">cats-eo</a></td><td>Optics for Scala 3</td></tr>
-<tr><td><a href="https://github.com/jvican/dijon">dijon</a></td><td>Schemaless JSON</td></tr>
-<tr><td><a href="https://github.com/gnieh/geo-scala">geo-scala</a></td><td>GeoJSON</td></tr>
-<tr><td><a href="https://github.com/Iltotore/iron">iron</a>, <a href="https://github.com/kitlangton/neotype">neotype</a></td><td>Refined types and newtypes for Scala 3</td></tr>
-<tr><td><a href="https://github.com/azhur/kafka-serde-scala">kafka-serde-scala</a></td><td>Serializers for Kafka</td></tr>
-<tr><td><a href="https://github.com/kubuszok/kindlings">kindlings</a></td><td>Macros based on Hearth</td></tr>
-<tr><td><a href="https://github.com/NeverBlink-OSS/linkml-scala">linkml-scala</a></td><td>Data models in LinkML</td></tr>
-<tr><td><a href="https://github.com/logging4s/logging4s">logging4s</a></td><td>Structured logs</td></tr>
-<tr><td><a href="https://github.com/scala-jwt/oath">oath</a></td><td>JWT</td></tr>
-<tr><td><a href="https://github.com/OpenAPITools/openapi-generator">openapi-generator</a></td><td>Clients for OpenAPI with sttp</td></tr>
-<tr><td><a href="https://github.com/evolution-gaming/play-json-tools">play-json-jsoniter</a></td><td>Faster play-json</td></tr>
-<tr><td><a href="https://github.com/hoangmaihuy/scalapb-jsoniter">scalapb-jsoniter</a></td><td>JSON for ScalaPB</td></tr>
-<tr><td><a href="https://github.com/stephennancekivell/scalatest-json">scalatest-json</a></td><td>Matchers for ScalaTest</td></tr>
-<tr><td><a href="https://github.com/disneystreaming/smithy4s">smithy4s</a></td><td>Services defined in Smithy</td></tr>
-<tr><td><a href="https://github.com/softwaremill/sttp">sttp</a>, <a href="https://github.com/polyvariant/sttp-oauth2">sttp-oauth2</a></td><td>HTTP and OAuth2 clients</td></tr>
-<tr><td><a href="https://tapir.softwaremill.com/en/latest/endpoint/json.html#jsoniter-scala">tapir</a></td><td>Typed descriptions of APIs</td></tr>
-<tr><td><a href="https://github.com/AnyMindGroup/zio-gcp">zio-gcp</a></td><td>Clients of Google Cloud</td></tr>
-<tr><td><a href="https://github.com/jirihausner/zio-schema-jsoniter">zio-schema-jsoniter</a></td><td>Codecs for zio-schema</td></tr>
-</tbody>
-</table>
+<p>These open source projects use jsoniter-scala, so you may already have it or can turn it on by adding a module.</p>
+<h3 id="http-graphql-and-messaging">HTTP, GraphQL, and messaging</h3>
+<ul>
+<li><strong><a href="https://tapir.softwaremill.com/en/latest/endpoint/json.html#jsoniter-scala">tapir</a>:</strong> <code>tapir-jsoniter-scala</code> reads and
+writes bodies of endpoints with your codecs. Its
+<a href="https://tapir.softwaremill.com/en/latest/generator/sbt-openapi-codegen.html">generator of endpoints from OpenAPI</a> can derive
+codecs too</li>
+<li><strong><a href="https://sttp.softwaremill.com/en/latest/other/json.html#jsoniter-scala">sttp</a>:</strong> the <code>jsoniter</code> module does the same for
+requests and responses of HTTP clients. The caching backend stores responses with jsoniter-scala</li>
+<li><strong><a href="https://github.com/ghostdogpr/caliban">caliban</a>:</strong> GraphQL servers and clients have it built in for requests and responses</li>
+<li><strong><a href="https://disneystreaming.github.io/smithy4s/docs/protocols/simple-rest-json/overview/">smithy4s</a>:</strong> <code>smithy4s-json</code> reads and
+writes types generated from Smithy without an intermediate AST, for REST services and AWS clients</li>
+<li><strong><a href="https://github.com/pjfanning/pekko-http-json">pekko-http-json</a>:</strong> <code>pekko-http-jsoniter-scala</code> is for your codecs, and
+<code>pekko-http-jsoniter-scala-circe</code> is for codecs of circe. The original
+<a href="https://github.com/hseeberger/akka-http-json">akka-http-json</a> is no longer maintained</li>
+<li><strong><a href="https://github.com/AnyMindGroup/zio-gcp">zio-gcp</a>:</strong> generated clients of Google Cloud have it built in</li>
+<li><strong><a href="https://github.com/polyvariant/sttp-oauth2">sttp-oauth2</a>:</strong> <code>sttp-oauth2-jsoniter</code> parses tokens and errors of OAuth2</li>
+<li><strong><a href="https://github.com/scala-jwt/oath">oath</a>:</strong> <code>oath-jsoniter-scala</code> reads and writes claims of JWT</li>
+<li><strong><a href="https://github.com/azhur/kafka-serde-scala">kafka-serde-scala</a>:</strong> <code>kafka-serde-jsoniter-scala</code> turns your codecs to
+serializers for Kafka</li>
+</ul>
+<h3 id="codecs-for-more-types">Codecs for more types</h3>
+<ul>
+<li><strong><a href="https://iltotore.github.io/iron/docs/modules/jsoniter.html">iron</a>:</strong> <code>iron-jsoniter</code> checks constraints of refined types
+during parsing</li>
+<li><strong><a href="https://github.com/kitlangton/neotype">neotype</a>:</strong> <code>neotype-jsoniter</code> validates newtypes during parsing</li>
+<li><strong><a href="https://github.com/hoangmaihuy/scalapb-jsoniter">scalapb-jsoniter</a>:</strong> JSON for Protobuf messages generated by ScalaPB</li>
+<li><strong><a href="https://github.com/jirihausner/zio-schema-jsoniter">zio-schema-jsoniter</a>:</strong> codecs from schemas of zio-schema</li>
+<li><strong><a href="https://github.com/gnieh/geo-scala">geo-scala</a>:</strong> <code>geo-scala-jsoniter-scala</code> has codecs for GeoJSON</li>
+<li><strong><a href="https://github.com/kubuszok/kindlings">kindlings</a>:</strong> <code>kindlings-jsoniter-derivation</code> is an alternative to <code>JsonCodecMaker</code>
+with the same API for Scala 2.13 and 3</li>
+</ul>
+<h3 id="json-without-own-classes">JSON without own classes</h3>
+<ul>
+<li><strong><a href="https://github.com/evolution-gaming/play-json-tools">play-json-jsoniter</a>:</strong> reads and writes <code>JsValue</code> of play-json. In
+<a href="https://github.com/evolution-gaming/play-json-tools/blob/master/benchmark/README.md">its benchmarks</a> it reads a sample document
+2 times faster than play-json, and writes an array of integers 30 times faster, but is a bit slower to write the document</li>
+<li><strong><a href="https://eo.constructive.dev/integrations/jsoniter.html">eo</a>:</strong> <code>eo-jsoniter</code> reads and replaces values by their paths right in
+bytes, and decodes only them</li>
+<li><strong><a href="https://github.com/jvican/dijon">dijon</a>:</strong> dynamically typed JSON with a codec based on <code>jsoniter-scala-core</code></li>
+</ul>
+<h3 id="tools-logs-and-tests">Tools, logs, and tests</h3>
+<ul>
+<li><strong><a href="https://openapi-generator.tech/docs/generators/scala-sttp4-jsoniter/">openapi-generator</a>:</strong> the <code>scala-sttp4-jsoniter</code>
+generator (beta) makes HTTP clients with codecs for all models</li>
+<li><strong><a href="https://github.com/softwaremill/bootzooka">bootzooka</a>:</strong> a template of web applications that uses it as the main JSON library</li>
+<li><strong><a href="https://github.com/NeverBlink-OSS/ohi">ohi</a>:</strong> a toolkit for ontologies and LinkML that writes JSON Schema, JSON-LD, and other
+JSON with it</li>
+<li><strong><a href="https://github.com/sendline-now/logging4s">logging4s</a>:</strong> <code>logging4s-jsoniter</code> logs values with your codecs. It is the fastest of
+11 JSON libraries in <a href="https://github.com/sendline-now/logging4s/blob/main/BENCHMARKS.md#json-libraries">its benchmarks</a></li>
+<li><strong><a href="https://github.com/stephennancekivell/scalatest-json">scalatest-json</a>:</strong> <code>scalatest-jsoniter-scala</code> compares JSON in tests after
+parsing it to your classes</li>
+</ul>
 <p><a href="https://index.scala-lang.org/plokhotnyuk/jsoniter-scala">Scaladex</a> lists more.</p>
 <h2 id="thanks">Thanks</h2>
 <p>The library started from macros for <a href="https://github.com/json-iterator/java">jsoniter for Java</a>, and then got its own core.

@@ -19,6 +19,7 @@
 <a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
 <nav aria-label="Site">
 <a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+
 <a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
 <a class="menu-link" href="#menu">Menu</a>
 </nav>
@@ -157,6 +158,25 @@ println(writeToString(task)(<span class="k">using</span> <span class="t">JsonCod
 <pre class="code"><code class="language-scala">readFromString(<span class="s">&quot;&quot;&quot;{&quot;id&quot;:1}&quot;&quot;&quot;</span>, shortErrors)(<span class="k">using</span> strictCodec)
 <span class="c">// JsonReaderException: missing required field &quot;priority&quot;, offset: 0x00000007</span></code></pre>
 <p>Collections are required by <code>makeWithRequiredCollectionFields</code>.</p>
+<h2 id="reject-empty-collections">Reject empty collections</h2>
+<p>Use the type of non-empty lists, no options are needed. Empty arrays and <code>null</code> are errors for it:</p>
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Order</span>(items: ::[<span class="t">Int</span>])
+
+<span class="k">val</span> orderCodec: <span class="t">JsonValueCodec</span>[<span class="t">Order</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<pre class="code"><code class="language-scala">readFromString(<span class="s">&quot;&quot;&quot;{&quot;items&quot;:[]}&quot;&quot;&quot;</span>, shortErrors)(<span class="k">using</span> orderCodec)
+<span class="c">// JsonReaderException: expected non-empty JSON array, offset: 0x0000000a</span></code></pre>
+<h2 id="write-calculated-fields">Write calculated fields</h2>
+<p>Only parameters of the primary constructor are written. Make it private, and calculate values in <code>apply</code>:</p>
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Margin</span> <span class="k">private</span> (price: <span class="t">BigDecimal</span>, cost: <span class="t">BigDecimal</span>, amount: <span class="t">BigDecimal</span>)
+
+<span class="k">object</span> <span class="t">Margin</span> {
+  <span class="k">def</span> apply(price: <span class="t">BigDecimal</span>, cost: <span class="t">BigDecimal</span>): <span class="t">Margin</span> = <span class="k">new</span> <span class="t">Margin</span>(price, cost, price - cost)
+
+  <span class="k">implicit</span> <span class="k">val</span> marginCodec: <span class="t">JsonValueCodec</span>[<span class="t">Margin</span>] = <span class="t">JsonCodecMaker</span>.make
+}</code></pre>
+<pre class="code"><code class="language-scala">println(writeToString(<span class="t">Margin</span>(<span class="n">10</span>, <span class="n">7</span>)))
+<span class="c">// {&quot;price&quot;:10,&quot;cost&quot;:7,&quot;amount&quot;:3}</span></code></pre>
+<p>Parsing takes <code>amount</code> from JSON and doesn't check it, so don't trust it in input from others.</p>
 <h2 id="decide-what-null-means">Decide what null means</h2>
 <p><code>null</code> is accepted for options, collections, and fields with default values. But it's an error for fields of numeric
 primitives, <code>Boolean</code>, <code>Char</code>, value classes, and literal types, even when they have default values.</p>
@@ -185,6 +205,8 @@ println(readFromString(json)(<span class="k">using</span> <span class="t">JsonCo
 <li><a href="#write-only-some-empty-collections">Write only some empty collections</a></li>
 <li><a href="#never-write-a-field">Never write a field</a></li>
 <li><a href="#require-fields-that-have-default-values">Require fields that have default values</a></li>
+<li><a href="#reject-empty-collections">Reject empty collections</a></li>
+<li><a href="#write-calculated-fields">Write calculated fields</a></li>
 <li><a href="#decide-what-null-means">Decide what null means</a></li>
 </ul>
 </nav>

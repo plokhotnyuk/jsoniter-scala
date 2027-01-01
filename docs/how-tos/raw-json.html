@@ -19,6 +19,7 @@
 <a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
 <nav aria-label="Site">
 <a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+
 <a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
 <a class="menu-link" href="#menu">Menu</a>
 </nav>
@@ -149,6 +150,7 @@ println(writeToString(<span class="t">Webhook</span>(<span class="n">2</span>, <
 <p>Raw bytes are copied as is, and <a href="../reference/security.html#skipped-values-arent-validated">aren't validated</a>. If the input
 is untrusted, then <a href="validate-json.html">validate them</a> before sending to others. For the <code>null</code> value, <code>payload</code> has 4 bytes
 of <code>null</code>.</p>
+<p>To embed values that another library serializes, call it in a custom codec: <code>out.writeRawVal(toJson(x).getBytes(&quot;UTF-8&quot;))</code>.</p>
 <h2 id="keep-unknown-fields">Keep unknown fields</h2>
 <p>Parse fields that you know, and hold others to not lose them:</p>
 <pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Claims</span>(sub: <span class="t">String</span>, other: <span class="t">Map</span>[<span class="t">String</span>, <span class="t">RawJson</span>])

@@ -19,6 +19,7 @@
 <a class="logo" href="../../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
 <nav aria-label="Site">
 <a href="../../docs/tutorials/index.html" aria-current="page">Docs</a>
+
 <a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
 <a class="menu-link" href="#menu">Menu</a>
 </nav>
@@ -146,6 +147,13 @@ println(writeToString(<span class="t">UserPatch</span>(phone = <span class="t">S
   <span class="t">User</span>(patch.name.getOrElse(user.name), patch.phone.getOrElse(user.phone))</code></pre>
 <pre class="code"><code class="language-scala">println(update(<span class="t">User</span>(<span class="s">&quot;Ann&quot;</span>, <span class="t">Some</span>(<span class="s">&quot;123&quot;</span>)), readFromString[<span class="t">UserPatch</span>](<span class="s">&quot;&quot;&quot;{&quot;phone&quot;:null}&quot;&quot;&quot;</span>)))
 <span class="c">// User(Ann,None)</span></code></pre>
+<p>It works for maps too, where <code>null</code> removes an entry:</p>
+<pre class="code"><code class="language-scala"><span class="k">val</span> limitsCodec: <span class="t">JsonValueCodec</span>[<span class="t">Map</span>[<span class="t">String</span>, <span class="t">Option</span>[<span class="t">Int</span>]]] = <span class="t">JsonCodecMaker</span>.make
+
+<span class="k">def</span> updateAll(limits: <span class="t">Map</span>[<span class="t">String</span>, <span class="t">Int</span>], patch: <span class="t">Map</span>[<span class="t">String</span>, <span class="t">Option</span>[<span class="t">Int</span>]]): <span class="t">Map</span>[<span class="t">String</span>, <span class="t">Int</span>] =
+  patch.foldLeft(limits) { <span class="k">case</span> (acc, (key, value)) =&gt; value.fold(acc - key)(acc.updated(key, _)) }</code></pre>
+<pre class="code"><code class="language-scala">println(updateAll(<span class="t">Map</span>(<span class="s">&quot;day&quot;</span> -&gt; <span class="n">10</span>, <span class="s">&quot;week&quot;</span> -&gt; <span class="n">50</span>), readFromString(<span class="s">&quot;&quot;&quot;{&quot;day&quot;:null,&quot;week&quot;:60}&quot;&quot;&quot;</span>)(<span class="k">using</span> limitsCodec)))
+<span class="c">// Map(week -&gt; 60)</span></code></pre>
 <h2 id="use-your-own-type">Use your own type</h2>
 <p>Clear names are easier to read than <code>Some(None)</code>:</p>
 <pre class="code"><code class="language-scala"><span class="k">sealed</span> <span class="k">trait</span> <span class="t">Change</span>[+<span class="t">A</span>]
