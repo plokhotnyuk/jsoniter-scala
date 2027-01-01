@@ -149,11 +149,119 @@
 <p><code>Long</code> and <code>BigDecimal</code> are exact in Scala.js, but JavaScript code that reads the same JSON rounds large integers.
 <a href="numbers-as-strings.html#keep-large-numbers-exact-in-javascript">Write them as strings</a> for it. <code>Decimal64</code> gives the same
 results on all platforms.</p>
-<h2 id="build-native-images">Build native images</h2>
-<p>Codecs are generated in compile time and don't use reflection, so they need no configuration of GraalVM. Use the
-<code>native-image</code> tool as for any other program, for example by
-<a href="https://scala-cli.virtuslab.org/docs/commands/package">Scala CLI</a>:</p>
-<pre class="code"><code class="language-sh">scala-cli --power package --native-image main.sc -o main</code></pre>
+<h2 id="build-a-small-program">Build a small program</h2>
+<p><a href="https://scala-cli.virtuslab.org/docs/commands/package">Scala CLI</a> builds one script for all platforms. Put these snippets to
+<code>main.sc</code>:</p>
+<pre class="code"><code class="language-scala"><span class="c">//&gt; using scala 3</span>
+<span class="c">//&gt; using repository https://central.sonatype.com/repository/maven-snapshots</span>
+<span class="c">//&gt; using dep com.github.plokhotnyuk.jsoniter-scala::jsoniter-scala-core::2.46.1-SNAPSHOT</span>
+<span class="c">//&gt; using compileOnly.dep com.github.plokhotnyuk.jsoniter-scala::jsoniter-scala-macros::2.46.1-SNAPSHOT</span></code></pre>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._
+
+<span class="k">case</span> <span class="k">class</span> <span class="t">Device</span>(id: <span class="t">Int</span>, model: <span class="t">String</span>)
+
+<span class="k">case</span> <span class="k">class</span> <span class="t">User</span>(name: <span class="t">String</span>, devices: <span class="t">Seq</span>[<span class="t">Device</span>])
+
+<span class="k">implicit</span> <span class="k">val</span> userCodec: <span class="t">JsonValueCodec</span>[<span class="t">User</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<pre class="code"><code class="language-scala">println(readFromString[<span class="t">User</span>](<span class="s">&quot;&quot;&quot;{&quot;name&quot;:&quot;John&quot;,&quot;devices&quot;:[{&quot;id&quot;:1,&quot;model&quot;:&quot;HTC One X&quot;}]}&quot;&quot;&quot;</span>))
+<span class="c">// User(John,List(Device(1,HTC One X)))</span>
+println(writeToString(<span class="t">User</span>(<span class="s">&quot;John&quot;</span>, <span class="t">Seq</span>(<span class="t">Device</span>(<span class="n">2</span>, <span class="s">&quot;iPhone X&quot;</span>)))))
+<span class="c">// {&quot;name&quot;:&quot;John&quot;,&quot;devices&quot;:[{&quot;id&quot;:2,&quot;model&quot;:&quot;iPhone X&quot;}]}</span></code></pre>
+<p>Scala CLI 1.20.0 or later is needed, because older ones can't link Scala.js 1.23. See also
+<a href="run-benchmarks.html#measure-start-up-time">how fast these programs start</a>.</p>
+<h3 id="jvm">JVM</h3>
+<pre class="code"><code class="language-sh">scala-cli --power package --assembly main.sc -f -o main.jar
+java -jar main.jar</code></pre>
+<h3 id="scalajs">Scala.js</h3>
+<pre class="code"><code class="language-sh">scala-cli --power package --js --js-version 1.23.0 --js-mode release main.sc -f -o main.js
+node main.js</code></pre>
+<p>To build Wasm, and run it by Node.js 24:</p>
+<pre class="code"><code class="language-sh">scala-cli --power package --js --js-version 1.23.0 --js-mode release --js-emit-wasm --js-module-kind es --js-module-split-style fewestmodules main.sc -f -o main-wasm
+node main-wasm/main.js</code></pre>
+<p>For Node.js 22 add the <code>--experimental-wasm-exnref</code> option.</p>
+<h3 id="graalvm-native-image">GraalVM native image</h3>
+<p>Codecs are generated in compile time and don't use reflection, so they need no configuration of GraalVM:</p>
+<pre class="code"><code class="language-sh">scala-cli --power package --native-image --graalvm-jvm-id graalvm-oracle:25 main.sc -f -o main-graalvm -- --no-fallback -O3 -R:MaxHeapSize=16m --initialize-at-build-time
+./main-graalvm</code></pre>
+<p>On Ubuntu install <code>gcc</code> and <code>zlib1g-dev</code> before that. <code>--initialize-at-build-time</code> makes the start faster, but values of
+all objects are calculated during the build. So don't use it when they depend on the environment.</p>
+<h3 id="scala-native">Scala Native</h3>
+<pre class="code"><code class="language-sh">scala-cli --power package --native --native-version 0.5.14 --native-mode release-full --native-gc none --native-lto thin --native-multithreading=false main.sc -f -o main-native
+./main-native</code></pre>
+<p>It needs <code>clang</code>. <code>--native-gc none</code> never frees memory, so use it only for programs that stop soon or don't allocate. Remove
+it and <code>--native-multithreading=false</code> for servers.</p>
+<h2 id="build-a-command-line-tool">Build a command-line tool</h2>
+<p>This tool validates JSON from the standard input. It doesn't keep parsed values, so gigabytes are checked with a heap of
+several megabytes. Put these snippets to <code>validate.sc</code>:</p>
+<pre class="code"><code class="language-scala"><span class="c">//&gt; using scala 3</span>
+<span class="c">//&gt; using repository https://central.sonatype.com/repository/maven-snapshots</span>
+<span class="c">//&gt; using dep com.github.plokhotnyuk.jsoniter-scala::jsoniter-scala-core::2.46.1-SNAPSHOT</span></code></pre>
+<pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
+
+<span class="k">val</span> validator: <span class="t">JsonValueCodec</span>[<span class="t">Unit</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Unit</span>] {
+  <span class="k">def</span> decodeValue(in: <span class="t">JsonReader</span>, default: <span class="t">Unit</span>): <span class="t">Unit</span> = validate(in, <span class="n">1024</span>) <span class="c">// the maximum depth</span>
+
+  <span class="k">def</span> encodeValue(x: <span class="t">Unit</span>, out: <span class="t">JsonWriter</span>): <span class="t">Unit</span> = ()
+
+  <span class="k">def</span> nullValue: <span class="t">Unit</span> = ()
+
+  <span class="k">private</span> <span class="k">def</span> validate(in: <span class="t">JsonReader</span>, depth: <span class="t">Int</span>): <span class="t">Unit</span> = {
+    <span class="k">val</span> b = in.nextToken()
+    <span class="k">if</span> (b == <span class="s">'&quot;'</span>) {
+      in.rollbackToken()
+      in.readStringAsCharBuf()
+      ()
+    } <span class="k">else</span> <span class="k">if</span> (b == <span class="s">'f'</span> || b == <span class="s">'t'</span>) {
+      in.rollbackToken()
+      in.readBoolean()
+      ()
+    } <span class="k">else</span> <span class="k">if</span> (b &gt;= <span class="s">'0'</span> &amp;&amp; b &lt;= <span class="s">'9'</span> || b == <span class="s">'-'</span>) {
+      in.rollbackToken()
+      in.readFloat()
+      ()
+    } <span class="k">else</span> <span class="k">if</span> (b == <span class="s">'['</span>) {
+      <span class="k">if</span> (depth == <span class="n">0</span>) in.decodeError(<span class="s">&quot;depth limit exceeded&quot;</span>)
+      <span class="k">if</span> (!in.isNextToken(<span class="s">']'</span>)) {
+        in.rollbackToken()
+        <span class="k">while</span> ({
+          validate(in, depth - <span class="n">1</span>)
+          in.isNextToken(<span class="s">','</span>)
+        }) ()
+        <span class="k">if</span> (!in.isCurrentToken(<span class="s">']'</span>)) in.arrayEndOrCommaError()
+      }
+    } <span class="k">else</span> <span class="k">if</span> (b == <span class="s">'{'</span>) {
+      <span class="k">if</span> (depth == <span class="n">0</span>) in.decodeError(<span class="s">&quot;depth limit exceeded&quot;</span>)
+      <span class="k">if</span> (!in.isNextToken(<span class="s">'}'</span>)) {
+        in.rollbackToken()
+        <span class="k">while</span> ({
+          in.readKeyAsCharBuf()
+          validate(in, depth - <span class="n">1</span>)
+          in.isNextToken(<span class="s">','</span>)
+        }) ()
+        <span class="k">if</span> (!in.isCurrentToken(<span class="s">'}'</span>)) in.objectEndOrCommaError()
+      }
+    } <span class="k">else</span> in.readNullOrError((), <span class="s">&quot;expected JSON value&quot;</span>)
+  }
+}</code></pre>
+<pre class="code"><code class="language-scala"><span class="k">try</span> readFromStream(<span class="t">System</span>.in)(<span class="k">using</span> validator)
+<span class="k">catch</span> {
+  <span class="k">case</span> ex: <span class="t">JsonReaderException</span> =&gt;
+    <span class="t">System</span>.err.println(ex.getMessage)
+    sys.exit(<span class="n">1</span>)
+}</code></pre>
+<p>Duplicated keys are accepted, and strings that are longer than <a href="../reference/runtime-configuration.html">the limit</a> are errors.</p>
+<p>Scala.js has no <code>System.in</code>, so build it for other platforms. The heap isn't cleaned by any of them, because there is almost
+nothing to clean:</p>
+<pre class="code"><code class="language-sh">scala-cli --power package --assembly validate.sc -f -o validate.jar
+scala-cli --power package --native-image --graalvm-jvm-id graalvm-oracle:25 validate.sc -f -o validate-graalvm -- --no-fallback --gc=epsilon -O3 -R:MaxHeapSize=16m --initialize-at-build-time
+scala-cli --power package --native --native-version 0.5.14 --native-mode release-full --native-gc none --native-lto thin --native-multithreading=false validate.sc -f -o validate-native</code></pre>
+<p>Run them:</p>
+<pre class="code"><code class="language-sh">java -XX:+UnlockExperimentalVMOptions -XX:+UseEpsilonGC -Xms8m -Xmx8m -XX:+AlwaysPreTouch -jar validate.jar &lt; data.json
+./validate-graalvm &lt; data.json
+echo '{&quot;x:123}' | ./validate-native</code></pre>
+<p>The last one prints <code>unexpected end of input</code> with its position, and exits with code 1. See also
+<a href="run-benchmarks.html#measure-a-command-line-tool">how fast they are</a>.</p>
 
 <footer>
 <div class="siblings"><a href="../../docs/how-tos/circe.html"><small>Previous</small>Speed up circe</a><a href="../../docs/how-tos/run-benchmarks.html"><small>Next</small>Run benchmarks</a></div>
@@ -166,7 +274,8 @@ results on all platforms.</p>
 <li><a href="#set-up-a-cross-platform-build">Set up a cross-platform build</a></li>
 <li><a href="#handle-differences">Handle differences</a></li>
 <li><a href="#keep-numbers-exact-in-browsers">Keep numbers exact in browsers</a></li>
-<li><a href="#build-native-images">Build native images</a></li>
+<li><a href="#build-a-small-program">Build a small program</a></li>
+<li><a href="#build-a-command-line-tool">Build a command-line tool</a></li>
 </ul>
 </nav>
 </div>

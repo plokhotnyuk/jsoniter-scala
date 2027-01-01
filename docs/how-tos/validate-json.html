@@ -150,6 +150,9 @@ println(error(<span class="t">Array</span>(<span class="s">'&quot;'</span>, <spa
 <li>Duplicated keys are accepted, and the last value wins</li>
 <li>Very long numbers and deep nesting are errors, see <a href="../reference/circe.html#differences-from-circe">limits</a></li>
 </ul>
+<h2 id="validate-without-an-ast">Validate without an AST</h2>
+<p>To check gigabytes with a small heap, use <a href="platforms.html#build-a-command-line-tool">the codec that reads values and forgets them</a>.
+It needs only the core module.</p>
 <h2 id="dont-use-skip">Don't use skip</h2>
 <p>A codec that calls only <code>in.skip()</code> is faster, but accepts broken JSON:</p>
 <pre class="code"><code class="language-scala"><span class="k">val</span> skipCodec = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Unit</span>] {
@@ -174,6 +177,7 @@ fields, and duplicated fields.</p>
 <h2>On this page</h2>
 <ul>
 <li><a href="#parse-it-to-an-ast">Parse it to an AST</a></li>
+<li><a href="#validate-without-an-ast">Validate without an AST</a></li>
 <li><a href="#dont-use-skip">Don't use skip</a></li>
 <li><a href="#validate-the-structure-too">Validate the structure too</a></li>
 </ul>

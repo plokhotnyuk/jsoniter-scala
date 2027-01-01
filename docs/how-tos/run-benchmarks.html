@@ -219,6 +219,71 @@ jsoniter-scala-benchmark/native/target/scala-3.9.0/jsoniter-scala-benchmark -f 1
 <p>Compact headers of objects are used on 64-bit platforms. To compare with 16-byte headers, copy the built file, stop the sbt
 server, and build again:</p>
 <pre class="code"><code class="language-sh">sbt -Dscalanative.internal.compactObjectHeaders=false ++3.9.0! jsoniter-scala-benchmarkNative/nativeLink</code></pre>
+<h2 id="measure-start-up-time">Measure start-up time</h2>
+<p>Build <a href="platforms.html#build-a-small-program">a small program</a> for each platform, then run it 100 times by <code>perf</code> on Linux. On
+Ubuntu it is in <code>linux-tools-common</code> and <code>linux-tools-generic</code> packages:</p>
+<pre class="code"><code class="language-sh">sudo sysctl kernel.perf_event_paranoid=1
+perf stat -r 100 java --sun-misc-unsafe-memory-access=allow -jar main.jar &gt;/dev/null
+perf stat -r 100 node main.js &gt;/dev/null
+perf stat -r 100 node main-wasm/main.js &gt;/dev/null
+perf stat -r 100 ./main-graalvm &gt;/dev/null
+perf stat -r 100 ./main-native &gt;/dev/null</code></pre>
+<p>Examples of results from one Linux machine, with versions that were the latest at that time:</p>
+<table>
+<thead>
+<tr><th>Program</th><th>Time, ms</th><th>CPU time, ms</th></tr>
+</thead>
+<tbody>
+<tr><td>JVM, Oracle GraalVM 25 early access</td><td data-label="Time, ms">92.8</td><td data-label="CPU time, ms">205.7</td></tr>
+<tr><td>Scala.js to JS, Node.js 22</td><td data-label="Time, ms">17.7</td><td data-label="CPU time, ms">17.6</td></tr>
+<tr><td>Scala.js to Wasm, Node.js 22</td><td data-label="Time, ms">26.8</td><td data-label="CPU time, ms">27.4</td></tr>
+<tr><td>Native image, Oracle GraalVM 24</td><td data-label="Time, ms">1.1</td><td data-label="CPU time, ms">1.0</td></tr>
+<tr><td>Scala Native 0.5.7</td><td data-label="Time, ms">1.0</td><td data-label="CPU time, ms">0.8</td></tr>
+</tbody>
+</table>
+<h2 id="measure-a-command-line-tool">Measure a command-line tool</h2>
+<p>Build <a href="platforms.html#build-a-command-line-tool">the validator of JSON</a>, and get a huge file. This one takes
+15.6 GB compressed, and much more after unpacking:</p>
+<pre class="code"><code class="language-sh">wget https://webtpa-public-access.s3.us-west-2.amazonaws.com/subfolder/2023_06_430_65B0_in_network_rates.json.gz
+gunzip 2023_06_430_65B0_in_network_rates.json.gz
+mv 2023_06_430_65B0_in_network_rates.json data.json</code></pre>
+<p>For a quick check use <a href="https://raw.githubusercontent.com/json-iterator/test-data/master/large-file.json">a file of 26 MB</a>.</p>
+<p>Reading of files can be the slowest part, so check the speed of your disk first. Replace the name of the device by yours:</p>
+<pre class="code"><code class="language-sh">sudo hdparm -Tt /dev/nvme0n1p4
+time java -XX:+UnlockExperimentalVMOptions -XX:+UseEpsilonGC -Xms8m -Xmx8m -XX:+AlwaysPreTouch -jar validate.jar &lt; data.json
+time ./validate-graalvm &lt; data.json
+time ./validate-native &lt; data.json</code></pre>
+<p>Examples of results with a disk that reads 2.9 GB per second:</p>
+<table>
+<thead>
+<tr><th>Program</th><th>Time, s</th></tr>
+</thead>
+<tbody>
+<tr><td>JVM, Oracle GraalVM 25 early access</td><td>36.8</td></tr>
+<tr><td>Native image, Oracle GraalVM 24</td><td>45.9</td></tr>
+<tr><td>Scala Native</td><td>49.8</td></tr>
+</tbody>
+</table>
+<p>Native programs start faster, but JVM wins on long runs, because it optimizes code for the actual data.</p>
+<h2 id="compare-one-operation">Compare one operation</h2>
+<p>Parsers and serializers of numbers depend on <code>Math.multiplyHigh</code>. Check how fast it is on your platform by
+<code>multiply-high.scala</code>:</p>
+<pre class="code"><code class="language-scala"><span class="k">object</span> <span class="t">Main</span> {
+  <span class="k">def</span> main(args: <span class="t">Array</span>[<span class="t">String</span>]): <span class="t">Unit</span> = {
+    <span class="k">var</span> r = <span class="n">0x3333333333333333L</span>
+    <span class="k">var</span> i = <span class="n">1L</span>
+    <span class="k">while</span> (i &lt;= <span class="n">10000000000L</span>) {
+      r += <span class="t">Math</span>.multiplyHigh(r, i)
+      i += <span class="n">1L</span>
+    }
+    println(r)
+  }
+}</code></pre>
+<pre class="code"><code class="language-sh">scala-cli --power package --assembly multiply-high.scala -f -o multiply-high.jar
+time java -jar multiply-high.jar
+scala-cli --power package --native --native-version 0.5.14 --native-mode release-full --native-gc none --native-lto thin --native-multithreading=false multiply-high.scala -f -o multiply-high-native
+time ./multiply-high-native</code></pre>
+<p>Both print <code>9223372036854775806</code>. In our run it took 11.0 seconds with OpenJDK 21, and 16.7 seconds with Scala Native.</p>
 <h2 id="measure-compilation-time">Measure compilation time</h2>
 <ul>
 <li><a href="https://github.com/stephennancekivell/circe-argonaut-compile-times">circe-argonaut-compile-times</a> compares deeply
@@ -261,6 +326,9 @@ nested classes with argonaut, circe, and play-json</li>
 <li><a href="#learn-more-options">Learn more options</a></li>
 <li><a href="#run-in-browsers">Run in browsers</a></li>
 <li><a href="#run-with-scala-native">Run with Scala Native</a></li>
+<li><a href="#measure-start-up-time">Measure start-up time</a></li>
+<li><a href="#measure-a-command-line-tool">Measure a command-line tool</a></li>
+<li><a href="#compare-one-operation">Compare one operation</a></li>
 <li><a href="#measure-compilation-time">Measure compilation time</a></li>
 <li><a href="#go-further">Go further</a></li>
 <li><a href="#see-other-comparisons">See other comparisons</a></li>
