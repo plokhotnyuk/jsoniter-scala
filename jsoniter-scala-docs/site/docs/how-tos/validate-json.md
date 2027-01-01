@@ -31,6 +31,11 @@ It needs the `jsoniter-scala-circe` [module](../reference/modules.md). Two thing
 - Duplicated keys are accepted, and the last value wins
 - Very long numbers and deep nesting are errors, see [limits](../reference/circe.md#differences-from-circe)
 
+## Validate without an AST
+
+To check gigabytes with a small heap, use [the codec that reads values and forgets them](platforms.md#build-a-command-line-tool).
+It needs only the core module.
+
 ## Don't use skip
 
 A codec that calls only `in.skip()` is faster, but accepts broken JSON:

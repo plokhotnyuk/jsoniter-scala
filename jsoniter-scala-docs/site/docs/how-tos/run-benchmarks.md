@@ -189,6 +189,90 @@ server, and build again:
 sbt -Dscalanative.internal.compactObjectHeaders=false ++3.9.0! jsoniter-scala-benchmarkNative/nativeLink
 ```
 
+## Measure start-up time
+
+Build [a small program](platforms.md#build-a-small-program) for each platform, then run it 100 times by `perf` on Linux. On
+Ubuntu it is in `linux-tools-common` and `linux-tools-generic` packages:
+
+```sh
+sudo sysctl kernel.perf_event_paranoid=1
+perf stat -r 100 java --sun-misc-unsafe-memory-access=allow -jar main.jar >/dev/null
+perf stat -r 100 node main.js >/dev/null
+perf stat -r 100 node main-wasm/main.js >/dev/null
+perf stat -r 100 ./main-graalvm >/dev/null
+perf stat -r 100 ./main-native >/dev/null
+```
+
+Examples of results from one Linux machine, with versions that were the latest at that time:
+
+| Program | Time, ms | CPU time, ms |
+|---|---|---|
+| JVM, Oracle GraalVM 25 early access | 92.8 | 205.7 |
+| Scala.js to JS, Node.js 22 | 17.7 | 17.6 |
+| Scala.js to Wasm, Node.js 22 | 26.8 | 27.4 |
+| Native image, Oracle GraalVM 24 | 1.1 | 1.0 |
+| Scala Native 0.5.7 | 1.0 | 0.8 |
+
+## Measure a command-line tool
+
+Build [the validator of JSON](platforms.md#build-a-command-line-tool), and get a huge file. This one takes
+15.6 GB compressed, and much more after unpacking:
+
+```sh
+wget https://webtpa-public-access.s3.us-west-2.amazonaws.com/subfolder/2023_06_430_65B0_in_network_rates.json.gz
+gunzip 2023_06_430_65B0_in_network_rates.json.gz
+mv 2023_06_430_65B0_in_network_rates.json data.json
+```
+
+For a quick check use [a file of 26 MB](https://raw.githubusercontent.com/json-iterator/test-data/master/large-file.json).
+
+Reading of files can be the slowest part, so check the speed of your disk first. Replace the name of the device by yours:
+
+```sh
+sudo hdparm -Tt /dev/nvme0n1p4
+time java -XX:+UnlockExperimentalVMOptions -XX:+UseEpsilonGC -Xms8m -Xmx8m -XX:+AlwaysPreTouch -jar validate.jar < data.json
+time ./validate-graalvm < data.json
+time ./validate-native < data.json
+```
+
+Examples of results with a disk that reads 2.9 GB per second:
+
+| Program | Time, s |
+|---|---|
+| JVM, Oracle GraalVM 25 early access | 36.8 |
+| Native image, Oracle GraalVM 24 | 45.9 |
+| Scala Native | 49.8 |
+
+Native programs start faster, but JVM wins on long runs, because it optimizes code for the actual data.
+
+## Compare one operation
+
+Parsers and serializers of numbers depend on `Math.multiplyHigh`. Check how fast it is on your platform by
+`multiply-high.scala`:
+
+```scala mdoc:compile-only
+object Main {
+  def main(args: Array[String]): Unit = {
+    var r = 0x3333333333333333L
+    var i = 1L
+    while (i <= 10000000000L) {
+      r += Math.multiplyHigh(r, i)
+      i += 1L
+    }
+    println(r)
+  }
+}
+```
+
+```sh
+scala-cli --power package --assembly multiply-high.scala -f -o multiply-high.jar
+time java -jar multiply-high.jar
+scala-cli --power package --native --native-version 0.5.14 --native-mode release-full --native-gc none --native-lto thin --native-multithreading=false multiply-high.scala -f -o multiply-high-native
+time ./multiply-high-native
+```
+
+Both print `9223372036854775806`. In our run it took 11.0 seconds with OpenJDK 21, and 16.7 seconds with Scala Native.
+
 ## Measure compilation time
 
 - [circe-argonaut-compile-times](https://github.com/stephennancekivell/circe-argonaut-compile-times) compares deeply

@@ -85,7 +85,7 @@ New to jsoniter-scala? Start with [tutorials](../tutorials/index.md).
 - [Speed up circe](circe.md)\
   Move from circe step by step.
 - [Build for Scala.js, Scala Native, and GraalVM native images](platforms.md)\
-  Run the same code on other platforms.
+  Run the same code on other platforms, and build fast command-line tools.
 
 </div>
 

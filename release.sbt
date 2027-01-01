@@ -7,7 +7,7 @@ lazy val ensureJDK17: ReleaseStep = { st: State =>
   st
 }
 
-lazy val updateVersionInReadmeAndExamples: ReleaseStep = { st: State =>
+lazy val updateVersionInReadme: ReleaseStep = { st: State =>
   val extracted = Project.extract(st)
   val newVersion = extracted.get(version)
   val oldVersion = "git describe --abbrev=0".!!.trim.replaceAll("^v", "")
@@ -23,12 +23,6 @@ lazy val updateVersionInReadmeAndExamples: ReleaseStep = { st: State =>
   }
 
   updateFile("README.md")
-  Seq(
-    "example01.sc",
-    "example02.sc",
-    "example03.scala",
-  ).foreach(x => updateFile(s"jsoniter-scala-examples/$x"))
-
   st
 }
 
@@ -78,7 +72,7 @@ releaseProcess := Seq[ReleaseStep](
   releaseStepCommandAndRemaining("releaseTest"),
   setReleaseVersion,
   releaseStepCommandAndRemaining("releaseMima"),
-  updateVersionInReadmeAndExamples,
+  updateVersionInReadme,
   commitReleaseVersion,
   tagRelease,
   releaseStepCommandAndRemaining("releasePublish"),

@@ -6,13 +6,11 @@ name: site
 on:
   push:
     paths-ignore:
-      - 'jsoniter-scala-examples/**'
       - 'jsoniter-scala-benchmark/**'
     branches-ignore:
       - "gh-pages"
   pull_request:
     paths-ignore:
-      - 'jsoniter-scala-examples/**'
       - 'jsoniter-scala-benchmark/**'
     branches-ignore:
       - "gh-pages"
