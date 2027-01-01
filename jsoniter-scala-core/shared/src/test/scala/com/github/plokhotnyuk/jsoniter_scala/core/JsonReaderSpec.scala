@@ -3147,6 +3147,7 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
     "JsonReader.readKeyAsCharBufOrNonEscapedAsciiMatch" should {
     def check(s: String, ws: String): Unit = {
       reader(s"""$ws"$s"""").readString(null) shouldBe s
+      arrayReader(s"""$ws"$s"""").readString(null) shouldBe s
       val r = reader(s"""$ws"$s"""")
       r.isCharBufEqualsTo(r.readStringAsCharBuf(), s) shouldBe true
       reader(s"""$ws"$s":""").readKeyAsString() shouldBe s
@@ -3163,6 +3164,7 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
 
     def checkEscaped(s1: String, s2: String, ws: String): Unit = {
       reader(s"""$ws"$s1"""").readString(null) shouldBe s2
+      arrayReader(s"""$ws"$s1"""").readString(null) shouldBe s2
       val r = reader(s"""$ws"$s1"""")
       r.isCharBufEqualsTo(r.readStringAsCharBuf(), s2) shouldBe true
       reader(s"""$ws"$s1":""").readKeyAsString() shouldBe s2
@@ -3227,6 +3229,18 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
         checkEscaped(""" \b\f\n\r\t\/\\""", " \b\f\n\r\t/\\", ws)
         checkEscaped("""  \b\f\n\r\t\/\\""", "  \b\f\n\r\t/\\", ws)
         checkEscaped("""   \b\f\n\r\t\/\\""", "   \b\f\n\r\t/\\", ws)
+      }
+      (0 to 20).foreach { i =>
+        (0 to 20).foreach { j =>
+          Seq(("\\n", "\n"), ("\\u00f3", "\u00f3"), ("\u00f3", "\u00f3"), ("\u0404", "\u0404"), ("\\u4e2d", "\u4e2d"), ("\u4e2d", "\u4e2d"),
+            ("\\ud83d\\ude00", "\ud83d\ude00"), ("\ud83d\ude00", "\ud83d\ude00")).foreach { case (s1, s2) =>
+            val a = "a" * i
+            val b = "b" * j
+            checkEscaped(s"$a$s1$b", s"$a$s2$b", "")
+            checkEscaped(s"$a$s1$b$s1", s"$a$s2$b$s2", "")
+            checkEscaped(s"$a\\t$b${s1}\u00e9", s"$a\t$b${s2}\u00e9", "")
+          }
+        }
       }
     }
     "parse string with hexadecimal escaped chars which are non-surrogate" in {
@@ -5054,6 +5068,14 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
 
       override def nullValue: String = null
     }
+    // Strings can be parsed without the char buffer, so read them to it explicitly and return their length
+    val charBufCodec: JsonValueCodec[String] = new JsonValueCodec[String] {
+      override def decodeValue(in: JsonReader, default: String): String = in.readStringAsCharBuf().toString
+
+      override def encodeValue(x: String, out: JsonWriter): Unit = out.writeVal(x)
+
+      override def nullValue: String = null
+    }
     val bigDecimalCodec: JsonValueCodec[BigDecimal] = new JsonValueCodec[BigDecimal] {
       override def decodeValue(in: JsonReader, default: BigDecimal): BigDecimal =
         in.readBigDecimal(default, MathContext.UNLIMITED, 10000, 10000)
@@ -5120,20 +5142,20 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
         val charBuf = new Array[Char](65536)
         val r = new JsonReader(charBuf = charBuf)
         read(r, stringCodec, json("a" * 100), ReaderConfig.withPreferredCharBufSize(65536))
-        read(r, stringCodec, json("β" * 5000), ReaderConfig)
-        read(r, stringCodec, json("γ" * 5000), ReaderConfig) shouldBe "γ" * 5000
+        read(r, charBufCodec, json("β" * 5000), ReaderConfig)
+        read(r, charBufCodec, json("γ" * 5000), ReaderConfig) shouldBe "5000"
         new String(charBuf, 0, 5000) shouldBe "γ" * 5000
         val charBuf2 = new Array[Char](65536)
         val r2 = new JsonReader(charBuf = charBuf2).withoutBufReallocation()
-        read(r2, stringCodec, json("δ" * 5000), ReaderConfig)
-        read(r2, stringCodec, json("ε" * 5000), ReaderConfig) shouldBe "ε" * 5000
+        read(r2, charBufCodec, json("δ" * 5000), ReaderConfig)
+        read(r2, charBufCodec, json("ε" * 5000), ReaderConfig) shouldBe "5000"
         new String(charBuf2, 0, 5000) shouldBe "ε" * 5000
       }
       s"reduce the char buffer to the preferred size after reading with the same config when $name" in {
         val charBuf = new Array[Char](65536)
         val r = new JsonReader(charBuf = charBuf)
-        read(r, stringCodec, json("β" * 5000), ReaderConfig)
-        read(r, stringCodec, json("γ" * 5000), ReaderConfig) shouldBe "γ" * 5000
+        read(r, charBufCodec, json("β" * 5000), ReaderConfig)
+        read(r, charBufCodec, json("γ" * 5000), ReaderConfig) shouldBe "5000"
         new String(charBuf, 0, 5000) shouldBe "β" * 5000
       }
       s"don't use the char buffer that is greater than the max size of the current config when $name" in {

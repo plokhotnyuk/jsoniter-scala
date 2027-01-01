@@ -21,7 +21,9 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.core;
 
+import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.lang.invoke.VarHandle;
 import java.lang.reflect.Field;
 import java.nio.ByteOrder;
@@ -29,12 +31,35 @@ import java.nio.ByteOrder;
 // Direct access to internal bytes of strings for JDK 24+, see comments for the version from the `java` directory.
 //
 // It is packaged to `META-INF/versions/24` of the multi-release JAR. Start JVM with `--add-opens=java.base/java.lang=ALL-UNNAMED`
-// to get access without `sun.misc.Unsafe`. Otherwise, it is used once to get the handle, that prints a warning to stderr.
+// to get access without `sun.misc.Unsafe`. Otherwise, it is used once to get handles, that prints a warning to stderr.
 // The `--sun-misc-unsafe-memory-access=allow` option hides the warning, and `--sun-misc-unsafe-memory-access=deny` turns off
 // the access, then public methods of strings are used
 final class StringAccess {
-    private static final VarHandle VH_VALUE = valueHandle();
-    static final boolean ENABLED = VH_VALUE != null;
+    private static final VarHandle VH_VALUE;
+    private static final MethodHandle MH_NEW_STRING;
+    static final boolean ENABLED;
+    static final boolean NEW_STRING_ENABLED;
+
+    static {
+        VarHandle value = null;
+        MethodHandle newString = null;
+        try {
+            // Native images and big-endian platforms use public methods of strings
+            if (ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN && System.getProperty("org.graalvm.nativeimage.imagecode") == null) {
+                MethodHandles.Lookup lookup = stringLookup();
+                value = lookup.findVarHandle(String.class, "value", byte[].class);
+                if (((byte[]) value.get("a")).length == 1) { // compact strings are turned on
+                    newString = lookup.findConstructor(String.class, MethodType.methodType(void.class, byte[].class, byte.class));
+                }
+            }
+        } catch (Throwable e) {
+            // No access, for example when it is denied by JVM options
+        }
+        VH_VALUE = value;
+        MH_NEW_STRING = newString;
+        ENABLED = value != null;
+        NEW_STRING_ENABLED = newString != null;
+    }
 
     private StringAccess() {
     }
@@ -44,21 +69,18 @@ final class StringAccess {
         return (byte[]) VH_VALUE.get(s);
     }
 
-    private static VarHandle valueHandle() {
-        if (ByteOrder.nativeOrder() != ByteOrder.LITTLE_ENDIAN || System.getProperty("org.graalvm.nativeimage.imagecode") != null) return null;
-        try {
-            return valueHandle(MethodHandles.privateLookupIn(String.class, MethodHandles.lookup()));
-        } catch (Throwable e) {
-            try {
-                return valueHandle(trustedLookup());
-            } catch (Throwable ex) {
-                return null;
-            }
-        }
+    // Use only when creation is enabled, and never modify `bs` after that. The `coder` is 0 for Latin-1 chars only, or 1 for
+    // UTF-16 chars in the native order when at least one of them isn't a Latin-1 char, otherwise strings will not be equal
+    static String newString(byte[] bs, byte coder) throws Throwable {
+        return (String) MH_NEW_STRING.invokeExact(bs, coder);
     }
 
-    private static VarHandle valueHandle(MethodHandles.Lookup lookup) throws ReflectiveOperationException {
-        return lookup.findVarHandle(String.class, "value", byte[].class);
+    private static MethodHandles.Lookup stringLookup() throws ReflectiveOperationException {
+        try {
+            return MethodHandles.privateLookupIn(String.class, MethodHandles.lookup());
+        } catch (IllegalAccessException e) {
+            return trustedLookup();
+        }
     }
 
     private static MethodHandles.Lookup trustedLookup() throws ReflectiveOperationException {

@@ -33,8 +33,11 @@ class StringAccessSpec extends AnyWordSpec with Matchers {
     "have access to internal bytes of strings" in {
       StringAccess.ENABLED shouldBe true
       StringAccess.value("abc").toList shouldBe List[Byte](97, 98, 99)
+      StringAccess.NEW_STRING_ENABLED shouldBe true
+      StringAccess.newString(Array[Byte](97, 98, 99), 0) shouldBe "abc"
+      StringAccess.newString(Array[Byte](4, 4, 97, 0), 1) shouldBe "\u0404a"
     }
-    "not change serialization when the access is denied or compact strings are turned off" in {
+    "not change serialization and parsing when the access is denied or compact strings are turned off" in {
       val expected = StringAccessApp.hash()
       runInNewJVM("--limit-modules=java.base") shouldBe s"false $expected"
       runInNewJVM("-XX:-CompactStrings") shouldBe s"true $expected"
@@ -60,7 +63,16 @@ object StringAccessApp {
 
   def hash(): Int = {
     val codec = new JsonValueCodec[String] {
-      def decodeValue(in: JsonReader, default: String): String = default
+      def decodeValue(in: JsonReader, default: String): String = {
+        in.nextToken()
+        val key = in.readKeyAsString()
+        val value = in.readString(null)
+        in.nextToken()
+        val isMatched = in.readKeyAsCharBufOrNonEscapedAsciiMatch("x" * key.length) < 0
+        val value2 = in.readString(null)
+        in.nextToken()
+        s"$key $value $isMatched $value2"
+      }
 
       def encodeValue(x: String, out: JsonWriter): Unit = {
         out.writeObjectStart()
@@ -82,7 +94,8 @@ object StringAccessApp {
       val x = "a" * n + s + "b" * (40 - n) + s
       val out = new ByteArrayOutputStream
       writeToStream(x, out, config)(codec)
-      Arrays.hashCode(writeToArray(x, config)(codec)) * 31 + Arrays.hashCode(out.toByteArray)
+      val bytes = writeToArray(x, config)(codec)
+      (Arrays.hashCode(bytes) * 31 + Arrays.hashCode(out.toByteArray)) * 31 + readFromArray(bytes)(codec).hashCode
     }
     Arrays.hashCode(hashes.toArray)
   }

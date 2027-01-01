@@ -2911,13 +2911,40 @@ final class JsonReader private[jsoniter_scala](
   @noinline
   private[this] def isExpectedNonEscapedAsciiKey(s: String, len: Int, pos: Int): Boolean = {
     val buf = this.buf
+    if (buf(pos + len) != '"') return false
+    if (StringAccess.ENABLED) {
+      val bs = StringAccess.value(s)
+      if (bs.length == len) return isEqualBytes(bs, len, pos, buf)
+    }
     var i = 0
     while (i < len) { // non-ASCII bytes are negative, so they never match
       if (buf(pos + i) != s.charAt(i)) return false
       i += 1
     }
-    buf(pos + len) == '"'
+    true
   }
+
+  private[this] def isEqualBytes(bs: Array[Byte], len: Int, pos: Int, buf: Array[Byte]): Boolean =
+    if (len > 7) {
+      val lim = len - 8
+      var i = 0
+      while (i < lim) {
+        if (ByteArrayAccess.getLong(buf, pos + i) != ByteArrayAccess.getLong(bs, i)) return false
+        i += 8
+      }
+      ByteArrayAccess.getLong(buf, pos + lim) == ByteArrayAccess.getLong(bs, lim) // can overlap with the previous one
+    } else if (len > 3) {
+      val lim = len - 4
+      ByteArrayAccess.getInt(buf, pos) == ByteArrayAccess.getInt(bs, 0) &&
+        ByteArrayAccess.getInt(buf, pos + lim) == ByteArrayAccess.getInt(bs, lim)
+    } else {
+      var i = 0
+      while (i < len) {
+        if (buf(pos + i) != bs(i)) return false
+        i += 1
+      }
+      true
+    }
 
   @noinline
   private[this] def illegalTokenOperation(): Nothing =
@@ -6358,6 +6385,10 @@ final class JsonReader private[jsoniter_scala](
 
   @noinline
   private[this] def parseNonAsciiString(pos: Int, endPos: Int): String = {
+    if (StringAccess.NEW_STRING_ENABLED) {
+      val s = decodeString(pos, endPos)
+      if (s ne null) return s
+    }
     val len = endPos - pos
     val charBuf = this.charBuf
     val charLen =
@@ -6372,6 +6403,174 @@ final class JsonReader private[jsoniter_scala](
       } else parseString(0, Math.min(tail - pos, charBuf.length), charBuf, pos)
     new String(this.charBuf, 0, charLen)
   }
+
+  // Decodes a string directly to its internal bytes when all bytes up to the closing quote are loaded.
+  //
+  // `pos` is the position of the first byte, and `specialPos` is the position of the first byte that is not plain ASCII.
+  // Returns `null` for illegal, not fully loaded, or too long strings to handle them by `parseString` with the char buffer
+  private[this] def decodeString(pos: Int, specialPos: Int): String = {
+    val buf = this.buf
+    val tail = this.tail
+    if (tail < 8) return null
+    val m1 = 0x101010101010101L
+    val m2 = 0x8080808080808080L
+    var p = specialPos
+    var len = p - pos // the number of chars
+    var nonLatin1 = 0L // is not 0 when some char is greater than 0xFF
+    while ({
+      var w = 0L // zero bytes are added after the last loaded byte to stop the loop
+      if (p + 7 < tail) w = ByteArrayAccess.getLong(buf, p)
+      else if (p < tail) w = ByteArrayAccess.getLong(buf, tail - 8) >>> ((p + 8 - tail) << 3)
+      val m = ((w ^ 0x2222222222222222L) - m1 | (w ^ 0x5C5C5C5C5C5C5C5CL) - m1 | w - 0x2020202020202020L) & (w ^ m2) & m2
+      w &= ((m & -m) >>> 7) - 1L // clear bytes starting from the first '"', '\\', or control byte
+      val w1 = w << 1 & w
+      val w2 = w << 2
+      val n = java.lang.Long.numberOfTrailingZeros(m) >> 3
+      p += n
+      len += java.lang.Long.bitCount(w << 3 & w2 & w1 & m2) - // count leading bytes of surrogate pairs twice: 1111xxxx
+        java.lang.Long.bitCount((w1 ^ w) & m2) + n // don't count continuation bytes: 10xxxxxx
+      nonLatin1 |= (w << 5 | w << 4 | w << 3 | w2) & w1 & m2 // leading bytes that are greater than 0xC3
+      m == 0L || p + 1 < tail && buf(p) == '\\' && {
+        len += 1
+        if (buf(p + 1) != 'u') p += 2
+        else {
+          if (p + 5 < tail) nonLatin1 |= ByteArrayAccess.getShort(buf, p + 2) ^ 0x3030 // is not 0 when first 2 hex digits are not 00
+          p += 6
+        }
+        true
+      }
+    }) ()
+    if (p >= tail || buf(p) != '"' || config.maxCharBufSize - 2 < len || nonLatin1 != 0L && len > 0x3FFFFFFE) return null
+    head = p + 1
+    if (nonLatin1 == 0L) decodeLatin1String(pos, specialPos, p, len, buf)
+    else decodeUTF16String(pos, p, len, buf)
+  }
+
+  private[this] def decodeLatin1String(pos: Int, specialPos: Int, endPos: Int, len: Int, buf: Array[Byte]): String = {
+    val m1 = 0x5C5C5C5C5C5C5C5CL
+    val m2 = 0x101010101010101L
+    val m3 = 0x8080808080808080L
+    val bs = new Array[Byte](len)
+    var p = specialPos
+    var i = p - pos
+    System.arraycopy(buf, pos, bs, 0, i)
+    while (p < endPos) {
+      val b = buf(p)
+      if (b < 0) { // 110000bb 10aaaaaa (UTF-8 bytes) -> bbaaaaaa (Latin-1 char)
+        val x = ByteArrayAccess.getShort(buf, p)
+        if ((x & 0xC0FE) != 0x80C2) return null
+        bs(i) = (x >> 8 & 0x3F | x << 6).toByte
+        p += 2
+      } else if (b != '\\') {
+        bs(i) = b
+        p += 1
+      } else if (buf(p + 1) != 'u') {
+        bs(i) = unescape(p + 1, buf).toByte
+        p += 2
+      } else {
+        bs(i) = readEscapedUnicode(p + 2, buf).toByte
+        p += 6
+      }
+      i += 1
+      var n = 8
+      while (n == 8 && i + 7 < len) { // SWAR copying of 8 bytes until the next escaped or encoded char
+        val w = ByteArrayAccess.getLong(buf, p)
+        ByteArrayAccess.setLong(bs, i, w) // bytes of special chars will be overwritten
+        n = java.lang.Long.numberOfTrailingZeros(((w ^ m1) - m2 | w) & m3) >> 3
+        p += n
+        i += n
+      }
+    }
+    StringAccess.newString(bs, 0)
+  }
+
+  private[this] def decodeUTF16String(pos: Int, endPos: Int, len: Int, buf: Array[Byte]): String = {
+    val m1 = 0x5C5C5C5C5C5C5C5CL
+    val m2 = 0x101010101010101L
+    val m3 = 0x8080808080808080L
+    val m4 = 0xFFFF00000000L
+    val m5 = 0xFF00FF00FF00FFL
+    val bs = new Array[Byte](len << 1)
+    var p = pos
+    var i = 0
+    while (p < endPos) {
+      var n = 8
+      while (n == 8 && i + 7 < len && p + 7 < endPos) { // SWAR expanding of 8 bytes until the next escaped or encoded char
+        val w = ByteArrayAccess.getLong(buf, p)
+        val w1 = w << 16 & m4 | (w & 0xFFFFL)
+        val w2 = w >>> 16 & m4 | (w >>> 32 & 0xFFFFL)
+        val j = i << 1
+        ByteArrayAccess.setLong(bs, j, (w1 << 8 | w1) & m5) // bytes of special chars will be overwritten
+        ByteArrayAccess.setLong(bs, j + 8, (w2 << 8 | w2) & m5)
+        n = java.lang.Long.numberOfTrailingZeros(((w ^ m1) - m2 | w) & m3) >> 3
+        p += n
+        i += n
+      }
+      var b: Byte = -1
+      while (b < 0 && p < endPos) { // decode chars one by one until the next ASCII char
+        b = buf(p)
+        var ch: Int = b
+        if (b >= 0) {
+          if (b != '\\') p += 1
+          else {
+            b = -1
+            if (buf(p + 1) != 'u') {
+              ch = unescape(p + 1, buf)
+              p += 2
+            } else {
+              ch = readEscapedUnicode(p + 2, buf)
+              p += 6
+              if ((ch & 0xF800) == 0xD800) {
+                if (ch >= 0xDC00 || p + 6 > endPos || ByteArrayAccess.getShort(buf, p) != 0x755C) return null // the low surrogate should follow
+                val ch2 = readEscapedUnicode(p + 2, buf)
+                if ((ch2 & 0xFC00) != 0xDC00) return null
+                ByteArrayAccess.setShort(bs, i << 1, ch.toShort)
+                ch = ch2
+                p += 6
+                i += 1
+              }
+            }
+          }
+        } else if ((b & 0xE0) == 0xC0) { // 110bbbbb 10aaaaaa (UTF-8 bytes) -> 00000bbbbbaaaaaa (UTF-16 char)
+          val x = ByteArrayAccess.getShort(buf, p)
+          ch = x >> 8 & 0x3F | (x << 6 & 0x7C0)
+          if ((x & 0xC000) != 0x8000 || ch < 0x80) return null
+          p += 2
+        } else if ((b & 0xF0) == 0xE0) { // 1110cccc 10bbbbbb 10aaaaaa (UTF-8 bytes) -> ccccbbbbbbaaaaaa (UTF-16 char)
+          if (p + 3 > endPos) return null
+          val x = ByteArrayAccess.getInt(buf, p) // the last byte can be a closing quote
+          ch = x >> 16 & 0x3F | (x >> 2 & 0xFC0) | (x << 12 & 0xF000)
+          if ((x & 0xC0C000) != 0x808000 || ch < 0x800 || (ch & 0xF800) == 0xD800) return null
+          p += 3
+        } else { // 11110ddd 10ddcccc 10bbbbbb 10aaaaaa (UTF-8 bytes) -> 110110uuuuccccbb 110111bbbbaaaaaa (UTF-16 chars), where uuuu = ddddd - 1
+          if (p + 4 > endPos) return null
+          val x = ByteArrayAccess.getInt(buf, p)
+          val cp = x >>> 24 & 0x3F | (x >> 10 & 0xFC0) | (x << 4 & 0x3F000) | (x << 18 & 0x1C0000)
+          if ((x & 0xC0C0C0F8) != 0x808080F0 || cp < 0x10000 || cp > 0x10FFFF) return null
+          ByteArrayAccess.setShort(bs, i << 1, ((cp >> 10) + 0xD7C0).toShort) // 0xD7C0 == 0xD800 - (0x10000 >> 10)
+          ch = cp & 0x3FF | 0xDC00
+          p += 4
+          i += 1
+        }
+        ByteArrayAccess.setShort(bs, i << 1, ch.toShort)
+        i += 1
+      }
+    }
+    StringAccess.newString(bs, 1)
+  }
+
+  private[this] def unescape(pos: Int, buf: Array[Byte]): Char =
+    (buf(pos): @switch) match {
+      case '"' => '"'
+      case 'n' => '\n'
+      case 'r' => '\r'
+      case 't' => '\t'
+      case 'b' => '\b'
+      case 'f' => '\f'
+      case '\\' => '\\'
+      case '/' => '/'
+      case _ => escapeSequenceError(pos)
+    }
 
   @tailrec
   private[this] def parseString(i: Int, minLim: Int, charBuf: Array[Char], pos: Int): Int =
@@ -6418,19 +6617,8 @@ final class JsonReader private[jsoniter_scala](
             charBuf(i) = b1.toChar
             parseEncodedString(i + 1, lim, charBuf, pos + 1)
           } else if (remaining > 1) {
-            val b2 = buf(pos + 1)
-            if (b2 != 'u') {
-              charBuf(i) = (b2: @switch) match {
-                case '"' => '"'
-                case 'n' => '\n'
-                case 'r' => '\r'
-                case 't' => '\t'
-                case 'b' => '\b'
-                case 'f' => '\f'
-                case '\\' => '\\'
-                case '/' => '/'
-                case _ => escapeSequenceError(pos + 1)
-              }
+            if (buf(pos + 1) != 'u') {
+              charBuf(i) = unescape(pos + 1, buf)
               parseEncodedString(i + 1, lim, charBuf, pos + 2)
             } else if (remaining > 5) {
               val ch1 = readEscapedUnicode(pos + 2, buf)

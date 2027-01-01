@@ -21,6 +21,10 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.core;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
+import java.lang.reflect.Field;
 import java.nio.ByteOrder;
 
 // Direct access to internal bytes of strings for JDK 11-23. The `java-24` directory has a version for newer JDKs, where
@@ -30,25 +34,33 @@ import java.nio.ByteOrder;
 // all strings are stored by 2 bytes per char when JVM is started with `-XX:-CompactStrings`. So comparing the number of
 // bytes with the number of chars is enough to know the encoding.
 //
-// The flag is a static final field to be folded by JIT compilers
+// Flags and handles are static final fields to be folded by JIT compilers
 final class StringAccess {
     private static final sun.misc.Unsafe UNSAFE;
     private static final long VALUE_OFFSET;
+    private static final MethodHandle MH_NEW_STRING;
     static final boolean ENABLED;
+    static final boolean NEW_STRING_ENABLED;
 
     static {
         sun.misc.Unsafe unsafe = null;
         long valueOffset = 0L;
+        MethodHandle newString = null;
         try {
             // Native images and big-endian platforms use public methods of strings
             if (ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN && System.getProperty("org.graalvm.nativeimage.imagecode") == null) {
-                java.lang.reflect.Field valueField = String.class.getDeclaredField("value");
+                Field valueField = String.class.getDeclaredField("value");
                 if (valueField.getType() == byte[].class) {
-                    java.lang.reflect.Field unsafeField = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+                    Field unsafeField = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
                     unsafeField.setAccessible(true);
                     sun.misc.Unsafe u = (sun.misc.Unsafe) unsafeField.get(null);
                     valueOffset = u.objectFieldOffset(valueField);
                     unsafe = u;
+                    if (((byte[]) u.getObject("a", valueOffset)).length == 1) { // compact strings are turned on
+                        Field lookupField = MethodHandles.Lookup.class.getDeclaredField("IMPL_LOOKUP");
+                        newString = ((MethodHandles.Lookup) u.getObject(u.staticFieldBase(lookupField), u.staticFieldOffset(lookupField)))
+                            .findConstructor(String.class, MethodType.methodType(void.class, byte[].class, byte.class));
+                    }
                 }
             }
         } catch (Throwable e) {
@@ -56,7 +68,9 @@ final class StringAccess {
         }
         UNSAFE = unsafe;
         VALUE_OFFSET = valueOffset;
+        MH_NEW_STRING = newString;
         ENABLED = unsafe != null;
+        NEW_STRING_ENABLED = newString != null;
     }
 
     private StringAccess() {
@@ -65,5 +79,11 @@ final class StringAccess {
     // Use only when access is enabled, `s` isn't null, and never modify or expose returned bytes
     static byte[] value(String s) {
         return (byte[]) UNSAFE.getObject(s, VALUE_OFFSET);
+    }
+
+    // Use only when creation is enabled, and never modify `bs` after that. The `coder` is 0 for Latin-1 chars only, or 1 for
+    // UTF-16 chars in the native order when at least one of them isn't a Latin-1 char, otherwise strings will not be equal
+    static String newString(byte[] bs, byte coder) throws Throwable {
+        return (String) MH_NEW_STRING.invokeExact(bs, coder);
     }
 }
