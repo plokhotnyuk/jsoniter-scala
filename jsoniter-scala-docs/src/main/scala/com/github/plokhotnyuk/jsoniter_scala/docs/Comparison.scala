@@ -41,14 +41,15 @@ object Comparison {
   private val allScala = "2.12, 2.13, 3"
   private val direct = "No, JSON is converted directly"
   private val byMacros = "Derived in compile time"
+  private val bySchemas = "Built at runtime when they are initialized, from schemas that are derived in compile time"
   private val own = Facts("jsoniter-scala", "jsoniter-scala", "", JsoniterScalaLibrary, all, allScala, byMacros,
     direct + ". Use trees of circe or play-json if you need them",
     "Yes, with <a href=\"../tutorials/streams.html\">scan routines</a>", "No",
     "Speed, strict parsing, and safe defaults",
     ComparedOptions.jsoniterScala)
   private val others = Seq(
-    Facts("borer", "borer", "https://github.com/sirthias/borer", BorerLibrary,
-      "JVM, Scala.js. Scala Native in release candidates", "3. Older versions for 2.12 and 2.13", byMacros, "Optional",
+    Facts("borer", "borer", "https://github.com/sirthias/borer", BorerLibrary, all,
+      "3. Older versions for 2.12 and 2.13", byMacros, "Optional",
       "Yes", "CBOR",
       "The same codecs for CBOR and JSON",
       ComparedOptions.borer),
@@ -62,7 +63,8 @@ object Comparison {
       "Existing code with circe, that should be faster and safer after a small change",
       ComparedOptions.circeJsoniter),
     Facts("fory-json-scala", "fory-json-scala", "https://fory.apache.org/docs/next/json/scala", ForyLibrary, "JVM",
-      "2.13, 3", "Generated at runtime. In compile time for enums and sealed traits", direct, "Not documented", "No",
+      "2.13, 3", "Generated at runtime. In compile time for enums and sealed traits", "Optional", "Yes",
+      "Binary formats, with other modules of Apache Fory",
       "Projects that share data types with Java",
       ComparedOptions.foryJson),
     Facts("jackson-module-scala", "jackson-module-scala", "https://github.com/FasterXML/jackson-module-scala",
@@ -83,11 +85,12 @@ object Comparison {
       "Play applications, and editing of JSON trees",
       ComparedOptions.playJson),
     Facts("play-json-jsoniter", "play-json with jsoniter-scala", "https://github.com/evolution-gaming/play-json-tools",
-      PlayJsonJsoniterLibrary, "JVM, Scala.js", "2.13, 3", "Derived in compile time by play-json", "Always",
+      PlayJsonJsoniterLibrary, "JVM, Scala.js", allScala, "Derived in compile time by play-json", "Always",
       "Yes, each element as a tree", "No", "Existing code with play-json, that should be faster after a small change",
       ComparedOptions.playJsonJsoniter),
     Facts("smithy4s-json", "smithy4s-json", "https://github.com/disneystreaming/smithy4s", Smithy4sLibrary,
-      "JVM, Scala.js. Scala Native for Scala 3", allScala, "Generated from Smithy models with data types", direct,
+      "JVM, Scala.js. Scala Native for Scala 3", allScala,
+      "Built at runtime when they are initialized, from schemas that are generated from Smithy models", "Optional",
       "Its codecs work with routines of jsoniter-scala", "XML, Protobuf, and URL-encoded forms",
       "APIs that are described by Smithy. It uses jsoniter-scala inside",
       ComparedOptions.smithy4s),
@@ -103,14 +106,14 @@ object Comparison {
       "Conversion between formats without trees",
       ComparedOptions.weePickle),
     Facts("zio-blocks", "zio-blocks", "https://github.com/zio/zio-blocks", ZioBlocksLibrary, "JVM, Scala.js", "2.13, 3",
-      byMacros, "Optional", "Not documented", "Avro, BSON, CSV, MessagePack, Thrift, XML, YAML, and more",
+      bySchemas, "Optional", "Not documented", "Avro, BSON, CSV, MessagePack, Thrift, XML, YAML, and more",
       "One schema for many formats",
       ComparedOptions.zioBlocks),
     Facts("zio-json", "zio-json", "https://github.com/zio/zio-json", ZioJsonLibrary, all, allScala, byMacros,
       "Optional", "Yes, with ZIO streams on JVM", "YAML", "ZIO applications",
       ComparedOptions.zioJson),
     Facts("zio-schema-json", "zio-schema-json", "https://github.com/zio/zio-schema", ZioSchemaJsonLibrary, all,
-      allScala, byMacros, "Optional", "Yes, with ZIO streams", "Avro, BSON, MessagePack, Protobuf, Thrift",
+      allScala, bySchemas, "Optional", "Yes, with ZIO streams", "Avro, BSON, MessagePack, Protobuf, Thrift, XML",
       "One schema for many formats in ZIO applications",
       ComparedOptions.zioSchemaJson)
   )

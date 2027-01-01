@@ -75,19 +75,23 @@ object ComparedOptions {
       s"{$maker#withAllowRecursiveTypes=withAllowRecursiveTypes}")
 
   val borer: ComparedOptions = ComparedOptions(
-    codecs = "In compile time, by implicit values and annotations",
+    codecs = "By implicit values and annotations",
     name = "{@io.bullet.borer.derivation.key}",
     discriminator = "{io.bullet.borer.AdtEncodingStrategy#flat}",
     output = "{io.bullet.borer.derivation.DerivationConfig#encodeCaseClassMemberDefaultValues}",
     digits = "{io.bullet.borer.Json$DecodingConfig#maxNumberMantissaDigits}",
     indentation = "{io.bullet.borer.EncodingSetup$JsonApi#withPrettyRendering=withPrettyRendering}",
     tail = "{io.bullet.borer.DecodingSetup$Api#withPrefixOnly=withPrefixOnly}",
-    buffers = "{io.bullet.borer.Json$EncodingConfig#bufferSize}")
+    strings = "{io.bullet.borer.Json$DecodingConfig#maxStringLength}, that isn't checked for strings that fit in " +
+      "the buffer",
+    buffers = "{io.bullet.borer.Json$DecodingConfig#initialCharbufferSize} and " +
+      "{io.bullet.borer.Json$EncodingConfig#bufferSize}")
 
   private val circeConfiguration = "io.circe.derivation.Configuration"
   val circe: ComparedOptions = ComparedOptions(
     codecs = "At runtime, by an implicit <code>Configuration</code>",
     names = s"{$circeConfiguration#withTransformMemberNames}",
+    name = "{io.circe.Codec#forProduct2}, and others with names of all fields",
     discriminator = s"{$circeConfiguration#withDiscriminator}",
     unknown = s"{$circeConfiguration#withStrictDecoding}",
     duplicated = "{io.circe.jawn.JawnParser=JawnParser(allowDuplicateKeys = false)}",
@@ -102,6 +106,7 @@ object ComparedOptions {
   val circeJsoniter: ComparedOptions = byConfigs.copy(
     codecs = circe.codecs,
     names = circe.names,
+    name = circe.name,
     discriminator = circe.discriminator,
     unknown = circe.unknown,
     output = s"<code>doSerialize</code> of {$circeCodec=jsonCodec}",
@@ -144,20 +149,27 @@ object ComparedOptions {
       "{org.json4s.MonadicJValue#camelizeKeys=camelizeKeys}, and others for trees",
     name = "{org.json4s.FieldSerializer#renameFrom} and {org.json4s.FieldSerializer#renameTo}",
     discriminator = "{org.json4s.ShortTypeHints} or {org.json4s.FullTypeHints}",
-    output = "{org.json4s.Formats#withEmptyValueStrategy}",
-    ascii = "{org.json4s.Formats#withEscapeUnicode}")
+    unknown = "{org.json4s.Formats#withStrictFieldDeserialization} with {org.json4s.FieldSerializer} for the class",
+    output = "{org.json4s.Formats#withEmptyValueStrategy}")
+  private val json4sMapper = "Options of Jackson, by {org.json4s.jackson.JsonMethods#mapper=mapper}"
   val json4sJackson: ComparedOptions = json4s.copy(
-    digits = "Limits of Jackson, by {org.json4s.jackson.JsonMethods#mapper=mapper}",
+    digits = json4sMapper,
     indentation = "{org.json4s.jackson.JsonMethods#pretty=pretty}",
-    depth = "Limits of Jackson, by {org.json4s.jackson.JsonMethods#mapper=mapper}",
-    strings = "Limits of Jackson, by {org.json4s.jackson.JsonMethods#mapper=mapper}")
+    ascii = json4sMapper,
+    tail = "{com.fasterxml.jackson.databind.DeserializationFeature#FAIL_ON_TRAILING_TOKENS=FAIL_ON_TRAILING_TOKENS} " +
+      "of Jackson, by {org.json4s.jackson.JsonMethods#mapper=mapper}",
+    depth = json4sMapper,
+    strings = json4sMapper,
+    errors = json4sMapper)
   val json4sNative: ComparedOptions = json4s.copy(
-    indentation = "{org.json4s.native.JsonMethods#pretty=pretty}")
+    indentation = "{org.json4s.native.JsonMethods#pretty=pretty}",
+    ascii = "{org.json4s.Formats#withEscapeUnicode}")
 
   private val playConfiguration = "play.api.libs.json.JsonConfiguration"
   val playJson: ComparedOptions = ComparedOptions(
     codecs = "By an implicit <code>JsonConfiguration</code>, and by macro options in compile time",
     names = s"{$playConfiguration#naming}",
+    name = "{play.api.libs.json.JsPath} with names of all fields",
     discriminator = s"{$playConfiguration#discriminator} and {$playConfiguration#typeNaming}",
     output = "{play.api.libs.json.OptionHandlers} for <code>None</code>",
     digits = "System properties, like {play.api.libs.json.JsonConfig#digitsLimitProperty}",
@@ -166,6 +178,7 @@ object ComparedOptions {
   val playJsonJsoniter: ComparedOptions = byConfigs.copy(
     codecs = playJson.codecs,
     names = playJson.names,
+    name = playJson.name,
     discriminator = playJson.discriminator,
     output = playJson.output)
 
@@ -177,6 +190,7 @@ object ComparedOptions {
 
   val sprayJson: ComparedOptions = ComparedOptions(
     codecs = "At runtime, by arguments of <code>jsonFormat</code>",
+    names = "{spray.json.ProductFormats#extractFieldNames=extractFieldNames}, that can be overridden",
     name = "{spray.json.ProductFormats#jsonFormat=jsonFormat} with names of all fields",
     output = "{spray.json.NullOptions} for <code>None</code>",
     digits = "{spray.json.JsonParserSettings#withMaxNumberCharacters}",
@@ -193,15 +207,24 @@ object ComparedOptions {
     unknown = s"{$upickle#allowUnknownKeys=allowUnknownKeys}",
     output = s"{$upickle#serializeDefaults=serializeDefaults}",
     indentation = s"<code>indent</code> of {$upickle#write=write}",
-    ascii = s"<code>escapeUnicode</code> of {$upickle#write=write}")
+    ascii = s"<code>escapeUnicode</code> of {$upickle#write=write}",
+    errors = s"<code>trace</code> of {$upickle#read=read}")
 
   private val weepickle = "com.rallyhealth.weepickle.v1.implicits"
+  private val weepickleParser = "Options of Jackson, by own {com.rallyhealth.weejson.v1.jackson.JsonParserOps}"
   val weePickle: ComparedOptions = ComparedOptions(
     codecs = "In compile time, by annotations",
     name = s"{@$weepickle.key}",
     discriminator = s"{@$weepickle.discriminator}",
+    duplicated = "{com.fasterxml.jackson.core.StreamReadFeature#STRICT_DUPLICATE_DETECTION=" +
+      "STRICT_DUPLICATE_DETECTION} of Jackson, by own {com.rallyhealth.weejson.v1.jackson.JsonParserOps}",
     output = s"{@$weepickle.dropDefault}",
-    indentation = "{com.rallyhealth.weejson.v1.jackson.ToPrettyJson$}")
+    digits = weepickleParser,
+    indentation = "{com.rallyhealth.weejson.v1.jackson.ToPrettyJson$}",
+    ascii = "Options of Jackson, by own {com.rallyhealth.weejson.v1.jackson.JsonGeneratorOps}",
+    depth = weepickleParser,
+    strings = weepickleParser,
+    errors = weepickleParser)
 
   private val deriver = "zio.blocks.schema.json.JsonCodecDeriver"
   private val zioBlocksConfigs = "zio.blocks.schema.json"
@@ -223,10 +246,10 @@ object ComparedOptions {
 
   val zioJson: ComparedOptions = ComparedOptions(
     codecs = "By annotations, or by an implicit <code>JsonCodecConfiguration</code>",
-    names = "{@zio.json.jsonMemberNames}",
+    names = "{@zio.json.jsonMemberNames} or {zio.json.JsonCodecConfiguration#fieldNameMapping}",
     name = "{@zio.json.jsonField}",
     discriminator = "{@zio.json.jsonDiscriminator} and {@zio.json.jsonHintNames}",
-    unknown = "{@zio.json.jsonNoExtraFields}",
+    unknown = "{@zio.json.jsonNoExtraFields} or {zio.json.JsonCodecConfiguration#allowExtraFields}",
     output = "{@zio.json.jsonExplicitNull} and {@zio.json.jsonExplicitEmptyCollections}",
     digits = "Fixed limit, 256 bits for <code>BigInt</code>",
     indentation = "{zio.json.package$EncoderOps#toJsonPretty=toJsonPretty}")
@@ -237,8 +260,9 @@ object ComparedOptions {
     names = s"{$zioSchema#fieldNameFormat}",
     name = "{@zio.schema.annotation.fieldName}",
     discriminator = s"{$zioSchema#discriminatorSettings}",
-    unknown = "{@zio.schema.annotation.rejectExtraFields}",
+    unknown = s"{@zio.schema.annotation.rejectExtraFields} or {$zioSchema#rejectExtraFields}",
     output = s"{$zioSchema#explicitNulls} and {$zioSchema#explicitEmptyCollections}",
+    digits = "Fixed limit, 256 bits for <code>BigInt</code>",
     indentation = "<code>indent</code> of {zio.json.JsonEncoder#encodeJson=encodeJson}")
 
   /** Shows names as code, and fails if they are absent in libraries, so the page can't be outdated after updates. */
