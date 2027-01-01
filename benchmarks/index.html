@@ -9,6 +9,7 @@
 <link rel="icon" href="../assets/favicon.ico" sizes="32x32">
 <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<script>try { document.documentElement.dataset.theme = { true: 'dark', false: 'light' }[localStorage.getItem('use-dark-theme')] || '' } catch (e) {}</script>
 <link rel="stylesheet" href="../assets/style.css">
 <script src="../assets/site.js" defer></script>
 </head>
@@ -270,6 +271,13 @@ To make your code faster, see <a href="../docs/how-tos/performance.html">how to 
 <tr><td><a href="https://jmh.morethan.io/?source=https://raw.githubusercontent.com/plokhotnyuk/jsoniter-scala/refs/heads/gh-pages/scala-native.json">Scala Native</a></td><td>Scala Native 0.5.13 with LLVM 21 and <code>-march=native</code>, on the same machine as JVM</td></tr>
 </tbody>
 </table>
+<h2 id="run-in-your-browser">Run in your browser</h2>
+<p>Measure Scala.js benchmarks on your own device, no installation is needed:</p>
+<ul>
+<li><a href="https://plokhotnyuk.github.io/jsoniter-scala/scala-3-fullopt.html">JS</a></li>
+<li><a href="https://plokhotnyuk.github.io/jsoniter-scala/scala-3-fulllink.html">Wasm + JS</a>, where JS is used for dependencies</li>
+</ul>
+<p>See also <a href="../docs/how-tos/run-benchmarks.html#run-in-browsers">how to build them and merge their results</a>.</p>
 
 <footer>
 <div class="siblings"><a href="../docs/project/about.html"><small>Previous</small>About the project</a><a href="../docs/project/comparison.html"><small>Next</small>Feature comparison</a></div>
@@ -284,6 +292,7 @@ To make your code faster, see <a href="../docs/how-tos/performance.html">how to 
 <li><a href="#results">Results</a></li>
 <li><a href="#how-it-was-measured">How it was measured</a></li>
 <li><a href="#all-results">All results</a></li>
+<li><a href="#run-in-your-browser">Run in your browser</a></li>
 </ul>
 </nav>
 </div>
