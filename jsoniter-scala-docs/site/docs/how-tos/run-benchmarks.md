@@ -141,8 +141,12 @@ blogs of [Aleksey Shipilёv](https://shipilev.net/) and
 
 ## Run in browsers
 
-Open ready benchmarks for [JS](https://plokhotnyuk.github.io/jsoniter-scala/scala-3-fullopt.html), or for
-[Wasm](https://plokhotnyuk.github.io/jsoniter-scala/scala-3-fulllink.html). The batch mode stores results to a `.zip` file.
+Open ready benchmarks, no installation is needed:
+
+- [JS](https://plokhotnyuk.github.io/jsoniter-scala/scala-3-fullopt.html)
+- [Wasm + JS](https://plokhotnyuk.github.io/jsoniter-scala/scala-3-fulllink.html), where JS is used for dependencies
+
+The batch mode stores results to a `.zip` file.
 
 To build them from sources, use JDK 17 or later:
 

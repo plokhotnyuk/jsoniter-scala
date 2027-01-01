@@ -56,7 +56,8 @@ Use `%%%` instead of `%%` for Scala.js and Scala Native.
 - **[How-tos](https://plokhotnyuk.github.io/jsoniter-scala/docs/how-tos/index.html)** solve real problems: rename fields, read huge files, speed up circe
 - **[Reference](https://plokhotnyuk.github.io/jsoniter-scala/docs/reference/features.html)** describes all features, options, and limits
 - **[Benchmarks](https://plokhotnyuk.github.io/jsoniter-scala/benchmarks/index.html)** compare libraries, and show
-  [how to measure your own messages](https://plokhotnyuk.github.io/jsoniter-scala/docs/how-tos/run-benchmarks.html)
+  [how to measure your own messages](https://plokhotnyuk.github.io/jsoniter-scala/docs/how-tos/run-benchmarks.html).
+  You can also [run Scala.js benchmarks in your browser](https://plokhotnyuk.github.io/jsoniter-scala/benchmarks/index.html#run-in-your-browser)
 
 ## Known issues
 
