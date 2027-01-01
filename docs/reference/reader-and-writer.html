@@ -6,7 +6,9 @@
 <title>JsonReader and JsonWriter - jsoniter-scala</title>
 <meta name="description" content="Custom codecs read tokens from JsonReader and write them to JsonWriter. Write a codec by hand only when options and annotations can't give the JSON that you need.">
 <meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/favicon.ico" sizes="32x32">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
 <link rel="stylesheet" href="../../assets/style.css">
 <script src="../../assets/site.js" defer></script>
 </head>
@@ -186,10 +188,11 @@ is fixed in later versions.</p>
 <tr><td>Value</td><td data-label="Read"><code>readInt</code>, <code>readString</code>, ...</td><td data-label="Write"><code>writeVal</code></td></tr>
 <tr><td>Number or boolean in a string</td><td data-label="Read"><code>readStringAsInt</code>, ...</td><td data-label="Write"><code>writeValAsString</code></td></tr>
 <tr><td>Key of an object</td><td data-label="Read"><code>readKeyAsInt</code>, <code>readKeyAsString</code>, ...</td><td data-label="Write"><code>writeKey</code></td></tr>
+<tr><td><code>java.time</code> value <a href="#dates-and-times-without-quotes">without quotes</a></td><td data-label="Read"><code>readBytesAsInstant</code>, <code>readBytesAsLocalDate</code>, ...</td><td data-label="Write"><code>writeBytes</code></td></tr>
 </tbody>
 </table>
-<p>They support <code>Boolean</code>, all numeric types, <code>String</code>, <code>java.util.UUID</code>, and <code>java.time</code> types. Some values have special
-methods:</p>
+<p>Values and keys can be <code>Boolean</code>, <code>Char</code>, all numeric types, <code>String</code>, <code>java.util.UUID</code>, and <code>java.time</code> types. Some values
+have special methods:</p>
 <table>
 <thead>
 <tr><th>Value</th><th>Read</th><th>Write</th></tr>
@@ -200,15 +203,62 @@ methods:</p>
 <tr><td>Bytes as Base16</td><td data-label="Read"><code>readBase16AsBytes</code></td><td data-label="Write"><code>writeBase16Val</code></td></tr>
 <tr><td>Bytes as Base64</td><td data-label="Read"><code>readBase64AsBytes</code>, <code>readBase64UrlAsBytes</code></td><td data-label="Write"><code>writeBase64Val</code>, <code>writeBase64UrlVal</code></td></tr>
 <tr><td>Seconds and nanoseconds as a number</td><td data-label="Read"><code>readBigDecimal</code></td><td data-label="Write"><code>writeTimestampVal</code></td></tr>
+<tr><td>The same in a string or key</td><td data-label="Read"><code>readStringAsBigDecimal</code>, <code>readKeyAsBigDecimal</code></td><td data-label="Write"><code>writeTimestampValAsString</code>, <code>writeTimestampKey</code></td></tr>
 <tr><td>Bits of <a href="decimal64.html"><code>Decimal64</code></a></td><td data-label="Read"><code>readDecimal64</code></td><td data-label="Write"><code>writeDecimal64Val</code></td></tr>
+<tr><td>The same in a string or key</td><td data-label="Read"><code>readStringAsDecimal64</code>, <code>readKeyAsDecimal64</code></td><td data-label="Write"><code>writeDecimal64ValAsString</code>, <code>writeDecimal64Key</code></td></tr>
+<tr><td>Any number as <code>Long</code>, <code>BigInteger</code>, or <code>BigDecimal</code> of Java</td><td data-label="Read"><code>readNumber</code>, <code>readStringAsNumber</code>, <code>readKeyAsNumber</code></td><td data-label="Write"> </td></tr>
 <tr><td>ASCII string without escaping</td><td data-label="Read"> </td><td data-label="Write"><code>writeNonEscapedAsciiVal</code>, <code>writeNonEscapedAsciiKey</code></td></tr>
 </tbody>
 </table>
 <ul>
 <li>Methods for reference types take a default value, that is returned for JSON <code>null</code></li>
-<li>Methods for <code>BigInt</code> and <code>BigDecimal</code> have versions with own limits, see <a href="security.html">limits</a></li>
+<li>Methods for <code>BigInt</code>, <code>BigDecimal</code>, and <code>Number</code> have versions with own limits, see <a href="security.html">limits</a>. The defaults are
+<code>JsonReader.bigIntDigitsLimit</code>, <code>JsonReader.bigDecimalMathContext</code>, <code>JsonReader.bigDecimalScaleLimit</code>, and
+<code>JsonReader.bigDecimalDigitsLimit</code></li>
+<li><code>readInt(isToken = false)</code> and the same versions for other numbers read a part of a string: they don't skip whitespace, and
+accept leading zeros</li>
 <li><code>writeRawVal</code> and <code>writeNonEscapedAsciiVal</code> don't check their arguments, so pass only valid ones. <code>readRawValAsBytes</code>
 <a href="security.html#skipped-values-arent-validated">doesn't validate</a> JSON too</li>
+</ul>
+<h2 id="dates-and-times-without-quotes">Dates and times without quotes</h2>
+<p><code>readBytesAs...</code> and <code>writeBytes</code> are for all <code>java.time</code> types. Use them for values inside of longer strings, or to parse and
+print plain text, like parameters of URLs:</p>
+<pre class="code"><code class="language-scala"><span class="k">import</span> java.time.<span class="t">LocalDate</span>
+
+<span class="k">val</span> dateCodec = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">LocalDate</span>] {
+  <span class="k">def</span> decodeValue(in: <span class="t">JsonReader</span>, default: <span class="t">LocalDate</span>): <span class="t">LocalDate</span> = in.readBytesAsLocalDate()
+
+  <span class="k">def</span> encodeValue(x: <span class="t">LocalDate</span>, out: <span class="t">JsonWriter</span>): <span class="t">Unit</span> = out.writeBytes(x)
+
+  <span class="k">def</span> nullValue: <span class="t">LocalDate</span> = <span class="k">null</span>
+}
+
+<span class="k">case</span> <span class="k">class</span> <span class="t">Interval</span>(from: <span class="t">LocalDate</span>, to: <span class="t">LocalDate</span>)
+
+<span class="k">val</span> intervalCodec = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Interval</span>] {
+  <span class="k">def</span> decodeValue(in: <span class="t">JsonReader</span>, default: <span class="t">Interval</span>): <span class="t">Interval</span> =
+    <span class="k">if</span> (in.isNextToken(<span class="s">'&quot;'</span>)) {
+      <span class="k">val</span> from = in.readBytesAsLocalDate()
+      <span class="k">if</span> (in.nextByte() != <span class="s">'/'</span>) in.decodeError(<span class="s">&quot;expected '/'&quot;</span>)
+      <span class="k">val</span> to = in.readBytesAsLocalDate()
+      <span class="k">if</span> (in.nextByte() != <span class="s">'&quot;'</span>) in.decodeError(<span class="s">&quot;expected '\&quot;'&quot;</span>)
+      <span class="t">Interval</span>(from, to)
+    } <span class="k">else</span> in.readNullOrTokenError(default, <span class="s">'&quot;'</span>)
+
+  <span class="k">def</span> encodeValue(x: <span class="t">Interval</span>, out: <span class="t">JsonWriter</span>): <span class="t">Unit</span> = out.writeNonEscapedAsciiVal(s<span class="s">&quot;${x.from}/${x.to}&quot;</span>)
+
+  <span class="k">def</span> nullValue: <span class="t">Interval</span> = <span class="k">null</span>
+}</code></pre>
+<pre class="code"><code class="language-scala">println(writeToString(<span class="t">LocalDate</span>.of(<span class="n">2026</span>, <span class="n">12</span>, <span class="n">31</span>))(<span class="k">using</span> dateCodec))
+<span class="c">// 2026-12-31</span>
+println(readFromString(<span class="s">&quot;2026-12-31&quot;</span>)(<span class="k">using</span> dateCodec))
+<span class="c">// 2026-12-31</span>
+println(readFromString(<span class="s">&quot;\&quot;2026-12-31/2027-01-31\&quot;&quot;</span>)(<span class="k">using</span> intervalCodec))
+<span class="c">// Interval(2026-12-31,2027-01-31)</span></code></pre>
+<ul>
+<li><code>readBytesAs...</code> don't skip whitespace, and don't accept <code>null</code></li>
+<li><code>readBytesAsDuration</code> and <code>readBytesAsZoneId</code> need the end of the input after the value</li>
+<li><code>writeBytes</code> adds no quotes, commas, and indentation, so its output alone isn't valid JSON</li>
 </ul>
 <h2 id="structure">Structure</h2>
 <table>
@@ -218,6 +268,8 @@ methods:</p>
 <tbody>
 <tr><td><code>isNextToken(t)</code></td><td>Skips whitespace, reads the next byte, and compares it with <code>t</code></td></tr>
 <tr><td><code>nextToken()</code></td><td>Skips whitespace, then reads and returns the next byte</td></tr>
+<tr><td><code>nextByte()</code></td><td>Reads and returns the next byte, without skipping of whitespace</td></tr>
+<tr><td><code>hasRemaining()</code></td><td>Returns <code>false</code> at the end of the input</td></tr>
 <tr><td><code>rollbackToken()</code></td><td>Returns the last byte back</td></tr>
 <tr><td><code>isCurrentToken(t)</code></td><td>Compares the last read byte with <code>t</code></td></tr>
 <tr><td><code>skip()</code></td><td>Skips the next JSON value <a href="security.html#skipped-values-arent-validated">without validation</a></td></tr>
@@ -263,12 +315,49 @@ methods:</p>
 <span class="c">// Size(1,2)</span>
 println(writeToString(<span class="t">Size</span>(<span class="n">1</span>, <span class="n">2</span>))(<span class="k">using</span> sizeCodec))
 <span class="c">// {&quot;w&quot;:1,&quot;h&quot;:2}</span></code></pre>
+<h2 id="names-without-allocations">Names without allocations</h2>
+<p><code>readKeyAsCharBuf</code> and <code>readStringAsCharBuf</code> read a key or a string to the internal buffer, and return its length. The next
+read overwrites the buffer, so use it before that:</p>
+<table>
+<thead>
+<tr><th>Method</th><th>What it does</th></tr>
+</thead>
+<tbody>
+<tr><td><code>isCharBufEqualsTo(len, s)</code></td><td>Compares the buffer with the string</td></tr>
+<tr><td><code>charBufToHashCode(len)</code></td><td>Returns the same hash code as <code>hashCode</code> of that string. Use it in <code>match</code> for many names</td></tr>
+<tr><td><code>readKeyAsCharBufOrNonEscapedAsciiMatch(s)</code></td><td>Returns -1 if the next key is <code>s</code>. Otherwise, returns the length of the key in the buffer, that still can be equal to <code>s</code></td></tr>
+</tbody>
+</table>
+<p>The last one avoids copying to the buffer when the order of fields is known. Pass only ASCII names without characters that need
+escaping, <code>JsonWriter.isNonEscapedAscii(ch)</code> checks them. <code>JsonReader.toHashCode(chars, len)</code> returns the same hash code for
+your own array of chars.</p>
 <h2 id="errors">Errors</h2>
 <ul>
 <li><code>in.decodeError(&quot;...&quot;)</code> throws <code>JsonReaderException</code> with the offset, and a hex dump if it is turned on</li>
 <li><code>out.encodeError(&quot;...&quot;)</code> throws <code>JsonWriterException</code></li>
-<li>Methods like <code>commaError()</code> or <code>requiredFieldError(&quot;name&quot;)</code> give the same messages as derived codecs</li>
 </ul>
+<p>These methods of <code>JsonReader</code> give the same messages as derived codecs:</p>
+<table>
+<thead>
+<tr><th>Method</th><th>Message</th></tr>
+</thead>
+<tbody>
+<tr><td><code>commaError()</code></td><td><code>expected ','</code></td></tr>
+<tr><td><code>arrayStartOrNullError()</code></td><td><code>expected '[' or null</code></td></tr>
+<tr><td><code>arrayEndError()</code></td><td><code>expected ']'</code></td></tr>
+<tr><td><code>arrayEndOrCommaError()</code></td><td><code>expected ']' or ','</code></td></tr>
+<tr><td><code>objectStartOrNullError()</code></td><td><code>expected '{' or null</code></td></tr>
+<tr><td><code>objectEndOrCommaError()</code></td><td><code>expected '}' or ','</code></td></tr>
+<tr><td><code>requiredFieldError(&quot;x&quot;)</code></td><td><code>missing required field &quot;x&quot;</code></td></tr>
+<tr><td><code>duplicatedKeyError(&quot;x&quot;)</code></td><td><code>duplicated field &quot;x&quot;</code></td></tr>
+<tr><td><code>unexpectedKeyError(len)</code></td><td><code>unexpected field &quot;x&quot;</code></td></tr>
+<tr><td><code>enumValueError(&quot;x&quot;)</code></td><td><code>illegal enum value &quot;x&quot;</code></td></tr>
+<tr><td><code>discriminatorError()</code></td><td><code>illegal discriminator</code></td></tr>
+<tr><td><code>discriminatorValueError(&quot;x&quot;)</code></td><td><code>illegal value of discriminator field &quot;x&quot;</code></td></tr>
+</tbody>
+</table>
+<p><code>duplicatedKeyError</code>, <code>unexpectedKeyError</code>, and <code>enumValueError</code> accept the length of the name in the
+<a href="#names-without-allocations">buffer</a>.</p>
 <h2 id="rules-for-safe-codecs">Rules for safe codecs</h2>
 <ul>
 <li>Don't call <code>readFrom...</code> and <code>writeTo...</code> in codecs, they break the current reader or writer. If you need them, use
@@ -289,7 +378,9 @@ their <a href="routines.html#nested-calls"><code>...Reentrant</code> versions</a
 <li><a href="#codec-for-values">Codec for values</a></li>
 <li><a href="#codec-for-keys-of-maps">Codec for keys of maps</a></li>
 <li><a href="#values">Values</a></li>
+<li><a href="#dates-and-times-without-quotes">Dates and times without quotes</a></li>
 <li><a href="#structure">Structure</a></li>
+<li><a href="#names-without-allocations">Names without allocations</a></li>
 <li><a href="#errors">Errors</a></li>
 <li><a href="#rules-for-safe-codecs">Rules for safe codecs</a></li>
 </ul>
