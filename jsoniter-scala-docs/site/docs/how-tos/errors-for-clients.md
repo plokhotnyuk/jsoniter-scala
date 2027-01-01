@@ -32,7 +32,7 @@ println(parse(Array.emptyByteArray))
 ```
 
 Messages can have names of JSON fields and illegal values of enums, but not names of types or classes. Other values from the
-input are only in the hex dump, that is turned off here. `unexpected end of input` with the zero offset means an empty body.
+input are only in the hex dump, which is turned off here. `unexpected end of input` with the zero offset means an empty body.
 
 Catch only `JsonReaderException`. Others, like `IOException`, aren't faults of the client.
 

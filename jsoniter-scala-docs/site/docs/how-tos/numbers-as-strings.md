@@ -71,9 +71,10 @@ println(writeToString(List(1L, 9007199254740993L))(using longsCodec))
 println(readFromString("""["1",2]""")(using longsCodec))
 ```
 
-## Read any value to a string
+## Read a number or a string to a string
 
-A field can be a number in one message, and a string in another. When you only store it, convert the number:
+A field can be a number in one message, and a string in another. When you only store it, convert the number.
+Its text can change: `1e2` becomes `1E+2`. To keep any value as is, use [raw JSON](raw-json.md).
 
 ```scala mdoc:silent
 case class Tag(value: String)

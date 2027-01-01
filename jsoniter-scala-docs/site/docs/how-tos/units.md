@@ -1,7 +1,7 @@
 # Catch mixed-up units
 
 Mixing milligrams with millilitres, cents with dollars, or a price per 1000 items with a price per item, is a bug that the
-compiler can find. A unit of `Decimal64Of` exists in compile time only.
+compiler can find. A unit of `Decimal64Of` exists at compile time only.
 
 ```scala mdoc:reset-object:silent
 import com.github.plokhotnyuk.jsoniter_scala.decimal64._
@@ -41,7 +41,7 @@ println(d64"$dose mg, $volume mL")
 println(volume.roundTo(d("0.1").as["mL"], HALF_EVEN).show) // the step of the syringe
 ```
 
-Multiply by the concentration instead of dividing, and it isn't compiled:
+Multiply by the concentration instead of dividing, and it doesn't compile:
 
 ```scala mdoc:fail
 dose * d("40").as["mg/mL"]
@@ -77,12 +77,12 @@ val eurPerUsd = d("0.92").as["EUR/USD"]
 println(cost.multiply(eurPerUsd, 2, HALF_EVEN).show)
 ```
 
-`cost * eurPerUsd * eurPerUsd` isn't compiled: `cannot multiply numbers with units "EUR" and "EUR/USD", define a given
+`cost * eurPerUsd * eurPerUsd` doesn't compile: `cannot multiply numbers with units "EUR" and "EUR/USD", define a given
 UnitProduct for them`.
 
 ## Keep in mind
 
-- Matching by types of numbers isn't compiled, see [how to select behavior by units](select-by-units.md)
+- Matching by types of numbers doesn't compile, see [how to select behavior by units](select-by-units.md)
 - Several currencies or measures need generic units, see [how to model a domain](model-units.md)
 - Units aren't written to JSON. If a message has a field with the currency, check it before you call `as`
 - Declare types of results, and keep all products in one object, see

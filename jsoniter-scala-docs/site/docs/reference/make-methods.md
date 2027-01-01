@@ -21,7 +21,7 @@ import com.github.plokhotnyuk.jsoniter_scala.macros._
 | `makeWithSkipNestedOptionValues` | `null` and missing fields are different values of `Option[Option[_]]` |
 | `makeCirceLike` | As codecs derived by circe |
 | `makeCirceLikeSnakeCased` | The same, with names in snake_case |
-| `makeOpenapiLike` | For OpenAPI: empty and default values are written, recursive types are allowed |
+| `makeOpenapiLike` | For OpenAPI: empty collections and default values are written, `None` is skipped, recursive types are allowed |
 | `makeOpenapiLike(name)` | The same, with the given discriminator field in any position |
 | `makeOpenapiLike(name, mapper)` | The same, with a mapper for names of ADT classes |
 | `makeOpenapiLikeWithoutDiscriminator` | For OpenAPI, without a discriminator field |
@@ -55,14 +55,16 @@ println(writeToString(account)(using JsonCodecMaker.makeOpenapiLike("kind")))
 - `makeCirceLike` accepts integers as `1.0`, `1e0`, or `"1"`, as circe does, so it parses them slower than `make`. Value
   classes are written as their values, not as objects. Times are [shorter](circe.md#codecs): `12:30` instead of
   `12:30:00`.
+- `makeCirceLike` and `makeCirceLikeSnakeCased` accept duplicated fields, and the last value wins. For untrusted input pass
+  the same options to `make`, but without `withCheckFieldDuplication(false)`. They are listed in Scaladoc of these methods.
 - `makeOpenapiLike` methods allow recursive types, so untrusted input can cause a stack overflow for them. The ones with
-  a discriminator name accept it in any position, that can overuse CPU for deeply nested objects.
+  a discriminator name accept it in any position, which can overuse CPU for deeply nested objects.
 
 ## The derives keyword
 
 `ConfiguredJsonValueCodec` derives codecs in definitions of Scala 3 types: `case class A(x: Int) derives
 ConfiguredJsonValueCodec`. Its configuration is an `inline given CodecMakerConfig` from the scope. It needs the macros
-module in runtime, see [the tutorial](../tutorials/derives-keyword.md).
+module at runtime, see [the tutorial](../tutorials/derives-keyword.md).
 
 ## Print generated code
 

@@ -39,12 +39,16 @@ Write JSON in tests as text, because a round trip alone doesn't notice renamed f
 
 ## Change classes without breaking clients
 
-| Change | Old JSON is parsed |
-|---|---|
-| Add a field with a default value, an option, or a collection | Yes |
-| Add a required field | No |
-| Remove a field | Yes, unless unknown fields are errors |
-| Rename a field | Only with `@named` for the old name |
-| Add a case of an ADT | Yes, but [old clients can't read it](adt-representations.md#accept-unknown-cases) |
+| Change | New code reads old JSON | Old code reads new JSON |
+|---|---|---|
+| Add a field with a default value, an option, or a collection | Yes | Yes* |
+| Add a required field | No | Yes* |
+| Remove an optional field | Yes* | Yes |
+| Remove a required field | Yes* | No |
+| Rename a field in JSON | No, if it is required | No, if it is required |
+| Rename a field in the class, and keep the old name by `@named` | Yes | Yes |
+| Add a case of an ADT | Yes | No, until it [accepts unknown cases](adt-representations.md#accept-unknown-cases) |
+
+\* Unless unknown fields are [errors](../reference/codec-options.md#parsing-of-fields) for the reader.
 
 For new releases of the library see [the compatibility policy](../reference/compatibility.md).

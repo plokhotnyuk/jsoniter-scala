@@ -32,7 +32,7 @@ println(changed.map(x => writeToString(x)))
 
 ## Mix with your classes
 
-Usually only a part of JSON is unknown. Use `Json` for it, and case classes for the rest, that is faster and checked by the
+Usually only a part of JSON is unknown. Use `Json` for it, and case classes for the rest, which is faster and checked by the
 compiler:
 
 ```scala mdoc:silent

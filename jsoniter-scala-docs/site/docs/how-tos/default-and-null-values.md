@@ -41,7 +41,7 @@ println(writeToString(Report(Some(Nil), Nil))(using reportCodec))
 
 ## Never write a field
 
-Mark it by `@transient`. It needs a default value, that is used after parsing: `@transient cache: Int = 0`.
+Mark it by `@transient`. It needs a default value, which is used after parsing: `@transient cache: Int = 0`.
 
 ## Require fields that have default values
 

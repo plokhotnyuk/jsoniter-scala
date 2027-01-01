@@ -32,8 +32,8 @@ type Rate[A <: Currency, B <: Currency] = Decimal64Of[("rate", A, B)] // the pri
 ```
 
 - `"EUR"` in a type position is a literal type: its only value is the string `"EUR"`. It will be used to print units
-- Bounds, like `C <: Currency`, reject typos: `Amount["EURO"]` isn't compiled
-- No tuples are created in runtime: all these types are `Long`, and arrays of them are `Array[Long]`
+- Bounds, like `C <: Currency`, reject typos: `Amount["EURO"]` doesn't compile
+- No tuples are created at runtime: all these types are `Long`, and arrays of them are `Array[Long]`
 
 ## Declare products
 
@@ -111,7 +111,7 @@ println(restoredPrice == price)
 
 Only constructors round to cents. Results of operations don't, so use `multiply`, `divide`, or `round` with a scale.
 
-Tiles are sold by square metres, and cable by metres. Both give amounts, that can be added:
+Tiles are sold by square metres, and cable by metres. Both give amounts, which can be added:
 
 ```scala mdoc:silent
 val tiles: Quantity[SquareMetre] = Quantity[Metre](2.4) * Quantity[Metre](3.5)
@@ -147,7 +147,7 @@ println(List(3.5, -1.0, 2.5).map(Amount[EUR](_)).total.show)
 
 ## Print numbers with labels
 
-`show` prints the number only, because the unit doesn't exist in runtime. But the compiler knows it, and can pass its name to
+`show` prints the number only, because the unit doesn't exist at runtime. But the compiler knows it, and can pass its name to
 a type class:
 
 ```scala mdoc:silent
@@ -184,12 +184,12 @@ How `price.label` works:
 2. The compiler looks for `Label[U]` in the companion of `Label`, and finds `Label.price` with `C = "EUR"` and `M = "item"`
 3. `ValueOf["EUR"]` is provided by the compiler for each literal type, and its `value` is the string `"EUR"`
 
-Numbers are passed to `apply` without boxing. Rates have no instance, so `eurToPln.label` isn't compiled until you add one.
+Numbers are passed to `apply` without boxing. Rates have no instance, so `eurToPln.label` doesn't compile until you add one.
 Modules that add units can add instances too.
 
 ## Round by units
 
-When only a constant depends on the unit, match by the shape of the tuple in compile time:
+When only a constant depends on the unit, match by the shape of the tuple at compile time:
 
 ```scala mdoc:silent
 inline def scaleOf[U]: Int = inline erasedValue[U] match {
@@ -209,9 +209,9 @@ println(Quantity[Metre](2.1234).rounded.label)
 ```
 
 Lowercase `c` and `m` are type variables that match any currency and measure. `erasedValue[U]` has the type `U`, but no value,
-so the call is replaced by 2 or 3. `eurToPln.rounded` isn't compiled, with your message as the error.
+so the call is replaced by 2 or 3. `eurToPln.rounded` doesn't compile, with your message as the error.
 
-## When units are known in runtime only
+## When units are known at runtime only
 
 A currency code from a parsed message, or a list with prices and quantities together, need a value that represents the unit:
 a tag or a wrapper. See [all 4 ways to select behavior by units](select-by-units.md), labels and scales above are the first 2
@@ -219,11 +219,11 @@ of them.
 
 ## Keep in mind
 
-- If 2 products give different results for the same operation, it isn't compiled until the expected type selects one, like
+- If 2 products give different results for the same operation, it doesn't compile until the expected type selects one, like
   `val x: Amount[EUR] = price * quantity`. This works in one scope only, see
   [known issues](../project/known-issues.md#conflicting-products-in-different-scopes-arent-reported)
 - `NoUnit` can be a result of a product, but not a factor. For example, a rate multiplied by the opposite one:
   `UnitProduct[("rate", A, B), ("rate", B, A), NoUnit]`
 - This model is tested by
   [Decimal64OfSpec](https://github.com/plokhotnyuk/jsoniter-scala/blob/master/jsoniter-scala-decimal64/shared/src/test/scala-3/com/github/plokhotnyuk/jsoniter_scala/decimal64/Decimal64OfSpec.scala),
-  that also lists mistakes that aren't compiled. Borrow it as a start for your domain
+  that also lists mistakes that don't compile. Borrow it as a start for your domain

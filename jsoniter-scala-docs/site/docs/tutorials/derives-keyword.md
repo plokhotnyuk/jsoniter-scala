@@ -4,7 +4,7 @@ Keep a codec together with the definition of a Scala 3 type, so it is found with
 
 ## Add dependencies
 
-Unlike in other tutorials, the macros module is needed in runtime too, so don't use "provided" and similar scopes:
+Unlike in other tutorials, the macros module is needed at runtime too, so don't use "provided" and similar scopes:
 
 ```scala mdoc:directives
 //> using scala 3
@@ -35,7 +35,7 @@ usage generates a separate codec.
 
 ## Configure
 
-Define `inline given CodecMakerConfig` before types that should use it:
+Define `inline given CodecMakerConfig` in the same scope as types that should use it:
 
 ```scala mdoc:silent
 object Api {
@@ -100,7 +100,7 @@ codec from the companion of `Cents` isn't found.
 | Place | Definition of the type | Anywhere |
 | Types of other libraries | No | Yes |
 | Several codecs of one type | No | Yes |
-| Macros module in runtime | Required | Not needed |
+| Macros module at runtime | Required | Not needed |
 | Additional cost | One wrapper object per codec | None |
 
 ## Challenge
@@ -110,7 +110,9 @@ codec from the companion of `Cents` isn't found.
 - **Boss level.** Rate songs by stars, and show them in JSON as `"★★★★"` instead of `4`
 
 <details>
-<summary>Show a solution of the boss level</summary>
+<summary>Show solutions of the twist and the boss level</summary>
+
+JSON stays the same after the twist, because the order of definitions in a scope doesn't matter for `given`.
 
 ```scala mdoc:silent
 case class Stars(count: Int)

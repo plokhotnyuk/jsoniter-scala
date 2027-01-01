@@ -26,7 +26,8 @@ println(error("\"\\x\"".getBytes))
 println(error(Array('"', 0xFF, '"').map(_.toByte)))
 ```
 
-It needs the `jsoniter-scala-circe` [module](../reference/modules.md). Two things are different from the JSON standard:
+It needs the `jsoniter-scala-circe` [module](../reference/modules.md). The JSON standard allows parsers to differ in two things.
+Here they are:
 
 - Duplicated keys are accepted, and the last value wins
 - Very long numbers and deep nesting are errors, see [limits](../reference/circe.md#differences-from-circe)

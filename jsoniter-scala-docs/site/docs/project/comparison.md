@@ -28,7 +28,7 @@ shows what they did:
 - **Used by default** and **Always** mean that no option is needed. **Yes by default** and **No by default** show what happens
   without the option
 
-Configuration is grouped as in jsoniter-scala: options of [codecs](../reference/codec-options.md) that are set in compile time, and
+Configuration is grouped as in jsoniter-scala: options of [codecs](../reference/codec-options.md) that are set at compile time, and
 [options of routines](../reference/runtime-configuration.md) that can be changed for each call. Other libraries can set them in
 other places, see "Where codecs are configured". The build checks that all these options exist in the compared versions, and
 [tests](https://github.com/plokhotnyuk/jsoniter-scala/blob/master/jsoniter-scala-docs/src/test/scala/com/github/plokhotnyuk/jsoniter_scala/docs/ComparedOptionsSpec.scala)
@@ -44,7 +44,7 @@ Libraries have default settings, and codecs are made in the simplest way from th
 configured to be stricter, or to write other JSON.
 
 Versions are the same as in [benchmarks](../../benchmarks/index.md): [the code](https://github.com/plokhotnyuk/jsoniter-scala/blob/master/jsoniter-scala-docs/src/main/scala/com/github/plokhotnyuk/jsoniter_scala/docs/ComparedLibraries.scala)
-runs with Scala 3 on JVM. Libraries that read only strings get bytes decoded by `new String(bytes, UTF_8)`, that accepts broken
+runs with Scala 3 on JVM. Libraries that read only strings get bytes decoded by `new String(bytes, UTF_8)`, which accepts broken
 UTF-8.
 
 Is something wrong or unfair? [Tell us](reporting.md), and we will fix it.

@@ -26,7 +26,7 @@ import com.github.plokhotnyuk.jsoniter_scala.core._
 import com.github.plokhotnyuk.jsoniter_scala.macros._
 ```
 
-Macros work in compile time only, so the second library isn't needed to run your program.
+Macros work at compile time only, so the second library isn't needed to run your program.
 
 ## Define data
 
@@ -116,7 +116,7 @@ scala-cli getting-started.sc
 
 The last snippet stops the script with an error, so remove it or wrap it by `scala.util.Try`.
 
-For files and network use bytes instead of strings, that is much faster: `readFromArray` and `writeToArray` for byte
+For files and network use bytes instead of strings, which is much faster: `readFromArray` and `writeToArray` for byte
 arrays, `readFromStream` and `writeToStream` for streams, or `readFromByteBuffer` and `writeToByteBuffer` for byte buffers.
 
 ## Challenge

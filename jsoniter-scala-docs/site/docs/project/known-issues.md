@@ -17,7 +17,7 @@ Check the length before parsing, or wrap the stream to throw an exception, see [
 
 Routines reuse the reader or writer of the current thread, so nested calls
 [fail with unexpected errors](https://github.com/plokhotnyuk/jsoniter-scala/issues/923) or silently give wrong results.
-Use [`...Reentrant` versions](../reference/routines.md#nested-calls) for all but the innermost call.
+Use [`...Reentrant` versions](../reference/routines.md#nested-calls) for all of them except one.
 
 ### Codecs that refer to each other can overflow the stack
 
@@ -200,7 +200,7 @@ implicit val localDateCodec: JsonValueCodec[LocalDate | Null] = JsonCodecMaker.m
 too. If you need both, turn on `-Yexplicit-nulls`. Without it, or with `unsafeNulls`, the compiler doesn't distinguish
 them, so the macro does that by declared types, with these limits:
 
-- Codecs for `T` and `T | Null` in the same scope are ambiguous, that is a compile-time error
+- Codecs for `T` and `T | Null` in the same scope are ambiguous, which is a compile-time error
 - A codec for `T | Null` isn't used for `T`, and a codec for `List[T | Null]` isn't used for `List[T]`. If there is no
   codec for the type without `Null`, then its derivation fails
 - A codec for `List[T]` isn't used for `List[T | Null]`: a new one is derived with a warning. Define codecs for both
@@ -257,15 +257,15 @@ type Quantity = Decimal64Of["item"]
 The innermost `UnitProduct` is selected silently. Keep all of them in one object, where conflicts are errors, and
 declare types of results.
 
-### Units can't be matched in runtime
+### Units can't be matched at runtime
 
-`case x: Price` isn't compiled, and `inline x match` silently selects `case _`. Generic code with `ClassTag` or `isInstanceOf`
+`case x: Price` doesn't compile, and `inline x match` silently selects `case _`. Generic code with `ClassTag` or `isInstanceOf`
 accepts numbers with any unit, and even `Long` values. Use one of
 [4 solutions](../how-tos/select-by-units.md) instead: a type class, an inline match by `erasedValue[U]`, a tag, or a wrapper.
 
-### sum and product aren't compiled
+### sum and product don't compile
 
-They need `Numeric`, that would allow multiplication of amounts by amounts. Use `total`, that returns the same unit, and
+They need `Numeric`, which would allow multiplication of amounts by amounts. Use `total`, which returns the same unit, and
 doesn't box sums:
 
 ```scala mdoc:silent

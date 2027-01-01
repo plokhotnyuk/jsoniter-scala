@@ -3,7 +3,7 @@
 
 # Safe and ultra-fast JSON codecs for Scala
 
-One line of code generates a codec for your data in compile time. It parses and serializes JSON directly between bytes
+One line of code generates a codec for your data at compile time. It parses and serializes JSON directly between bytes
 and your types, without reflection or intermediate trees.
 
 <p class="actions"><a class="button" href="docs/tutorials/getting-started.html">Get started</a>

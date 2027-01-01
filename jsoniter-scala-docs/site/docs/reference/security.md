@@ -17,11 +17,11 @@ import com.github.plokhotnyuk.jsoniter_scala.macros._
 | Small numbers that allocate huge bit sets | Values below 1024 | [`bitSetValueLimit`](codec-options.md#limits-for-untrusted-input) |
 | Long strings | Up to 4194302 chars | [`maxCharBufSize`](runtime-configuration.md) |
 | Values that should be held in the input buffer, like raw ones | Up to 32 MB | [`maxBufSize`](runtime-configuration.md) |
-| Stack overflow by nested values | Recursive types aren't compiled, except [codecs that refer to each other](../project/known-issues.md#codecs-that-refer-to-each-other-can-overflow-the-stack). Unknown values are skipped without recursion | [`allowRecursiveTypes`](codec-options.md#limits-for-untrusted-input) |
+| Stack overflow by nested values | Recursive types don't compile, except [codecs that refer to each other](../project/known-issues.md#codecs-that-refer-to-each-other-can-overflow-the-stack). Unknown values are skipped without recursion | [`allowRecursiveTypes`](codec-options.md#limits-for-untrusted-input) |
 | Scans for the discriminator | It should be the first field | [`requireDiscriminatorFirst`](codec-options.md#adts) |
 | Smuggling by duplicated fields | They are errors | [`checkFieldDuplication`](codec-options.md#parsing-of-fields) |
 | Smuggling by illegal encoding | Malformed UTF-8 is an error in parsed strings, but not in [skipped values](#skipped-values-arent-validated) | Can't be turned off |
-| Creation of unexpected classes | Codecs can create only classes that were known in compile time | Can't be turned off |
+| Creation of unexpected classes | Codecs can create only classes that were known at compile time | Can't be turned off |
 
 Exceptions have no stack traces by default, so errors are cheap when you are attacked by broken messages.
 
@@ -90,7 +90,7 @@ values that custom codecs read by `skip`, `skipToKey`, or `readRawValAsBytes`.
 
 ## Keep data out of errors
 
-Hex dumps in errors show a part of the input, that can be private. Turn them off if errors are logged or returned to
+Hex dumps in errors show a part of the input, which can be private. Turn them off if errors are logged or returned to
 clients:
 
 ```scala mdoc:silent

@@ -79,7 +79,7 @@ object Event {
 }
 
 implicit val eventCodec: JsonValueCodec[Event] = new JsonValueCodec[Event] {
-  private val codec: JsonValueCodec[Event] = JsonCodecMaker.make
+  private val codec: JsonValueCodec[Event] = JsonCodecMaker.make(CodecMakerConfig.withRequireDiscriminatorFirst(false))
   private val known = Set("Created", "Deleted")
 
   def decodeValue(in: JsonReader, default: Event): Event = {
@@ -110,6 +110,8 @@ implicit val eventsCodec: JsonValueCodec[List[Event]] = JsonCodecMaker.make
 ```scala mdoc
 println(readFromString[List[Event]]("""[{"type":"Created","id":1},{"type":"Renamed","id":1,"name":"x"}]"""))
 ```
+
+`Unknown` keeps only the type, so don't write it back. To forward such events, keep them [as raw bytes](raw-json.md).
 
 ## Work without any discriminator
 

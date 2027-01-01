@@ -103,26 +103,27 @@ println(List(price, tax).total.show)
 - Pass a rounding mode as the last argument: `price.*(rate, RoundingMode.UP)`. `RoundingMode.UNNECESSARY` and `...Exact` methods
   throw `ArithmeticException` when rounding is required
 - Without a rounding mode operations don't throw: division by zero returns infinity, and `0 / 0` returns `NaN`
-- Generic code and methods of collections, like `xs.sorted`, use an implicit `Fractional[Decimal64]`, that boxes values
+- Generic code and methods of collections, like `xs.sorted`, use an implicit `Fractional[Decimal64]`, which boxes values
 
 ## Conversions and formatting
 
 | Method | Result |
 |---|---|
-| `show` | Shortest string, the same as in JSON: `1.23E+7` from `10000000`, or below `0.001` |
+| `show` | Shortest string, the same as in JSON. Numbers from `10000000`, and below `0.001`, have an exponent, like `1.23E+7` |
 | `toPlainString` | String without an exponent |
 | `toInt`, `toLong` | Integer part |
 | `toIntExact`, `toLongExact` | Throw `ArithmeticException` if the number isn't an integer, or overflows |
 | `toDouble`, `toFloat` | Nearest number |
 | `toBigDecimal` | Same number |
 
-The `d64` interpolator works as the standard `f` one, and checks formats in compile time:
+The `d64` interpolator works as the standard `f` one, and checks formats at compile time:
 
 ```scala mdoc
 println(d64"$price * $rate = ${price * rate}%.4f")
 ```
 
-Without a format it prints as `show` does. `%f`, `%e`, and `%g` use the default locale and round half up.
+Without a format it prints as `show` does. `%f`, `%e`, and `%g` round half up. They use the default locale on
+JVM, and always `.` and `,` on other platforms.
 
 ## JSON
 
@@ -131,7 +132,7 @@ Numbers are read with rounding to 16 digits, and written as `show` does. `NaN` a
 
 ## Units of measurement
 
-`Decimal64Of[U]` is the same number with a unit, that exists in compile time only and costs nothing in runtime. Any type
+`Decimal64Of[U]` is the same number with a unit, which exists at compile time only and costs nothing at runtime. Any type
 can be a unit, for example a string literal:
 
 ```scala mdoc:silent
@@ -154,7 +155,7 @@ val amount: Amount = unitPrice * quantity
 println(amount.show)
 ```
 
-Mistakes with units aren't compiled:
+Mistakes with units don't compile:
 
 ```scala mdoc:fail
 unitPrice + quantity
@@ -166,10 +167,10 @@ unitPrice + quantity
 - `UnitProduct` declares units of a product, and of both divisions: `amount / unitPrice` is `Quantity`. Name the
   instances, and keep all of them in one object
 - Units are labels: the compiler doesn't know that `"m^2"` is a product of `"m"` and `"m"` until you declare it
-- `sqrt` isn't compiled for numbers with units: call `toDecimal64` first
+- `sqrt` doesn't compile for numbers with units: call `toDecimal64` first
 - `import x._` doesn't import instances, use `import x.given`
 - Units can be generic, like `Decimal64Of[("price", C, M)]`, see [how to model a domain](../how-tos/model-units.md)
-- Matching by types of numbers isn't compiled, see [how to select behavior by units](../how-tos/select-by-units.md)
+- Matching by types of numbers doesn't compile, see [how to select behavior by units](../how-tos/select-by-units.md)
 - See [known issues](../project/known-issues.md#units-of-decimal64of) for conflicts between products
 
 ## Optional numbers

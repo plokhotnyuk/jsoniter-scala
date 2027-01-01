@@ -64,10 +64,10 @@ Test one module for JVM, it's the fastest check:
 sbt jsoniter-scala-coreJVM/test
 ```
 
-Before a pull request, test all modules on all platforms, and check binary compatibility:
+Before a pull request, test all modules on all platforms, and check binary compatibility and license headers:
 
 ```sh
-sbt clean +test +mimaReportBinaryIssues
+sbt clean +test +mimaReportBinaryIssues +headerCheckAll
 ```
 
 See how well tests cover the code:
@@ -138,7 +138,7 @@ Start from [how to run benchmarks](../how-tos/run-benchmarks.md). Compare speed 
 - Put its class to `jsoniter-scala-benchmark/shared/src/main`, near similar ones
 - Add a spec that checks results of each method. Specs of `Decimal64` and `Opt` are shared by all platforms in
   `jsoniter-scala-benchmark/shared/src/test/scala-3`, and others are in the directory of each platform
-- For Scala Native, add the class to the list in `Main.scala` of its directory, because classes can't be found in runtime
+- For Scala Native, add the class to the list in `Main.scala` of its directory, because classes can't be found at runtime
 - Mark methods that use libraries of JVM only by `@Platforms(Array(Platform.JVM))`
 
 ## Run all benchmarks

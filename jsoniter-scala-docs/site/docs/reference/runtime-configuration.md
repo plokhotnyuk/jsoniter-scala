@@ -1,7 +1,7 @@
 # Runtime configuration
 
 `ReaderConfig` and `WriterConfig` are optional arguments of parsing and serialization routines. Unlike
-[codec options](codec-options.md), they can be changed for each call. Each option has a `with...` method, that throws
+[codec options](codec-options.md), they can be changed for each call. Each option has a `with...` method, which throws
 `IllegalArgumentException` for values out of range.
 
 ```scala mdoc:reset-object:silent

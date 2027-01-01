@@ -39,7 +39,7 @@ println(Speed.details)
 ## How it was measured
 
 - Oracle GraalVM 25 on Intel Core Ultra 9 285K (up to 5.7 GHz) with 64 GB of DDR5-6400, and Ubuntu Server 25.04
-- Scala 3.9.0 with options `-opt -opt-inline:**,!java.**`, that optimize and inline code
+- Scala 3.9.0 with options `-opt -opt-inline:**,!java.**`, which optimize and inline code
 - [JMH](https://github.com/openjdk/jmh) with its `gc` profiler
 - Data is parsed from bytes to case classes, and serialized from case classes to bytes
 

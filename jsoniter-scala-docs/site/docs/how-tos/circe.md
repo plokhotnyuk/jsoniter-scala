@@ -43,7 +43,7 @@ After 2 steps it is 1.6 times faster on average in
 ## Step 3: derive codecs for hot messages
 
 Codecs without the AST are several times faster than the booster. `makeCirceLike` gives the same JSON as derivation of
-circe, [with few exceptions](../reference/make-methods.md#things-to-know):
+circe, [with few exceptions](../reference/make-methods.md#things-to-know), and also accepts duplicated fields:
 
 ```scala mdoc:silent
 import com.github.plokhotnyuk.jsoniter_scala.macros._

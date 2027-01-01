@@ -9,7 +9,7 @@ Many libraries have a ready integration. For others you need two calls.
 | [Tapir](https://tapir.softwaremill.com/en/latest/endpoint/json.html#jsoniter-scala) | `tapir-jsoniter-scala` module |
 | [sttp](https://sttp.softwaremill.com/en/latest/other/json.html) | `jsoniter` module |
 | Pekko HTTP | [pekko-http-json](https://github.com/pjfanning/pekko-http-json) |
-| Akka HTTP | [akka-http-json](https://github.com/hseeberger/akka-http-json) |
+| Akka HTTP | [akka-http-json](https://github.com/hseeberger/akka-http-json), is no longer maintained |
 | [Caliban](https://github.com/ghostdogpr/caliban) | Built in |
 | [smithy4s](https://github.com/disneystreaming/smithy4s) | `smithy4s-json` module |
 
@@ -17,7 +17,8 @@ Many libraries have a ready integration. For others you need two calls.
 
 ## Integrate yourself
 
-Take the body as bytes, and return bytes with the `application/json` type:
+Take the body as bytes, and return bytes with the `application/json` type. Here errors are plain text, so return them with the
+`text/plain` type:
 
 ```scala mdoc:reset-object:silent
 import com.github.plokhotnyuk.jsoniter_scala.core._
@@ -55,8 +56,8 @@ println(new String(response, "UTF-8"))
 
 Complete samples:
 
-- [Akka HTTP](https://github.com/hseeberger/akka-http-json/blob/master/akka-http-jsoniter-scala/src/test/scala/de/heikoseeberger/akkahttpjsoniterscala/ExampleApp.scala)
-  and [Pekko HTTP](https://github.com/pjfanning/pekko-http-json/blob/d8ca725bb5621e46c6df0c739ef83eb9f96bb3f1/pekko-http-jsoniter-scala/src/test/scala/com/github/pjfanning/pekkohttpjsoniterscala/ExampleApp.scala)
+- [Pekko HTTP](https://github.com/pjfanning/pekko-http-json/blob/d8ca725bb5621e46c6df0c739ef83eb9f96bb3f1/pekko-http-jsoniter-scala/src/test/scala/com/github/pjfanning/pekkohttpjsoniterscala/ExampleApp.scala)
+  and [Akka HTTP](https://github.com/hseeberger/akka-http-json/blob/master/akka-http-jsoniter-scala/src/test/scala/de/heikoseeberger/akkahttpjsoniterscala/ExampleApp.scala)
 - [http4s](https://github.com/TechEmpower/FrameworkBenchmarks/blob/d1f960b2d4d6ea7b5c30a3ef2a8b47670f346f1c/frameworks/Scala/http4s/src/main/scala/WebServer.scala)
 - [Play](https://github.com/plokhotnyuk/play/tree/master/src/main/scala/microservice), with the native transport of Netty
 - [zio-http](https://github.com/TechEmpower/FrameworkBenchmarks/blob/master/frameworks/Scala/zio-http/src/main/scala/Main.scala)

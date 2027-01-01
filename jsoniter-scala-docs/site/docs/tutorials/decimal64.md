@@ -67,7 +67,8 @@ def subtotal(x: Invoice): Decimal64 = {
 println(subtotal(invoice).show)
 ```
 
-Numbers from other types are converted explicitly, so no digits can be lost silently.
+Numbers from other types are always converted explicitly, because more than 16 digits are rounded. `...Exact` versions, like
+`fromLongExact`, throw an exception instead.
 
 ## Round money
 
@@ -110,12 +111,12 @@ The `d64` interpolator works like `f`:
 println(d64"Total: $$$total%,.2f")
 ```
 
-It uses the default locale of the program.
+On JVM it uses the default locale of the program, and on other platforms always `.` and `,`.
 
 ## Prevent mistakes by units
 
-Nothing stops you from adding a price to a number of shares. Units of measurement do that in compile time, and cost
-nothing in runtime. Declare one product, and the compiler works out types of divisions too:
+Nothing stops you from adding a price to a number of shares. Units of measurement do that at compile time, and cost
+nothing at runtime. Declare one product, and the compiler works out types of divisions too:
 
 ```scala mdoc:silent
 type Price = Decimal64Of["USD/share"]
@@ -141,7 +142,7 @@ val trades = readFromString[List[Trade]]("""[{"price":10.5,"shares":100},{"price
 println(averagePrice(trades).show)
 ```
 
-Swap sides of the division, or mix units in a sum, and it isn't compiled:
+Swap sides of the division, or mix units in a sum, and it doesn't compile:
 
 ```scala mdoc:fail
 trades.head.price + trades.head.shares

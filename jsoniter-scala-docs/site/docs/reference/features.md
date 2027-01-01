@@ -5,7 +5,7 @@ A map of what the library can do, with links to details. See also [comparison wi
 ## Safety
 
 - [Limits](security.md) for numbers, maps, sets, and buffers protect from DoS attacks by default
-- Only classes that were known in compile time are created, so JSON can't run other code
+- Only classes that were known at compile time are created, so JSON can't run other code
 - Parsing stops at the first error, and shows its offset with [a dump of bytes around it](runtime-configuration.md)
 - Duplicated fields are errors, and unknown fields [can be errors too](codec-options.md#parsing-of-fields)
 - Codecs never write or return `null` by surprise: it is accepted only for optional values, collections, and
@@ -46,14 +46,14 @@ A map of what the library can do, with links to details. See also [comparison wi
 ## Platforms
 
 - [JVM, GraalVM native images, Scala.js, and Scala Native](modules.md#platforms), with Scala 2.12, 2.13, and 3
-- No dependencies in runtime, except the Scala library, and `scala-java-time` for Scala.js and Scala Native
+- No dependencies at runtime, except the Scala library, and `scala-java-time` for Scala.js and Scala Native
 - Codecs and configurations are `java.io.Serializable`, so they can be sent to other machines by distributed computing
   libraries
 - [Compatibility](compatibility.md) is checked for each release
 
 ## Limitations
 
-- Bytes should be in UTF-8. For other encodings use `String`, that is much slower
+- Bytes should be in UTF-8. For other encodings use `String`, which is much slower
 - Unions of different types and [some other types](supported-types.md#not-supported) need custom codecs
 - Graphs of instances with cycles can't be written
 - `null` in a field that isn't optional throws `NullPointerException` when it is written

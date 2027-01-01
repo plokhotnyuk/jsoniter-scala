@@ -78,7 +78,7 @@ Opt(Int.MinValue)
 ```
 
 The same is for minimal values of other numbers, while `Boolean` has no reserved values.
-If all numbers are valid for you, use a union with `Null`, that boxes numbers, but doesn't wrap them:
+If all numbers are valid for you, use a union with `Null`, which boxes numbers, but doesn't wrap them:
 
 ```scala mdoc:silent
 case class Range(min: Int | Null = null, max: Int | Null = null)

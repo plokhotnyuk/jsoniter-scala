@@ -7,7 +7,7 @@ jsoniter-scala makes JSON safe, correct, and fast, without extra work for you.
 1. **Safety:** reject wrong input early with clear errors, and resist attacks by default
 2. **Correctness:** follow the standard, and never lose data silently
 3. **Speed:** convert bytes to your types directly, with minimal allocations and copying
-4. **Productivity:** derive codecs by one line, and find problems in compile time
+4. **Productivity:** derive codecs by one line, and find problems at compile time
 5. **Ergonomics:** give the safest defaults, and make them easy to change
 
 How they are reached is in [features and limitations](../reference/features.md).

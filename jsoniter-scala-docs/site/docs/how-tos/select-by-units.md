@@ -1,8 +1,8 @@
 # Select behavior by units
 
-Different units often need different limits, precision, or names. But `Decimal64` numbers are `Long` values in runtime, and
-their units exist in compile time only, so matching by types isn't compiled. Here are 4 solutions for that, shown on blood
-glucose, that is measured in mg/dL in some countries, and in mmol/L in others.
+Different units often need different limits, precision, or names. But `Decimal64` numbers are `Long` values at runtime, and
+their units exist at compile time only, so matching by types doesn't compile. Here are 4 solutions for that, shown on blood
+glucose, which is measured in mg/dL in some countries, and in mmol/L in others.
 
 ```scala mdoc:reset-object:silent
 import com.github.plokhotnyuk.jsoniter_scala.core._
@@ -29,8 +29,8 @@ def describe(x: Any): String = x match {
 
 | When is the unit known? | Solution |
 |---|---|
-| In compile time, and new units can be added anywhere | [Type class](#use-a-type-class) |
-| In compile time, and only a constant depends on it | [Inline match](#use-an-inline-match) |
+| At compile time, and new units can be added anywhere | [Type class](#use-a-type-class) |
+| At compile time, and only a constant depends on it | [Inline match](#use-an-inline-match) |
 | In runtime, the same for many numbers | [Tag](#keep-a-tag-next-to-numbers) |
 | In runtime, different for each number | [Wrapper](#wrap-each-number) |
 
@@ -76,7 +76,7 @@ Name the instances: generated names of anonymous ones are the same for all strin
 
 ## Use an inline match
 
-The match is replaced by a constant in compile time. Match by `erasedValue[U]`, because `inline x match` by types of numbers
+The match is replaced by a constant at compile time. Match by `erasedValue[U]`, because `inline x match` by types of numbers
 silently selects `case _`:
 
 ```scala mdoc:silent
@@ -128,7 +128,7 @@ final class Readings[U](val unit: GlucoseUnit[U], val values: Array[Decimal64Of[
 }
 
 object Readings {
-  // The only place that selects the unit in runtime
+  // The only place that selects the unit at runtime
   def apply(unit: String, values: Array[Decimal64]): Readings[?] = unit match {
     case "mg/dL" => new Readings(GlucoseUnit.MgPerDl, values.map(_.as["mg/dL"]))
     case "mmol/L" => new Readings(GlucoseUnit.MmolPerL, values.map(_.as["mmol/L"]))
@@ -142,7 +142,7 @@ println(Readings("mg/dL", Array(d("95"), d("110"))).averageInMmol.rounded.show)
 println(Readings("mmol/L", Array(d("5.2"), d("6.1"))).averageInMmol.rounded.show)
 ```
 
-One tag is enough for the whole array, that is still `Array[Long]` in runtime.
+One tag is enough for the whole array, which is still `Array[Long]` at runtime.
 
 ## Wrap each number
 

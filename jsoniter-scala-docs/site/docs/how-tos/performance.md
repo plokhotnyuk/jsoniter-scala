@@ -103,7 +103,7 @@ println(writeToArray(embedding)(using plainCodec).length)
 println(writeToArray(embedding)(using compactCodec).length)
 ```
 
-- All bits are kept, also for `NaN` and infinite values, that can't be written as JSON numbers
+- All bits are kept, also for `NaN` and infinite values, which can't be written as JSON numbers
 - Both sides should use the same order of bytes. Little-endian is native for most processors, and for typed
   arrays of JavaScript on them
 - `Float` takes 5.3 characters, and `Long` or `Double` 10.7. So short numbers, like `0.5` or `42`, are better as they are
@@ -193,14 +193,14 @@ println(writeToString[Status](Status.Filled)(using JsonCodecMaker.makeWithoutDis
 - **Define codecs before their first use**, and common ones above others. An `implicit val` that isn't initialized yet is
   `null`, and that leads to `NullPointerException`
 - **Don't define codecs for nested types**, except large ones that are [common for many messages](compilation-time.md#share-codecs-of-large-nested-types).
-  The macro generates private methods for them, that are easier to inline on all platforms, and don't box values of types
+  The macro generates private methods for them, which are easier to inline on all platforms, and don't box values of types
   based on primitives
 - **Don't combine codecs** of values and keys in [one `JsonCodec`](../reference/reader-and-writer.md#codec-for-keys-of-maps),
   if you use JDK 22 or versions before 21.0.8. It can slow down programs with many threads there
 
 ## Use bytes and your own buffers
 
-Strings are converted to bytes and back. Use `readFromArray`, `readFromByteBuffer`, or `readFromStream`, that take what
+Strings are converted to bytes and back. Use `readFromArray`, `readFromByteBuffer`, or `readFromStream`, which take what
 came from the network, and don't create a `String` between.
 
 `writeToArray` allocates an array for each result. If your server gives a buffer, then write to it:
@@ -232,7 +232,7 @@ They can take that memory in each thread that uses them.
 
 A new thread allocates about 40 KB of buffers for its first parsing, and 32 KB for its first serialization. Virtual
 threads are often created for one request, so they never reuse them. For messages of up to several kilobytes use
-`...Reentrant` versions, that allocate only what they need:
+`...Reentrant` versions, which allocate only what they need:
 
 ```scala mdoc:silent
 val request = """{"i":42,"t":1798720245123}""".getBytes
@@ -246,7 +246,7 @@ Or parse and serialize in a pool of platform threads. In usual threads `...Reent
 
 - Try other JVMs. Oracle GraalVM 25 is the fastest in [our benchmarks](../../benchmarks/index.md#all-results)
 - Split classes with more than 150 optional fields to nested ones. HotSpot never compiles methods that are larger than 8000
-  bytes, so their codecs can stay interpreted, that is many times slower. If you can't change classes, then add the
+  bytes, so their codecs can stay interpreted, which is many times slower. If you can't change classes, then add the
   `-XX:-DontCompileHugeMethods` option
 
 ## Measure

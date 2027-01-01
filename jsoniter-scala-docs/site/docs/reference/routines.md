@@ -24,7 +24,7 @@ implicit val deviceCodec: JsonValueCodec[Device] = JsonCodecMaker.make
 | Stream of JSON values | `scanJsonValuesFromStream` | |
 | Stream with one JSON array | `scanJsonArrayFromStream` | |
 
-Prefer bytes to strings: they are parsed and serialized without conversion. Bytes should be in UTF-8, that is validated.
+Prefer bytes to strings: they are parsed and serialized without conversion. Bytes should be in UTF-8, which is validated.
 
 ```scala mdoc:silent
 val bytes = writeToArray(Device(1, "HTC One X"))
@@ -95,8 +95,11 @@ longest representation of each value is reserved before writing. It should have 
 
 ## Nested calls
 
-Each routine reuses the reader or writer of the current thread, so nested calls fail or give wrong results. Use
-`...Reentrant` versions, that all routines have, for all but the innermost call:
+Each routine reuses the reader or writer of the current thread, so nested calls fail or give wrong results. Only one of them
+can be a usual call, and others should be `...Reentrant` versions, which all routines have:
+
+- In codecs use them for inner calls, because the outer call is usually not yours
+- Around code that you don't control use them for the outer call, as here:
 
 ```scala mdoc:silent
 val stringCodec: JsonValueCodec[String] = JsonCodecMaker.make

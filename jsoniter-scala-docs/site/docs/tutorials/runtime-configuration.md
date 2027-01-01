@@ -64,7 +64,7 @@ There is no stack trace by default. To find which code gets broken JSON, turn it
 
 ## Parse a value followed by other data
 
-Data after the value is an error, that protects from cut or merged messages. To ignore it:
+Data after the value is an error, which protects from cut or merged messages. To ignore it:
 
 ```scala mdoc:silent
 val prefixOnly = ReaderConfig.withCheckForEndOfInput(false)
@@ -109,7 +109,7 @@ val cafe = """{"host":"café","ports":[]}""".getBytes("ISO-8859-1")
 readFromArray[Server](cafe)
 ```
 
-It is `e9`, that is `é` in ISO-8859-1. In UTF-8, such a byte starts a character of 3 bytes, but the next one is a usual
+It is `e9`, which is `é` in ISO-8859-1. In UTF-8, such a byte starts a character of 3 bytes, but the next one is a usual
 quote. The reader reports that instead of showing a broken name to your users.
 
 </details>

@@ -24,7 +24,7 @@ package com.github.plokhotnyuk.jsoniter_scala.docs
 import com.github.plokhotnyuk.jsoniter_scala.core._
 import com.github.plokhotnyuk.jsoniter_scala.macros._
 
-/** Makes a script with texts of all pages, that is loaded when the search is opened. */
+/** Makes a script with texts of all pages, which is loaded when the search is opened. */
 object SearchIndex {
   /** A part of the page from the header to the next one. */
   private final case class Entry(url: String, page: String, header: String, text: String)

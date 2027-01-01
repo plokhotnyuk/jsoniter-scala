@@ -62,7 +62,7 @@ For slow compilation, add the number of codecs, and try [these tips](../how-tos/
 ## Report a vulnerability
 
 Don't open a public issue, a pull request, or a chat message: attackers read them too. Use
-[a private report](https://github.com/plokhotnyuk/jsoniter-scala/security/advisories/new) on GitHub, that only maintainers can see:
+[a private report](https://github.com/plokhotnyuk/jsoniter-scala/security/advisories/new) on GitHub, which only maintainers can see:
 
 1. Open the "Security and quality" tab of the repository, and press "Report a vulnerability"
 2. Describe the impact, and add the smallest input and code that show it, in the same way as for bugs

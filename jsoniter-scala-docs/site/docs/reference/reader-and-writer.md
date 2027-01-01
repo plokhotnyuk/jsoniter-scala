@@ -103,7 +103,7 @@ have special methods:
 | Any number as `Long`, `BigInteger`, or `BigDecimal` of Java | `readNumber`, `readStringAsNumber`, `readKeyAsNumber` | |
 | ASCII string without escaping | | `writeNonEscapedAsciiVal`, `writeNonEscapedAsciiKey` |
 
-- Methods for reference types take a default value, that is returned for JSON `null`
+- Methods for reference types take a default value, which is returned for JSON `null`
 - Methods for `BigInt`, `BigDecimal`, and `Number` have versions with own limits, see [limits](security.md). The defaults are
   `JsonReader.bigIntDigitsLimit`, `JsonReader.bigDecimalMathContext`, `JsonReader.bigDecimalScaleLimit`, and
   `JsonReader.bigDecimalDigitsLimit`
@@ -167,13 +167,14 @@ println(readFromString("\"2026-12-31/2027-01-31\"")(using intervalCodec))
 | `rollbackToken()` | Returns the last byte back |
 | `isCurrentToken(t)` | Compares the last read byte with `t` |
 | `skip()` | Skips the next JSON value [without validation](security.md#skipped-values-arent-validated) |
-| `skipToKey(key)` | Skips fields of the object until the key, returns `false` if it isn't found |
+| `skipToKey(key)` | Skips fields of the object until the key, returns `false` if it isn't found. The object should have at least one field: `{}` is an error |
 | `setMark()`, `rollbackToMark()` | Reads the same input twice. Marks can't be nested |
 | `resetMark()` | Forgets the mark. Call it when you don't roll back |
 
 `JsonWriter` has `writeObjectStart`, `writeObjectEnd`, `writeArrayStart`, and `writeArrayEnd`.
 
-This codec reads an object with any order of fields, and skips unknown ones:
+This codec reads an object with any order of fields, and skips unknown ones. Duplicated and missing fields are errors, as in
+derived codecs:
 
 ```scala mdoc:silent
 case class Size(w: Int, h: Int)
@@ -182,17 +183,26 @@ val sizeCodec = new JsonValueCodec[Size] {
   def decodeValue(in: JsonReader, default: Size): Size =
     if (in.isNextToken('{')) {
       var w, h = 0
+      var hasW, hasH = false
       if (!in.isNextToken('}')) {
         in.rollbackToken()
         while ({
           val len = in.readKeyAsCharBuf()
-          if (in.isCharBufEqualsTo(len, "w")) w = in.readInt()
-          else if (in.isCharBufEqualsTo(len, "h")) h = in.readInt()
-          else in.skip()
+          if (in.isCharBufEqualsTo(len, "w")) {
+            if (hasW) in.duplicatedKeyError(len)
+            w = in.readInt()
+            hasW = true
+          } else if (in.isCharBufEqualsTo(len, "h")) {
+            if (hasH) in.duplicatedKeyError(len)
+            h = in.readInt()
+            hasH = true
+          } else in.skip()
           in.isNextToken(',')
         }) ()
         if (!in.isCurrentToken('}')) in.objectEndOrCommaError()
       }
+      if (!hasW) in.requiredFieldError("w")
+      if (!hasH) in.requiredFieldError("h")
       Size(w, h)
     } else in.readNullOrTokenError(default, '{')
 
@@ -223,7 +233,7 @@ read overwrites the buffer, so use it before that:
 |---|---|
 | `isCharBufEqualsTo(len, s)` | Compares the buffer with the string |
 | `charBufToHashCode(len)` | Returns the same hash code as `hashCode` of that string. Use it in `match` for many names |
-| `readKeyAsCharBufOrNonEscapedAsciiMatch(s)` | Returns -1 if the next key is `s`. Otherwise, returns the length of the key in the buffer, that still can be equal to `s` |
+| `readKeyAsCharBufOrNonEscapedAsciiMatch(s)` | Returns -1 if the next key is `s`. Otherwise, returns the length of the key in the buffer, which still can be equal to `s` |
 
 The last one avoids copying to the buffer when the order of fields is known. Pass only ASCII names without characters that need
 escaping, `JsonWriter.isNonEscapedAscii(ch)` checks them. `JsonReader.toHashCode(chars, len)` returns the same hash code for
@@ -260,4 +270,4 @@ These methods of `JsonReader` give the same messages as derived codecs:
   their [`...Reentrant` versions](routines.md#nested-calls)
 - Limit the number of inserts to maps and sets, see [limits](security.md)
 - Don't store the reader or writer, they are reused by the next call
-- Start from the code of a derived codec, that the compiler [can print](make-methods.md#print-generated-code)
+- Start from the code of a derived codec, which the compiler [can print](make-methods.md#print-generated-code)

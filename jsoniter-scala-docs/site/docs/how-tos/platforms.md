@@ -99,7 +99,7 @@ For Node.js 22 add the `--experimental-wasm-exnref` option.
 
 ### GraalVM native image
 
-Codecs are generated in compile time and don't use reflection, so they need no configuration of GraalVM:
+Codecs are generated at compile time and don't use reflection, so they need no configuration of GraalVM:
 
 ```sh
 scala-cli --power package --native-image --graalvm-jvm-id graalvm-oracle:25 main.sc -f -o main-graalvm -- --no-fallback -O3 -R:MaxHeapSize=16m --initialize-at-build-time
@@ -205,7 +205,7 @@ Run them:
 ```sh
 java -XX:+UnlockExperimentalVMOptions -XX:+UseEpsilonGC -Xms8m -Xmx8m -XX:+AlwaysPreTouch -jar validate.jar < data.json
 ./validate-graalvm < data.json
-echo '{"x:123}' | ./validate-native
+printf '{"x:123}' | ./validate-native
 ```
 
 The last one prints `unexpected end of input` with its position, and exits with code 1. See also

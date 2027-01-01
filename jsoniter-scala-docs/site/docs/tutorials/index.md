@@ -4,6 +4,9 @@ Learn by doing. Each tutorial builds one small program, step by step.
 
 New here? Start with the first one. Then go on in this order, or pick what you need.
 
+Some snippets show errors on purpose. To run all snippets of a tutorial as one script, wrap ones that throw by
+`scala.util.Try`, and remove ones that don't compile.
+
 <div class="list">
 
 1. [Getting started](getting-started.md)\

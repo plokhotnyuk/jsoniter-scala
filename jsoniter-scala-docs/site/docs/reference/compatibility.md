@@ -14,8 +14,8 @@ Versions are numbered as `major.minor.patch` by the
 It is checked with [MiMa](https://github.com/scala-garden/mima) against the previous release. Artifacts for Scala 3 are
 built by Scala 3.3 (LTS), so they work with all later versions.
 
-Derived codecs are a part of your code, and they call the core module. So in runtime use the same version of the core as
-in compile time, or a later one with the same major version.
+Derived codecs are a part of your code, and they call the core module. So at runtime use the same version of the core as
+at compile time, or a later one with the same major version.
 
 ## Compatibility of JSON
 

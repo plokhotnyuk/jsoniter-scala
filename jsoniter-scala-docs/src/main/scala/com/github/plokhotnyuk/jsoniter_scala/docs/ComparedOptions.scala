@@ -64,7 +64,7 @@ object ComparedOptions {
       s"{$core.ReaderConfig#withThrowReaderExceptionWithStackTrace}")
 
   val jsoniterScala: ComparedOptions = byConfigs.copy(
-    codecs = "In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled",
+    codecs = "At compile time, by options of <code>make</code> and annotations. Wrong combinations don't compile",
     names = s"{$maker#withFieldNameMapper=withFieldNameMapper}",
     name = "{@com.github.plokhotnyuk.jsoniter_scala.macros.named}",
     discriminator = s"{$maker#withDiscriminatorFieldName=withDiscriminatorFieldName} and " +
@@ -89,7 +89,7 @@ object ComparedOptions {
     digits = "{io.bullet.borer.Json$DecodingConfig#maxNumberMantissaDigits}",
     indentation = "{io.bullet.borer.EncodingSetup$JsonApi#withPrettyRendering=withPrettyRendering}",
     tail = "{io.bullet.borer.DecodingSetup$Api#withPrefixOnly=withPrefixOnly}",
-    strings = "{io.bullet.borer.Json$DecodingConfig#maxStringLength}, that isn't checked for strings that fit in " +
+    strings = "{io.bullet.borer.Json$DecodingConfig#maxStringLength}, which isn't checked for strings that fit in " +
       "the buffer",
     buffers = "{io.bullet.borer.Json$DecodingConfig#initialCharbufferSize} and " +
       "{io.bullet.borer.Json$EncodingConfig#bufferSize}")
@@ -189,7 +189,7 @@ object ComparedOptions {
 
   private val playConfiguration = "play.api.libs.json.JsonConfiguration"
   val playJson: ComparedOptions = ComparedOptions(
-    codecs = "By an implicit <code>JsonConfiguration</code>, and by macro options in compile time",
+    codecs = "By an implicit <code>JsonConfiguration</code>, and by macro options at compile time",
     names = s"{$playConfiguration#naming}",
     name = "{play.api.libs.json.JsPath} with names of all fields",
     discriminator = s"{$playConfiguration#discriminator} and {$playConfiguration#typeNaming}",
@@ -213,7 +213,7 @@ object ComparedOptions {
 
   val sprayJson: ComparedOptions = ComparedOptions(
     codecs = "At runtime, by arguments of <code>jsonFormat</code>",
-    names = "{spray.json.ProductFormats#extractFieldNames=extractFieldNames}, that can be overridden",
+    names = "{spray.json.ProductFormats#extractFieldNames=extractFieldNames}, which can be overridden",
     name = "{spray.json.ProductFormats#jsonFormat=jsonFormat} with names of all fields",
     output = "{spray.json.NullOptions} for <code>None</code>",
     digits = "{spray.json.JsonParserSettings#withMaxNumberCharacters}",
@@ -231,12 +231,12 @@ object ComparedOptions {
     output = s"{$upickle#serializeDefaults=serializeDefaults}",
     indentation = s"<code>indent</code> of {$upickle#write=write}",
     ascii = s"<code>escapeUnicode</code> of {$upickle#write=write}",
-    errors = s"<code>trace</code> of {$upickle#read=read} for the path, that is added by default")
+    errors = s"<code>trace</code> of {$upickle#read=read} for the path, which is added by default")
 
   private val weepickle = "com.rallyhealth.weepickle.v1.implicits"
   private val weepickleParser = "Options of Jackson, by own {com.rallyhealth.weejson.v1.jackson.JsonParserOps}"
   val weePickle: ComparedOptions = ComparedOptions(
-    codecs = "In compile time, by annotations",
+    codecs = "At compile time, by annotations",
     name = s"{@$weepickle.key}",
     discriminator = s"{@$weepickle.discriminator}",
     duplicated = "{com.fasterxml.jackson.core.StreamReadFeature#STRICT_DUPLICATE_DETECTION=" +

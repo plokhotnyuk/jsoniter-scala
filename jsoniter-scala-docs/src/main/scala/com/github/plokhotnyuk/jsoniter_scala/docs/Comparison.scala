@@ -40,8 +40,8 @@ object Comparison {
   private val all = "JVM, Scala.js, Scala Native"
   private val allScala = "2.12, 2.13, 3"
   private val direct = "No, JSON is converted directly"
-  private val byMacros = "Derived in compile time"
-  private val bySchemas = "Built at runtime when they are initialized, from schemas that are derived in compile time"
+  private val byMacros = "Derived at compile time"
+  private val bySchemas = "Built at runtime when they are initialized, from schemas that are derived at compile time"
   private val scans = "with <a href=\"../tutorials/streams.html\">scan routines</a>"
   private val readingOfTrees = s"Yes, $scans of jsoniter-scala. Each element is parsed to a tree first"
   private val writingOfTrees = "Yes, from <code>Iterator</code> of trees"
@@ -67,8 +67,8 @@ object Comparison {
       "Editing of JSON trees, and a lot of integrations in the Typelevel ecosystem",
       ComparedOptions.circe),
     Facts("circe-jsoniter", "circe with jsoniter-scala", "../how-tos/circe.html", CirceJsoniterLibrary, all, allScala,
-      "Derived in compile time by circe", "Always", readingOfTrees, writingOfTrees, "The same as for circe",
-      "Existing code with circe, that should be faster and safer after a small change",
+      "Derived at compile time by circe", "Always", readingOfTrees, writingOfTrees, "The same as for circe",
+      "Existing code with circe, which should be faster and safer after a small change",
       ComparedOptions.circeJsoniter),
     Facts("fory-json-scala", "fory-json-scala", "https://fory.apache.org/docs/next/json/scala", ForyLibrary, "JVM",
       "2.13, 3", "Generated at runtime. Macros only list cases of sealed traits and enums", "Optional",
@@ -98,8 +98,8 @@ object Comparison {
       ComparedOptions.playJson),
     Facts("play-json-jsoniter", "play-json with jsoniter-scala", "https://github.com/evolution-gaming/play-json-tools",
       PlayJsonJsoniterLibrary,
-      "JVM, Scala.js. It is published to <a href=\"https://evolution.jfrog.io/artifactory/public\">its own repository</a> only", allScala, "Derived in compile time by play-json", "Always",
-      readingOfTrees, writingOfTrees, "No", "Existing code with play-json, that should be faster after a small change",
+      "JVM, Scala.js. It is published to <a href=\"https://evolution.jfrog.io/artifactory/public\">its own repository</a> only", allScala, "Derived at compile time by play-json", "Always",
+      readingOfTrees, writingOfTrees, "No", "Existing code with play-json, which should be faster after a small change",
       ComparedOptions.playJsonJsoniter),
     Facts("smithy4s-json", "smithy4s-json", "https://github.com/disneystreaming/smithy4s", Smithy4sLibrary,
       "JVM, Scala.js. Scala Native for Scala 3", allScala,
@@ -227,7 +227,7 @@ object Comparison {
     )
   )
 
-  /** Tables for each library. Scripts show one of them, that is selected by a list in its header. */
+  /** Tables for each library. Scripts show one of them, which is selected by a list in its header. */
   def tables: String = {
     warmUp()
     val ownCells = cells(own)

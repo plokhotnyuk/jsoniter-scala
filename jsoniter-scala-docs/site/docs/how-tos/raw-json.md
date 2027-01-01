@@ -54,8 +54,11 @@ implicit val claimsCodec: JsonValueCodec[Claims] = new JsonValueCodec[Claims] {
         in.rollbackToken()
         while ({
           val key = in.readKeyAsString()
-          if (key == "sub") sub = in.readString(null)
-          else {
+          if (key == "sub") {
+            if (sub ne null) in.duplicatedKeyError(key)
+            sub = in.readString(null)
+          } else {
+            if (other.contains(key)) in.duplicatedKeyError(key)
             other = other.updated(key, rawCodec.decodeValue(in, null))
             if (other.size > 100) in.decodeError("too many fields")
           }
@@ -86,7 +89,8 @@ implicit val claimsCodec: JsonValueCodec[Claims] = new JsonValueCodec[Claims] {
 println(readFromString[Claims]("""{"sub":"ann","exp":1798675200,"roles":["admin"]}"""))
 ```
 
-The number of fields is limited to protect from collisions of hash codes.
+Duplicated fields are errors, because other parsers can take another value of them. The number of fields is limited to protect
+from collisions of hash codes.
 
 ## Read JSON from a string
 

@@ -56,7 +56,7 @@ New to jsoniter-scala? Start with [tutorials](../tutorials/index.md). For keys o
 - [Model a domain with units](model-units.md)\
   Define generic prices, quantities, and rates, and print them with labels.
 - [Select behavior by units](select-by-units.md)\
-  Replace matching by types of numbers, that isn't compiled, by one of 4 solutions.
+  Replace matching by types of numbers, which doesn't compile, by one of 4 solutions.
 
 </div>
 

@@ -11,7 +11,7 @@ import com.github.plokhotnyuk.jsoniter_scala.macros._
 
 - Derive codecs for top-level types only, nested ones are included
 - Keep a codec in an `implicit val`, and don't call `make` in methods or for each request. A `given` constant is a
-  `lazy val` under the hood, that can cause [deadlocks](performance.md#define-only-top-level-codecs) in complex code
+  `lazy val` under the hood, which can cause [deadlocks](performance.md#define-only-top-level-codecs) in complex code
 - Don't use `inline given` and `implicit def` with `make`: they
   [generate a new codec](../project/known-issues.md#methods-that-generate-codecs-duplicate-them) for each usage
 

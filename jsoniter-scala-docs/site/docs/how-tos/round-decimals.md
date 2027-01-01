@@ -1,5 +1,7 @@
 # Round amounts and measurements
 
+Round `Decimal64` numbers to digits or steps, and split amounts without losing anything.
+
 ```scala mdoc:reset-object:silent
 import com.github.plokhotnyuk.jsoniter_scala.decimal64._
 import java.math.RoundingMode._
@@ -57,7 +59,7 @@ Count whole steps, then give the rest of them to the first parts:
 
 ```scala mdoc:silent
 def split(amount: Decimal64, n: Int, step: Decimal64): List[Decimal64] = {
-  val steps = (amount / step).toLongExact
+  val steps = amount./(step, UNNECESSARY).toLongExact
   List.tabulate(n)(i => step * Decimal64.fromLong(steps / n + (if (i < steps % n) 1 else 0)))
 }
 ```
@@ -68,7 +70,7 @@ println(split(d("50"), 3, d("0.1")).map(_.show))   // a sample of 50 mL for 3 te
 println(split(d("100"), 3, d("0.01")).total.show)
 ```
 
-The amount should be positive. `toLongExact` throws an exception when it isn't a multiple of the step.
+The amount should be positive. An exception is thrown when it isn't a multiple of the step.
 
 ## Fail instead of rounding
 

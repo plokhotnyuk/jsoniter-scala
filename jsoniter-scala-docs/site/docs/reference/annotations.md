@@ -35,4 +35,4 @@ println(readFromString[Event]("""{"type":"user.login","user_id":"1"}"""))
 - `@named` has priority over [name mappers](codec-options.md#names)
 - Import `macros._` or `macros.transient`, because `scala.transient` is available by default and does nothing, unless
   the [`scalaTransientSupport`](codec-options.md#output-of-fields) option is on
-- `@stringified` keeps `Long` values above 2^53 safe for JavaScript, that rounds such numbers silently
+- `@stringified` keeps `Long` values above 2^53 safe for JavaScript, which rounds such numbers silently

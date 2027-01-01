@@ -1,5 +1,7 @@
 # Define codecs for unions, opaque, and refined types
 
+Accept only allowed values when JSON is parsed, and keep their precise types in your code.
+
 ```scala mdoc:reset-object:silent
 import com.github.plokhotnyuk.jsoniter_scala.core._
 import com.github.plokhotnyuk.jsoniter_scala.macros._
