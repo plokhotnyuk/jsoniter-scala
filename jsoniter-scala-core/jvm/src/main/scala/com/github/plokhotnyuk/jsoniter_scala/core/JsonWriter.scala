@@ -274,7 +274,8 @@ final class JsonWriter private[jsoniter_scala](
     }
     buf(pos) = '"'
     pos += 1
-    if (ScanAndBulkCopy.ENABLED) pos = writeStringScanAndBulkCopy(x, len, 0, pos, buf)
+    if (StringAccess.ENABLED) pos = writeString(x, len, pos, buf)
+    else if (ScanAndBulkCopy.ENABLED) pos = writeStringScanAndBulkCopy(x, len, 0, pos, buf)
     else pos = writeStringSWAR(x, len, 0, pos, buf)
     if (pos + 4 >= limit) pos = flushAndGrowBuf(4, pos)
     ByteArrayAccess.setInt(this.buf, pos, 0x203A22)
@@ -292,9 +293,8 @@ final class JsonWriter private[jsoniter_scala](
   def writeNonEscapedAsciiKey(x: String): Unit = {
     val len = x.length
     val indention = this.indention
-    val required = indention + len + 10
-    if (required <= config.preferredBufSize) {
-      var pos = ensureBufCapacity(required)
+    var pos = count
+    if (limit - pos - indention - 9 > len) {
       val buf = this.buf
       if (comma) {
         comma = false
@@ -304,15 +304,16 @@ final class JsonWriter private[jsoniter_scala](
       }
       buf(pos) = '"'
       pos += 1
-      var i = 0
-      while (i < len) {
-        buf(pos) = x.charAt(i).toByte
+      writeNonEscapedAscii(x, len, pos, buf)
+      pos += len
+      buf(pos) = '"'
+      buf(pos + 1) = ':'
+      pos += 2
+      if (indention > 0) {
+        buf(pos) = ' '
         pos += 1
-        i += 1
       }
-      ByteArrayAccess.setInt(buf, pos, 0x203A22)
-      if (indention > 0) pos += 1
-      count = pos + 2
+      count = pos
     } else writeLongNonEscapedAsciiKey(x)
   }
 
@@ -546,7 +547,8 @@ final class JsonWriter private[jsoniter_scala](
     } else comma = true
     buf(pos) = '"'
     pos += 1
-    if (ScanAndBulkCopy.ENABLED) pos = writeStringScanAndBulkCopy(x, len, 0, pos, buf)
+    if (StringAccess.ENABLED) pos = writeString(x, len, pos, buf)
+    else if (ScanAndBulkCopy.ENABLED) pos = writeStringScanAndBulkCopy(x, len, 0, pos, buf)
     else pos = writeStringSWAR(x, len, 0, pos, buf)
     this.buf(pos) = '"'
     count = pos + 1
@@ -562,9 +564,8 @@ final class JsonWriter private[jsoniter_scala](
   def writeNonEscapedAsciiVal(x: String): Unit = {
     val len = x.length
     val indention = this.indention
-    val required = indention + len + 10
-    if (required <= config.preferredBufSize) {
-      var pos = ensureBufCapacity(required)
+    var pos = count
+    if (limit - pos - indention - 9 > len) {
       val buf = this.buf
       if (comma) {
         buf(pos) = ','
@@ -573,12 +574,8 @@ final class JsonWriter private[jsoniter_scala](
       } else comma = true
       buf(pos) = '"'
       pos += 1
-      var i = 0
-      while (i < len) {
-        buf(pos) = x.charAt(i).toByte
-        pos += 1
-        i += 1
-      }
+      writeNonEscapedAscii(x, len, pos, buf)
+      pos += len
       buf(pos) = '"'
       count = pos + 1
     } else writeLongNonEscapedAsciiVal(x)
@@ -1893,6 +1890,201 @@ final class JsonWriter private[jsoniter_scala](
     q = (q & 0xF000F000F000FL) | (q << 4 & 0xF000F000F000F00L)
     java.lang.Long.reverseBytes(q + (q + 0x606060606060606L >> 4 & 0x101010101010101L) * 39 + 0x3030303030303030L)
   }
+
+  // Requires a room for at least 8 bytes after `pos` when `len` is less than 8
+  private[this] def writeNonEscapedAscii(s: String, len: Int, pos: Int, buf: Array[Byte]): Unit = {
+    if (StringAccess.ENABLED) {
+      val bs = StringAccess.value(s)
+      if (bs.length == len) {
+        if (len > 7) {
+          val lim = len - 8
+          var i = 0
+          while (i < lim) {
+            ByteArrayAccess.setLong(buf, pos + i, ByteArrayAccess.getLong(bs, i))
+            i += 8
+          }
+          ByteArrayAccess.setLong(buf, pos + lim, ByteArrayAccess.getLong(bs, lim)) // can overlap with the previous one
+        } else if (len > 0) ByteArrayAccess.setLong(buf, pos, get1To7Bytes(bs, 0, len))
+        return
+      }
+    }
+    var i = 0
+    while (i < len) {
+      buf(pos + i) = s.charAt(i).toByte
+      i += 1
+    }
+  }
+
+  private[this] def writeString(s: String, len: Int, pos: Int, buf: Array[Byte]): Int = {
+    val bs = StringAccess.value(s)
+    if (bs.length != len) return writeUTF16String(s, bs, len, pos)
+    var i = 0
+    if (limit - pos > Math.max(len, 7)) { // leave a room for the closing quote
+      val m1 = 0x202020202020202L
+      val m2 = 0x2121212121212121L
+      val m3 = 0x5C5C5C5C5C5C5C5CL
+      val m4 = 0x101010101010101L
+      val m5 = 0x8080808080808080L
+      var m = 0L
+      if (len > 7) {
+        val lim = len - 8
+        while (m == 0L && i < lim) { // SWAR check of 8 bytes for ones that need escaping or encoding
+          val w = ByteArrayAccess.getLong(bs, i)
+          ByteArrayAccess.setLong(buf, pos + i, w) // bytes of special chars will be overwritten by the slow path
+          m = ((w ^ m1) - m2 | (w ^ m3) - m4 | w + m4) & m5
+          i += 8
+        }
+        if (m == 0L) {
+          val w = ByteArrayAccess.getLong(bs, lim) // can overlap with the previous one
+          ByteArrayAccess.setLong(buf, pos + lim, w)
+          m = ((w ^ m1) - m2 | (w ^ m3) - m4 | w + m4) & m5
+          if (m == 0L) return pos + len
+          i = len
+        }
+        i += (java.lang.Long.numberOfTrailingZeros(m) >> 3) - 8 // move back to the first byte that requires escaping or encoding
+      } else {
+        if (len == 0) return pos
+        val w = get1To7Bytes(bs, 0, len) | 0x2020202020202020L << (len << 3) // pad by spaces
+        ByteArrayAccess.setLong(buf, pos, w)
+        m = ((w ^ m1) - m2 | (w ^ m3) - m4 | w + m4) & m5
+        if (m == 0L) return pos + len
+        i = java.lang.Long.numberOfTrailingZeros(m) >> 3
+      }
+    }
+    writeLatin1String(s, bs, i, pos + i)
+  }
+
+  // Loads from 1 to 7 bytes by overlapping reads, other bytes of the result are zeros
+  private[this] def get1To7Bytes(bs: Array[Byte], from: Int, n: Int): Long =
+    if (n > 3) {
+      val m = 0xFFFFFFFFL
+      (ByteArrayAccess.getInt(bs, from + n - 4) & m) << ((n - 4) << 3) | (ByteArrayAccess.getInt(bs, from) & m)
+    } else {
+      val i = n >> 1
+      (bs(from + n - 1) & 0xFF) << ((n - 1) << 3) | (bs(from + i) & 0xFF) << (i << 3) | (bs(from) & 0xFF)
+    }
+
+  // Writes strings with bytes that require escaping or encoding, and strings that don't fit into the buffer
+  private[this] def writeLatin1String(s: String, bs: Array[Byte], from: Int, p: Int): Int = {
+    val len = bs.length
+    val m1 = 0x202020202020202L
+    val m2 = 0x2121212121212121L
+    val m3 = 0x5C5C5C5C5C5C5C5CL
+    val m4 = 0x101010101010101L
+    val m5 = 0x8080808080808080L
+    var buf = this.buf
+    var posLim = limit - 15 // a room for 8 bytes of a word, 6 bytes of an escaped char, and the closing quote
+    var pos = p
+    var i = from
+    while (i < len) {
+      if (pos > posLim) {
+        if (disableBufGrowing) return writeStringSWAR(s, len, i, pos, buf) // requires less room
+        pos = flushAndGrowBuf(15, pos)
+        buf = this.buf
+        posLim = limit - 15
+      }
+      val d = pos - i
+      val lim = Math.min(posLim - pos, len - i - 8) + i // without overflow of `Int`
+      var m = 0L
+      while (m == 0L && i <= lim) {
+        val w = ByteArrayAccess.getLong(bs, i)
+        ByteArrayAccess.setLong(buf, i + d, w)
+        m = ((w ^ m1) - m2 | (w ^ m3) - m4 | w + m4) & m5
+        i += 8
+      }
+      if (m != 0L) i += (java.lang.Long.numberOfTrailingZeros(m) >> 3) - 8
+      else {
+        val n = len - i
+        if (n > 0 && n < 8 && i + d <= posLim) {
+          val w = get1To7Bytes(bs, i, n) | 0x2020202020202020L << (n << 3) // pad by spaces
+          ByteArrayAccess.setLong(buf, i + d, w)
+          m = ((w ^ m1) - m2 | (w ^ m3) - m4 | w + m4) & m5
+          i += Math.min(java.lang.Long.numberOfTrailingZeros(m) >> 3, n)
+        }
+      }
+      pos = i + d
+      if (m != 0L) {
+        pos = writeEscapedOrEncodedChar(bs(i) & 0xFF, pos, buf)
+        i += 1
+      }
+    }
+    pos
+  }
+
+  private[this] def writeUTF16String(s: String, bs: Array[Byte], len: Int, p: Int): Int = {
+    val m1 = 0x2000200020002L
+    val m2 = 0x21002100210021L
+    val m3 = 0x5C005C005C005CL
+    val m4 = 0x1000100010001L
+    val m5 = 0xFF80FF80FF80FF80L
+    val m6 = 0xFFFF0000FFFFL
+    var buf = this.buf
+    var posLim = limit - 17 // a room for 4 bytes of a word, 12 bytes of an escaped surrogate pair, and the closing quote
+    var pos = p
+    var i = 0
+    while (i < len) {
+      if (pos > posLim) {
+        if (disableBufGrowing) return writeStringSWAR(s, len, i, pos, buf) // requires less room
+        pos = flushAndGrowBuf(17, pos)
+        buf = this.buf
+        posLim = limit - 17
+      }
+      val d = pos - i
+      val lim = Math.min(posLim - pos, len - i - 4) + i // without overflow of `Int`
+      var m = 0L
+      while (m == 0L && i <= lim) { // SWAR check of 4 chars for ones that need escaping or encoding
+        val w = ByteArrayAccess.getLong(bs, i << 1)
+        val w1 = (w >>> 8 | w) & m6
+        ByteArrayAccess.setInt(buf, i + d, (w1 >>> 16 | w1).toInt) // bytes of special chars will be overwritten
+        m = ((w ^ m1) - m2 | (w ^ m3) - m4 | w + m4) & m5
+        i += 4
+      }
+      if (m != 0L) i += (java.lang.Long.numberOfTrailingZeros(m) >> 4) - 4
+      pos = i + d
+      var ch = 0x80
+      while (ch > 0x7F && i < len && pos <= posLim) { // write chars one by one until the next ASCII char
+        ch = ByteArrayAccess.getShort(bs, i << 1) & 0xFFFF
+        i += 1
+        if ((ch & 0xF800) != 0xD800) pos = writeEscapedOrEncodedChar(ch, pos, buf)
+        else {
+          var ch2 = 0
+          if (ch >= 0xDC00 || i >= len || {
+            ch2 = ByteArrayAccess.getShort(bs, i << 1) & 0xFFFF
+            (ch2 & 0xFC00) != 0xDC00
+          }) illegalSurrogateError()
+          i += 1
+          if (config.escapeUnicode) {
+            val ds = lowerCaseHexDigits
+            pos = writeEscapedUnicode(ch2, writeEscapedUnicode(ch, pos, buf, ds), buf, ds)
+          } else { // 110110uuuuccccbb 110111bbbbaaaaaa (UTF-16 chars) -> 11110ddd 10ddcccc 10bbbbbb 10aaaaaa (UTF-8 bytes), where ddddd = uuuu + 1
+            val cp = (ch << 10) + (ch2 - 56613888) // -56613888 == 0x10000 - (0xD800 << 10) - 0xDC00
+            ByteArrayAccess.setInt(buf, pos, cp >> 18 | (cp >> 4 & 0x3F00) | (cp << 10 & 0x3F0000) | (cp << 24 & 0x3F000000) | 0x808080F0)
+            pos += 4
+          }
+        }
+      }
+    }
+    pos
+  }
+
+  private[this] def writeEscapedOrEncodedChar(ch: Int, pos: Int, buf: Array[Byte]): Int =
+    if (ch < 0x80) {
+      val esc = escapedChars(ch)
+      if (esc == 0) { // 000000000aaaaaaa (UTF-16 char) -> 0aaaaaaa (UTF-8 byte)
+        buf(pos) = ch.toByte
+        pos + 1
+      } else if (esc > 0) {
+        ByteArrayAccess.setShort(buf, pos, (esc << 8 | 0x5C).toShort)
+        pos + 2
+      } else writeEscapedUnicode(ch.toByte, pos, buf, lowerCaseHexDigits)
+    } else if (config.escapeUnicode) writeEscapedUnicode(ch, pos, buf, lowerCaseHexDigits)
+    else if (ch < 0x800) { // 00000bbbbbaaaaaa (UTF-16 char) -> 110bbbbb 10aaaaaa (UTF-8 bytes)
+      ByteArrayAccess.setShort(buf, pos, (ch >> 6 | (ch << 8 & 0x3F00) | 0x80C0).toShort)
+      pos + 2
+    } else { // ccccbbbbbbaaaaaa (UTF-16 char) -> 1110cccc 10bbbbbb 10aaaaaa (UTF-8 bytes)
+      ByteArrayAccess.setInt(buf, pos, ch >> 12 | (ch << 2 & 0x3F00) | (ch << 16 & 0x3F0000) | 0x8080E0)
+      pos + 3
+    }
 
   @tailrec
   private[this] def writeStringScanAndBulkCopy(s: String, len: Int, from: Int, pos: Int, buf: Array[Byte]): Int = {
