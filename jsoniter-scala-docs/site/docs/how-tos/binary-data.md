@@ -51,3 +51,5 @@ readFromString("\"0g\"", ReaderConfig.withAppendHexDumpToParseException(false))(
 ```
 
 Escaped characters, like `\/` in Base64, [aren't supported](../project/known-issues.md#escaped-characters-arent-parsed-for-some-types).
+
+Long arrays of `Float` and other numbers can be written as Base64 too, see [an example](performance.md#make-messages-shorter).

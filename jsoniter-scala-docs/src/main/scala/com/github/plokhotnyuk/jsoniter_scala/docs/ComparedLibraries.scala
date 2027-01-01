@@ -37,6 +37,8 @@ final case class Order(id: Int, note: Option[String], tags: List[String])
 
 final case class Event(at: Instant)
 
+type Contact = (name: String, age: Int)
+
 sealed trait Payment
 
 final case class Card(number: String) extends Payment
@@ -52,6 +54,7 @@ trait ComparedLibrary {
   def order(x: Order): String
   def event: Option[Event => String]
   def payment: Option[Payment => String]
+  def contact: Option[Contact => String]
 
   protected def right[A](result: Either[Any, A]): A = result match {
     case Right(x) => x
@@ -73,6 +76,7 @@ object JsoniterScalaLibrary extends ComparedLibrary {
   private given JsonValueCodec[Order] = JsonCodecMaker.make
   private given JsonValueCodec[Event] = JsonCodecMaker.make
   private given JsonValueCodec[Payment] = JsonCodecMaker.make
+  private given JsonValueCodec[Contact] = JsonCodecMaker.make
 
   def user(json: Array[Byte]): User = readFromArray(json)
   def settings(json: Array[Byte]): Settings = readFromArray(json)
@@ -81,6 +85,7 @@ object JsoniterScalaLibrary extends ComparedLibrary {
   def order(x: Order): String = writeToString(x)
   def event: Option[Event => String] = Some(writeToString(_))
   def payment: Option[Payment => String] = Some(writeToString(_))
+  def contact: Option[Contact => String] = Some(writeToString(_))
 }
 
 object BorerLibrary extends ComparedLibrary {
@@ -101,6 +106,7 @@ object BorerLibrary extends ComparedLibrary {
   def order(x: Order): String = Json.encode(x).toUtf8String
   def event: Option[Event => String] = None
   def payment: Option[Payment => String] = Some(Json.encode(_).toUtf8String)
+  def contact: Option[Contact => String] = None
 }
 
 class CirceLibrary extends ComparedLibrary {
@@ -114,6 +120,7 @@ class CirceLibrary extends ComparedLibrary {
   private given Codec[Order] = deriveCodec
   private given Codec[Event] = deriveCodec
   private given Codec[Payment] = deriveCodec
+  private given Codec[Contact] = deriveCodec
 
   protected def parse(json: Array[Byte]): Json = right(io.circe.jawn.parseByteArray(json))
   protected def print(json: Json): String = json.noSpaces
@@ -125,6 +132,7 @@ class CirceLibrary extends ComparedLibrary {
   def order(x: Order): String = print(Encoder[Order].apply(x))
   def event: Option[Event => String] = Some(x => print(Encoder[Event].apply(x)))
   def payment: Option[Payment => String] = Some(x => print(Encoder[Payment].apply(x)))
+  def contact: Option[Contact => String] = Some(x => print(Encoder[Contact].apply(x)))
 }
 
 object CirceLibrary extends CirceLibrary
@@ -150,6 +158,7 @@ object ForyLibrary extends ComparedLibrary {
   def order(x: Order): String = json.toJson(x)
   def event: Option[Event => String] = Some(json.toJson(_))
   def payment: Option[Payment => String] = Some(json.toJson(_, classOf[Payment]))
+  def contact: Option[Contact => String] = Some(json.toJson(_))
 }
 
 object JacksonLibrary extends ComparedLibrary {
@@ -165,6 +174,7 @@ object JacksonLibrary extends ComparedLibrary {
   def order(x: Order): String = mapper.writeValueAsString(x)
   def event: Option[Event => String] = Some(mapper.writeValueAsString(_))
   def payment: Option[Payment => String] = None
+  def contact: Option[Contact => String] = Some(mapper.writeValueAsString(_))
 }
 
 @annotation.nowarn
@@ -182,6 +192,7 @@ object Json4sJacksonLibrary extends ComparedLibrary {
   def order(x: Order): String = write(x)
   def event: Option[Event => String] = None
   def payment: Option[Payment => String] = None
+  def contact: Option[Contact => String] = None
 }
 
 @annotation.nowarn
@@ -199,6 +210,7 @@ object Json4sNativeLibrary extends ComparedLibrary {
   def order(x: Order): String = write(x)
   def event: Option[Event => String] = None
   def payment: Option[Payment => String] = None
+  def contact: Option[Contact => String] = Some(write(_))
 }
 
 class PlayJsonLibrary extends ComparedLibrary {
@@ -224,6 +236,7 @@ class PlayJsonLibrary extends ComparedLibrary {
   def order(x: Order): String = print(Json.toJson(x))
   def event: Option[Event => String] = Some(x => print(Json.toJson(x)))
   def payment: Option[Payment => String] = Some(x => print(Json.toJson(x)))
+  def contact: Option[Contact => String] = None
 }
 
 object PlayJsonLibrary extends PlayJsonLibrary
@@ -271,6 +284,7 @@ object Smithy4sLibrary extends ComparedLibrary {
   def order(x: Order): String = Json.writeBlob(x).toUTF8String
   def event: Option[Event => String] = Some(Json.writeBlob(_).toUTF8String)
   def payment: Option[Payment => String] = Some(Json.writeBlob(_).toUTF8String)
+  def contact: Option[Contact => String] = None
 }
 
 object SprayJsonLibrary extends ComparedLibrary {
@@ -290,10 +304,12 @@ object SprayJsonLibrary extends ComparedLibrary {
   def order(x: Order): String = x.toJson.compactPrint
   def event: Option[Event => String] = None
   def payment: Option[Payment => String] = None
+  def contact: Option[Contact => String] = None
 }
 
 object UPickleLibrary extends ComparedLibrary {
   import upickle.default._
+  import upickle.implicits.namedTuples.default.given // from a separate module
 
   private given ReadWriter[User] = macroRW
   private given ReadWriter[Settings] = macroRW
@@ -311,6 +327,7 @@ object UPickleLibrary extends ComparedLibrary {
   def order(x: Order): String = write(x)
   def event: Option[Event => String] = None
   def payment: Option[Payment => String] = Some(write(_))
+  def contact: Option[Contact => String] = Some(write(_))
 }
 
 object WeePickleLibrary extends ComparedLibrary {
@@ -326,6 +343,7 @@ object WeePickleLibrary extends ComparedLibrary {
   private given FromTo[Card] = macroFromTo
   private given FromTo[Cash] = macroFromTo
   private given FromTo[Payment] = macroFromTo
+  private given FromTo[Contact] = macroFromTo
 
   def user(json: Array[Byte]): User = FromJson(json).transform(ToScala[User])
   def settings(json: Array[Byte]): Settings = FromJson(json).transform(ToScala[Settings])
@@ -334,6 +352,7 @@ object WeePickleLibrary extends ComparedLibrary {
   def order(x: Order): String = FromScala(x).transform(ToJson.string)
   def event: Option[Event => String] = Some(FromScala(_).transform(ToJson.string))
   def payment: Option[Payment => String] = Some(FromScala(_).transform(ToJson.string))
+  def contact: Option[Contact => String] = Some(FromScala(_).transform(ToJson.string))
 }
 
 object ZioBlocksLibrary extends ComparedLibrary {
@@ -346,6 +365,7 @@ object ZioBlocksLibrary extends ComparedLibrary {
   private val orderCodec = Schema.derived[Order].jsonCodec
   private val eventCodec = Schema.derived[Event].jsonCodec
   private val paymentCodec = Schema.derived[Payment].jsonCodec
+  private val contactCodec = Schema.derived[Contact].jsonCodec
 
   def user(json: Array[Byte]): User = right(userCodec.decode(json))
   def settings(json: Array[Byte]): Settings = right(settingsCodec.decode(json))
@@ -354,6 +374,7 @@ object ZioBlocksLibrary extends ComparedLibrary {
   def order(x: Order): String = text(orderCodec.encode(x))
   def event: Option[Event => String] = Some(x => text(eventCodec.encode(x)))
   def payment: Option[Payment => String] = Some(x => text(paymentCodec.encode(x)))
+  def contact: Option[Contact => String] = Some(x => text(contactCodec.encode(x)))
 }
 
 object ZioJsonLibrary extends ComparedLibrary {
@@ -366,6 +387,7 @@ object ZioJsonLibrary extends ComparedLibrary {
   private given JsonCodec[Order] = DeriveJsonCodec.gen
   private given JsonCodec[Event] = DeriveJsonCodec.gen
   private given JsonCodec[Payment] = DeriveJsonCodec.gen
+  private given JsonCodec[Contact] = DeriveJsonCodec.gen
 
   def user(json: Array[Byte]): User = right(text(json).fromJson[User])
   def settings(json: Array[Byte]): Settings = right(text(json).fromJson[Settings])
@@ -374,6 +396,7 @@ object ZioJsonLibrary extends ComparedLibrary {
   def order(x: Order): String = x.toJson
   def event: Option[Event => String] = Some(_.toJson)
   def payment: Option[Payment => String] = Some(_.toJson)
+  def contact: Option[Contact => String] = Some(_.toJson)
 }
 
 object ZioSchemaJsonLibrary extends ComparedLibrary {
@@ -395,4 +418,5 @@ object ZioSchemaJsonLibrary extends ComparedLibrary {
   def order(x: Order): String = orderCodec.encodeJson(x, None).toString
   def event: Option[Event => String] = Some(eventCodec.encodeJson(_, None).toString)
   def payment: Option[Payment => String] = Some(paymentCodec.encodeJson(_, None).toString)
+  def contact: Option[Contact => String] = None
 }

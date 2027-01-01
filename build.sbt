@@ -437,6 +437,7 @@ lazy val `jsoniter-scala-docs` = project
       "com.disneystreaming.smithy4s" %% "smithy4s-json" % "0.19.14",
       "com.evolutiongaming" %% "play-json-jsoniter" % "0.10.3" intransitive(),
       "com.lihaoyi" %% "upickle" % "4.4.3",
+      "com.lihaoyi" %% "upickle-implicits-named-tuples" % "4.4.3",
       "com.rallyhealth" %% "weepickle-v1" % "1.9.1",
       "dev.zio" %% "zio-blocks-schema" % "0.0.56",
       "dev.zio" %% "zio-json" % "1.1.3",

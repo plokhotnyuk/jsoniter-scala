@@ -188,6 +188,7 @@ object Comparison {
       }),
       Row("Empty values", code("Order(1, None, Nil)"), f => written(f.library.order(Order(1, None, Nil)))),
       Row("Sealed trait", code("""Card("42"): Payment"""), f => derived(f.library.payment)(Card("42"))),
+      Row("Named tuple", code("""(name = "Ann", age = 1)"""), f => derived(f.library.contact)((name = "Ann", age = 1))),
       Row("Date and time", code("Event(Instant)"), f => derived(f.library.event) {
         Event(Instant.parse("2026-12-31T12:30:45Z"))
       }),

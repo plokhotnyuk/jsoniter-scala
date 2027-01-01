@@ -39,7 +39,7 @@ println(writeToString(ShortTrade(42, time.toEpochMilli)))
 - **Default values** for the most frequent cases: they aren't written. Both sides should know them, and changing them
   changes the meaning of stored messages
 - **Numbers for time**: [milliseconds](timestamps.md#milliseconds) instead of ISO-8601 strings
-- **Base64** [for bytes](binary-data.md) instead of arrays of numbers
+- **Base64** [for bytes](binary-data.md) instead of arrays of numbers, and for long arrays of `Float`, see below
 - **Rounded numbers**: `0.1 + 0.2` is written as `0.30000000000000004`. [Decimal64](replace-double.md) has no such tails
 - **Tuples for tiny objects**: `(Double, Double)` is written as `[49.84,24.03]`. New elements break old readers, so use
   them for things that don't change, like coordinates
@@ -62,6 +62,51 @@ val columns = Candles(rows.map(_.time).toArray, rows.map(_.price).toArray)
 println(writeToArray(rows).length)
 println(writeToArray(columns).length)
 ```
+
+Long arrays of numbers that people never read, like embeddings of texts or samples of sound, can be sent as bytes in
+one Base64 string:
+
+```scala mdoc:silent
+import java.nio.{ByteBuffer, ByteOrder}
+
+case class Embedding(text: String, vector: Array[Float])
+
+val plainCodec: JsonValueCodec[Embedding] = JsonCodecMaker.make
+
+val compactCodec: JsonValueCodec[Embedding] = {
+  implicit val floatsCodec: JsonValueCodec[Array[Float]] = new JsonValueCodec[Array[Float]] {
+    def decodeValue(in: JsonReader, default: Array[Float]): Array[Float] = {
+      val bytes = in.readBase64AsBytes(null)
+      if ((bytes.length & 3) != 0) in.decodeError("illegal length of vector")
+      val xs = new Array[Float](bytes.length >> 2)
+      ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer.get(xs)
+      xs
+    }
+
+    def encodeValue(x: Array[Float], out: JsonWriter): Unit = {
+      val bytes = ByteBuffer.allocate(x.length << 2).order(ByteOrder.LITTLE_ENDIAN)
+      bytes.asFloatBuffer.put(x)
+      out.writeBase64Val(bytes.array, doPadding = true)
+    }
+
+    def nullValue: Array[Float] = null
+  }
+  JsonCodecMaker.make
+}
+
+val random = new scala.util.Random(42)
+val embedding = Embedding("Hello", Array.fill(1536)(random.nextFloat() * 2 - 1))
+```
+
+```scala mdoc
+println(writeToArray(embedding)(using plainCodec).length)
+println(writeToArray(embedding)(using compactCodec).length)
+```
+
+- All bits are kept, also for `NaN` and infinite values, that can't be written as JSON numbers
+- Both sides should use the same order of bytes. Little-endian is native for most processors, and for typed
+  arrays of JavaScript on them
+- `Float` takes 5.3 characters, and `Long` or `Double` 10.7. So short numbers, like `0.5` or `42`, are better as they are
 
 ## Do less work
 

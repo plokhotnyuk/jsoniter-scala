@@ -50,12 +50,20 @@ object SupportedTypesSpec {
   }
 
   object Types {
+    opaque type Key[T] = Long
+
+    object Key {
+      def apply[T](x: Long): Key[T] = x
+    }
+
     opaque type Id = Long
 
     object Id {
       def apply(x: Long): Id = x
     }
   }
+
+  case class Page[A](items: List[A], next: Option[String] = None)
 
   case class Strings(name: String, other: String = "")
 }
@@ -118,6 +126,31 @@ class SupportedTypesSpec extends DocsSpec {
       }
       type Wide = (Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int)
       check[Wide]((1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24), (1 to 24).mkString("[", ",", "]"))(using JsonCodecMaker.make)
+    }
+    "tell the truth about named and generic tuples" in {
+      type User = (id: Int, name: String, tags: List[String], note: Option[String])
+      check[User]((id = 1, name = "x", tags = Nil, note = None), """{"id":1,"name":"x"}""")(using JsonCodecMaker.make)
+      parseError(readFromString[User]("""{"id":1}""")(using JsonCodecMaker.make)) shouldBe "missing required field \"name\""
+      check[(userId: Int)]((userId = 1), """{"user_id":1}""")(using
+        JsonCodecMaker.make(CodecMakerConfig.withFieldNameMapper(JsonCodecMaker.enforce_snake_case)))
+      check[NamedTuple.Concat[(id: Int), (name: String)]]((id = 1, name = "x"), """{"id":1,"name":"x"}""")(using JsonCodecMaker.make)
+      check[NamedTuple.Take[User, 2]]((id = 1, name = "x"), """{"id":1,"name":"x"}""")(using JsonCodecMaker.make)
+      check[NamedTuple.Drop[(x: Long, id: Int), 1]]((id = 1), """{"id":1}""")(using JsonCodecMaker.make)
+      check[NamedTuple.Zip[(a: Int), (a: String)]]((a = (1, "x")), """{"a":[1,"x"]}""")(using JsonCodecMaker.make)
+      check[NamedTuple.DropNames[(id: Int, name: String)]]((1, "x"), """[1,"x"]""")(using JsonCodecMaker.make)
+      check[Tuple.Concat[(Int, Int), (String, Int)]]((1, 2, "x", 3), """[1,2,"x",3]""")(using JsonCodecMaker.make)
+      check[Tuple.Map[(Int, String), Option]]((Some(1), None), "[1,null]")(using JsonCodecMaker.make)
+    }
+    "tell the truth about generic classes" in {
+      def pageCodec[A](implicit codec: JsonValueCodec[A]): JsonValueCodec[Page[A]] = JsonCodecMaker.make
+
+      given strings: JsonValueCodec[String] = JsonCodecMaker.make
+      given ints: JsonValueCodec[Int] = JsonCodecMaker.make
+      check(Page(List("x"), Some("y")), """{"items":["x"],"next":"y"}""")(using pageCodec)
+      pageCodec[String].getClass shouldBe pageCodec[Int].getClass // the code is generated once
+      pageCodec[String] should not be theSameInstanceAs(pageCodec[String])
+      compilationError(assertCompiles("def codec[A]: JsonValueCodec[Page[A]] = JsonCodecMaker.make")) should include("JsonValueCodec[_ >: scala.Nothing <: scala.Any]' defined for 'A'")
+      check(List(Types.Key[String](1)), "[1]")(using JsonCodecMaker.make)
     }
     "tell the truth about keys of maps" in {
       check(Map(1.5 -> 1), """{"1.5":1}""")(using JsonCodecMaker.make)

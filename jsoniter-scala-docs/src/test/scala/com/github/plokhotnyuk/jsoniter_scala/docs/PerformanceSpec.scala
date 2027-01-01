@@ -71,6 +71,12 @@ class PerformanceSpec extends DocsSpec {
       Sequences(ArraySeq(1)) == Sequences(ArraySeq(1)) shouldBe true
       IArray(1) == IArray(1) shouldBe false
     }
+    "tell the truth about sizes of numbers in Base64" in {
+      def perNumber(bytes: Int): Double = (bytes * 1000 + 2) / 3 * 4 / 1000.0
+
+      perNumber(4) shouldBe 5.3 +- 0.05
+      perNumber(8) shouldBe 10.7 +- 0.05
+    }
     "tell the truth about stopping early" in {
       given points: JsonValueCodec[Point] = JsonCodecMaker.make
       for ((prefix, scan) <- Seq[(String, (InputStream, Point => Boolean) => Unit)](

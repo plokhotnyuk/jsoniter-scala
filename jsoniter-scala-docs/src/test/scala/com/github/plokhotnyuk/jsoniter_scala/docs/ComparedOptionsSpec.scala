@@ -109,6 +109,14 @@ class ComparedOptionsSpec extends AnyWordSpec with Matchers {
   }
 
   "Options" should {
+    "show which libraries don't derive codecs for named tuples" in {
+      assertCompiles("com.github.plokhotnyuk.jsoniter_scala.macros.JsonCodecMaker.make[Contact]")
+      assertDoesNotCompile("io.bullet.borer.derivation.MapBasedCodecs.deriveCodec[Contact]")
+      assertDoesNotCompile("play.api.libs.json.Json.format[Contact]")
+      assertDoesNotCompile("import _root_.spray.json.DefaultJsonProtocol._; summon[_root_.spray.json.JsonFormat[Contact]]")
+      assertDoesNotCompile("zio.schema.DeriveSchema.gen[Contact]")
+      assertDoesNotCompile("org.json4s.jackson.Serialization.write((name = \"Ann\", age = 1))(org.json4s.DefaultFormats)")
+    }
     "change the behavior of jsoniter-scala" in {
       import com.github.plokhotnyuk.jsoniter_scala.core._
       import com.github.plokhotnyuk.jsoniter_scala.macros._
