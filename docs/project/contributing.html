@@ -166,6 +166,15 @@ Scala 2, and <a href="https://github.com/VirtusLab/community-build3">the open co
 <a href="https://scalameta.org/mdoc/">mdoc</a>, so the build fails when a sample is wrong. Build the site to
 <code>jsoniter-scala-docs/target/site</code>:</p>
 <pre class="code"><code class="language-sh">sbt ++3.9.0! jsoniter-scala-docs/makeSite</code></pre>
+<p>Browse it at <a href="http://localhost:8000">localhost:8000</a> by any HTTP server, because Safari blocks styles of local files:</p>
+<pre class="code"><code class="language-sh">python3 -m http.server 8000 --bind 127.0.0.1 -d jsoniter-scala-docs/target/site</code></pre>
+<p>After each edit build the site again, and refresh the page. The server can keep running.</p>
+<ul>
+<li>Look at pages in light and dark modes of your system. If old colors are shown, reload the page without the cache</li>
+<li>Add new pages to <code>Menu.scala</code>, and new tutorials and how-tos to the <code>index.md</code> of their section too</li>
+<li>Check that all pages fit screens of smartphones. Pass pages to get their screenshots, the script needs Chrome:</li>
+</ul>
+<pre class="code"><code class="language-sh">jsoniter-scala-docs/check-layout.sh docs/how-tos/units.html</code></pre>
 <h2 id="try-your-changes-in-other-projects">Try your changes in other projects</h2>
 <p>Publish a snapshot version to your local Ivy repository:</p>
 <pre class="code"><code class="language-sh">sbt clean +publishLocal</code></pre>
