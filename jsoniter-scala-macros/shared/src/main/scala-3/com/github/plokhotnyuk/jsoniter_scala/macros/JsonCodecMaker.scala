@@ -1490,6 +1490,18 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
 
   private def isIArray(tpe: TypeRepr): Boolean = tpe.typeSymbol.fullName == "scala.IArray$package$.IArray"
 
+  // Extension methods of `IArray` box elements of these types, so their immutable arrays are cast to mutable ones
+  @tailrec
+  private def isStoredAsPrimitive(tpe: TypeRepr): Boolean =
+    val sTpe = opaqueDealias(tpe.dealias)
+    if (isOpt(sTpe)) isStoredAsPrimitive(typeArg1(sTpe))
+    else isDecimal64(sTpe) || {
+      val wTpe = unionTypes(sTpe).head.widen.dealias
+      (wTpe =:= sTpe || isConstType(sTpe) || isLiteralUnion(sTpe)) && (wTpe =:= intTpe || wTpe =:= longTpe ||
+        wTpe =:= doubleTpe || wTpe =:= booleanTpe || wTpe =:= floatTpe || wTpe =:= byteTpe || wTpe =:= shortTpe ||
+        wTpe =:= charTpe)
+    }
+
   private def isCollection(tpe: TypeRepr): Boolean =
     tpe <:< arrayOfWildcardTpe || isIArray(tpe) || tpe <:< iterableOfWildcardTpe || tpe <:< iteratorOfWildcardTpe
 
@@ -4249,7 +4261,10 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
                 val l = $x1.length
                 ($x2.length == l) && {
                   var i = 0
-                  while (i < l && $x1(i) == $x2(i)) i += 1
+                  while (i < l && ${
+                    if (isStoredAsPrimitive(tpe1)) '{ $x1.asInstanceOf[Array[t1]](i) == $x2.asInstanceOf[Array[t1]](i) }
+                    else '{ $x1(i) == $x2(i) }
+                  }) i += 1
                   i == l
                 }
               })
@@ -6089,7 +6104,7 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
               } else if (tpe <:< TypeRepr.of[mutable.ArraySeq[?]]) {
                 val tx = x.asInstanceOf[Expr[mutable.ArraySeq[t1]]]
                 genWriteArraySeq(tx, '{ $tx.array })
-              } else if (isIArray(tpe)) {
+              } else if (isIArray(tpe) && !isStoredAsPrimitive(tpe1)) {
                 val tx = x.asInstanceOf[Expr[IArray[t1]]]
                 '{
                   $out.writeArrayStart()
@@ -6102,7 +6117,9 @@ private class JsonCodecMakerInstance(cfg: CodecMakerConfig)(using Quotes) {
                   $out.writeArrayEnd()
                 }
               } else {
-                val tx = x.asInstanceOf[Expr[Array[t1]]]
+                val tx =
+                  if (isIArray(tpe)) '{ $x.asInstanceOf[Array[t1]] }
+                  else x.asInstanceOf[Expr[Array[t1]]]
                 '{
                   $out.writeArrayStart()
                   val l = $tx.length

@@ -831,6 +831,16 @@ class JsonCodecMakerNewTypeSpec extends VerifyingSpec {
       val parsedObj = readFromString(json)(codecOfIArrays)
       parsedObj.aa shouldBe iArrays.aa
       parsedObj.a shouldBe iArrays.a
+      verifySer(make[IArray[Int | Null]], IArray[Int](1, 2), "[1,2]") // immutable arrays are covariant
+      verifySer(make[IArray[1 | 2]], IArray[1 | 2](1, 2), "[1,2]")
+      verifySer(make[IArray[Opt[Int]]], IArray(Opt(1), Opt.empty[Int]), "[1,null]")
+      verifySer(make[IArray[Opt[Boolean]]], IArray(Opt(true), Opt.empty[Boolean]), "[true,null]")
+      verifySer(make[IArray[Decimal64]], IArray(Decimal64.fromInt(1), Decimal64.Zero), "[1,0]")
+      case class Primitives(i: IArray[Int] = IArray(1, 2), d: IArray[Double] = IArray(1.5), c: IArray[Opt[Int]] = IArray(Opt(1)))
+
+      val codecOfPrimitives = make[Primitives](CodecMakerConfig.withTransientEmpty(false))
+      verifySer(codecOfPrimitives, Primitives(IArray(1, 2), IArray(1.5), IArray(Opt(1))), "{}")
+      verifySer(codecOfPrimitives, Primitives(IArray(1, 3), IArray(1.0), IArray(Opt(2))), """{"i":[1,3],"d":[1.0],"c":[2]}""")
     }
     "don't serialize fields of case classes with empty immutable arrays" in {
       val json = """{"aa":[[],[]]}"""
