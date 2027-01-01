@@ -426,8 +426,8 @@ class ComparedOptionsSpec extends AnyWordSpec with Matchers {
       result(jsonFormat(Login.apply, "n").write(Login("a"))) shouldBe """{"n":"a"}"""
       check(jsonFormat3(Order.apply).write(order), Nulls.format.write(order))("""{"id":1,"tags":[]}""", """{"id":1,"note":null,"tags":[]}""")
       check(JsonParser(number(200)), JsonParser(number(200), settings.withMaxNumberCharacters(201)))("Error", number(200))
-      check(JsonParser(nested(1001)).compactPrint.length, JsonParser(nested(1001), settings.withMaxDepth(2000)).compactPrint.length)(
-        "Error", nested(1001).length.toString)
+      check(JsonParser(nested(1001)).asJsObject.fields.size, JsonParser(nested(1001), settings.withMaxDepth(2000)).asJsObject.fields.size)(
+        "Error", "3") // isn't printed, because recursion of the printer can overflow the stack
       result(JsObject("a" -> JsNumber(1)).prettyPrint) shouldBe "{\n  \"a\": 1\n}"
     }
     "change the behavior of uPickle" in {

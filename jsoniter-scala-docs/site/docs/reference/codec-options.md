@@ -75,7 +75,7 @@ is written only when both `transientDefault` and `transientEmpty` are `false`.
 | `requireDefaultFields` | `false` | Missing fields with default values are errors, except collections and options. Needs `transientDefault` to be `false` |
 | `useDefaultForNullOrEmpty` | `true` | `null` options, and `null` or empty collections, are parsed to default values of their fields. When `false`, only missing fields are |
 | `allowNullForCollections` | `true` | `null` is parsed to an empty collection. When `false`, it is an error |
-| `skipNestedOptionValues` | `false` | Makes `null` and missing fields different for `Option[Option[_]]` |
+| `skipNestedOptionValues` | `false` | Makes `null` and missing fields different for `Option[Option[_]]`. When `false`, nested options are written as ADTs, like `{"type":"Some","value":1}` |
 | `distinguishNullAndMissingNestedOptions` | `true` | When `false`, both are parsed to `None` with `skipNestedOptionValues` turned on |
 
 ## Numbers and booleans

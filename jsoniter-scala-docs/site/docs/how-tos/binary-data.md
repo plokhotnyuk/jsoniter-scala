@@ -1,6 +1,7 @@
 # Use Base16 and Base64 for bytes
 
-By default, an array of bytes is written as an array of numbers. Text is up to 3 times shorter.
+By default, an array of bytes is written as an array of numbers. For random bytes Base64 is 2.7 times shorter, and Base16
+is 1.8 times shorter.
 
 ```scala mdoc:reset-object:silent
 import com.github.plokhotnyuk.jsoniter_scala.core._

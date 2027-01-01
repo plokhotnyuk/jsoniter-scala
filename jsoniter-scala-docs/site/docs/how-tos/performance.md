@@ -200,7 +200,7 @@ Or parse and serialize in a pool of platform threads. In usual threads `...Reent
 ## Tune JVM
 
 - Try other JVMs. Oracle GraalVM 25 is the fastest in [our benchmarks](../../benchmarks/index.md#all-results)
-- Split classes with more than 200 optional fields to nested ones. HotSpot never compiles methods that are larger than 8000
+- Split classes with more than 150 optional fields to nested ones. HotSpot never compiles methods that are larger than 8000
   bytes, so their codecs can stay interpreted, that is many times slower. If you can't change classes, then add the
   `-XX:-DontCompileHugeMethods` option
 

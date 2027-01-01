@@ -61,7 +61,10 @@ Collections are required by `makeWithRequiredCollectionFields`.
 
 ## Decide what null means
 
-`null` is accepted for options and collections only. It gives the default value of the field, if there is one:
+`null` is accepted for options, collections, and fields with default values. But it's an error for fields of numeric
+primitives, `Boolean`, `Char`, value classes, and literal types, even when they have default values.
+
+`null` gives the default value of the field, if there is one:
 
 ```scala mdoc:silent
 case class Settings(sizes: List[Int] = List(10), theme: Option[String] = Some("dark"))

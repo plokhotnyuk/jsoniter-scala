@@ -91,7 +91,7 @@ println(readFromString[Product]("""{"name":"Whisk","price":4.5}"""))
 ```
 
 Define such classes outside of the object with the opaque type. Inside it, `Cents` is just `Long` for the compiler, so the
-codec of `Cents` isn't used.
+codec from the companion of `Cents` isn't found.
 
 ## Decide if you need it
 

@@ -454,6 +454,7 @@ lazy val `jsoniter-scala-docs` = project
       "tools.jackson.module" %% "jackson-module-scala" % "3.3.1"
     ),
     Test / fork := true, // allows to start other JVMs with the same class path
+    Test / javaOptions += "-Xss4m", // the default size is 1 MB or 2 MB for different platforms, that isn't enough for some libraries
     mdocIn := baseDirectory.value / "site",
     mdocVariables := Map("VERSION" -> version.value, "RELEASE" -> oldVersion),
     mdocExtraArguments := Seq("--check-link-hygiene"),

@@ -219,7 +219,8 @@ them, so the macro does that by declared types, with these limits:
 ### Codecs of opaque types aren't used in their scope
 
 Inside the object that defines `opaque type Cents = Long`, it is the same type as `Long`. A codec derived there uses the
-representation of `Long`, and ignores the implicit codec for `Cents` without a warning. Derive codecs outside of that object.
+representation of `Long`, and ignores the implicit codec from the companion of `Cents` without a warning, until you import it. Derive
+codecs outside of that object.
 
 ### Constraints of opaque types aren't checked
 
@@ -279,5 +280,5 @@ Don't call `amounts.toArray.total`, because the conversion allocates more. Store
 
 ### The compiler crashes for the alias as a type argument
 
-Scala 3.9 and later [crashes](https://github.com/scala/scala3/issues/27930) when `Decimal64Of` is passed as `F[_]`. Pass
-`Decimal64.Of` instead: `new Repo[Decimal64.Of]`.
+Scala 3.9 and later [crashes](https://github.com/scala/scala3/issues/27930) when `Decimal64Of` is passed as `F[_]` in
+types of class members, like `val repo = new Repo[Decimal64Of]`. Pass `Decimal64.Of` instead: `new Repo[Decimal64.Of]`.

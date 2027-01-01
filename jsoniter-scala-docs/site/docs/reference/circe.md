@@ -46,6 +46,8 @@ println(readFromString[Json]("""{"id":1,"model":"HTC One X"}""").as[Device])
 println(writeToString(Device(2, "iPhone X").asJson))
 ```
 
+`deepDropNullValues` also drops `null` elements of arrays, and the codec with `doSerialize` keeps them.
+
 Use byte arrays, byte buffers, or streams instead of strings by [other routines](routines.md), for more speed.
 
 Illegal JSON throws `JsonReaderException` instead of returning `Left(ParsingFailure)`.
@@ -145,12 +147,23 @@ println(readFromString[Json]("""{"id":1,"amount":19.99,"date":"2026-12-31"}""").
 | More than 128 nested levels | Parsed | Error, see `maxDepth` |
 | Strings with broken surrogate pairs, like `"\ud800"` | Parsed | Error |
 
+Values of parsed numbers are the same, but their exponents can be printed in other form: `1E+100` from `1e100`, and `1E-7` from
+`0.0000001`. circe prints the original text.
+
 These limits protect from [untrusted input](security.md). The number of fields in objects isn't limited, so limit the
 length of input.
 
 ### Codecs
 
-JSON of values is the same, but decoding is stricter:
+JSON of values is the same, except times and dates with times, other than `Instant`. They are written as by their `toString`,
+and circe decodes them too:
+
+| Value | circe | Booster |
+|---|---|---|
+| Without seconds | `"12:30:00"` | `"12:30"` |
+| With a fraction of a second | `"12:30:45.12"` | `"12:30:45.120"` |
+
+Decoding is stricter:
 
 | Input | circe | Booster |
 |---|---|---|

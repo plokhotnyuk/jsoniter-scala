@@ -8,8 +8,8 @@ A map of what the library can do, with links to details. See also [comparison wi
 - Only classes that were known in compile time are created, so JSON can't run other code
 - Parsing stops at the first error, and shows its offset with [a dump of bytes around it](runtime-configuration.md)
 - Duplicated fields are errors, and unknown fields [can be errors too](codec-options.md#parsing-of-fields)
-- Codecs never write or return `null` by surprise: it is accepted only for optional values, collections, and fields with
-  default values that aren't `null`
+- Codecs never write or return `null` by surprise: it is accepted only for optional values, collections, and
+  [fields with default values](../how-tos/default-and-null-values.md#decide-what-null-means)
 
 ## Correctness
 

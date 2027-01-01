@@ -25,12 +25,10 @@ import com.github.plokhotnyuk.jsoniter_scala.core._
 import com.github.plokhotnyuk.jsoniter_scala.macros._
 import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.{Files, Path, Paths}
-import org.scalatest.matchers.should.Matchers
-import org.scalatest.wordspec.AnyWordSpec
 import scala.collection.immutable.BitSet
 
 /** Checks defaults and limits that are written in tables of the reference. */
-class DefaultsSpec extends AnyWordSpec with Matchers {
+class DefaultsSpec extends DocsSpec {
   private val reference: Path = // tests are started from the module or from the root of the project
     Seq("site/docs/reference", "jsoniter-scala-docs/site/docs/reference").map(Paths.get(_)).find(Files.exists(_)).get
 
@@ -51,12 +49,6 @@ class DefaultsSpec extends AnyWordSpec with Matchers {
       value shouldBe default
     }
   }
-
-  private def isParsed[A](json: String)(using JsonValueCodec[A]): Boolean =
-    try readFromString[A](json) != null
-    catch {
-      case _: JsonReaderException => false
-    }
 
   "Docs" should {
     "have all options with their defaults" in {

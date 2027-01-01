@@ -53,7 +53,8 @@ println(writeToString(account)(using JsonCodecMaker.makeOpenapiLike("kind")))
 ## Things to know
 
 - `makeCirceLike` accepts integers as `1.0`, `1e0`, or `"1"`, as circe does, so it parses them slower than `make`. Value
-  classes are written as their values, not as objects.
+  classes are written as their values, not as objects. Times are [shorter](circe.md#codecs): `12:30` instead of
+  `12:30:00`.
 - `makeOpenapiLike` methods allow recursive types, so untrusted input can cause a stack overflow for them. The ones with
   a discriminator name accept it in any position, that can overuse CPU for deeply nested objects.
 

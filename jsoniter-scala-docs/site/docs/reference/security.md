@@ -15,7 +15,7 @@ import com.github.plokhotnyuk.jsoniter_scala.macros._
 | Long numbers that overuse CPU | Less than 308 digits, `BigDecimal` scale below 6178 | [`bigIntDigitsLimit`, `bigDecimal...`](codec-options.md#limits-for-untrusted-input) |
 | Collisions of hash codes | Up to 1024 inserts to maps and sets | [`mapMaxInsertNumber`, `setMaxInsertNumber`](codec-options.md#limits-for-untrusted-input) |
 | Small numbers that allocate huge bit sets | Values below 1024 | [`bitSetValueLimit`](codec-options.md#limits-for-untrusted-input) |
-| Long strings | Up to 4194304 chars | [`maxCharBufSize`](runtime-configuration.md) |
+| Long strings | Up to 4194302 chars | [`maxCharBufSize`](runtime-configuration.md) |
 | Values that should be held in the input buffer, like raw ones | Up to 32 MB | [`maxBufSize`](runtime-configuration.md) |
 | Stack overflow by nested values | Recursive types aren't compiled, except [codecs that refer to each other](../project/known-issues.md#codecs-that-refer-to-each-other-can-overflow-the-stack). Unknown values are skipped without recursion | [`allowRecursiveTypes`](codec-options.md#limits-for-untrusted-input) |
 | Scans for the discriminator | It should be the first field | [`requireDiscriminatorFirst`](codec-options.md#adts) |

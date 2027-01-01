@@ -25,37 +25,13 @@ import com.github.plokhotnyuk.jsoniter_scala.core._
 import com.github.plokhotnyuk.jsoniter_scala.decimal64._
 import com.github.plokhotnyuk.jsoniter_scala.macros._
 import com.github.plokhotnyuk.jsoniter_scala.opt._
-import java.lang.management.ManagementFactory
 import java.time.Instant
-import org.scalatest.matchers.should.Matchers
-import org.scalatest.wordspec.AnyWordSpec
 
 /** Checks what docs of the site tell about allocated memory. */
-class AllocationsSpec extends AnyWordSpec with Matchers {
+class AllocationsSpec extends DocsSpec {
   private type Side = "buy" | "sell"
 
   private val count = 1000
-  private val threads = ManagementFactory.getThreadMXBean.asInstanceOf[com.sun.management.ThreadMXBean]
-
-  // The minimum of many rounds skips allocations of class loading and of the first calls. Results aren't used to not box them
-  private def allocated(f: => Unit): Long = (1 to 100).foldLeft(Long.MaxValue) { (min, _) =>
-    val before = threads.getCurrentThreadAllocatedBytes
-    f
-    Math.min(min, threads.getCurrentThreadAllocatedBytes - before)
-  }
-
-  private def allocatedInNewThread(newThread: Runnable => Thread)(f: => Any): Long = {
-    f // skips allocations of class loading
-    var bytes = 0L
-    val thread = newThread { () =>
-      val before = threads.getCurrentThreadAllocatedBytes
-      f
-      bytes = threads.getCurrentThreadAllocatedBytes - before
-    }
-    thread.start()
-    thread.join()
-    bytes
-  }
 
   private def array(f: Int => String): Array[Byte] = (1 to count).map(f).mkString("[", ",", "]").getBytes
 
@@ -66,11 +42,10 @@ class AllocationsSpec extends AnyWordSpec with Matchers {
       given JsonValueCodec[ShortTrade] = JsonCodecMaker.make
       val json = """{"i":42,"t":1798720245123}""".getBytes
       val trade = readFromArray[ShortTrade](json)
-      val newThread = (f: Runnable) => new Thread(f)
-      allocatedInNewThread(newThread)(readFromArray[ShortTrade](json)) should (be >= 36000L and be <= 44000L)
-      allocatedInNewThread(newThread)(writeToArray(trade)) should (be >= 32000L and be <= 36000L)
-      allocatedInNewThread(newThread)(readFromArrayReentrant[ShortTrade](json)) should be < 4000L
-      allocatedInNewThread(newThread)(writeToArrayReentrant(trade)) should be < 4000L
+      allocatedInNewThread(readFromArray[ShortTrade](json)) should (be >= 36000L and be <= 44000L)
+      allocatedInNewThread(writeToArray(trade)) should (be >= 32000L and be <= 36000L)
+      allocatedInNewThread(readFromArrayReentrant[ShortTrade](json)) should be < 4000L
+      allocatedInNewThread(writeToArrayReentrant(trade)) should be < 4000L
     }
     "tell the truth about types that allocate less" in { // how-tos/performance.md, reference/opt.md
       val ints = array(i => (i + 1000).toString)

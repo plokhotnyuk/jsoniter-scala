@@ -69,7 +69,8 @@ println(pixels.fold("unknown")(_.toString))
 ## Differences from Option
 
 - There are no `Some` and `None` for pattern matching: use `fold`, `isDefined`, or `collect`
-- `toString` prints the stored value, like `-2147483648` for the empty `Opt[Int]`: use `x.fold("none")(_.toString)`
+- `toString` prints the stored value, like `-2147483648` for the empty `Opt[Int]`, and throws `NullPointerException` for empty
+  values of reference types: use `x.fold("none")(_.toString)`
 - `map` returns the empty value for `null` results, and throws `IllegalArgumentException` for reserved values
 - Elements of a new array are `0` or `false`, not empty: use `Array.fill(n)(Opt.empty[Int])`
 - Values are boxed in generic code, like `List[Opt[Int]]`
