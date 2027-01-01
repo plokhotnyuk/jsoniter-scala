@@ -143,7 +143,7 @@
 <tr><td><code>makeWithSkipNestedOptionValues</code></td><td><code>null</code> and missing fields are different values of <code>Option[Option[_]]</code></td></tr>
 <tr><td><code>makeCirceLike</code></td><td>As codecs derived by circe</td></tr>
 <tr><td><code>makeCirceLikeSnakeCased</code></td><td>The same, with names in snake_case</td></tr>
-<tr><td><code>makeOpenapiLike</code></td><td>For OpenAPI: empty and default values are written, recursive types are allowed</td></tr>
+<tr><td><code>makeOpenapiLike</code></td><td>For OpenAPI: empty collections and default values are written, <code>None</code> is skipped, recursive types are allowed</td></tr>
 <tr><td><code>makeOpenapiLike(name)</code></td><td>The same, with the given discriminator field in any position</td></tr>
 <tr><td><code>makeOpenapiLike(name, mapper)</code></td><td>The same, with a mapper for names of ADT classes</td></tr>
 <tr><td><code>makeOpenapiLikeWithoutDiscriminator</code></td><td>For OpenAPI, without a discriminator field</td></tr>
@@ -177,12 +177,14 @@ println(writeToString(account)(<span class="k">using</span> <span class="t">Json
 <li><code>makeCirceLike</code> accepts integers as <code>1.0</code>, <code>1e0</code>, or <code>&quot;1&quot;</code>, as circe does, so it parses them slower than <code>make</code>. Value
 classes are written as their values, not as objects. Times are <a href="circe.html#codecs">shorter</a>: <code>12:30</code> instead of
 <code>12:30:00</code>.</li>
+<li><code>makeCirceLike</code> and <code>makeCirceLikeSnakeCased</code> accept duplicated fields, and the last value wins. For untrusted input pass
+the same options to <code>make</code>, but without <code>withCheckFieldDuplication(false)</code>. They are listed in Scaladoc of these methods.</li>
 <li><code>makeOpenapiLike</code> methods allow recursive types, so untrusted input can cause a stack overflow for them. The ones with
-a discriminator name accept it in any position, that can overuse CPU for deeply nested objects.</li>
+a discriminator name accept it in any position, which can overuse CPU for deeply nested objects.</li>
 </ul>
 <h2 id="the-derives-keyword">The derives keyword</h2>
 <p><code>ConfiguredJsonValueCodec</code> derives codecs in definitions of Scala 3 types: <code>case class A(x: Int) derives ConfiguredJsonValueCodec</code>. Its configuration is an <code>inline given CodecMakerConfig</code> from the scope. It needs the macros
-module in runtime, see <a href="../tutorials/derives-keyword.html">the tutorial</a>.</p>
+module at runtime, see <a href="../tutorials/derives-keyword.html">the tutorial</a>.</p>
 <h2 id="print-generated-code">Print generated code</h2>
 <p>Add this line before the <code>make</code> call, and the compiler prints the code of the codec:</p>
 <pre class="code"><code class="language-scala"><span class="k">given</span> <span class="t">CodecMakerConfig</span>.<span class="t">PrintCodec</span> <span class="k">with</span> {}</code></pre>

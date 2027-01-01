@@ -180,7 +180,7 @@ println(parcel.height.exists(_ &gt;= <span class="n">20</span>))
 <span class="c">// 	at com.github.plokhotnyuk.jsoniter_scala.opt.OptImpl$.checked(OptOps.scala:456)</span>
 <span class="c">// 	at repl.MdocSession$MdocApp0$.$init$$$anonfun$1(opt.md:75)</span></code></pre>
 <p>The same is for minimal values of other numbers, while <code>Boolean</code> has no reserved values.
-If all numbers are valid for you, use a union with <code>Null</code>, that boxes numbers, but doesn't wrap them:</p>
+If all numbers are valid for you, use a union with <code>Null</code>, which boxes numbers, but doesn't wrap them:</p>
 <pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Range</span>(min: <span class="t">Int</span> | <span class="t">Null</span> = <span class="k">null</span>, max: <span class="t">Int</span> | <span class="t">Null</span> = <span class="k">null</span>)
 
 <span class="k">implicit</span> <span class="k">val</span> rangeCodec: <span class="t">JsonValueCodec</span>[<span class="t">Range</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>

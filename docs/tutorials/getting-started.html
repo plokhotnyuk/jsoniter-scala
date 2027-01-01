@@ -140,7 +140,7 @@
 <span class="c">//&gt; using compileOnly.dep com.github.plokhotnyuk.jsoniter-scala::jsoniter-scala-macros::2.46.1-SNAPSHOT</span></code></pre>
 <pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
 <span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._</code></pre>
-<p>Macros work in compile time only, so the second library isn't needed to run your program.</p>
+<p>Macros work at compile time only, so the second library isn't needed to run your program.</p>
 <h2 id="define-data">Define data</h2>
 <p>These are usual Scala types, without annotations or parent classes from the library:</p>
 <pre class="code"><code class="language-scala"><span class="k">import</span> java.time.<span class="t">Instant</span>
@@ -219,7 +219,7 @@ To get JSON for humans, turn on indentation:</p>
 <h2 id="run-it">Run it</h2>
 <pre class="code"><code class="language-sh">scala-cli getting-started.sc</code></pre>
 <p>The last snippet stops the script with an error, so remove it or wrap it by <code>scala.util.Try</code>.</p>
-<p>For files and network use bytes instead of strings, that is much faster: <code>readFromArray</code> and <code>writeToArray</code> for byte
+<p>For files and network use bytes instead of strings, which is much faster: <code>readFromArray</code> and <code>writeToArray</code> for byte
 arrays, <code>readFromStream</code> and <code>writeToStream</code> for streams, or <code>readFromByteBuffer</code> and <code>writeToByteBuffer</code> for byte buffers.</p>
 <h2 id="challenge">Challenge</h2>
 <ul>

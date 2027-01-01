@@ -133,7 +133,7 @@
 <h3 id="nested-calls-of-routines-fail">Nested calls of routines fail</h3>
 <p>Routines reuse the reader or writer of the current thread, so nested calls
 <a href="https://github.com/plokhotnyuk/jsoniter-scala/issues/923">fail with unexpected errors</a> or silently give wrong results.
-Use <a href="../reference/routines.html#nested-calls"><code>...Reentrant</code> versions</a> for all but the innermost call.</p>
+Use <a href="../reference/routines.html#nested-calls"><code>...Reentrant</code> versions</a> for all of them except one.</p>
 <h3 id="codecs-that-refer-to-each-other-can-overflow-the-stack">Codecs that refer to each other can overflow the stack</h3>
 <p>The compiler rejects recursive types until you <a href="../reference/codec-options.html#limits-for-untrusted-input">allow them</a>. But it doesn't see
 recursion between types that have own implicit codecs:</p>
@@ -262,7 +262,7 @@ unions with <code>Null</code></li>
 too. If you need both, turn on <code>-Yexplicit-nulls</code>. Without it, or with <code>unsafeNulls</code>, the compiler doesn't distinguish
 them, so the macro does that by declared types, with these limits:</p>
 <ul>
-<li>Codecs for <code>T</code> and <code>T | Null</code> in the same scope are ambiguous, that is a compile-time error</li>
+<li>Codecs for <code>T</code> and <code>T | Null</code> in the same scope are ambiguous, which is a compile-time error</li>
 <li>A codec for <code>T | Null</code> isn't used for <code>T</code>, and a codec for <code>List[T | Null]</code> isn't used for <code>List[T]</code>. If there is no
 codec for the type without <code>Null</code>, then its derivation fails</li>
 <li>A codec for <code>List[T]</code> isn't used for <code>List[T | Null]</code>: a new one is derived with a warning. Define codecs for both</li>
@@ -302,12 +302,12 @@ without a warning, when an implicit codec isn't found. Add the <code>iron-jsonit
 <h3 id="conflicting-products-in-different-scopes-arent-reported">Conflicting products in different scopes aren't reported</h3>
 <p>The innermost <code>UnitProduct</code> is selected silently. Keep all of them in one object, where conflicts are errors, and
 declare types of results.</p>
-<h3 id="units-cant-be-matched-in-runtime">Units can't be matched in runtime</h3>
-<p><code>case x: Price</code> isn't compiled, and <code>inline x match</code> silently selects <code>case _</code>. Generic code with <code>ClassTag</code> or <code>isInstanceOf</code>
+<h3 id="units-cant-be-matched-at-runtime">Units can't be matched at runtime</h3>
+<p><code>case x: Price</code> doesn't compile, and <code>inline x match</code> silently selects <code>case _</code>. Generic code with <code>ClassTag</code> or <code>isInstanceOf</code>
 accepts numbers with any unit, and even <code>Long</code> values. Use one of
 <a href="../how-tos/select-by-units.html">4 solutions</a> instead: a type class, an inline match by <code>erasedValue[U]</code>, a tag, or a wrapper.</p>
-<h3 id="sum-and-product-arent-compiled">sum and product aren't compiled</h3>
-<p>They need <code>Numeric</code>, that would allow multiplication of amounts by amounts. Use <code>total</code>, that returns the same unit, and
+<h3 id="sum-and-product-dont-compile">sum and product don't compile</h3>
+<p>They need <code>Numeric</code>, which would allow multiplication of amounts by amounts. Use <code>total</code>, which returns the same unit, and
 doesn't box sums:</p>
 <pre class="code"><code class="language-scala"><span class="k">val</span> amounts = <span class="t">List</span>(<span class="s">&quot;19.99&quot;</span>, <span class="s">&quot;0.01&quot;</span>).map(x =&gt; <span class="t">Decimal64</span>.fromString(x).as[<span class="s">&quot;USD&quot;</span>])</code></pre>
 <pre class="code"><code class="language-scala">println(amounts.total.show)

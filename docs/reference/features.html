@@ -128,7 +128,7 @@
 <h2 id="safety">Safety</h2>
 <ul>
 <li><a href="security.html">Limits</a> for numbers, maps, sets, and buffers protect from DoS attacks by default</li>
-<li>Only classes that were known in compile time are created, so JSON can't run other code</li>
+<li>Only classes that were known at compile time are created, so JSON can't run other code</li>
 <li>Parsing stops at the first error, and shows its offset with <a href="runtime-configuration.html">a dump of bytes around it</a></li>
 <li>Duplicated fields are errors, and unknown fields <a href="codec-options.html#parsing-of-fields">can be errors too</a></li>
 <li>Codecs never write or return <code>null</code> by surprise: it is accepted only for optional values, collections, and
@@ -169,14 +169,14 @@
 <h2 id="platforms">Platforms</h2>
 <ul>
 <li><a href="modules.html#platforms">JVM, GraalVM native images, Scala.js, and Scala Native</a>, with Scala 2.12, 2.13, and 3</li>
-<li>No dependencies in runtime, except the Scala library, and <code>scala-java-time</code> for Scala.js and Scala Native</li>
+<li>No dependencies at runtime, except the Scala library, and <code>scala-java-time</code> for Scala.js and Scala Native</li>
 <li>Codecs and configurations are <code>java.io.Serializable</code>, so they can be sent to other machines by distributed computing
 libraries</li>
 <li><a href="compatibility.html">Compatibility</a> is checked for each release</li>
 </ul>
 <h2 id="limitations">Limitations</h2>
 <ul>
-<li>Bytes should be in UTF-8. For other encodings use <code>String</code>, that is much slower</li>
+<li>Bytes should be in UTF-8. For other encodings use <code>String</code>, which is much slower</li>
 <li>Unions of different types and <a href="supported-types.html#not-supported">some other types</a> need custom codecs</li>
 <li>Graphs of instances with cycles can't be written</li>
 <li><code>null</code> in a field that isn't optional throws <code>NullPointerException</code> when it is written</li>

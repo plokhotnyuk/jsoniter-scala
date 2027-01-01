@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Select behavior by units - jsoniter-scala</title>
-<meta name="description" content="Different units often need different limits, precision, or names. But Decimal64 numbers are Long values in runtime, and their units exist in compile time only, so matching by types isn't compiled. Here are 4 solutions for that, shown on blood glucose, that is measured in mg/dL in some countries, and in mmol/L in others.">
+<meta name="description" content="Different units often need different limits, precision, or names. But Decimal64 numbers are Long values at runtime, and their units exist at compile time only, so matching by types doesn't compile. Here are 4 solutions for that, shown on blood glucose, which is measured in mg/dL in some countries, and in mmol/L in others.">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="../../assets/favicon.ico" sizes="32x32">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
@@ -124,9 +124,9 @@
 </nav>
 <main id="content">
 <h1 id="select-behavior-by-units">Select behavior by units</h1>
-<p>Different units often need different limits, precision, or names. But <code>Decimal64</code> numbers are <code>Long</code> values in runtime, and
-their units exist in compile time only, so matching by types isn't compiled. Here are 4 solutions for that, shown on blood
-glucose, that is measured in mg/dL in some countries, and in mmol/L in others.</p>
+<p>Different units often need different limits, precision, or names. But <code>Decimal64</code> numbers are <code>Long</code> values at runtime, and
+their units exist at compile time only, so matching by types doesn't compile. Here are 4 solutions for that, shown on blood
+glucose, which is measured in mg/dL in some countries, and in mmol/L in others.</p>
 <pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
 <span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.decimal64._
 <span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._
@@ -152,8 +152,8 @@ glucose, that is measured in mg/dL in some countries, and in mmol/L in others.</
 <tr><th>When is the unit known?</th><th>Solution</th></tr>
 </thead>
 <tbody>
-<tr><td>In compile time, and new units can be added anywhere</td><td><a href="#use-a-type-class">Type class</a></td></tr>
-<tr><td>In compile time, and only a constant depends on it</td><td><a href="#use-an-inline-match">Inline match</a></td></tr>
+<tr><td>At compile time, and new units can be added anywhere</td><td><a href="#use-a-type-class">Type class</a></td></tr>
+<tr><td>At compile time, and only a constant depends on it</td><td><a href="#use-an-inline-match">Inline match</a></td></tr>
 <tr><td>In runtime, the same for many numbers</td><td><a href="#keep-a-tag-next-to-numbers">Tag</a></td></tr>
 <tr><td>In runtime, different for each number</td><td><a href="#wrap-each-number">Wrapper</a></td></tr>
 </tbody>
@@ -201,7 +201,7 @@ println(d(<span class="s">&quot;95&quot;</span>).as[<span class="s">&quot;mmol/L
 <span class="c">// ^^^^^^^^^^^^^^^^^^^^^^^^^</span></code></pre>
 <p>Name the instances: generated names of anonymous ones are the same for all string literals.</p>
 <h2 id="use-an-inline-match">Use an inline match</h2>
-<p>The match is replaced by a constant in compile time. Match by <code>erasedValue[U]</code>, because <code>inline x match</code> by types of numbers
+<p>The match is replaced by a constant at compile time. Match by <code>erasedValue[U]</code>, because <code>inline x match</code> by types of numbers
 silently selects <code>case _</code>:</p>
 <pre class="code"><code class="language-scala"><span class="k">inline</span> <span class="k">def</span> digitsOf[<span class="t">U</span>]: <span class="t">Int</span> = <span class="k">inline</span> erasedValue[<span class="t">U</span>] <span class="k">match</span> {
   <span class="k">case</span> _: <span class="s">&quot;mg/dL&quot;</span> =&gt; <span class="n">0</span>
@@ -244,7 +244,7 @@ in the place of the call.</p>
 }
 
 <span class="k">object</span> <span class="t">Readings</span> {
-  <span class="c">// The only place that selects the unit in runtime</span>
+  <span class="c">// The only place that selects the unit at runtime</span>
   <span class="k">def</span> apply(unit: <span class="t">String</span>, values: <span class="t">Array</span>[<span class="t">Decimal64</span>]): <span class="t">Readings</span>[?] = unit <span class="k">match</span> {
     <span class="k">case</span> <span class="s">&quot;mg/dL&quot;</span> =&gt; <span class="k">new</span> <span class="t">Readings</span>(<span class="t">GlucoseUnit</span>.<span class="t">MgPerDl</span>, values.map(_.as[<span class="s">&quot;mg/dL&quot;</span>]))
     <span class="k">case</span> <span class="s">&quot;mmol/L&quot;</span> =&gt; <span class="k">new</span> <span class="t">Readings</span>(<span class="t">GlucoseUnit</span>.<span class="t">MmolPerL</span>, values.map(_.as[<span class="s">&quot;mmol/L&quot;</span>]))
@@ -255,7 +255,7 @@ in the place of the call.</p>
 <span class="c">// 5.7</span>
 println(<span class="t">Readings</span>(<span class="s">&quot;mmol/L&quot;</span>, <span class="t">Array</span>(d(<span class="s">&quot;5.2&quot;</span>), d(<span class="s">&quot;6.1&quot;</span>))).averageInMmol.rounded.show)
 <span class="c">// 5.6</span></code></pre>
-<p>One tag is enough for the whole array, that is still <code>Array[Long]</code> in runtime.</p>
+<p>One tag is enough for the whole array, which is still <code>Array[Long]</code> at runtime.</p>
 <h2 id="wrap-each-number">Wrap each number</h2>
 <p>A health diary mixes measurements in one list. Wrap each of them by a case of an enum. It's the simplest solution, and JSON
 shows what each number means:</p>

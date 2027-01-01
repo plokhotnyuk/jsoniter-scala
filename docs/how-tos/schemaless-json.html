@@ -144,7 +144,7 @@ println(json.asObject.map(_.keys.toList))
 <pre class="code"><code class="language-scala">println(changed.map(x =&gt; writeToString(x)))
 <span class="c">// Some({&quot;user&quot;:{&quot;name&quot;:&quot;Bob&quot;,&quot;age&quot;:30},&quot;tags&quot;:[&quot;a&quot;,&quot;b&quot;]})</span></code></pre>
 <h2 id="mix-with-your-classes">Mix with your classes</h2>
-<p>Usually only a part of JSON is unknown. Use <code>Json</code> for it, and case classes for the rest, that is faster and checked by the
+<p>Usually only a part of JSON is unknown. Use <code>Json</code> for it, and case classes for the rest, which is faster and checked by the
 compiler:</p>
 <pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Event</span>(id: <span class="t">Long</span>, data: <span class="t">Json</span>, labels: <span class="t">Map</span>[<span class="t">String</span>, <span class="t">Json</span>] = <span class="t">Map</span>.empty)
 

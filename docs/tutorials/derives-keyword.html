@@ -126,7 +126,7 @@
 <h1 id="use-the-derives-keyword">Use the derives keyword</h1>
 <p>Keep a codec together with the definition of a Scala 3 type, so it is found without imports.</p>
 <h2 id="add-dependencies">Add dependencies</h2>
-<p>Unlike in other tutorials, the macros module is needed in runtime too, so don't use &quot;provided&quot; and similar scopes:</p>
+<p>Unlike in other tutorials, the macros module is needed at runtime too, so don't use &quot;provided&quot; and similar scopes:</p>
 <pre class="code"><code class="language-scala"><span class="c">//&gt; using scala 3</span>
 <span class="c">//&gt; using repository https://central.sonatype.com/repository/maven-snapshots</span>
 <span class="c">//&gt; using dep com.github.plokhotnyuk.jsoniter-scala::jsoniter-scala-core::2.46.1-SNAPSHOT</span>
@@ -142,7 +142,7 @@
 <p><code>Song</code> is nested, so it doesn't need the keyword. Use it only for types that you parse and serialize directly, because each
 usage generates a separate codec.</p>
 <h2 id="configure">Configure</h2>
-<p>Define <code>inline given CodecMakerConfig</code> before types that should use it:</p>
+<p>Define <code>inline given CodecMakerConfig</code> in the same scope as types that should use it:</p>
 <pre class="code"><code class="language-scala"><span class="k">object</span> <span class="t">Api</span> {
   <span class="k">inline</span> <span class="k">given</span> <span class="t">CodecMakerConfig</span> = <span class="t">CodecMakerConfig</span>
     .withFieldNameMapper(<span class="t">JsonCodecMaker</span>.enforce_snake_case)
@@ -196,7 +196,7 @@ codec from the companion of <code>Cents</code> isn't found.</p>
 <tr><td>Place</td><td data-label="derives">Definition of the type</td><td data-label="implicit val ... = JsonCodecMaker.make">Anywhere</td></tr>
 <tr><td>Types of other libraries</td><td data-label="derives">No</td><td data-label="implicit val ... = JsonCodecMaker.make">Yes</td></tr>
 <tr><td>Several codecs of one type</td><td data-label="derives">No</td><td data-label="implicit val ... = JsonCodecMaker.make">Yes</td></tr>
-<tr><td>Macros module in runtime</td><td data-label="derives">Required</td><td data-label="implicit val ... = JsonCodecMaker.make">Not needed</td></tr>
+<tr><td>Macros module at runtime</td><td data-label="derives">Required</td><td data-label="implicit val ... = JsonCodecMaker.make">Not needed</td></tr>
 <tr><td>Additional cost</td><td data-label="derives">One wrapper object per codec</td><td data-label="implicit val ... = JsonCodecMaker.make">None</td></tr>
 </tbody>
 </table>
@@ -207,7 +207,8 @@ codec from the companion of <code>Cents</code> isn't found.</p>
 <li><strong>Boss level.</strong> Rate songs by stars, and show them in JSON as <code>&quot;★★★★&quot;</code> instead of <code>4</code></li>
 </ul>
 <details>
-<summary>Show a solution of the boss level</summary>
+<summary>Show solutions of the twist and the boss level</summary>
+<p>JSON stays the same after the twist, because the order of definitions in a scope doesn't matter for <code>given</code>.</p>
 <pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Stars</span>(count: <span class="t">Int</span>)
 
 <span class="k">object</span> <span class="t">Stars</span> {

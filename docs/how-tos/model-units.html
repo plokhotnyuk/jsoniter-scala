@@ -148,8 +148,8 @@ combination doesn't scale. Use generic units instead: here 4 declarations cover 
 <span class="k">type</span> <span class="t">Rate</span>[<span class="t">A</span> &lt;: <span class="t">Currency</span>, <span class="t">B</span> &lt;: <span class="t">Currency</span>] = <span class="t">Decimal64Of</span>[(<span class="s">&quot;rate&quot;</span>, <span class="t">A</span>, <span class="t">B</span>)] <span class="c">// the price of `A` in `B`</span></code></pre>
 <ul>
 <li><code>&quot;EUR&quot;</code> in a type position is a literal type: its only value is the string <code>&quot;EUR&quot;</code>. It will be used to print units</li>
-<li>Bounds, like <code>C &lt;: Currency</code>, reject typos: <code>Amount[&quot;EURO&quot;]</code> isn't compiled</li>
-<li>No tuples are created in runtime: all these types are <code>Long</code>, and arrays of them are <code>Array[Long]</code></li>
+<li>Bounds, like <code>C &lt;: Currency</code>, reject typos: <code>Amount[&quot;EURO&quot;]</code> doesn't compile</li>
+<li>No tuples are created at runtime: all these types are <code>Long</code>, and arrays of them are <code>Array[Long]</code></li>
 </ul>
 <h2 id="declare-products">Declare products</h2>
 <p>Type parameters are inferred from operands, so each declaration works for all currencies and measures:</p>
@@ -215,7 +215,7 @@ println(price.multiply(quantity, <span class="n">2</span>, <span class="t">HALF_
 println(restoredPrice == price)
 <span class="c">// true</span></code></pre>
 <p>Only constructors round to cents. Results of operations don't, so use <code>multiply</code>, <code>divide</code>, or <code>round</code> with a scale.</p>
-<p>Tiles are sold by square metres, and cable by metres. Both give amounts, that can be added:</p>
+<p>Tiles are sold by square metres, and cable by metres. Both give amounts, which can be added:</p>
 <pre class="code"><code class="language-scala"><span class="k">val</span> tiles: <span class="t">Quantity</span>[<span class="t">SquareMetre</span>] = <span class="t">Quantity</span>[<span class="t">Metre</span>](<span class="n">2.4</span>) * <span class="t">Quantity</span>[<span class="t">Metre</span>](<span class="n">3.5</span>)
 <span class="k">val</span> goods: <span class="t">Amount</span>[<span class="t">EUR</span>] =
   <span class="t">Price</span>[<span class="t">EUR</span>, <span class="t">SquareMetre</span>](<span class="n">24.9</span>) * tiles + <span class="t">Price</span>[<span class="t">EUR</span>, <span class="t">Metre</span>](<span class="n">0.84</span>) * <span class="t">Quantity</span>[<span class="t">Metre</span>](<span class="n">12.5</span>)</code></pre>
@@ -250,7 +250,7 @@ println((amountInPln / eurToPln).show)
 <pre class="code"><code class="language-scala">println(<span class="t">List</span>(<span class="n">3.5</span>, -<span class="n">1.0</span>, <span class="n">2.5</span>).map(<span class="t">Amount</span>[<span class="t">EUR</span>](_)).total.show)
 <span class="c">// 5</span></code></pre>
 <h2 id="print-numbers-with-labels">Print numbers with labels</h2>
-<p><code>show</code> prints the number only, because the unit doesn't exist in runtime. But the compiler knows it, and can pass its name to
+<p><code>show</code> prints the number only, because the unit doesn't exist at runtime. But the compiler knows it, and can pass its name to
 a type class:</p>
 <pre class="code"><code class="language-scala"><span class="k">trait</span> <span class="t">Label</span>[<span class="t">U</span>] {
   <span class="k">def</span> apply(x: <span class="t">Decimal64Of</span>[<span class="t">U</span>]): <span class="t">String</span>
@@ -282,10 +282,10 @@ println(tiles.label)
 <li>The compiler looks for <code>Label[U]</code> in the companion of <code>Label</code>, and finds <code>Label.price</code> with <code>C = &quot;EUR&quot;</code> and <code>M = &quot;item&quot;</code></li>
 <li><code>ValueOf[&quot;EUR&quot;]</code> is provided by the compiler for each literal type, and its <code>value</code> is the string <code>&quot;EUR&quot;</code></li>
 </ol>
-<p>Numbers are passed to <code>apply</code> without boxing. Rates have no instance, so <code>eurToPln.label</code> isn't compiled until you add one.
+<p>Numbers are passed to <code>apply</code> without boxing. Rates have no instance, so <code>eurToPln.label</code> doesn't compile until you add one.
 Modules that add units can add instances too.</p>
 <h2 id="round-by-units">Round by units</h2>
-<p>When only a constant depends on the unit, match by the shape of the tuple in compile time:</p>
+<p>When only a constant depends on the unit, match by the shape of the tuple at compile time:</p>
 <pre class="code"><code class="language-scala"><span class="k">inline</span> <span class="k">def</span> scaleOf[<span class="t">U</span>]: <span class="t">Int</span> = <span class="k">inline</span> erasedValue[<span class="t">U</span>] <span class="k">match</span> {
   <span class="k">case</span> _: (<span class="s">&quot;price&quot;</span>, c, m) =&gt; <span class="n">2</span>
   <span class="k">case</span> _: (<span class="s">&quot;amount&quot;</span>, c) =&gt; <span class="n">2</span>
@@ -300,21 +300,21 @@ Modules that add units can add instances too.</p>
 println(<span class="t">Quantity</span>[<span class="t">Metre</span>](<span class="n">2.1234</span>).rounded.label)
 <span class="c">// 2.123 m</span></code></pre>
 <p>Lowercase <code>c</code> and <code>m</code> are type variables that match any currency and measure. <code>erasedValue[U]</code> has the type <code>U</code>, but no value,
-so the call is replaced by 2 or 3. <code>eurToPln.rounded</code> isn't compiled, with your message as the error.</p>
-<h2 id="when-units-are-known-in-runtime-only">When units are known in runtime only</h2>
+so the call is replaced by 2 or 3. <code>eurToPln.rounded</code> doesn't compile, with your message as the error.</p>
+<h2 id="when-units-are-known-at-runtime-only">When units are known at runtime only</h2>
 <p>A currency code from a parsed message, or a list with prices and quantities together, need a value that represents the unit:
 a tag or a wrapper. See <a href="select-by-units.html">all 4 ways to select behavior by units</a>, labels and scales above are the first 2
 of them.</p>
 <h2 id="keep-in-mind">Keep in mind</h2>
 <ul>
-<li>If 2 products give different results for the same operation, it isn't compiled until the expected type selects one, like
+<li>If 2 products give different results for the same operation, it doesn't compile until the expected type selects one, like
 <code>val x: Amount[EUR] = price * quantity</code>. This works in one scope only, see
 <a href="../project/known-issues.html#conflicting-products-in-different-scopes-arent-reported">known issues</a></li>
 <li><code>NoUnit</code> can be a result of a product, but not a factor. For example, a rate multiplied by the opposite one:
 <code>UnitProduct[(&quot;rate&quot;, A, B), (&quot;rate&quot;, B, A), NoUnit]</code></li>
 <li>This model is tested by
 <a href="https://github.com/plokhotnyuk/jsoniter-scala/blob/master/jsoniter-scala-decimal64/shared/src/test/scala-3/com/github/plokhotnyuk/jsoniter_scala/decimal64/Decimal64OfSpec.scala">Decimal64OfSpec</a>,
-that also lists mistakes that aren't compiled. Borrow it as a start for your domain</li>
+that also lists mistakes that don't compile. Borrow it as a start for your domain</li>
 </ul>
 
 <footer>
@@ -331,7 +331,7 @@ that also lists mistakes that aren't compiled. Borrow it as a start for your dom
 <li><a href="#calculate">Calculate</a></li>
 <li><a href="#print-numbers-with-labels">Print numbers with labels</a></li>
 <li><a href="#round-by-units">Round by units</a></li>
-<li><a href="#when-units-are-known-in-runtime-only">When units are known in runtime only</a></li>
+<li><a href="#when-units-are-known-at-runtime-only">When units are known at runtime only</a></li>
 <li><a href="#keep-in-mind">Keep in mind</a></li>
 </ul>
 </nav>

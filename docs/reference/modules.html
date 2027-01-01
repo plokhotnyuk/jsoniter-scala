@@ -134,7 +134,7 @@
 </thead>
 <tbody>
 <tr><td><code>jsoniter-scala-core</code></td><td data-label="Scala">2.12, 2.13, 3</td><td><a href="routines.html">Parsing and serialization routines</a>, and <a href="reader-and-writer.html">reader and writer</a> for custom codecs</td></tr>
-<tr><td><code>jsoniter-scala-macros</code></td><td data-label="Scala">2.12, 2.13, 3</td><td><a href="make-methods.html">Derivation of codecs</a> in compile time</td></tr>
+<tr><td><code>jsoniter-scala-macros</code></td><td data-label="Scala">2.12, 2.13, 3</td><td><a href="make-methods.html">Derivation of codecs</a> at compile time</td></tr>
 <tr><td><code>jsoniter-scala-circe</code></td><td data-label="Scala">2.12, 2.13, 3</td><td><a href="circe.html">Faster parser, printer, and codecs</a> for circe</td></tr>
 <tr><td><code>jsoniter-scala-decimal64</code></td><td data-label="Scala">3</td><td><a href="decimal64.html"><code>Decimal64</code></a>: decimal numbers without boxing. Since 2.46.0</td></tr>
 <tr><td><code>jsoniter-scala-opt</code></td><td data-label="Scala">3</td><td><a href="opt.html"><code>Opt</code></a>: optional values without wrapping and boxing. Since 2.46.0</td></tr>
@@ -151,7 +151,7 @@ libraryDependencies ++= <span class="t">Seq</span>(
 )</code></pre>
 <ul>
 <li>Use <code>%%%</code> instead of <code>%%</code> for Scala.js and Scala Native</li>
-<li>Macros aren't needed in runtime, except <a href="make-methods.html#the-derives-keyword">the <code>derives</code> keyword</a>. Use the &quot;provided&quot; scope if your build tool doesn't support &quot;compile-internal&quot;</li>
+<li>Macros aren't needed at runtime, except <a href="make-methods.html#the-derives-keyword">the <code>derives</code> keyword</a>. Use the &quot;provided&quot; scope if your build tool doesn't support &quot;compile-internal&quot;</li>
 <li>Use the same version for all modules. Different versions on the classpath cause
 <a href="../project/known-issues.html#configuration-cannot-be-evaluated">compilation errors</a></li>
 </ul>

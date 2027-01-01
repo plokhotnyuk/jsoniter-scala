@@ -149,7 +149,8 @@ println(error(<span class="s">&quot;\&quot;\\x\&quot;&quot;</span>.getBytes))
 <span class="c">// Some(illegal escape sequence, offset: 0x00000002)</span>
 println(error(<span class="t">Array</span>(<span class="s">'&quot;'</span>, <span class="n">0xFF</span>, <span class="s">'&quot;'</span>).map(_.toByte)))
 <span class="c">// Some(malformed byte(s): 0xff, offset: 0x00000001)</span></code></pre>
-<p>It needs the <code>jsoniter-scala-circe</code> <a href="../reference/modules.html">module</a>. Two things are different from the JSON standard:</p>
+<p>It needs the <code>jsoniter-scala-circe</code> <a href="../reference/modules.html">module</a>. The JSON standard allows parsers to differ in two things.
+Here they are:</p>
 <ul>
 <li>Duplicated keys are accepted, and the last value wins</li>
 <li>Very long numbers and deep nesting are errors, see <a href="../reference/circe.html#differences-from-circe">limits</a></li>

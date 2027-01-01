@@ -71,10 +71,13 @@ if (menu) {
 const frame = document.querySelector('.scaladoc')
 if (frame) {
   // Results of the search have addresses like `docs/api/core.html#com/github/.../JsonReader.html#skip-94c`
-  const moduleRoot = frame.getAttribute('src').replace(/com\/.*/, '')
+  const moduleRoot = frame.getAttribute('src').replace(/(com\/|index\.html).*/, '')
   const showByAddress = () => {
-    const path = decodeURIComponent(location.hash.slice(1))
-    if (!/^com\/github\/[\w$\/-]+\.html(#[\w$-]*)?$/.test(path)) return
+    let path = location.hash.slice(1)
+    try {
+      path = decodeURIComponent(path)
+    } catch (e) {} // names of operators can have `%`
+    if (!/^(com\/github|io\/circe)\/[\w$\/-]+\.html(#.*)?$/.test(path)) return
     document.querySelector('.full-page').href = moduleRoot + path
     if (frame.contentWindow) frame.contentWindow.location.replace(new URL(moduleRoot + path, location.href))
   }

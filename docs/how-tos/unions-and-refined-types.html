@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Define codecs for unions, opaque, and refined types - jsoniter-scala</title>
-<meta name="description" content="They are derived, and other values are errors:">
+<meta name="description" content="Accept only allowed values when JSON is parsed, and keep their precise types in your code.">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="../../assets/favicon.ico" sizes="32x32">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
@@ -124,6 +124,7 @@
 </nav>
 <main id="content">
 <h1 id="define-codecs-for-unions-opaque-and-refined-types">Define codecs for unions, opaque, and refined types</h1>
+<p>Accept only allowed values when JSON is parsed, and keep their precise types in your code.</p>
 <pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
 <span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._</code></pre>
 <pre class="code"><code class="language-scala"><span class="k">val</span> shortErrors = <span class="t">ReaderConfig</span>.withAppendHexDumpToParseException(<span class="k">false</span>)</code></pre>

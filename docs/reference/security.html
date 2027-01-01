@@ -139,11 +139,11 @@ limit it yourself.</p>
 <tr><td>Small numbers that allocate huge bit sets</td><td data-label="Protection by default">Values below 1024</td><td data-label="Option"><a href="codec-options.html#limits-for-untrusted-input"><code>bitSetValueLimit</code></a></td></tr>
 <tr><td>Long strings</td><td data-label="Protection by default">Up to 4194302 chars</td><td data-label="Option"><a href="runtime-configuration.html"><code>maxCharBufSize</code></a></td></tr>
 <tr><td>Values that should be held in the input buffer, like raw ones</td><td data-label="Protection by default">Up to 32 MB</td><td data-label="Option"><a href="runtime-configuration.html"><code>maxBufSize</code></a></td></tr>
-<tr><td>Stack overflow by nested values</td><td data-label="Protection by default">Recursive types aren't compiled, except <a href="../project/known-issues.html#codecs-that-refer-to-each-other-can-overflow-the-stack">codecs that refer to each other</a>. Unknown values are skipped without recursion</td><td data-label="Option"><a href="codec-options.html#limits-for-untrusted-input"><code>allowRecursiveTypes</code></a></td></tr>
+<tr><td>Stack overflow by nested values</td><td data-label="Protection by default">Recursive types don't compile, except <a href="../project/known-issues.html#codecs-that-refer-to-each-other-can-overflow-the-stack">codecs that refer to each other</a>. Unknown values are skipped without recursion</td><td data-label="Option"><a href="codec-options.html#limits-for-untrusted-input"><code>allowRecursiveTypes</code></a></td></tr>
 <tr><td>Scans for the discriminator</td><td data-label="Protection by default">It should be the first field</td><td data-label="Option"><a href="codec-options.html#adts"><code>requireDiscriminatorFirst</code></a></td></tr>
 <tr><td>Smuggling by duplicated fields</td><td data-label="Protection by default">They are errors</td><td data-label="Option"><a href="codec-options.html#parsing-of-fields"><code>checkFieldDuplication</code></a></td></tr>
 <tr><td>Smuggling by illegal encoding</td><td data-label="Protection by default">Malformed UTF-8 is an error in parsed strings, but not in <a href="#skipped-values-arent-validated">skipped values</a></td><td data-label="Option">Can't be turned off</td></tr>
-<tr><td>Creation of unexpected classes</td><td data-label="Protection by default">Codecs can create only classes that were known in compile time</td><td data-label="Option">Can't be turned off</td></tr>
+<tr><td>Creation of unexpected classes</td><td data-label="Protection by default">Codecs can create only classes that were known at compile time</td><td data-label="Option">Can't be turned off</td></tr>
 </tbody>
 </table>
 <p>Exceptions have no stack traces by default, so errors are cheap when you are attacked by broken messages.</p>
@@ -195,7 +195,7 @@ accepted:</p>
 <a href="codec-options.html#parsing-of-fields"><code>withSkipUnexpectedFields(false)</code></a>, or serialize parsed values again. The same is for
 values that custom codecs read by <code>skip</code>, <code>skipToKey</code>, or <code>readRawValAsBytes</code>.</p>
 <h2 id="keep-data-out-of-errors">Keep data out of errors</h2>
-<p>Hex dumps in errors show a part of the input, that can be private. Turn them off if errors are logged or returned to
+<p>Hex dumps in errors show a part of the input, which can be private. Turn them off if errors are logged or returned to
 clients:</p>
 <pre class="code"><code class="language-scala"><span class="k">val</span> config = <span class="t">ReaderConfig</span>.withAppendHexDumpToParseException(<span class="k">false</span>)</code></pre>
 <pre class="code"><code class="language-scala">readFromString[<span class="t">List</span>[<span class="t">Int</span>]](<span class="s">&quot;[1,2,secret]&quot;</span>, config)

@@ -209,7 +209,7 @@ one Base64 string:</p>
 println(writeToArray(embedding)(<span class="k">using</span> compactCodec).length)
 <span class="c">// 8220</span></code></pre>
 <ul>
-<li>All bits are kept, also for <code>NaN</code> and infinite values, that can't be written as JSON numbers</li>
+<li>All bits are kept, also for <code>NaN</code> and infinite values, which can't be written as JSON numbers</li>
 <li>Both sides should use the same order of bytes. Little-endian is native for most processors, and for typed
 arrays of JavaScript on them</li>
 <li><code>Float</code> takes 5.3 characters, and <code>Long</code> or <code>Double</code> 10.7. So short numbers, like <code>0.5</code> or <code>42</code>, are better as they are</li>
@@ -298,13 +298,13 @@ with a deadlock in complex code</li>
 <li><strong>Define codecs before their first use</strong>, and common ones above others. An <code>implicit val</code> that isn't initialized yet is
 <code>null</code>, and that leads to <code>NullPointerException</code></li>
 <li><strong>Don't define codecs for nested types</strong>, except large ones that are <a href="compilation-time.html#share-codecs-of-large-nested-types">common for many messages</a>.
-The macro generates private methods for them, that are easier to inline on all platforms, and don't box values of types
+The macro generates private methods for them, which are easier to inline on all platforms, and don't box values of types
 based on primitives</li>
 <li><strong>Don't combine codecs</strong> of values and keys in <a href="../reference/reader-and-writer.html#codec-for-keys-of-maps">one <code>JsonCodec</code></a>,
 if you use JDK 22 or versions before 21.0.8. It can slow down programs with many threads there</li>
 </ul>
 <h2 id="use-bytes-and-your-own-buffers">Use bytes and your own buffers</h2>
-<p>Strings are converted to bytes and back. Use <code>readFromArray</code>, <code>readFromByteBuffer</code>, or <code>readFromStream</code>, that take what
+<p>Strings are converted to bytes and back. Use <code>readFromArray</code>, <code>readFromByteBuffer</code>, or <code>readFromStream</code>, which take what
 came from the network, and don't create a <code>String</code> between.</p>
 <p><code>writeToArray</code> allocates an array for each result. If your server gives a buffer, then write to it:</p>
 <pre class="code"><code class="language-scala"><span class="k">val</span> buffer = <span class="k">new</span> <span class="t">Array</span>[<span class="t">Byte</span>](<span class="n">4096</span>)
@@ -321,7 +321,7 @@ preferred size after the call. So set preferred sizes to fit most messages:</p>
 <h2 id="dont-waste-buffers-of-virtual-threads">Don't waste buffers of virtual threads</h2>
 <p>A new thread allocates about 40 KB of buffers for its first parsing, and 32 KB for its first serialization. Virtual
 threads are often created for one request, so they never reuse them. For messages of up to several kilobytes use
-<code>...Reentrant</code> versions, that allocate only what they need:</p>
+<code>...Reentrant</code> versions, which allocate only what they need:</p>
 <pre class="code"><code class="language-scala"><span class="k">val</span> request = <span class="s">&quot;&quot;&quot;{&quot;i&quot;:42,&quot;t&quot;:1798720245123}&quot;&quot;&quot;</span>.getBytes
 
 <span class="k">def</span> handle(): <span class="t">Array</span>[<span class="t">Byte</span>] = writeToArrayReentrant(readFromArrayReentrant[<span class="t">ShortTrade</span>](request))</code></pre>
@@ -330,7 +330,7 @@ threads are often created for one request, so they never reuse them. For message
 <ul>
 <li>Try other JVMs. Oracle GraalVM 25 is the fastest in <a href="../../benchmarks/index.html#all-results">our benchmarks</a></li>
 <li>Split classes with more than 150 optional fields to nested ones. HotSpot never compiles methods that are larger than 8000
-bytes, so their codecs can stay interpreted, that is many times slower. If you can't change classes, then add the
+bytes, so their codecs can stay interpreted, which is many times slower. If you can't change classes, then add the
 <code>-XX:-DontCompileHugeMethods</code> option</li>
 </ul>
 <h2 id="measure">Measure</h2>

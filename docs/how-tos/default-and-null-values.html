@@ -149,7 +149,7 @@ println(writeToString(task)(<span class="k">using</span> <span class="t">JsonCod
 <pre class="code"><code class="language-scala">println(writeToString(<span class="t">Report</span>(<span class="t">Some</span>(<span class="t">Nil</span>), <span class="t">Nil</span>))(<span class="k">using</span> reportCodec))
 <span class="c">// {&quot;errors&quot;:[]}</span></code></pre>
 <h2 id="never-write-a-field">Never write a field</h2>
-<p>Mark it by <code>@transient</code>. It needs a default value, that is used after parsing: <code>@transient cache: Int = 0</code>.</p>
+<p>Mark it by <code>@transient</code>. It needs a default value, which is used after parsing: <code>@transient cache: Int = 0</code>.</p>
 <h2 id="require-fields-that-have-default-values">Require fields that have default values</h2>
 <p>Default values are sometimes only for tests or documentation. To reject JSON without these fields:</p>
 <pre class="code"><code class="language-scala"><span class="k">val</span> strictCodec: <span class="t">JsonValueCodec</span>[<span class="t">Task</span>] = <span class="t">JsonCodecMaker</span>.makeWithRequiredDefaultFields

@@ -156,7 +156,7 @@ println(readFromString[<span class="t">Event</span>](<span class="s">&quot;&quot
 <li><code>@named</code> has priority over <a href="codec-options.html#names">name mappers</a></li>
 <li>Import <code>macros._</code> or <code>macros.transient</code>, because <code>scala.transient</code> is available by default and does nothing, unless
 the <a href="codec-options.html#output-of-fields"><code>scalaTransientSupport</code></a> option is on</li>
-<li><code>@stringified</code> keeps <code>Long</code> values above 2^53 safe for JavaScript, that rounds such numbers silently</li>
+<li><code>@stringified</code> keeps <code>Long</code> values above 2^53 safe for JavaScript, which rounds such numbers silently</li>
 </ul>
 
 <footer>

@@ -162,7 +162,8 @@ println((<span class="t">Decimal64</span>.fromString(<span class="s">&quot;0.3&q
 }</code></pre>
 <pre class="code"><code class="language-scala">println(subtotal(invoice).show)
 <span class="c">// 313.64</span></code></pre>
-<p>Numbers from other types are converted explicitly, so no digits can be lost silently.</p>
+<p>Numbers from other types are always converted explicitly, because more than 16 digits are rounded. <code>...Exact</code> versions, like
+<code>fromLongExact</code>, throw an exception instead.</p>
 <h2 id="round-money">Round money</h2>
 <p>The tax has more than 2 digits after the decimal point. <code>multiply</code> rounds the exact product once, by the mode that your
 rules require:</p>
@@ -186,10 +187,10 @@ println(x.multiply(y, <span class="n">0</span>, <span class="t">RoundingMode</sp
 <p>The <code>d64</code> interpolator works like <code>f</code>:</p>
 <pre class="code"><code class="language-scala">println(d64<span class="s">&quot;Total: $$$total%,.2f&quot;</span>)
 <span class="c">// Total: $339.52</span></code></pre>
-<p>It uses the default locale of the program.</p>
+<p>On JVM it uses the default locale of the program, and on other platforms always <code>.</code> and <code>,</code>.</p>
 <h2 id="prevent-mistakes-by-units">Prevent mistakes by units</h2>
-<p>Nothing stops you from adding a price to a number of shares. Units of measurement do that in compile time, and cost
-nothing in runtime. Declare one product, and the compiler works out types of divisions too:</p>
+<p>Nothing stops you from adding a price to a number of shares. Units of measurement do that at compile time, and cost
+nothing at runtime. Declare one product, and the compiler works out types of divisions too:</p>
 <pre class="code"><code class="language-scala"><span class="k">type</span> <span class="t">Price</span> = <span class="t">Decimal64Of</span>[<span class="s">&quot;USD/share&quot;</span>]
 <span class="k">type</span> <span class="t">Shares</span> = <span class="t">Decimal64Of</span>[<span class="s">&quot;share&quot;</span>]
 
@@ -209,7 +210,7 @@ nothing in runtime. Declare one product, and the compiler works out types of div
 <span class="k">val</span> trades = readFromString[<span class="t">List</span>[<span class="t">Trade</span>]](<span class="s">&quot;&quot;&quot;[{&quot;price&quot;:10.5,&quot;shares&quot;:100},{&quot;price&quot;:11,&quot;shares&quot;:300}]&quot;&quot;&quot;</span>)</code></pre>
 <pre class="code"><code class="language-scala">println(averagePrice(trades).show)
 <span class="c">// 10.875</span></code></pre>
-<p>Swap sides of the division, or mix units in a sum, and it isn't compiled:</p>
+<p>Swap sides of the division, or mix units in a sum, and it doesn't compile:</p>
 <pre class="code"><code class="language-scala">trades.head.price + trades.head.shares
 <span class="c">// error:</span>
 <span class="c">// Found:    (Trade#shares : Shares)</span>

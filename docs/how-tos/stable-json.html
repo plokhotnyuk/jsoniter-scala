@@ -151,16 +151,19 @@ check(<span class="t">Order</span>(<span class="n">1</span>), <span class="s">&q
 <h2 id="change-classes-without-breaking-clients">Change classes without breaking clients</h2>
 <table>
 <thead>
-<tr><th>Change</th><th>Old JSON is parsed</th></tr>
+<tr><th>Change</th><th>New code reads old JSON</th><th>Old code reads new JSON</th></tr>
 </thead>
 <tbody>
-<tr><td>Add a field with a default value, an option, or a collection</td><td>Yes</td></tr>
-<tr><td>Add a required field</td><td>No</td></tr>
-<tr><td>Remove a field</td><td>Yes, unless unknown fields are errors</td></tr>
-<tr><td>Rename a field</td><td>Only with <code>@named</code> for the old name</td></tr>
-<tr><td>Add a case of an ADT</td><td>Yes, but <a href="adt-representations.html#accept-unknown-cases">old clients can't read it</a></td></tr>
+<tr><td>Add a field with a default value, an option, or a collection</td><td data-label="New code reads old JSON">Yes</td><td data-label="Old code reads new JSON">Yes*</td></tr>
+<tr><td>Add a required field</td><td data-label="New code reads old JSON">No</td><td data-label="Old code reads new JSON">Yes*</td></tr>
+<tr><td>Remove an optional field</td><td data-label="New code reads old JSON">Yes*</td><td data-label="Old code reads new JSON">Yes</td></tr>
+<tr><td>Remove a required field</td><td data-label="New code reads old JSON">Yes*</td><td data-label="Old code reads new JSON">No</td></tr>
+<tr><td>Rename a field in JSON</td><td data-label="New code reads old JSON">No, if it is required</td><td data-label="Old code reads new JSON">No, if it is required</td></tr>
+<tr><td>Rename a field in the class, and keep the old name by <code>@named</code></td><td data-label="New code reads old JSON">Yes</td><td data-label="Old code reads new JSON">Yes</td></tr>
+<tr><td>Add a case of an ADT</td><td data-label="New code reads old JSON">Yes</td><td data-label="Old code reads new JSON">No, until it <a href="adt-representations.html#accept-unknown-cases">accepts unknown cases</a></td></tr>
 </tbody>
 </table>
+<p>* Unless unknown fields are <a href="../reference/codec-options.html#parsing-of-fields">errors</a> for the reader.</p>
 <p>For new releases of the library see <a href="../reference/compatibility.html">the compatibility policy</a>.</p>
 
 <footer>

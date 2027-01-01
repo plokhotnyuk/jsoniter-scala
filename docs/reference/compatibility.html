@@ -139,8 +139,8 @@
 </table>
 <p>It is checked with <a href="https://github.com/scala-garden/mima">MiMa</a> against the previous release. Artifacts for Scala 3 are
 built by Scala 3.3 (LTS), so they work with all later versions.</p>
-<p>Derived codecs are a part of your code, and they call the core module. So in runtime use the same version of the core as
-in compile time, or a later one with the same major version.</p>
+<p>Derived codecs are a part of your code, and they call the core module. So at runtime use the same version of the core as
+at compile time, or a later one with the same major version.</p>
 <h2 id="compatibility-of-json">Compatibility of JSON</h2>
 <p>A minor release can change JSON of rare cases, or reject input that was accepted by mistake. Starting from 2.46.0, all such
 changes are listed in <a href="https://github.com/plokhotnyuk/jsoniter-scala/releases">release notes</a>, so read them before

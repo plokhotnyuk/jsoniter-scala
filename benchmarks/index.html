@@ -254,7 +254,7 @@ JSON by <a href="../docs/how-tos/circe.html">our module for circe</a>, or by
 <h2 id="how-it-was-measured">How it was measured</h2>
 <ul>
 <li>Oracle GraalVM 25 on Intel Core Ultra 9 285K (up to 5.7 GHz) with 64 GB of DDR5-6400, and Ubuntu Server 25.04</li>
-<li>Scala 3.9.0 with options <code>-opt -opt-inline:**,!java.**</code>, that optimize and inline code</li>
+<li>Scala 3.9.0 with options <code>-opt -opt-inline:**,!java.**</code>, which optimize and inline code</li>
 <li><a href="https://github.com/openjdk/jmh">JMH</a> with its <code>gc</code> profiler</li>
 <li>Data is parsed from bytes to case classes, and serialized from case classes to bytes</li>
 </ul>

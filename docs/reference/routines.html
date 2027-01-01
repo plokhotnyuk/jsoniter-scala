@@ -147,7 +147,7 @@ an optional <a href="runtime-configuration.html">runtime configuration</a> as th
 <tr><td>Stream with one JSON array</td><td data-label="Parse"><code>scanJsonArrayFromStream</code></td><td data-label="Serialize"> </td></tr>
 </tbody>
 </table>
-<p>Prefer bytes to strings: they are parsed and serialized without conversion. Bytes should be in UTF-8, that is validated.</p>
+<p>Prefer bytes to strings: they are parsed and serialized without conversion. Bytes should be in UTF-8, which is validated.</p>
 <pre class="code"><code class="language-scala"><span class="k">val</span> bytes = writeToArray(<span class="t">Device</span>(<span class="n">1</span>, <span class="s">&quot;HTC One X&quot;</span>))</code></pre>
 <pre class="code"><code class="language-scala">println(readFromArray[<span class="t">Device</span>](bytes))
 <span class="c">// Device(1,HTC One X)</span></code></pre>
@@ -194,8 +194,12 @@ println(readFromByteBuffer[<span class="t">Device</span>](buffer, config))
 longest representation of each value is reserved before writing. It should have at least 46 bytes, or
 <code>indentionStep * maximum nesting depth + 10</code> bytes if that is greater.</p>
 <h2 id="nested-calls">Nested calls</h2>
-<p>Each routine reuses the reader or writer of the current thread, so nested calls fail or give wrong results. Use
-<code>...Reentrant</code> versions, that all routines have, for all but the innermost call:</p>
+<p>Each routine reuses the reader or writer of the current thread, so nested calls fail or give wrong results. Only one of them
+can be a usual call, and others should be <code>...Reentrant</code> versions, which all routines have:</p>
+<ul>
+<li>In codecs use them for inner calls, because the outer call is usually not yours</li>
+<li>Around code that you don't control use them for the outer call, as here:</li>
+</ul>
 <pre class="code"><code class="language-scala"><span class="k">val</span> stringCodec: <span class="t">JsonValueCodec</span>[<span class="t">String</span>] = <span class="t">JsonCodecMaker</span>.make
 
 <span class="k">val</span> messages = <span class="k">new</span> <span class="t">ByteArrayInputStream</span>(<span class="s">&quot;&quot;&quot; &quot;{\&quot;id\&quot;:1,\&quot;model\&quot;:\&quot;A\&quot;}&quot; &quot;{\&quot;id\&quot;:2,\&quot;model\&quot;:\&quot;B\&quot;}&quot; &quot;&quot;&quot;</span>.getBytes)</code></pre>

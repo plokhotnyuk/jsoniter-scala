@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Catch mixed-up units - jsoniter-scala</title>
-<meta name="description" content="Mixing milligrams with millilitres, cents with dollars, or a price per 1000 items with a price per item, is a bug that the compiler can find. A unit of Decimal64Of exists in compile time only.">
+<meta name="description" content="Mixing milligrams with millilitres, cents with dollars, or a price per 1000 items with a price per item, is a bug that the compiler can find. A unit of Decimal64Of exists at compile time only.">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="../../assets/favicon.ico" sizes="32x32">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
@@ -125,7 +125,7 @@
 <main id="content">
 <h1 id="catch-mixed-up-units">Catch mixed-up units</h1>
 <p>Mixing milligrams with millilitres, cents with dollars, or a price per 1000 items with a price per item, is a bug that the
-compiler can find. A unit of <code>Decimal64Of</code> exists in compile time only.</p>
+compiler can find. A unit of <code>Decimal64Of</code> exists at compile time only.</p>
 <pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.decimal64._
 <span class="k">import</span> java.math.<span class="t">RoundingMode</span>._
 
@@ -150,7 +150,7 @@ compiler can find. A unit of <code>Decimal64Of</code> exists in compile time onl
 <span class="c">// 93 mg, 2.325 mL</span>
 println(volume.roundTo(d(<span class="s">&quot;0.1&quot;</span>).as[<span class="s">&quot;mL&quot;</span>], <span class="t">HALF_EVEN</span>).show) <span class="c">// the step of the syringe</span>
 <span class="c">// 2.3</span></code></pre>
-<p>Multiply by the concentration instead of dividing, and it isn't compiled:</p>
+<p>Multiply by the concentration instead of dividing, and it doesn't compile:</p>
 <pre class="code"><code class="language-scala">dose * d(<span class="s">&quot;40&quot;</span>).as[<span class="s">&quot;mg/mL&quot;</span>]
 <span class="c">// error:</span>
 <span class="c">// cannot multiply numbers with units (&quot;mg&quot; : String) and (&quot;mg/mL&quot; : String), define a given UnitProduct for them.</span>
@@ -192,10 +192,10 @@ multiply where you should divide:</p>
 <pre class="code"><code class="language-scala"><span class="k">val</span> eurPerUsd = d(<span class="s">&quot;0.92&quot;</span>).as[<span class="s">&quot;EUR/USD&quot;</span>]</code></pre>
 <pre class="code"><code class="language-scala">println(cost.multiply(eurPerUsd, <span class="n">2</span>, <span class="t">HALF_EVEN</span>).show)
 <span class="c">// 276</span></code></pre>
-<p><code>cost * eurPerUsd * eurPerUsd</code> isn't compiled: <code>cannot multiply numbers with units &quot;EUR&quot; and &quot;EUR/USD&quot;, define a given UnitProduct for them</code>.</p>
+<p><code>cost * eurPerUsd * eurPerUsd</code> doesn't compile: <code>cannot multiply numbers with units &quot;EUR&quot; and &quot;EUR/USD&quot;, define a given UnitProduct for them</code>.</p>
 <h2 id="keep-in-mind">Keep in mind</h2>
 <ul>
-<li>Matching by types of numbers isn't compiled, see <a href="select-by-units.html">how to select behavior by units</a></li>
+<li>Matching by types of numbers doesn't compile, see <a href="select-by-units.html">how to select behavior by units</a></li>
 <li>Several currencies or measures need generic units, see <a href="model-units.html">how to model a domain</a></li>
 <li>Units aren't written to JSON. If a message has a field with the currency, check it before you call <code>as</code></li>
 <li>Declare types of results, and keep all products in one object, see

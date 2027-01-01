@@ -145,7 +145,7 @@ println(parse(<span class="s">&quot;&quot;&quot;{&quot;name&quot;:&quot;Ann&quot
 println(parse(<span class="t">Array</span>.emptyByteArray))
 <span class="c">// Left(unexpected end of input, offset: 0x00000000)</span></code></pre>
 <p>Messages can have names of JSON fields and illegal values of enums, but not names of types or classes. Other values from the
-input are only in the hex dump, that is turned off here. <code>unexpected end of input</code> with the zero offset means an empty body.</p>
+input are only in the hex dump, which is turned off here. <code>unexpected end of input</code> with the zero offset means an empty body.</p>
 <p>Catch only <code>JsonReaderException</code>. Others, like <code>IOException</code>, aren't faults of the client.</p>
 <h2 id="tell-the-line-and-column">Tell the line and column</h2>
 <p>The offset is the position of a byte from 0, in hexadecimal. Editors show lines, so convert it for people who write JSON by

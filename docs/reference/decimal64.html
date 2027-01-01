@@ -213,7 +213,7 @@ println(<span class="t">List</span>(price, tax).total.show)
 <li>Pass a rounding mode as the last argument: <code>price.*(rate, RoundingMode.UP)</code>. <code>RoundingMode.UNNECESSARY</code> and <code>...Exact</code> methods
 throw <code>ArithmeticException</code> when rounding is required</li>
 <li>Without a rounding mode operations don't throw: division by zero returns infinity, and <code>0 / 0</code> returns <code>NaN</code></li>
-<li>Generic code and methods of collections, like <code>xs.sorted</code>, use an implicit <code>Fractional[Decimal64]</code>, that boxes values</li>
+<li>Generic code and methods of collections, like <code>xs.sorted</code>, use an implicit <code>Fractional[Decimal64]</code>, which boxes values</li>
 </ul>
 <h2 id="conversions-and-formatting">Conversions and formatting</h2>
 <table>
@@ -221,7 +221,7 @@ throw <code>ArithmeticException</code> when rounding is required</li>
 <tr><th>Method</th><th>Result</th></tr>
 </thead>
 <tbody>
-<tr><td><code>show</code></td><td>Shortest string, the same as in JSON: <code>1.23E+7</code> from <code>10000000</code>, or below <code>0.001</code></td></tr>
+<tr><td><code>show</code></td><td>Shortest string, the same as in JSON. Numbers from <code>10000000</code>, and below <code>0.001</code>, have an exponent, like <code>1.23E+7</code></td></tr>
 <tr><td><code>toPlainString</code></td><td>String without an exponent</td></tr>
 <tr><td><code>toInt</code>, <code>toLong</code></td><td>Integer part</td></tr>
 <tr><td><code>toIntExact</code>, <code>toLongExact</code></td><td>Throw <code>ArithmeticException</code> if the number isn't an integer, or overflows</td></tr>
@@ -229,15 +229,16 @@ throw <code>ArithmeticException</code> when rounding is required</li>
 <tr><td><code>toBigDecimal</code></td><td>Same number</td></tr>
 </tbody>
 </table>
-<p>The <code>d64</code> interpolator works as the standard <code>f</code> one, and checks formats in compile time:</p>
+<p>The <code>d64</code> interpolator works as the standard <code>f</code> one, and checks formats at compile time:</p>
 <pre class="code"><code class="language-scala">println(d64<span class="s">&quot;$price * $rate = ${price * rate}%.4f&quot;</span>)
 <span class="c">// 19.99 * 0.0825 = 1.6492</span></code></pre>
-<p>Without a format it prints as <code>show</code> does. <code>%f</code>, <code>%e</code>, and <code>%g</code> use the default locale and round half up.</p>
+<p>Without a format it prints as <code>show</code> does. <code>%f</code>, <code>%e</code>, and <code>%g</code> round half up. They use the default locale on
+JVM, and always <code>.</code> and <code>,</code> on other platforms.</p>
 <h2 id="json">JSON</h2>
 <p>Numbers are read with rounding to 16 digits, and written as <code>show</code> does. <code>NaN</code> and infinity can't be written.
 <a href="annotations.html"><code>@stringified</code></a> and keys of maps are supported.</p>
 <h2 id="units-of-measurement">Units of measurement</h2>
-<p><code>Decimal64Of[U]</code> is the same number with a unit, that exists in compile time only and costs nothing in runtime. Any type
+<p><code>Decimal64Of[U]</code> is the same number with a unit, which exists at compile time only and costs nothing at runtime. Any type
 can be a unit, for example a string literal:</p>
 <pre class="code"><code class="language-scala"><span class="k">type</span> <span class="t">Price</span> = <span class="t">Decimal64Of</span>[<span class="s">&quot;USD/item&quot;</span>]
 <span class="k">type</span> <span class="t">Quantity</span> = <span class="t">Decimal64Of</span>[<span class="s">&quot;item&quot;</span>]
@@ -254,7 +255,7 @@ can be a unit, for example a string literal:</p>
 <span class="k">val</span> amount: <span class="t">Amount</span> = unitPrice * quantity</code></pre>
 <pre class="code"><code class="language-scala">println(amount.show)
 <span class="c">// 59.97</span></code></pre>
-<p>Mistakes with units aren't compiled:</p>
+<p>Mistakes with units don't compile:</p>
 <pre class="code"><code class="language-scala">unitPrice + quantity
 <span class="c">// error:</span>
 <span class="c">// Found:    (quantity : Quantity)</span>
@@ -269,10 +270,10 @@ can be a unit, for example a string literal:</p>
 <li><code>UnitProduct</code> declares units of a product, and of both divisions: <code>amount / unitPrice</code> is <code>Quantity</code>. Name the
 instances, and keep all of them in one object</li>
 <li>Units are labels: the compiler doesn't know that <code>&quot;m^2&quot;</code> is a product of <code>&quot;m&quot;</code> and <code>&quot;m&quot;</code> until you declare it</li>
-<li><code>sqrt</code> isn't compiled for numbers with units: call <code>toDecimal64</code> first</li>
+<li><code>sqrt</code> doesn't compile for numbers with units: call <code>toDecimal64</code> first</li>
 <li><code>import x._</code> doesn't import instances, use <code>import x.given</code></li>
 <li>Units can be generic, like <code>Decimal64Of[(&quot;price&quot;, C, M)]</code>, see <a href="../how-tos/model-units.html">how to model a domain</a></li>
-<li>Matching by types of numbers isn't compiled, see <a href="../how-tos/select-by-units.html">how to select behavior by units</a></li>
+<li>Matching by types of numbers doesn't compile, see <a href="../how-tos/select-by-units.html">how to select behavior by units</a></li>
 <li>See <a href="../project/known-issues.html#units-of-decimal64of">known issues</a> for conflicts between products</li>
 </ul>
 <h2 id="optional-numbers">Optional numbers</h2>

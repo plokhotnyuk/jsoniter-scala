@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Round amounts and measurements - jsoniter-scala</title>
-<meta name="description" content="HALF_EVEN doesn't shift totals and averages of many numbers up, so it fits measurements and statistics. Taxes often require HALF_UP, so check your rules.">
+<meta name="description" content="Round Decimal64 numbers to digits or steps, and split amounts without losing anything.">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="../../assets/favicon.ico" sizes="32x32">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
@@ -124,6 +124,7 @@
 </nav>
 <main id="content">
 <h1 id="round-amounts-and-measurements">Round amounts and measurements</h1>
+<p>Round <code>Decimal64</code> numbers to digits or steps, and split amounts without losing anything.</p>
 <pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.decimal64._
 <span class="k">import</span> java.math.<span class="t">RoundingMode</span>._
 
@@ -161,7 +162,7 @@ println(d(<span class="s">&quot;1234&quot;</span>).roundTo(d(<span class="s">&qu
 <h2 id="split-an-amount-without-losing-a-cent-or-a-drop">Split an amount without losing a cent or a drop</h2>
 <p>Count whole steps, then give the rest of them to the first parts:</p>
 <pre class="code"><code class="language-scala"><span class="k">def</span> split(amount: <span class="t">Decimal64</span>, n: <span class="t">Int</span>, step: <span class="t">Decimal64</span>): <span class="t">List</span>[<span class="t">Decimal64</span>] = {
-  <span class="k">val</span> steps = (amount / step).toLongExact
+  <span class="k">val</span> steps = amount./(step, <span class="t">UNNECESSARY</span>).toLongExact
   <span class="t">List</span>.tabulate(n)(i =&gt; step * <span class="t">Decimal64</span>.fromLong(steps / n + (<span class="k">if</span> (i &lt; steps % n) <span class="n">1</span> <span class="k">else</span> <span class="n">0</span>)))
 }</code></pre>
 <pre class="code"><code class="language-scala">println(split(d(<span class="s">&quot;100&quot;</span>), <span class="n">3</span>, d(<span class="s">&quot;0.01&quot;</span>)).map(_.show)) <span class="c">// a bill of $100 for 3 friends</span>
@@ -170,7 +171,7 @@ println(split(d(<span class="s">&quot;50&quot;</span>), <span class="n">3</span>
 <span class="c">// List(16.7, 16.7, 16.6)</span>
 println(split(d(<span class="s">&quot;100&quot;</span>), <span class="n">3</span>, d(<span class="s">&quot;0.01&quot;</span>)).total.show)
 <span class="c">// 100</span></code></pre>
-<p>The amount should be positive. <code>toLongExact</code> throws an exception when it isn't a multiple of the step.</p>
+<p>The amount should be positive. An exception is thrown when it isn't a multiple of the step.</p>
 <h2 id="fail-instead-of-rounding">Fail instead of rounding</h2>
 <p><code>...Exact</code> methods and <code>UNNECESSARY</code> throw <code>ArithmeticException</code> when digits would be lost:</p>
 <pre class="code"><code class="language-scala"><span class="k">try</span> println(d(<span class="s">&quot;2.345&quot;</span>).round(<span class="n">2</span>, <span class="t">UNNECESSARY</span>).show)

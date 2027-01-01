@@ -155,7 +155,7 @@ println(decode(encode(<span class="t">Device</span>(<span class="n">1</span>, <s
 <a href="../reference/circe.html">our real-world benchmarks</a>. The AST is still created for each message.</p>
 <h2 id="step-3-derive-codecs-for-hot-messages">Step 3: derive codecs for hot messages</h2>
 <p>Codecs without the AST are several times faster than the booster. <code>makeCirceLike</code> gives the same JSON as derivation of
-circe, <a href="../reference/make-methods.html#things-to-know">with few exceptions</a>:</p>
+circe, <a href="../reference/make-methods.html#things-to-know">with few exceptions</a>, and also accepts duplicated fields:</p>
 <pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._
 
 <span class="k">sealed</span> <span class="k">trait</span> <span class="t">Event</span>

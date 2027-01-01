@@ -164,8 +164,11 @@ of <code>null</code>.</p>
         in.rollbackToken()
         <span class="k">while</span> ({
           <span class="k">val</span> key = in.readKeyAsString()
-          <span class="k">if</span> (key == <span class="s">&quot;sub&quot;</span>) sub = in.readString(<span class="k">null</span>)
-          <span class="k">else</span> {
+          <span class="k">if</span> (key == <span class="s">&quot;sub&quot;</span>) {
+            <span class="k">if</span> (sub ne <span class="k">null</span>) in.duplicatedKeyError(key)
+            sub = in.readString(<span class="k">null</span>)
+          } <span class="k">else</span> {
+            <span class="k">if</span> (other.contains(key)) in.duplicatedKeyError(key)
             other = other.updated(key, rawCodec.decodeValue(in, <span class="k">null</span>))
             <span class="k">if</span> (other.size &gt; <span class="n">100</span>) in.decodeError(<span class="s">&quot;too many fields&quot;</span>)
           }
@@ -192,7 +195,8 @@ of <code>null</code>.</p>
 }</code></pre>
 <pre class="code"><code class="language-scala">println(readFromString[<span class="t">Claims</span>](<span class="s">&quot;&quot;&quot;{&quot;sub&quot;:&quot;ann&quot;,&quot;exp&quot;:1798675200,&quot;roles&quot;:[&quot;admin&quot;]}&quot;&quot;&quot;</span>))
 <span class="c">// Claims(ann,Map(exp -&gt; 1798675200, roles -&gt; [&quot;admin&quot;]))</span></code></pre>
-<p>The number of fields is limited to protect from collisions of hash codes.</p>
+<p>Duplicated fields are errors, because other parsers can take another value of them. The number of fields is limited to protect
+from collisions of hash codes.</p>
 <h2 id="read-json-from-a-string">Read JSON from a string</h2>
 <p>Some systems put a whole JSON into a string value. Parse it by a <code>...Reentrant</code> call, because usual ones would break the
 current reader:</p>

@@ -180,7 +180,7 @@ flat objects.</p>
 }
 
 <span class="k">implicit</span> <span class="k">val</span> eventCodec: <span class="t">JsonValueCodec</span>[<span class="t">Event</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Event</span>] {
-  <span class="k">private</span> <span class="k">val</span> codec: <span class="t">JsonValueCodec</span>[<span class="t">Event</span>] = <span class="t">JsonCodecMaker</span>.make
+  <span class="k">private</span> <span class="k">val</span> codec: <span class="t">JsonValueCodec</span>[<span class="t">Event</span>] = <span class="t">JsonCodecMaker</span>.make(<span class="t">CodecMakerConfig</span>.withRequireDiscriminatorFirst(<span class="k">false</span>))
   <span class="k">private</span> <span class="k">val</span> known = <span class="t">Set</span>(<span class="s">&quot;Created&quot;</span>, <span class="s">&quot;Deleted&quot;</span>)
 
   <span class="k">def</span> decodeValue(in: <span class="t">JsonReader</span>, default: <span class="t">Event</span>): <span class="t">Event</span> = {
@@ -208,6 +208,7 @@ flat objects.</p>
 <span class="k">implicit</span> <span class="k">val</span> eventsCodec: <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Event</span>]] = <span class="t">JsonCodecMaker</span>.make</code></pre>
 <pre class="code"><code class="language-scala">println(readFromString[<span class="t">List</span>[<span class="t">Event</span>]](<span class="s">&quot;&quot;&quot;[{&quot;type&quot;:&quot;Created&quot;,&quot;id&quot;:1},{&quot;type&quot;:&quot;Renamed&quot;,&quot;id&quot;:1,&quot;name&quot;:&quot;x&quot;}]&quot;&quot;&quot;</span>))
 <span class="c">// List(Created(1), Unknown(Renamed))</span></code></pre>
+<p><code>Unknown</code> keeps only the type, so don't write it back. To forward such events, keep them <a href="raw-json.html">as raw bytes</a>.</p>
 <h2 id="work-without-any-discriminator">Work without any discriminator</h2>
 <p>Some APIs return different objects for success and failure. Select the codec by a field that only one of them has:</p>
 <pre class="code"><code class="language-scala"><span class="k">sealed</span> <span class="k">trait</span> <span class="t">Response</span>

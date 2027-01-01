@@ -159,8 +159,8 @@ git fetch --tags upstream</code></pre>
 <h2 id="run-tests">Run tests</h2>
 <p>Test one module for JVM, it's the fastest check:</p>
 <pre class="code"><code class="language-sh">sbt jsoniter-scala-coreJVM/test</code></pre>
-<p>Before a pull request, test all modules on all platforms, and check binary compatibility:</p>
-<pre class="code"><code class="language-sh">sbt clean +test +mimaReportBinaryIssues</code></pre>
+<p>Before a pull request, test all modules on all platforms, and check binary compatibility and license headers:</p>
+<pre class="code"><code class="language-sh">sbt clean +test +mimaReportBinaryIssues +headerCheckAll</code></pre>
 <p>See how well tests cover the code:</p>
 <pre class="code"><code class="language-sh">sbt ++2.13.18 clean coverage jsoniter-scala-coreJVM/test jsoniter-scala-circeJVM/test jsoniter-scala-macrosJVM/test jsoniter-scala-benchmarkJVM/test coverageReport</code></pre>
 <p>New versions are also tested with other projects by <a href="https://github.com/scala/community-build">the community build</a> for
@@ -195,7 +195,7 @@ Scala 2, and <a href="https://github.com/VirtusLab/community-build3">the open co
 <li>Put its class to <code>jsoniter-scala-benchmark/shared/src/main</code>, near similar ones</li>
 <li>Add a spec that checks results of each method. Specs of <code>Decimal64</code> and <code>Opt</code> are shared by all platforms in
 <code>jsoniter-scala-benchmark/shared/src/test/scala-3</code>, and others are in the directory of each platform</li>
-<li>For Scala Native, add the class to the list in <code>Main.scala</code> of its directory, because classes can't be found in runtime</li>
+<li>For Scala Native, add the class to the list in <code>Main.scala</code> of its directory, because classes can't be found at runtime</li>
 <li>Mark methods that use libraries of JVM only by <code>@Platforms(Array(Platform.JVM))</code></li>
 </ul>
 <h2 id="run-all-benchmarks">Run all benchmarks</h2>

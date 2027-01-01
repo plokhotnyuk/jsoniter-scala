@@ -176,8 +176,9 @@ slower.</p>
 <span class="c">// [1,&quot;9007199254740993&quot;]</span>
 println(readFromString(<span class="s">&quot;&quot;&quot;[&quot;1&quot;,2]&quot;&quot;&quot;</span>)(<span class="k">using</span> longsCodec))
 <span class="c">// List(1, 2)</span></code></pre>
-<h2 id="read-any-value-to-a-string">Read any value to a string</h2>
-<p>A field can be a number in one message, and a string in another. When you only store it, convert the number:</p>
+<h2 id="read-a-number-or-a-string-to-a-string">Read a number or a string to a string</h2>
+<p>A field can be a number in one message, and a string in another. When you only store it, convert the number.
+Its text can change: <code>1e2</code> becomes <code>1E+2</code>. To keep any value as is, use <a href="raw-json.html">raw JSON</a>.</p>
 <pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Tag</span>(value: <span class="t">String</span>)
 
 <span class="k">implicit</span> <span class="k">val</span> tagCodec: <span class="t">JsonValueCodec</span>[<span class="t">Tag</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Tag</span>] {
@@ -210,7 +211,7 @@ println(readFromString(<span class="s">&quot;&quot;&quot;[&quot;1&quot;,2]&quot;
 <li><a href="#choose-by-what-you-need">Choose by what you need</a></li>
 <li><a href="#accept-both-forms">Accept both forms</a></li>
 <li><a href="#keep-large-numbers-exact-in-javascript">Keep large numbers exact in JavaScript</a></li>
-<li><a href="#read-any-value-to-a-string">Read any value to a string</a></li>
+<li><a href="#read-a-number-or-a-string-to-a-string">Read a number or a string to a string</a></li>
 </ul>
 </nav>
 </div>

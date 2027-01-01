@@ -199,7 +199,7 @@ is written only when both <code>transientDefault</code> and <code>transientEmpty
 </thead>
 <tbody>
 <tr><td><code>skipUnexpectedFields</code></td><td data-label="Default"><code>true</code></td><td>Skips unknown fields. When <code>false</code>, they are errors</td></tr>
-<tr><td><code>checkFieldDuplication</code></td><td data-label="Default"><code>true</code></td><td>Rejects duplicated fields. When <code>false</code>, the last value wins, and keys aren't checked</td></tr>
+<tr><td><code>checkFieldDuplication</code></td><td data-label="Default"><code>true</code></td><td>Rejects duplicated fields. When <code>false</code>, the last value of a field wins, but the first value of a discriminator</td></tr>
 <tr><td><code>requireCollectionFields</code></td><td data-label="Default"><code>false</code></td><td>Missing collections are errors. Needs <code>transientEmpty</code> to be <code>false</code></td></tr>
 <tr><td><code>requireDefaultFields</code></td><td data-label="Default"><code>false</code></td><td>Missing fields with default values are errors, except collections and options. Needs <code>transientDefault</code> to be <code>false</code></td></tr>
 <tr><td><code>useDefaultForNullOrEmpty</code></td><td data-label="Default"><code>true</code></td><td><code>null</code> options, and <code>null</code> or empty collections, are parsed to default values of their fields. When <code>false</code>, only missing fields are</td></tr>

@@ -134,7 +134,7 @@
 <tr><th scope="row">Choose it for</th><td>Speed, strict parsing, and safe defaults</td><td>The same codecs for CBOR and JSON</td></tr>
 <tr class="same"><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM, Scala.js, Scala Native</td></tr>
 <tr><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>3. Older versions for 2.12 and 2.13</td></tr>
-<tr class="same"><th scope="row">Codecs</th><td>Derived in compile time</td><td>Derived in compile time</td></tr>
+<tr class="same"><th scope="row">Codecs</th><td>Derived at compile time</td><td>Derived at compile time</td></tr>
 <tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
 <tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, by <code>Json.reader</code></td></tr>
 <tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, by <code>writeIterator</code></td></tr>
@@ -172,7 +172,7 @@
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Compile-time configuration</th></tr>
-<tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>By implicit values and annotations</td></tr>
+<tr><th scope="row">Where codecs are configured</th><td>At compile time, by options of <code>make</code> and annotations. Wrong combinations don't compile</td><td>By implicit values and annotations</td></tr>
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td>Not found</td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>@key</code></td></tr>
 <tr><th scope="row">Discriminator of sealed traits<small>How the name of the class is written</small></th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>Adt<wbr>Encoding<wbr>Strategy.flat</code></td></tr>
@@ -191,7 +191,7 @@
 <tr><th scope="row">Escaping of non-ASCII characters</th><td><code>Writer<wbr>Config.with<wbr>Escape<wbr>Unicode</code></td><td>Not found</td></tr>
 <tr><th scope="row">Errors for text after JSON</th><td>Yes by default. Option: <code>Reader<wbr>Config.with<wbr>Check<wbr>For<wbr>End<wbr>Of<wbr>Input</code></td><td>Yes by default. Option: <code>with<wbr>Prefix<wbr>Only</code></td></tr>
 <tr><th scope="row">Depth of nested values<small>Protects from overflow of the stack</small></th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code>, and too deep values of them overflow the stack</td><td>Fixed limit</td></tr>
-<tr><th scope="row">Length of strings<small>The biggest string that is accepted</small></th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td><code>Decoding<wbr>Config.max<wbr>String<wbr>Length</code>, that isn't checked for strings that fit in the buffer</td></tr>
+<tr><th scope="row">Length of strings<small>The biggest string that is accepted</small></th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td><code>Decoding<wbr>Config.max<wbr>String<wbr>Length</code>, which isn't checked for strings that fit in the buffer</td></tr>
 <tr><th scope="row">Sizes of buffers<small>Bigger buffers can be faster for big messages, smaller ones take less memory</small></th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td><code>Decoding<wbr>Config.initial<wbr>Charbuffer<wbr>Size</code> and <code>Encoding<wbr>Config.buffer<wbr>Size</code></td></tr>
 <tr><th scope="row">Details of errors<small>What is added to messages of errors, or removed from them</small></th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td>Not found</td></tr>
 </tbody>
@@ -205,7 +205,7 @@
 <tr><th scope="row">Choose it for</th><td>Speed, strict parsing, and safe defaults</td><td>Editing of JSON trees, and a lot of integrations in the Typelevel ecosystem</td></tr>
 <tr class="same"><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM, Scala.js, Scala Native</td></tr>
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
-<tr class="same"><th scope="row">Codecs</th><td>Derived in compile time</td><td>Derived in compile time</td></tr>
+<tr class="same"><th scope="row">Codecs</th><td>Derived at compile time</td><td>Derived at compile time</td></tr>
 <tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Always</td></tr>
 <tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, with <a href="https://github.com/circe/circe-fs2">circe-fs2</a>. Each element is parsed to a tree first</td></tr>
 <tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Not found</td></tr>
@@ -243,7 +243,7 @@
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Compile-time configuration</th></tr>
-<tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>At runtime, by an implicit <code>Configuration</code></td></tr>
+<tr><th scope="row">Where codecs are configured</th><td>At compile time, by options of <code>make</code> and annotations. Wrong combinations don't compile</td><td>At runtime, by an implicit <code>Configuration</code></td></tr>
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>Configuration.with<wbr>Transform<wbr>Member<wbr>Names</code></td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>Codec.for<wbr>Product2</code>, and others with names of all fields</td></tr>
 <tr><th scope="row">Discriminator of sealed traits<small>How the name of the class is written</small></th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>Configuration.with<wbr>Discriminator</code></td></tr>
@@ -273,10 +273,10 @@
 <th scope="col">circe with jsoniter-scala</th></tr></thead>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Basics</th></tr>
-<tr><th scope="row">Choose it for</th><td>Speed, strict parsing, and safe defaults</td><td>Existing code with circe, that should be faster and safer after a small change</td></tr>
+<tr><th scope="row">Choose it for</th><td>Speed, strict parsing, and safe defaults</td><td>Existing code with circe, which should be faster and safer after a small change</td></tr>
 <tr class="same"><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM, Scala.js, Scala Native</td></tr>
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
-<tr><th scope="row">Codecs</th><td>Derived in compile time</td><td>Derived in compile time by circe</td></tr>
+<tr><th scope="row">Codecs</th><td>Derived at compile time</td><td>Derived at compile time by circe</td></tr>
 <tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Always</td></tr>
 <tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, with <a href="../tutorials/streams.html">scan routines</a> of jsoniter-scala. Each element is parsed to a tree first</td></tr>
 <tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, from <code>Iterator</code> of trees</td></tr>
@@ -314,7 +314,7 @@
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Compile-time configuration</th></tr>
-<tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>At runtime, by an implicit <code>Configuration</code></td></tr>
+<tr><th scope="row">Where codecs are configured</th><td>At compile time, by options of <code>make</code> and annotations. Wrong combinations don't compile</td><td>At runtime, by an implicit <code>Configuration</code></td></tr>
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>Configuration.with<wbr>Transform<wbr>Member<wbr>Names</code></td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>Codec.for<wbr>Product2</code>, and others with names of all fields</td></tr>
 <tr><th scope="row">Discriminator of sealed traits<small>How the name of the class is written</small></th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>Configuration.with<wbr>Discriminator</code></td></tr>
@@ -347,7 +347,7 @@
 <tr><th scope="row">Choose it for</th><td>Speed, strict parsing, and safe defaults</td><td>Projects that share data types with Java</td></tr>
 <tr><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM</td></tr>
 <tr><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.13, 3</td></tr>
-<tr><th scope="row">Codecs</th><td>Derived in compile time</td><td>Generated at runtime. Macros only list cases of sealed traits and enums</td></tr>
+<tr><th scope="row">Codecs</th><td>Derived at compile time</td><td>Generated at runtime. Macros only list cases of sealed traits and enums</td></tr>
 <tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
 <tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, by <code>newArrayStreamDecoder</code>. But <code>fromJson</code> reads the whole stream to memory</td></tr>
 <tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>No, the whole JSON is kept in memory before writing to a stream</td></tr>
@@ -385,7 +385,7 @@
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Compile-time configuration</th></tr>
-<tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>At runtime, by <code>ForyJsonBuilder</code> and annotations</td></tr>
+<tr><th scope="row">Where codecs are configured</th><td>At compile time, by options of <code>make</code> and annotations. Wrong combinations don't compile</td><td>At runtime, by <code>ForyJsonBuilder</code> and annotations</td></tr>
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>with<wbr>Property<wbr>Naming<wbr>Strategy</code></td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>@Json<wbr>Property</code></td></tr>
 <tr><th scope="row">Discriminator of sealed traits<small>How the name of the class is written</small></th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>@Json<wbr>Sub<wbr>Types</code></td></tr>
@@ -418,7 +418,7 @@
 <tr><th scope="row">Choose it for</th><td>Speed, strict parsing, and safe defaults</td><td>Java projects, a lot of formats, and types that are known only at runtime</td></tr>
 <tr><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM</td></tr>
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
-<tr><th scope="row">Codecs</th><td>Derived in compile time</td><td>Reflection at runtime</td></tr>
+<tr><th scope="row">Codecs</th><td>Derived at compile time</td><td>Reflection at runtime</td></tr>
 <tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
 <tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, by <code>readValues</code></td></tr>
 <tr class="same"><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, from <code>Iterator</code></td></tr>
@@ -456,7 +456,7 @@
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Compile-time configuration</th></tr>
-<tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>At runtime, by <code>JsonMapper.builder()</code> and annotations</td></tr>
+<tr><th scope="row">Where codecs are configured</th><td>At compile time, by options of <code>make</code> and annotations. Wrong combinations don't compile</td><td>At runtime, by <code>JsonMapper.builder()</code> and annotations</td></tr>
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>Property<wbr>Naming<wbr>Strategies</code></td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>@Json<wbr>Property</code></td></tr>
 <tr><th scope="row">Discriminator of sealed traits<small>How the name of the class is written</small></th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>@Json<wbr>Type<wbr>Info</code>, with <code>@Json<wbr>Sub<wbr>Types</code> for reading by short names</td></tr>
@@ -489,7 +489,7 @@
 <tr><th scope="row">Choose it for</th><td>Speed, strict parsing, and safe defaults</td><td>Older projects, and types that are known only at runtime</td></tr>
 <tr><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM</td></tr>
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
-<tr><th scope="row">Codecs</th><td>Derived in compile time</td><td>Reflection at runtime</td></tr>
+<tr><th scope="row">Codecs</th><td>Derived at compile time</td><td>Reflection at runtime</td></tr>
 <tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Always</td></tr>
 <tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Not found</td></tr>
 <tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, by <code>JsonWriter.streaming</code>. Each element is converted to a tree first</td></tr>
@@ -527,7 +527,7 @@
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Compile-time configuration</th></tr>
-<tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>At runtime, by an implicit <code>Formats</code></td></tr>
+<tr><th scope="row">Where codecs are configured</th><td>At compile time, by options of <code>make</code> and annotations. Wrong combinations don't compile</td><td>At runtime, by an implicit <code>Formats</code></td></tr>
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>snakize<wbr>Keys</code>, <code>camelize<wbr>Keys</code>, and others for trees</td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>Field<wbr>Serializer.rename<wbr>From</code> and <code>Field<wbr>Serializer.rename<wbr>To</code></td></tr>
 <tr><th scope="row">Discriminator of sealed traits<small>How the name of the class is written</small></th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>Short<wbr>Type<wbr>Hints</code> or <code>Full<wbr>Type<wbr>Hints</code></td></tr>
@@ -560,7 +560,7 @@
 <tr><th scope="row">Choose it for</th><td>Speed, strict parsing, and safe defaults</td><td>Older projects, and types that are known only at runtime</td></tr>
 <tr><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM</td></tr>
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
-<tr><th scope="row">Codecs</th><td>Derived in compile time</td><td>Reflection at runtime</td></tr>
+<tr><th scope="row">Codecs</th><td>Derived at compile time</td><td>Reflection at runtime</td></tr>
 <tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Always</td></tr>
 <tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Not found. The pull parser keeps the whole text in memory</td></tr>
 <tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, by <code>JsonWriter.streaming</code>. Each element is converted to a tree first</td></tr>
@@ -598,7 +598,7 @@
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Compile-time configuration</th></tr>
-<tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>At runtime, by an implicit <code>Formats</code></td></tr>
+<tr><th scope="row">Where codecs are configured</th><td>At compile time, by options of <code>make</code> and annotations. Wrong combinations don't compile</td><td>At runtime, by an implicit <code>Formats</code></td></tr>
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>snakize<wbr>Keys</code>, <code>camelize<wbr>Keys</code>, and others for trees</td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>Field<wbr>Serializer.rename<wbr>From</code> and <code>Field<wbr>Serializer.rename<wbr>To</code></td></tr>
 <tr><th scope="row">Discriminator of sealed traits<small>How the name of the class is written</small></th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>Short<wbr>Type<wbr>Hints</code> or <code>Full<wbr>Type<wbr>Hints</code></td></tr>
@@ -631,7 +631,7 @@
 <tr><th scope="row">Choose it for</th><td>Speed, strict parsing, and safe defaults</td><td>Play applications, and editing of JSON trees</td></tr>
 <tr><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM, Scala.js. Scala Native in milestones</td></tr>
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
-<tr class="same"><th scope="row">Codecs</th><td>Derived in compile time</td><td>Derived in compile time</td></tr>
+<tr class="same"><th scope="row">Codecs</th><td>Derived at compile time</td><td>Derived at compile time</td></tr>
 <tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Always</td></tr>
 <tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Not found</td></tr>
 <tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Not found</td></tr>
@@ -669,7 +669,7 @@
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Compile-time configuration</th></tr>
-<tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>By an implicit <code>JsonConfiguration</code>, and by macro options in compile time</td></tr>
+<tr><th scope="row">Where codecs are configured</th><td>At compile time, by options of <code>make</code> and annotations. Wrong combinations don't compile</td><td>By an implicit <code>JsonConfiguration</code>, and by macro options at compile time</td></tr>
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>Json<wbr>Configuration.naming</code></td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>Js<wbr>Path</code> with names of all fields</td></tr>
 <tr><th scope="row">Discriminator of sealed traits<small>How the name of the class is written</small></th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>Json<wbr>Configuration.discriminator</code> and <code>Json<wbr>Configuration.type<wbr>Naming</code></td></tr>
@@ -699,10 +699,10 @@
 <th scope="col">play-json with jsoniter-scala</th></tr></thead>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Basics</th></tr>
-<tr><th scope="row">Choose it for</th><td>Speed, strict parsing, and safe defaults</td><td>Existing code with play-json, that should be faster after a small change</td></tr>
+<tr><th scope="row">Choose it for</th><td>Speed, strict parsing, and safe defaults</td><td>Existing code with play-json, which should be faster after a small change</td></tr>
 <tr><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM, Scala.js. It is published to <a href="https://evolution.jfrog.io/artifactory/public">its own repository</a> only</td></tr>
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
-<tr><th scope="row">Codecs</th><td>Derived in compile time</td><td>Derived in compile time by play-json</td></tr>
+<tr><th scope="row">Codecs</th><td>Derived at compile time</td><td>Derived at compile time by play-json</td></tr>
 <tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Always</td></tr>
 <tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, with <a href="../tutorials/streams.html">scan routines</a> of jsoniter-scala. Each element is parsed to a tree first</td></tr>
 <tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, from <code>Iterator</code> of trees</td></tr>
@@ -740,7 +740,7 @@
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Compile-time configuration</th></tr>
-<tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>By an implicit <code>JsonConfiguration</code>, and by macro options in compile time</td></tr>
+<tr><th scope="row">Where codecs are configured</th><td>At compile time, by options of <code>make</code> and annotations. Wrong combinations don't compile</td><td>By an implicit <code>JsonConfiguration</code>, and by macro options at compile time</td></tr>
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>Json<wbr>Configuration.naming</code></td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>Js<wbr>Path</code> with names of all fields</td></tr>
 <tr><th scope="row">Discriminator of sealed traits<small>How the name of the class is written</small></th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>Json<wbr>Configuration.discriminator</code> and <code>Json<wbr>Configuration.type<wbr>Naming</code></td></tr>
@@ -773,7 +773,7 @@
 <tr><th scope="row">Choose it for</th><td>Speed, strict parsing, and safe defaults</td><td>APIs that are described by Smithy. It uses jsoniter-scala inside</td></tr>
 <tr><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM, Scala.js. Scala Native for Scala 3</td></tr>
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
-<tr><th scope="row">Codecs</th><td>Derived in compile time</td><td>Built at runtime when they are initialized, from schemas that are generated from Smithy models</td></tr>
+<tr><th scope="row">Codecs</th><td>Derived at compile time</td><td>Built at runtime when they are initialized, from schemas that are generated from Smithy models</td></tr>
 <tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
 <tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, with <a href="../tutorials/streams.html">scan routines</a> of jsoniter-scala</td></tr>
 <tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, from <code>Iterator</code> by jsoniter-scala</td></tr>
@@ -811,7 +811,7 @@
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Compile-time configuration</th></tr>
-<tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>By traits in Smithy models</td></tr>
+<tr><th scope="row">Where codecs are configured</th><td>At compile time, by options of <code>make</code> and annotations. Wrong combinations don't compile</td><td>By traits in Smithy models</td></tr>
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td>Not found</td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>@json<wbr>Name</code></td></tr>
 <tr><th scope="row">Discriminator of sealed traits<small>How the name of the class is written</small></th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>@discriminated</code> and <code>@untagged</code></td></tr>
@@ -844,7 +844,7 @@
 <tr><th scope="row">Choose it for</th><td>Speed, strict parsing, and safe defaults</td><td>Existing Akka HTTP applications</td></tr>
 <tr><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM</td></tr>
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
-<tr><th scope="row">Codecs</th><td>Derived in compile time</td><td>A line of code for each class, like <code>jsonFormat2(User.apply)</code></td></tr>
+<tr><th scope="row">Codecs</th><td>Derived at compile time</td><td>A line of code for each class, like <code>jsonFormat2(User.apply)</code></td></tr>
 <tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Always</td></tr>
 <tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Not found</td></tr>
 <tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Not found</td></tr>
@@ -882,8 +882,8 @@
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Compile-time configuration</th></tr>
-<tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>At runtime, by arguments of <code>jsonFormat</code></td></tr>
-<tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>extract<wbr>Field<wbr>Names</code>, that can be overridden</td></tr>
+<tr><th scope="row">Where codecs are configured</th><td>At compile time, by options of <code>make</code> and annotations. Wrong combinations don't compile</td><td>At runtime, by arguments of <code>jsonFormat</code></td></tr>
+<tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>extract<wbr>Field<wbr>Names</code>, which can be overridden</td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>json<wbr>Format</code> with names of all fields</td></tr>
 <tr><th scope="row">Discriminator of sealed traits<small>How the name of the class is written</small></th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td>Not found</td></tr>
 <tr><th scope="row">Default values for missing fields</th><td>Used by default</td><td>Not found</td></tr>
@@ -915,7 +915,7 @@
 <tr><th scope="row">Choose it for</th><td>Speed, strict parsing, and safe defaults</td><td>Scripts, and other libraries of its author</td></tr>
 <tr class="same"><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM, Scala.js, Scala Native</td></tr>
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
-<tr class="same"><th scope="row">Codecs</th><td>Derived in compile time</td><td>Derived in compile time</td></tr>
+<tr class="same"><th scope="row">Codecs</th><td>Derived at compile time</td><td>Derived at compile time</td></tr>
 <tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
 <tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Only with your own <code>Visitor</code></td></tr>
 <tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, from <code>Iterable</code> that calculates elements when they are needed</td></tr>
@@ -953,7 +953,7 @@
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Compile-time configuration</th></tr>
-<tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>In your own object instead of <code>upickle.default</code>, and by annotations</td></tr>
+<tr><th scope="row">Where codecs are configured</th><td>At compile time, by options of <code>make</code> and annotations. Wrong combinations don't compile</td><td>In your own object instead of <code>upickle.default</code>, and by annotations</td></tr>
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>object<wbr>Attribute<wbr>Key<wbr>Read<wbr>Map</code> and <code>object<wbr>Attribute<wbr>Key<wbr>Write<wbr>Map</code></td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>@key</code></td></tr>
 <tr><th scope="row">Discriminator of sealed traits<small>How the name of the class is written</small></th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>tag<wbr>Name</code></td></tr>
@@ -974,7 +974,7 @@
 <tr><th scope="row">Depth of nested values<small>Protects from overflow of the stack</small></th><td>No limit for unknown fields. Recursive types need <code>with<wbr>Allow<wbr>Recursive<wbr>Types</code>, and too deep values of them overflow the stack</td><td>Not found</td></tr>
 <tr><th scope="row">Length of strings<small>The biggest string that is accepted</small></th><td><code>Reader<wbr>Config.with<wbr>Max<wbr>Char<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
 <tr><th scope="row">Sizes of buffers<small>Bigger buffers can be faster for big messages, smaller ones take less memory</small></th><td><code>Reader<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code>, <code>Reader<wbr>Config.with<wbr>Max<wbr>Buf<wbr>Size</code>, and <code>Writer<wbr>Config.with<wbr>Preferred<wbr>Buf<wbr>Size</code></td><td>Not found</td></tr>
-<tr><th scope="row">Details of errors<small>What is added to messages of errors, or removed from them</small></th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td><code>trace</code> of <code>read</code> for the path, that is added by default</td></tr>
+<tr><th scope="row">Details of errors<small>What is added to messages of errors, or removed from them</small></th><td><code>Reader<wbr>Config.with<wbr>Append<wbr>Hex<wbr>Dump<wbr>To<wbr>Parse<wbr>Exception</code>, <code>Reader<wbr>Config.with<wbr>Hex<wbr>Dump<wbr>Size</code>, and <code>Reader<wbr>Config.with<wbr>Throw<wbr>Reader<wbr>Exception<wbr>With<wbr>Stack<wbr>Trace</code></td><td><code>trace</code> of <code>read</code> for the path, which is added by default</td></tr>
 </tbody>
 </table>
 <table class="versus" id="weepickle" data-title="weePickle">
@@ -986,7 +986,7 @@
 <tr><th scope="row">Choose it for</th><td>Speed, strict parsing, and safe defaults</td><td>Conversion between formats without trees</td></tr>
 <tr><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM</td></tr>
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
-<tr class="same"><th scope="row">Codecs</th><td>Derived in compile time</td><td>Derived in compile time</td></tr>
+<tr class="same"><th scope="row">Codecs</th><td>Derived at compile time</td><td>Derived at compile time</td></tr>
 <tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
 <tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Only with your own <code>Visitor</code></td></tr>
 <tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, from <code>Iterable</code> that calculates elements when they are needed</td></tr>
@@ -1024,7 +1024,7 @@
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Compile-time configuration</th></tr>
-<tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>In compile time, by annotations</td></tr>
+<tr><th scope="row">Where codecs are configured</th><td>At compile time, by options of <code>make</code> and annotations. Wrong combinations don't compile</td><td>At compile time, by annotations</td></tr>
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td>Not found</td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>@key</code></td></tr>
 <tr><th scope="row">Discriminator of sealed traits<small>How the name of the class is written</small></th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>@discriminator</code></td></tr>
@@ -1057,7 +1057,7 @@
 <tr><th scope="row">Choose it for</th><td>Speed, strict parsing, and safe defaults</td><td>One schema for many formats</td></tr>
 <tr><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM, Scala.js</td></tr>
 <tr><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.13, 3</td></tr>
-<tr><th scope="row">Codecs</th><td>Derived in compile time</td><td>Built at runtime when they are initialized, from schemas that are derived in compile time</td></tr>
+<tr><th scope="row">Codecs</th><td>Derived at compile time</td><td>Built at runtime when they are initialized, from schemas that are derived at compile time</td></tr>
 <tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
 <tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Only with your own <code>JsonCodec</code></td></tr>
 <tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Only with your own <code>JsonCodec</code></td></tr>
@@ -1095,7 +1095,7 @@
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Compile-time configuration</th></tr>
-<tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>At runtime, by <code>JsonCodecDeriver</code> and annotations</td></tr>
+<tr><th scope="row">Where codecs are configured</th><td>At compile time, by options of <code>make</code> and annotations. Wrong combinations don't compile</td><td>At runtime, by <code>JsonCodecDeriver</code> and annotations</td></tr>
 <tr class="same"><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>@Modifier.rename</code></td></tr>
 <tr><th scope="row">Discriminator of sealed traits<small>How the name of the class is written</small></th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>with<wbr>Discriminator<wbr>Kind</code></td></tr>
@@ -1128,7 +1128,7 @@
 <tr><th scope="row">Choose it for</th><td>Speed, strict parsing, and safe defaults</td><td>ZIO applications</td></tr>
 <tr class="same"><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM, Scala.js, Scala Native</td></tr>
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
-<tr class="same"><th scope="row">Codecs</th><td>Derived in compile time</td><td>Derived in compile time</td></tr>
+<tr class="same"><th scope="row">Codecs</th><td>Derived at compile time</td><td>Derived at compile time</td></tr>
 <tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
 <tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, with ZIO streams on JVM</td></tr>
 <tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, with ZIO streams on JVM</td></tr>
@@ -1166,7 +1166,7 @@
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Compile-time configuration</th></tr>
-<tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>By annotations, or by an implicit <code>JsonCodecConfiguration</code></td></tr>
+<tr><th scope="row">Where codecs are configured</th><td>At compile time, by options of <code>make</code> and annotations. Wrong combinations don't compile</td><td>By annotations, or by an implicit <code>JsonCodecConfiguration</code></td></tr>
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>@json<wbr>Member<wbr>Names</code> or <code>Json<wbr>Codec<wbr>Configuration.field<wbr>Name<wbr>Mapping</code></td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>@json<wbr>Field</code></td></tr>
 <tr><th scope="row">Discriminator of sealed traits<small>How the name of the class is written</small></th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>@json<wbr>Discriminator</code> and <code>@json<wbr>Hint<wbr>Names</code></td></tr>
@@ -1199,7 +1199,7 @@
 <tr><th scope="row">Choose it for</th><td>Speed, strict parsing, and safe defaults</td><td>One schema for many formats in ZIO applications</td></tr>
 <tr class="same"><th scope="row">Platforms</th><td>JVM, Scala.js, Scala Native</td><td>JVM, Scala.js, Scala Native</td></tr>
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
-<tr><th scope="row">Codecs</th><td>Derived in compile time</td><td>Built at runtime when they are initialized, from schemas that are derived in compile time</td></tr>
+<tr><th scope="row">Codecs</th><td>Derived at compile time</td><td>Built at runtime when they are initialized, from schemas that are derived at compile time</td></tr>
 <tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
 <tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, with ZIO streams</td></tr>
 <tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, with ZIO streams</td></tr>
@@ -1237,7 +1237,7 @@
 </tbody>
 <tbody>
 <tr class="section"><th colspan="3" scope="rowgroup">Compile-time configuration</th></tr>
-<tr><th scope="row">Where codecs are configured</th><td>In compile time, by options of <code>make</code> and annotations. Wrong combinations aren't compiled</td><td>At runtime, by <code>JsonCodec.Configuration</code> and annotations</td></tr>
+<tr><th scope="row">Where codecs are configured</th><td>At compile time, by options of <code>make</code> and annotations. Wrong combinations don't compile</td><td>At runtime, by <code>JsonCodec.Configuration</code> and annotations</td></tr>
 <tr><th scope="row">Names of all fields</th><td><code>with<wbr>Field<wbr>Name<wbr>Mapper</code></td><td><code>Configuration.field<wbr>Name<wbr>Format</code></td></tr>
 <tr><th scope="row">Name of one field</th><td><code>@named</code></td><td><code>@field<wbr>Name</code></td></tr>
 <tr><th scope="row">Discriminator of sealed traits<small>How the name of the class is written</small></th><td><code>with<wbr>Discriminator<wbr>Field<wbr>Name</code> and <code>with<wbr>Adt<wbr>Leaf<wbr>Class<wbr>Name<wbr>Mapper</code></td><td><code>Configuration.discriminator<wbr>Settings</code></td></tr>
@@ -1278,7 +1278,7 @@ a custom codec instead</li>
 <li><strong>Used by default</strong> and <strong>Always</strong> mean that no option is needed. <strong>Yes by default</strong> and <strong>No by default</strong> show what happens
 without the option</li>
 </ul>
-<p>Configuration is grouped as in jsoniter-scala: options of <a href="../reference/codec-options.html">codecs</a> that are set in compile time, and
+<p>Configuration is grouped as in jsoniter-scala: options of <a href="../reference/codec-options.html">codecs</a> that are set at compile time, and
 <a href="../reference/runtime-configuration.html">options of routines</a> that can be changed for each call. Other libraries can set them in
 other places, see &quot;Where codecs are configured&quot;. The build checks that all these options exist in the compared versions, and
 <a href="https://github.com/plokhotnyuk/jsoniter-scala/blob/master/jsoniter-scala-docs/src/test/scala/com/github/plokhotnyuk/jsoniter_scala/docs/ComparedOptionsSpec.scala">tests</a>
@@ -1290,7 +1290,7 @@ turn on options to check that they change results. Options for sizes of buffers 
 <p>Libraries have default settings, and codecs are made in the simplest way from their docs. A lot of them can be
 configured to be stricter, or to write other JSON.</p>
 <p>Versions are the same as in <a href="../../benchmarks/index.html">benchmarks</a>: <a href="https://github.com/plokhotnyuk/jsoniter-scala/blob/master/jsoniter-scala-docs/src/main/scala/com/github/plokhotnyuk/jsoniter_scala/docs/ComparedLibraries.scala">the code</a>
-runs with Scala 3 on JVM. Libraries that read only strings get bytes decoded by <code>new String(bytes, UTF_8)</code>, that accepts broken
+runs with Scala 3 on JVM. Libraries that read only strings get bytes decoded by <code>new String(bytes, UTF_8)</code>, which accepts broken
 UTF-8.</p>
 <p>Is something wrong or unfair? <a href="reporting.html">Tell us</a>, and we will fix it.</p>
 <h2 id="when-to-choose-another-library">When to choose another library</h2>

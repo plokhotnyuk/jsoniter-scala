@@ -172,7 +172,7 @@ number was expected.</p>
 <p>There is no stack trace by default. To find which code gets broken JSON, turn it on by
 <code>withThrowReaderExceptionWithStackTrace(true)</code>.</p>
 <h2 id="parse-a-value-followed-by-other-data">Parse a value followed by other data</h2>
-<p>Data after the value is an error, that protects from cut or merged messages. To ignore it:</p>
+<p>Data after the value is an error, which protects from cut or merged messages. To ignore it:</p>
 <pre class="code"><code class="language-scala"><span class="k">val</span> prefixOnly = <span class="t">ReaderConfig</span>.withCheckForEndOfInput(<span class="k">false</span>)</code></pre>
 <pre class="code"><code class="language-scala">println(readFromString[<span class="t">Server</span>](<span class="s">&quot;&quot;&quot;{&quot;host&quot;:&quot;localhost&quot;,&quot;ports&quot;:[]} # comment&quot;&quot;&quot;</span>, prefixOnly))
 <span class="c">// Server(localhost,List(),)</span></code></pre>
@@ -202,7 +202,7 @@ larger parts. Measure the speed before and after that.</p>
 <span class="c">// | 00000000 | 7b 22 68 6f 73 74 22 3a 22 63 61 66 e9 22 2c 22 | {&quot;host&quot;:&quot;caf.&quot;,&quot; |</span>
 <span class="c">// | 00000010 | 70 6f 72 74 73 22 3a 5b 5d 7d                   | ports&quot;:[]}       |</span>
 <span class="c">// +----------+-------------------------------------------------+------------------+</span></code></pre>
-<p>It is <code>e9</code>, that is <code>é</code> in ISO-8859-1. In UTF-8, such a byte starts a character of 3 bytes, but the next one is a usual
+<p>It is <code>e9</code>, which is <code>é</code> in ISO-8859-1. In UTF-8, such a byte starts a character of 3 bytes, but the next one is a usual
 quote. The reader reports that instead of showing a broken name to your users.</p>
 </details>
 

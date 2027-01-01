@@ -131,7 +131,7 @@
 <ul>
 <li>Derive codecs for top-level types only, nested ones are included</li>
 <li>Keep a codec in an <code>implicit val</code>, and don't call <code>make</code> in methods or for each request. A <code>given</code> constant is a
-<code>lazy val</code> under the hood, that can cause <a href="performance.html#define-only-top-level-codecs">deadlocks</a> in complex code</li>
+<code>lazy val</code> under the hood, which can cause <a href="performance.html#define-only-top-level-codecs">deadlocks</a> in complex code</li>
 <li>Don't use <code>inline given</code> and <code>implicit def</code> with <code>make</code>: they
 <a href="../project/known-issues.html#methods-that-generate-codecs-duplicate-them">generate a new codec</a> for each usage</li>
 </ul>
