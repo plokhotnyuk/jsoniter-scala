@@ -77,6 +77,7 @@ jobs:
             /assets/
             /benchmarks/
             /docs/
+            /favicons/
       - name: Remove the published site
         working-directory: gh-pages
         run: rm -rf index.html api assets benchmarks docs
@@ -86,6 +87,10 @@ jobs:
         with:
           name: site
           path: gh-pages
+      - name: Replace the icon of JMH Visualizer, that is used by pages of benchmark results
+        working-directory: gh-pages
+        run: mkdir -p favicons && cp assets/favicon.ico favicons/favicon.ico
+        shell: bash
       - name: Publish the site
         working-directory: gh-pages
         run: |

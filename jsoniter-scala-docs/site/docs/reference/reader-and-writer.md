@@ -85,9 +85,10 @@ Names of methods are made from the JSON form and the type:
 | Value | `readInt`, `readString`, ... | `writeVal` |
 | Number or boolean in a string | `readStringAsInt`, ... | `writeValAsString` |
 | Key of an object | `readKeyAsInt`, `readKeyAsString`, ... | `writeKey` |
+| `java.time` value [without quotes](#dates-and-times-without-quotes) | `readBytesAsInstant`, `readBytesAsLocalDate`, ... | `writeBytes` |
 
-They support `Boolean`, all numeric types, `String`, `java.util.UUID`, and `java.time` types. Some values have special
-methods:
+Values and keys can be `Boolean`, `Char`, all numeric types, `String`, `java.util.UUID`, and `java.time` types. Some values
+have special methods:
 
 | Value | Read | Write |
 |---|---|---|
@@ -96,13 +97,64 @@ methods:
 | Bytes as Base16 | `readBase16AsBytes` | `writeBase16Val` |
 | Bytes as Base64 | `readBase64AsBytes`, `readBase64UrlAsBytes` | `writeBase64Val`, `writeBase64UrlVal` |
 | Seconds and nanoseconds as a number | `readBigDecimal` | `writeTimestampVal` |
+| The same in a string or key | `readStringAsBigDecimal`, `readKeyAsBigDecimal` | `writeTimestampValAsString`, `writeTimestampKey` |
 | Bits of [`Decimal64`](decimal64.md) | `readDecimal64` | `writeDecimal64Val` |
+| The same in a string or key | `readStringAsDecimal64`, `readKeyAsDecimal64` | `writeDecimal64ValAsString`, `writeDecimal64Key` |
+| Any number as `Long`, `BigInteger`, or `BigDecimal` of Java | `readNumber`, `readStringAsNumber`, `readKeyAsNumber` | |
 | ASCII string without escaping | | `writeNonEscapedAsciiVal`, `writeNonEscapedAsciiKey` |
 
 - Methods for reference types take a default value, that is returned for JSON `null`
-- Methods for `BigInt` and `BigDecimal` have versions with own limits, see [limits](security.md)
+- Methods for `BigInt`, `BigDecimal`, and `Number` have versions with own limits, see [limits](security.md). The defaults are
+  `JsonReader.bigIntDigitsLimit`, `JsonReader.bigDecimalMathContext`, `JsonReader.bigDecimalScaleLimit`, and
+  `JsonReader.bigDecimalDigitsLimit`
+- `readInt(isToken = false)` and the same versions for other numbers read a part of a string: they don't skip whitespace, and
+  accept leading zeros
 - `writeRawVal` and `writeNonEscapedAsciiVal` don't check their arguments, so pass only valid ones. `readRawValAsBytes`
   [doesn't validate](security.md#skipped-values-arent-validated) JSON too
+
+## Dates and times without quotes
+
+`readBytesAs...` and `writeBytes` are for all `java.time` types. Use them for values inside of longer strings, or to parse and
+print plain text, like parameters of URLs:
+
+```scala mdoc:silent
+import java.time.LocalDate
+
+val dateCodec = new JsonValueCodec[LocalDate] {
+  def decodeValue(in: JsonReader, default: LocalDate): LocalDate = in.readBytesAsLocalDate()
+
+  def encodeValue(x: LocalDate, out: JsonWriter): Unit = out.writeBytes(x)
+
+  def nullValue: LocalDate = null
+}
+
+case class Interval(from: LocalDate, to: LocalDate)
+
+val intervalCodec = new JsonValueCodec[Interval] {
+  def decodeValue(in: JsonReader, default: Interval): Interval =
+    if (in.isNextToken('"')) {
+      val from = in.readBytesAsLocalDate()
+      if (in.nextByte() != '/') in.decodeError("expected '/'")
+      val to = in.readBytesAsLocalDate()
+      if (in.nextByte() != '"') in.decodeError("expected '\"'")
+      Interval(from, to)
+    } else in.readNullOrTokenError(default, '"')
+
+  def encodeValue(x: Interval, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(s"${x.from}/${x.to}")
+
+  def nullValue: Interval = null
+}
+```
+
+```scala mdoc
+println(writeToString(LocalDate.of(2026, 12, 31))(using dateCodec))
+println(readFromString("2026-12-31")(using dateCodec))
+println(readFromString("\"2026-12-31/2027-01-31\"")(using intervalCodec))
+```
+
+- `readBytesAs...` don't skip whitespace, and don't accept `null`
+- `readBytesAsDuration` and `readBytesAsZoneId` need the end of the input after the value
+- `writeBytes` adds no quotes, commas, and indentation, so its output alone isn't valid JSON
 
 ## Structure
 
@@ -110,6 +162,8 @@ methods:
 |---|---|
 | `isNextToken(t)` | Skips whitespace, reads the next byte, and compares it with `t` |
 | `nextToken()` | Skips whitespace, then reads and returns the next byte |
+| `nextByte()` | Reads and returns the next byte, without skipping of whitespace |
+| `hasRemaining()` | Returns `false` at the end of the input |
 | `rollbackToken()` | Returns the last byte back |
 | `isCurrentToken(t)` | Compares the last read byte with `t` |
 | `skip()` | Skips the next JSON value [without validation](security.md#skipped-values-arent-validated) |
@@ -160,11 +214,45 @@ println(readFromString("""{"h":2,"unit":"px","w":1}""")(using sizeCodec))
 println(writeToString(Size(1, 2))(using sizeCodec))
 ```
 
+## Names without allocations
+
+`readKeyAsCharBuf` and `readStringAsCharBuf` read a key or a string to the internal buffer, and return its length. The next
+read overwrites the buffer, so use it before that:
+
+| Method | What it does |
+|---|---|
+| `isCharBufEqualsTo(len, s)` | Compares the buffer with the string |
+| `charBufToHashCode(len)` | Returns the same hash code as `hashCode` of that string. Use it in `match` for many names |
+| `readKeyAsCharBufOrNonEscapedAsciiMatch(s)` | Returns -1 if the next key is `s`. Otherwise, returns the length of the key in the buffer, that still can be equal to `s` |
+
+The last one avoids copying to the buffer when the order of fields is known. Pass only ASCII names without characters that need
+escaping, `JsonWriter.isNonEscapedAscii(ch)` checks them. `JsonReader.toHashCode(chars, len)` returns the same hash code for
+your own array of chars.
+
 ## Errors
 
 - `in.decodeError("...")` throws `JsonReaderException` with the offset, and a hex dump if it is turned on
 - `out.encodeError("...")` throws `JsonWriterException`
-- Methods like `commaError()` or `requiredFieldError("name")` give the same messages as derived codecs
+
+These methods of `JsonReader` give the same messages as derived codecs:
+
+| Method | Message |
+|---|---|
+| `commaError()` | `expected ','` |
+| `arrayStartOrNullError()` | `expected '[' or null` |
+| `arrayEndError()` | `expected ']'` |
+| `arrayEndOrCommaError()` | `expected ']' or ','` |
+| `objectStartOrNullError()` | `expected '{' or null` |
+| `objectEndOrCommaError()` | `expected '}' or ','` |
+| `requiredFieldError("x")` | `missing required field "x"` |
+| `duplicatedKeyError("x")` | `duplicated field "x"` |
+| `unexpectedKeyError(len)` | `unexpected field "x"` |
+| `enumValueError("x")` | `illegal enum value "x"` |
+| `discriminatorError()` | `illegal discriminator` |
+| `discriminatorValueError("x")` | `illegal value of discriminator field "x"` |
+
+`duplicatedKeyError`, `unexpectedKeyError`, and `enumValueError` accept the length of the name in the
+[buffer](#names-without-allocations).
 
 ## Rules for safe codecs
 

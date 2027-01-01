@@ -25,6 +25,7 @@ import com.github.plokhotnyuk.jsoniter_scala.core._
 import com.github.plokhotnyuk.jsoniter_scala.macros._
 import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.{Files, Paths}
+import java.time._
 
 /** Checks claims of `reference/reader-and-writer.md`. */
 class ReaderAndWriterSpec extends DocsSpec {
@@ -38,17 +39,106 @@ class ReaderAndWriterSpec extends DocsSpec {
 
   private def read[A](json: String)(f: JsonReader => A): A = readFromString(json, shortErrors)(using reading(f))
 
+  private def write(f: JsonWriter => Unit): String = writeToString(())(using new JsonValueCodec[Unit] {
+    def decodeValue(in: JsonReader, default: Unit): Unit = in.decodeError("my error")
+
+    def encodeValue(x: Unit, out: JsonWriter): Unit = f(out)
+
+    def nullValue: Unit = ()
+  })
+
+  private def isFailed(f: => Any): Boolean =
+    try {
+      f
+      false
+    } catch {
+      case _: JsonReaderException => true
+    }
+
+  private val page = Seq("site/docs/reference", "jsoniter-scala-docs/site/docs/reference")
+    .map(Paths.get(_, "reader-and-writer.md")).find(Files.exists(_)).get
   private val readerMethods = classOf[JsonReader].getMethods.map(_.getName).toSet
   private val writerMethods = classOf[JsonWriter].getMethods.map(_.getName).toSet
 
   "Docs of the reader and writer" should {
     "mention only existing methods" in {
-      val page = Seq("site/docs/reference", "jsoniter-scala-docs/site/docs/reference")
-        .map(Paths.get(_, "reader-and-writer.md")).find(Files.exists(_)).get
       val names = "`(?:in\\.|out\\.)?((?:read|write|is|next|rollback|reset|set|skip|decode|encode|required|comma)\\w*)".r
-        .findAllMatchIn(new String(Files.readAllBytes(page), UTF_8)).map(_.group(1)).toSet -- Set("readFrom", "writeTo")
+        .findAllMatchIn(new String(Files.readAllBytes(page), UTF_8)).map(_.group(1)).toSet -- Set("readFrom", "writeTo", "readBytesAs")
       names.size should be > 30
       names -- readerMethods -- writerMethods -- Set("decodeValue", "encodeValue") shouldBe empty
+    }
+    "explain all methods" in {
+      val text = new String(Files.readAllBytes(page), UTF_8)
+      val types = "Byte|Char|Short|Int|Long|Float|Double|BigInt|BigDecimal|Boolean|String|UUID|Duration|Instant|LocalDate|" +
+        "LocalDateTime|LocalTime|MonthDay|OffsetDateTime|OffsetTime|Period|Year|YearMonth|ZonedDateTime|ZoneId|ZoneOffset"
+      // are `private[jsoniter_scala]`, but public in the bytecode
+      val internal = Set("endOfInputOrError", "scanArray", "scanValueStream", "skipWhitespaces", "withoutBufReallocation",
+        "writeToStringWithoutBufReallocation")
+      // methods of these families are explained by the rule for their names
+      val families = s"(read|readKeyAs|readStringAs|readBytesAs)($types)"
+      val own = (c: Class[?]) => c.getDeclaredMethods.filter(m => java.lang.reflect.Modifier.isPublic(m.getModifiers))
+        .map(_.getName).filter(!_.contains("$")).toSet
+      (own(classOf[JsonReader]) ++ own(classOf[JsonWriter])).filter { name =>
+        !internal(name) && !name.matches(families) && !s"\\b$name\\b".r.unanchored.matches(text)
+      } shouldBe empty
+    }
+    "tell the truth about dates and times without quotes" in {
+      read("2026-12-31")(_.readBytesAsLocalDate()) shouldBe LocalDate.of(2026, 12, 31)
+      parseError(read(" 2026-12-31")(_.readBytesAsLocalDate())) should startWith("expected")
+      isFailed(read("null")(_.readBytesAsLocalDate())) shouldBe true
+      read("12:30,1") { in =>
+        val x = in.readBytesAsLocalTime()
+        (x, in.nextByte().toChar, in.readInt(), in.hasRemaining())
+      } shouldBe (LocalTime.of(12, 30), ',', 1, false)
+      read("PT1H30M")(_.readBytesAsDuration()) shouldBe Duration.ofMinutes(90)
+      isFailed(read("PT1H30M,")(_.readBytesAsDuration())) shouldBe true
+      read("Europe/Paris")(_.readBytesAsZoneId()) shouldBe ZoneId.of("Europe/Paris")
+      isFailed(read("Europe/Paris,")(_.readBytesAsZoneId())) shouldBe true
+      write { out =>
+        out.writeArrayStart()
+        out.writeVal(1)
+        out.writeBytes(LocalDate.of(2026, 12, 31))
+        out.writeArrayEnd()
+      } shouldBe "[12026-12-31]" // without commas
+    }
+    "tell the truth about special values" in {
+      read("1")(_.readNumber(null)) shouldBe (1L: java.lang.Long)
+      read("12345678901234567890")(_.readNumber(null)) shouldBe new java.math.BigInteger("12345678901234567890")
+      read("1.5")(_.readNumber(null)) shouldBe new java.math.BigDecimal("1.5")
+      read("007")(_.readInt(isToken = false)) shouldBe 7
+      parseError(read("007")(_.readInt())) should startWith("illegal number with leading zero")
+      write { out =>
+        out.writeObjectStart()
+        out.writeTimestampKey(1, 500000000)
+        out.writeTimestampVal(-1, 500000000)
+        out.writeDecimal64Key(0x31A000000000000FL)
+        out.writeTimestampValAsString(1, 5)
+        out.writeDecimal64Key(0x31C0000000000005L)
+        out.writeDecimal64ValAsString(0x31A000000000000FL)
+        out.writeObjectEnd()
+      } shouldBe """{"1.5":-0.5,"1.5":"1.000000005","5":"1.5"}"""
+      read("\"1.5\"")(_.readStringAsDecimal64()) shouldBe 0x31A000000000000FL
+      read("""{"1.5":1}""") { in => in.nextToken(); val x = in.readKeyAsDecimal64(); in.skip(); in.nextToken(); x } shouldBe
+        0x31A000000000000FL
+    }
+    "tell the truth about the buffer of chars" in {
+      read("\"abc\"") { in =>
+        val len = in.readStringAsCharBuf()
+        (len, in.charBufToHashCode(len) == "abc".hashCode, in.isCharBufEqualsTo(len, "abc"), in.isCharBufEqualsTo(len, "abd"))
+      } shouldBe (3, true, true, false)
+      JsonReader.toHashCode("abc".toCharArray, 3) shouldBe "abc".hashCode
+      "a\"\\\n\u0410".map(JsonWriter.isNonEscapedAscii) shouldBe Seq(true, false, false, false, false)
+      def matched(json: String): (Int, Boolean) = read(json) { in =>
+        in.nextToken()
+        val len = in.readKeyAsCharBufOrNonEscapedAsciiMatch("ab")
+        val isEqual = len >= 0 && in.isCharBufEqualsTo(len, "ab")
+        in.skip()
+        in.nextToken()
+        (len, isEqual)
+      }
+      matched("""{"ab":1}""") shouldBe (-1, false)
+      matched("""{"cd":1}""") shouldBe (2, false)
+      matched("""{"\u0061b":1}""") shouldBe (2, true)
     }
     "tell the truth about types that are supported in all forms" in {
       val types = Seq("Byte", "Short", "Int", "Long", "Float", "Double", "BigInt", "BigDecimal", "Boolean", "UUID", "Duration",
@@ -69,6 +159,8 @@ class ReaderAndWriterSpec extends DocsSpec {
       parseError(read("null") { in => in.nextToken(); in.readNullOrTokenError(null: String, '[') }) shouldBe "expected '['"
       read("1" * 400)(_.readBigInt(null, 401)).bitLength should be > 1000
       parseError(read("1" * 400)(_.readBigInt(null))) should startWith("value exceeds limit for number of digits")
+      (JsonReader.bigIntDigitsLimit, JsonReader.bigDecimalDigitsLimit, JsonReader.bigDecimalScaleLimit) shouldBe (308, 308, 6178)
+      JsonReader.bigDecimalMathContext shouldBe java.math.MathContext.DECIMAL128
       read("1.55")(_.readBigDecimal(null, new java.math.MathContext(2), 10, 10)) shouldBe BigDecimal("1.6")
     }
     "tell the truth about the structure" in {
@@ -106,7 +198,22 @@ class ReaderAndWriterSpec extends DocsSpec {
       error.getMessage should include("| 00000000 |")
       parseError(read("1")(_.decodeError("my error"))) shouldBe "my error"
       intercept[JsonWriterException](writeToString(1)(using reading(_.readInt()))).getMessage shouldBe "my error"
-      parseError(read("1")(_.requiredFieldError("x"))) shouldBe "missing required field \"x\""
+      for ((f, message) <- Seq[(JsonReader => Nothing, String)](
+        (_.commaError(), "expected ','"),
+        (_.arrayStartOrNullError(), "expected '[' or null"),
+        (_.arrayEndError(), "expected ']'"),
+        (_.arrayEndOrCommaError(), "expected ']' or ','"),
+        (_.objectStartOrNullError(), "expected '{' or null"),
+        (_.objectEndOrCommaError(), "expected '}' or ','"),
+        (_.requiredFieldError("x"), "missing required field \"x\""),
+        (_.duplicatedKeyError("x"), "duplicated field \"x\""),
+        (_.enumValueError("x"), "illegal enum value \"x\""),
+        (_.discriminatorError(), "illegal discriminator"),
+        (_.discriminatorValueError("x"), "illegal value of discriminator field \"x\""),
+        (in => in.duplicatedKeyError(in.readStringAsCharBuf()), "duplicated field \"y\""),
+        (in => in.unexpectedKeyError(in.readStringAsCharBuf()), "unexpected field \"y\""),
+        (in => in.enumValueError(in.readStringAsCharBuf()), "illegal enum value \"y\"")
+      )) parseError(read("\"y\"")(f)) shouldBe message
     }
     "tell the truth about raw values" in {
       given JsonValueCodec[String] = new JsonValueCodec[String] {

@@ -63,5 +63,10 @@ It stands on ideas of others:
   [currencies](https://github.com/propensive/soundness/blob/aa8df2e8c8bb329f28376cccaf2989af760153c7/lib/plutocrat/src/core/plutocrat.Currency.scala#L62-L73) and
   [units of products](https://github.com/propensive/soundness/blob/aa8df2e8c8bb329f28376cccaf2989af760153c7/lib/symbolism/src/core/symbolism.Multiplicable.scala#L118-L122)
 
+These contributors started big parts of the library:
+
+- **Scala 3 macros:** [Ruslan Shevchenko](https://github.com/rssh)
+- **Scala.js:** [Maxime Kjaer](https://github.com/MaximeKjaer)
+
 Big kudos to all [contributors](https://github.com/plokhotnyuk/jsoniter-scala/graphs/contributors) and
 [sponsors](https://github.com/sponsors/plokhotnyuk), and to JetBrains for [their tools](https://jb.gg/OpenSource)!
