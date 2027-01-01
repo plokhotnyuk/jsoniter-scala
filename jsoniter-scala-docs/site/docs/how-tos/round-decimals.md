@@ -1,4 +1,4 @@
-# Round prices and amounts
+# Round amounts and measurements
 
 ```scala mdoc:reset-object:silent
 import com.github.plokhotnyuk.jsoniter_scala.decimal64._
@@ -7,14 +7,15 @@ import java.math.RoundingMode._
 def d(s: String): Decimal64 = Decimal64.fromString(s)
 ```
 
-## Round to cents
+## Round to digits
 
 ```scala mdoc
 println(d("2.345").round(2, HALF_EVEN).show)
 println(d("2.345").round(2, HALF_UP).show)
 ```
 
-`HALF_EVEN` doesn't shift totals of many numbers up. Taxes often require `HALF_UP`, so check your rules.
+`HALF_EVEN` doesn't shift totals and averages of many numbers up, so it fits measurements and statistics. Taxes often require
+`HALF_UP`, so check your rules.
 
 ## Round a product or quotient once
 
@@ -36,12 +37,12 @@ println(d("100").divide(d("3"), 2, HALF_EVEN).show)
 
 ## Round to steps
 
-Cash, prices on exchanges, and packs have steps that aren't powers of 10:
+Cash, tablets, and packs have steps that aren't powers of 10:
 
 ```scala mdoc
-println(d("19.99").roundTo(d("0.05"), HALF_EVEN).show)
-println(d("19.99").roundTo(d("0.25"), FLOOR).show)
-println(d("1234").roundTo(d("50"), CEILING).show)
+println(d("19.99").roundTo(d("0.05"), HALF_EVEN).show) // cash with coins of 5 cents
+println(d("1.4").roundTo(d("0.25"), FLOOR).show)       // tablets that are cut to quarters
+println(d("1234").roundTo(d("50"), CEILING).show)      // screws in packs of 50
 ```
 
 Don't divide, round, and multiply instead of that, because errors come back:
@@ -50,25 +51,24 @@ Don't divide, round, and multiply instead of that, because errors come back:
 println(Math.rint(0.17 / 0.05) * 0.05)
 ```
 
-## Split an amount without losing cents
+## Split an amount without losing a cent or a drop
 
-Round parts down, then give the rest to the first ones:
+Count whole steps, then give the rest of them to the first parts:
 
 ```scala mdoc:silent
-def split(amount: Decimal64, n: Int): List[Decimal64] = {
-  val cent = d("0.01")
-  val part = amount.divide(Decimal64.fromInt(n), 2, DOWN)
-  val rest = ((amount - part * Decimal64.fromInt(n)) / cent).toIntExact
-  List.tabulate(n)(i => if (i < rest) part + cent else part)
+def split(amount: Decimal64, n: Int, step: Decimal64): List[Decimal64] = {
+  val steps = (amount / step).toLongExact
+  List.tabulate(n)(i => step * Decimal64.fromLong(steps / n + (if (i < steps % n) 1 else 0)))
 }
 ```
 
 ```scala mdoc
-println(split(d("100"), 3).map(_.show))
-println(split(d("100"), 3).total.show)
+println(split(d("100"), 3, d("0.01")).map(_.show)) // a bill of $100 for 3 friends
+println(split(d("50"), 3, d("0.1")).map(_.show))   // a sample of 50 mL for 3 test tubes
+println(split(d("100"), 3, d("0.01")).total.show)
 ```
 
-The amount should be positive and have no more than 2 digits after the decimal point.
+The amount should be positive. `toLongExact` throws an exception when it isn't a multiple of the step.
 
 ## Fail instead of rounding
 

@@ -39,7 +39,7 @@ import scala.compiletime.{erasedValue, error}
   *  - adding or comparing numbers with different units, like EUR and PLN, or prices and amounts: isn't compiled
   *  - multiplication and division that change units: one `UnitProduct` declares the product for both orders of factors and both
   *    divisions, undeclared products aren't compiled, conflicting ones in the same scope need the expected type to select one
-  *  - the cost of type safety: units exist in compile time only, so numbers are `Long` values, and arrays of them are `long[]`
+  *  - the cost of type safety: units exist in compile time only, so numbers are `Long` values, and arrays of them are `Array[Long]`
   *  - binary fractions: decimal ones are stored exactly, up to 16 digits
   *  - sums of collections and arrays: `total` keeps the unit, and returns zero for empty ones
   *  - matching by types of numbers, that cannot work without units in runtime: isn't compiled, except `inline x match`
@@ -584,7 +584,7 @@ object Decimal64OfSpec {
   }
 
   // 3. Matching by the tag tells the compiler which currency `C` is, and warns if some of them are missed. One tag is enough for
-  // the whole array, that is still `long[]` in runtime
+  // the whole array, that is still `Array[Long]` in runtime
   enum CurrencyTag[C <: Currency] {
     case Euro extends CurrencyTag[EUR]
     case Zloty extends CurrencyTag[PLN]

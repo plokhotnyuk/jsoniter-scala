@@ -58,6 +58,8 @@ object Menu {
       "docs/how-tos/replace-double.md",
       "docs/how-tos/round-decimals.md",
       "docs/how-tos/units.md",
+      "docs/how-tos/model-units.md",
+      "docs/how-tos/select-by-units.md",
       "docs/how-tos/untrusted-input.md",
       "docs/how-tos/errors-for-clients.md",
       "docs/how-tos/huge-files.md",

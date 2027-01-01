@@ -38,7 +38,7 @@ val parcel = readFromString[Parcel]("""{"id":"a1","width":30,"height":25}""")
 println(writeToString(parcel.copy(note = Opt("Ring twice"))))
 ```
 
-JSON is the same as with `Option`. But here `width` is stored as `int`, so there are no `Some` and boxed numbers.
+JSON is the same as with `Option`. But here `width` is stored as `Int`, so there are no `Some` and boxed numbers.
 
 ## Use values
 

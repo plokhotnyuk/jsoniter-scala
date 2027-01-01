@@ -176,7 +176,7 @@ println((order.amount + order.fee).show)
 ### Opt: familiar, safe, and efficient options
 
 Use it instead of `Option` in classes with many optional fields. JSON is the same, and almost all methods too, but there
-are no `Some` objects: `Opt[Int]` is stored as `int`. An empty value can't be used by mistake, as `null` can.
+are no `Some` objects: `Opt[Int]` is stored as `Int`. An empty value can't be used by mistake, as `null` can.
 
 ```scala mdoc:silent
 import com.github.plokhotnyuk.jsoniter_scala.opt._

@@ -160,31 +160,36 @@ See [the reference](../reference/decimal64.md) for all operations.
 
 ## Challenge
 
-- **Warm-up.** Split a bill of $100 between 3 friends, by cents. Who pays the last one?
+- **Warm-up.** Pancakes for 4 people need 0.35 litres of milk. How much do you need for 6, if your cup has marks for each 0.05
+  litres, and it's better to have more than less?
 - **Twist.** You save $1000 at 5% per year, and the bank rounds the balance to cents every year. When is it doubled?
-- **Boss level.** Travel with units: declare a `UnitProduct` for an exchange rate, and convert the total of trades from USD to
-  EUR. What does the compiler say when you multiply by the rate twice?
+- **Boss level.** Travel with units: an electric car needs 0.16 kWh/km, and is charged by 11 kW. Declare products of units, and
+  calculate how many hours it takes to charge it for 275 km. What does the compiler say when you multiply the power by the
+  distance?
 
 <details>
 <summary>Show a solution of the boss level</summary>
 
 ```scala mdoc:silent
-object Rates {
-  given exchange: UnitProduct["USD", "EUR/USD", "EUR"] = UnitProduct.of
+object CarUnits {
+  given trip: UnitProduct["kWh/km", "km", "kWh"] = UnitProduct.of
+  given charging: UnitProduct["kW", "h", "kWh"] = UnitProduct.of
 }
 
-import Rates.given
+import CarUnits.given
 
-val rate: Decimal64Of["EUR/USD"] = Decimal64.fromString("0.9").as["EUR/USD"]
-val euros: Decimal64Of["EUR"] = trades.map(t => t.price * t.shares).total * rate
+val distance: Decimal64Of["km"] = Decimal64.fromInt(275).as["km"]
+val power: Decimal64Of["kW"] = Decimal64.fromInt(11).as["kW"]
+val energy: Decimal64Of["kWh"] = Decimal64.fromString("0.16").as["kWh/km"] * distance
+val time: Decimal64Of["h"] = energy / power
 ```
 
 ```scala mdoc
-println(euros.show)
+println(time.show)
 ```
 
 ```scala mdoc:fail
-euros * rate
+power * distance
 ```
 
 </details>

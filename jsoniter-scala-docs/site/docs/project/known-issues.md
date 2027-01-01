@@ -258,28 +258,9 @@ declare types of results.
 
 ### Units can't be matched in runtime
 
-`case x: Price` isn't compiled, and `inline x match` silently selects `case _`, so use `inline erasedValue[U] match`. Generic code with `ClassTag` or
-`isInstanceOf` accepts numbers with any unit, and even `Long` values. Instead of that:
-
-- Select behavior by a type class when the unit is known in compile time. Name its instances:
-
-```scala mdoc:silent
-trait Label[U] { def apply(x: Decimal64Of[U]): String }
-
-object Label {
-  given price: Label["USD/item"] with { def apply(x: Price): String = "$" + x.show + " per item" }
-  given quantity: Label["item"] with { def apply(x: Quantity): String = x.show + " pcs" }
-}
-
-extension [U](x: Decimal64Of[U]) def label(using l: Label[U]): String = l(x)
-```
-
-```scala mdoc
-println(Decimal64.fromInt(5).as["item"].label)
-```
-
-- Keep one tag for many numbers with the same unit, or wrap each number by a class when units are mixed, see
-  [tested examples](https://github.com/plokhotnyuk/jsoniter-scala/blob/master/jsoniter-scala-decimal64/shared/src/test/scala-3/com/github/plokhotnyuk/jsoniter_scala/decimal64/Decimal64OfSpec.scala)
+`case x: Price` isn't compiled, and `inline x match` silently selects `case _`. Generic code with `ClassTag` or `isInstanceOf`
+accepts numbers with any unit, and even `Long` values. Use one of
+[4 solutions](../how-tos/select-by-units.md) instead: a type class, an inline match by `erasedValue[U]`, a tag, or a wrapper.
 
 ### sum and product aren't compiled
 

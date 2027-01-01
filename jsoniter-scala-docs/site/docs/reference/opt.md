@@ -1,6 +1,6 @@
 # Opt
 
-`Opt[A]` is an optional value without wrapping and boxing: a field of `Opt[Int]` is stored as `int`. It has methods of
+`Opt[A]` is an optional value without wrapping and boxing: a field of `Opt[Int]` is stored as `Int`. It has methods of
 `Option` with the same names. It is for Scala 3 only, from the `jsoniter-scala-opt` [module](modules.md).
 
 ```scala mdoc:reset-object:silent
@@ -34,8 +34,9 @@ One value of each type means "empty", so it can't be stored:
 `Opt(x)` throws `IllegalArgumentException` for reserved values of primitive types, and returns the empty value for
 `null`. Parsing of reserved values fails with an error.
 
-`Opt[Decimal64]`, also with units, is stored as one `Long`, and `Array[Opt[Decimal64]]` is an array of `Long` values without
-boxing.
+`Opt` works with [`Decimal64`](decimal64.md#optional-numbers) out of the box, also with units and in derived codecs.
+`Opt[Decimal64]` is stored as one `Long`, and `Array[Opt[Decimal64]]` is an array of `Long` values, without allocations and
+checks of reserved values.
 
 If you need all values, use a union with `Null`, like `Int | Null`. It boxes numbers, but still allocates less than
 `Option`.

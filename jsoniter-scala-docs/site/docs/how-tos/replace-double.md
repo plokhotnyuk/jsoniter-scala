@@ -20,12 +20,16 @@ def d(s: String): Decimal64 = Decimal64.fromString(s)
 
 ## Compare with thresholds
 
+Doses of 0.1 and 0.2 mg are within the limit of 0.3 mg, but `Double` raises a false alarm:
+
 ```scala mdoc
 println(0.1 + 0.2 <= 0.3)
 println(d("0.1") + d("0.2") <= d("0.3"))
 ```
 
 ## Step through a range
+
+Ten steps of a 3D printer by 0.1 mm should give a layer of 1 mm:
 
 ```scala mdoc
 println((1 to 10).foldLeft(0.0)((sum, _) => sum + 0.1))
@@ -34,7 +38,8 @@ println((1 to 10).foldLeft(Decimal64.Zero)((sum, _) => sum + d("0.1")).show)
 
 ## Get the same total in any order
 
-`Double` totals depend on the order, so shards and threads give different results. `Decimal64` totals are exact while they
+`Double` totals depend on the order, so readings of the same meters that are summed by different shards or threads give different
+results. `Decimal64` totals are exact while they
 fit in 16 digits:
 
 ```scala mdoc:silent

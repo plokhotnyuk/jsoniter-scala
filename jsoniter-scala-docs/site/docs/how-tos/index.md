@@ -48,10 +48,14 @@ New to jsoniter-scala? Start with [tutorials](../tutorials/index.md).
 
 - [Replace Double where decimals matter](replace-double.md)\
   Avoid surprises in thresholds, ranges, totals, and keys.
-- [Round prices and amounts](round-decimals.md)\
-  Round to cents or steps, and split amounts without losing cents.
+- [Round amounts and measurements](round-decimals.md)\
+  Round to digits or steps, and split amounts without losing the rest.
 - [Catch mixed-up units](units.md)\
-  Let the compiler find mixed currencies and scales.
+  Let the compiler find mixed doses, currencies, and scales.
+- [Model a domain with units](model-units.md)\
+  Define generic prices, quantities, and rates, and print them with labels.
+- [Select behavior by units](select-by-units.md)\
+  Replace matching by types of numbers, that isn't compiled, by one of 4 solutions.
 
 </div>
 

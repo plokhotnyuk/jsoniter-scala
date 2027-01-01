@@ -132,7 +132,7 @@ object Decimal64 extends Decimal64Units {
   inline def NaN: Decimal64 = 0x7C00000000000000L
 
   /**
-    * Allows creation of `Array[Decimal64]` values that are arrays of primitives (`long[]`) in runtime.
+    * Allows creation of `Array[Decimal64]` values that are arrays of primitives (`Array[Long]`) in runtime.
     */
   implicit def decimal64ClassTag[U]: ClassTag[Of[U]] = ClassTag.Long
 

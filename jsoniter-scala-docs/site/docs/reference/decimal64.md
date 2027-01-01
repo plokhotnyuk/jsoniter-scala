@@ -168,4 +168,34 @@ unitPrice + quantity
 - Units are labels: the compiler doesn't know that `"m^2"` is a product of `"m"` and `"m"` until you declare it
 - `sqrt` isn't compiled for numbers with units: call `toDecimal64` first
 - `import x._` doesn't import instances, use `import x.given`
-- See [known issues](../project/known-issues.md#units-of-decimal64of) for matching by units, and conflicts between products
+- Units can be generic, like `Decimal64Of[("price", C, M)]`, see [how to model a domain](../how-tos/model-units.md)
+- Matching by types of numbers isn't compiled, see [how to select behavior by units](../how-tos/select-by-units.md)
+- See [known issues](../project/known-issues.md#units-of-decimal64of) for conflicts between products
+
+## Optional numbers
+
+`Decimal64` and [`Opt`](opt.md) work together out of the box, with derived codecs too. `Opt[Decimal64]`, also with units, is
+stored as the same `Long`:
+
+```scala mdoc:silent
+import com.github.plokhotnyuk.jsoniter_scala.opt._
+
+case class Offer(price: Opt[Price] = Opt.empty, discount: Opt[Decimal64] = Opt.empty)
+
+implicit val offerCodec: JsonValueCodec[Offer] = JsonCodecMaker.make
+
+val offer = readFromString[Offer]("""{"price":19.99}""")
+```
+
+```scala mdoc
+println(offer.price.map(_ * quantity).fold("no price")(_.show))
+println(offer.discount.fold("no discount")(_.show))
+println(writeToString(offer))
+```
+
+- No instances, conversions, or options are needed: add the `jsoniter-scala-opt` module and its import only
+- Nothing is allocated: fields are `Long`, and `Array[Opt[Decimal64]]` is `Array[Long]`. Derived codecs read and write them without
+  boxing
+- There is no CPU overhead for wrapping: the empty value has bits that no number has, so all numbers can be stored, including
+  `NaN`, without checks on creation and parsing. `isDefined` compares one `Long` with a constant
+- Methods of `Opt` are inlined, so functions that you pass aren't allocated
