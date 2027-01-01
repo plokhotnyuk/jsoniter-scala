@@ -128,7 +128,7 @@
 
 <span class="k">case</span> <span class="k">class</span> <span class="t">Reading</span>(sensorId: <span class="t">Int</span>, value: <span class="t">Double</span>)
 
-<span class="k">given</span> readingCodec: <span class="t">JsonValueCodec</span>[<span class="t">Reading</span>] = <span class="t">JsonCodecMaker</span>.make
+<span class="k">implicit</span> <span class="k">val</span> readingCodec: <span class="t">JsonValueCodec</span>[<span class="t">Reading</span>] = <span class="t">JsonCodecMaker</span>.make
 
 <span class="k">def</span> readings: <span class="t">Iterator</span>[<span class="t">Reading</span>] = <span class="t">Iterator</span>.tabulate(<span class="n">100000</span>)(i =&gt; <span class="t">Reading</span>(i % <span class="n">10</span>, i / <span class="n">10.0</span>))</code></pre>
 <h2 id="write-a-stream-of-values">Write a stream of values</h2>
@@ -174,7 +174,7 @@ are written:</p>
 <span class="c">// Some(Reading(1,100.1))</span></code></pre>
 <h2 id="write-a-huge-array">Write a huge array</h2>
 <p>When a single valid JSON is required, write an array. The codec for <code>Iterator</code> doesn't hold values in memory:</p>
-<pre class="code"><code class="language-scala"><span class="k">given</span> readingsCodec: <span class="t">JsonValueCodec</span>[<span class="t">Iterator</span>[<span class="t">Reading</span>]] = <span class="t">JsonCodecMaker</span>.make
+<pre class="code"><code class="language-scala"><span class="k">implicit</span> <span class="k">val</span> readingsCodec: <span class="t">JsonValueCodec</span>[<span class="t">Iterator</span>[<span class="t">Reading</span>]] = <span class="t">JsonCodecMaker</span>.make
 
 <span class="k">val</span> array: <span class="t">Path</span> = <span class="t">Files</span>.createTempFile(<span class="s">&quot;readings&quot;</span>, <span class="s">&quot;.json&quot;</span>)
 
@@ -192,7 +192,7 @@ are written:</p>
   }
 }</code></pre>
 <p>Print averages of the first 3 sensors:</p>
-<pre class="code"><code class="language-scala">println(sums.zip(counts).take(<span class="n">3</span>).map((sum, count) =&gt; sum / count).toList)
+<pre class="code"><code class="language-scala">println(sums.zip(counts).take(<span class="n">3</span>).map { <span class="k">case</span> (sum, count) =&gt; sum / count }.toList)
 <span class="c">// List(4999.5, 4999.600000000531, 4999.700000000267)</span></code></pre>
 <h2 id="handle-errors">Handle errors</h2>
 <p>An error in one value stops parsing, and the rest of the stream can't be parsed. Values before it are already

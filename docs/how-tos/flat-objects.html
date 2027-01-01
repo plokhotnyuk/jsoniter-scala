@@ -127,17 +127,15 @@
 <h2 id="use-a-class-for-json">Use a class for JSON</h2>
 <p>Define a class with the same fields as JSON, and convert it. The codec is derived, so all options work, and new fields are
 easy to add:</p>
-<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">ContactJson</span>(email: <span class="t">String</span>, first: <span class="t">String</span>, last: <span class="t">String</span>)
-
-<span class="k">object</span> <span class="t">ContactJson</span> {
-  <span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">ContactJson</span>] = <span class="t">JsonCodecMaker</span>.make
-
-  <span class="k">def</span> from(x: <span class="t">Contact</span>): <span class="t">ContactJson</span> = <span class="t">ContactJson</span>(x.email, x.name.first, x.name.last)
-
-  <span class="k">extension</span> (x: <span class="t">ContactJson</span>) <span class="k">def</span> toContact: <span class="t">Contact</span> = <span class="t">Contact</span>(x.email, <span class="t">Name</span>(x.first, x.last))
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">ContactJson</span>(email: <span class="t">String</span>, first: <span class="t">String</span>, last: <span class="t">String</span>) {
+  <span class="k">def</span> toContact: <span class="t">Contact</span> = <span class="t">Contact</span>(email, <span class="t">Name</span>(first, last))
 }
 
-<span class="k">import</span> <span class="t">ContactJson</span>.toContact</code></pre>
+<span class="k">object</span> <span class="t">ContactJson</span> {
+  <span class="k">implicit</span> <span class="k">val</span> contactJsonCodec: <span class="t">JsonValueCodec</span>[<span class="t">ContactJson</span>] = <span class="t">JsonCodecMaker</span>.make
+
+  <span class="k">def</span> from(x: <span class="t">Contact</span>): <span class="t">ContactJson</span> = <span class="t">ContactJson</span>(x.email, x.name.first, x.name.last)
+}</code></pre>
 <pre class="code"><code class="language-scala">println(writeToString(<span class="t">ContactJson</span>.from(<span class="t">Contact</span>(<span class="s">&quot;ann@example.com&quot;</span>, <span class="t">Name</span>(<span class="s">&quot;Ann&quot;</span>, <span class="s">&quot;Lee&quot;</span>)))))
 <span class="c">// {&quot;email&quot;:&quot;ann@example.com&quot;,&quot;first&quot;:&quot;Ann&quot;,&quot;last&quot;:&quot;Lee&quot;}</span>
 println(readFromString[<span class="t">ContactJson</span>](<span class="s">&quot;&quot;&quot;{&quot;email&quot;:&quot;ann@example.com&quot;,&quot;first&quot;:&quot;Ann&quot;,&quot;last&quot;:&quot;Lee&quot;}&quot;&quot;&quot;</span>).toContact)
@@ -146,8 +144,8 @@ println(readFromString[<span class="t">ContactJson</span>](<span class="s">&quot
 <a href="https://github.com/arainko/ducktape">ducktape</a> can write conversions for you.</p>
 <h2 id="hide-the-conversion-in-a-codec">Hide the conversion in a codec</h2>
 <p>It allows to use <code>Contact</code> directly, and in other classes:</p>
-<pre class="code"><code class="language-scala"><span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Contact</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Contact</span>] {
-  <span class="k">private</span> <span class="k">val</span> codec = summon[<span class="t">JsonValueCodec</span>[<span class="t">ContactJson</span>]]
+<pre class="code"><code class="language-scala"><span class="k">implicit</span> <span class="k">val</span> contactCodec: <span class="t">JsonValueCodec</span>[<span class="t">Contact</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Contact</span>] {
+  <span class="k">private</span> <span class="k">val</span> codec = <span class="t">ContactJson</span>.contactJsonCodec
 
   <span class="k">def</span> decodeValue(in: <span class="t">JsonReader</span>, default: <span class="t">Contact</span>): <span class="t">Contact</span> =
     <span class="k">if</span> (in.isNextToken(<span class="s">'{'</span>)) {
@@ -160,7 +158,7 @@ println(readFromString[<span class="t">ContactJson</span>](<span class="s">&quot
   <span class="k">def</span> nullValue: <span class="t">Contact</span> = <span class="k">null</span>
 }
 
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Contact</span>]] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<span class="k">implicit</span> <span class="k">val</span> contactsCodec: <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Contact</span>]] = <span class="t">JsonCodecMaker</span>.make</code></pre>
 <pre class="code"><code class="language-scala">println(writeToString(<span class="t">List</span>(<span class="t">Contact</span>(<span class="s">&quot;ann@example.com&quot;</span>, <span class="t">Name</span>(<span class="s">&quot;Ann&quot;</span>, <span class="s">&quot;Lee&quot;</span>)))))
 <span class="c">// [{&quot;email&quot;:&quot;ann@example.com&quot;,&quot;first&quot;:&quot;Ann&quot;,&quot;last&quot;:&quot;Lee&quot;}]</span></code></pre>
 <h2 id="unwrap-classes-with-one-field">Unwrap classes with one field</h2>

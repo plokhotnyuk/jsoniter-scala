@@ -162,7 +162,7 @@ java -jar jsoniter-scala-benchmark/jvm/target/scala-3.9.0/benchmarks.jar -f 3 -p
 <tr><td>Which methods are slow?</td><td data-label="Profiler"><code>-prof async</code></td><td data-label="Where it works">Linux and macOS, needs <a href="https://github.com/async-profiler/async-profiler">async-profiler</a></td></tr>
 <tr><td>What happened in JVM?</td><td data-label="Profiler"><code>-prof jfr</code></td><td data-label="Where it works">Everywhere</td></tr>
 <tr><td>Does CPU wait for memory, or mispredict branches?</td><td data-label="Profiler"><code>-prof perfnorm</code></td><td data-label="Where it works">Linux</td></tr>
-<tr><td>Which instructions are hot?</td><td data-label="Profiler"><code>-prof perfasm</code></td><td data-label="Where it works">Linux, needs <a href="https://builds.shipilev.net/hsdis/">hsdis</a></td></tr>
+<tr><td>Which instructions are hot?</td><td data-label="Profiler"><code>-prof perfasm</code>, <code>-prof dtraceasm</code>, or <code>-prof xperfasm</code></td><td data-label="Where it works">Linux, macOS, or Windows accordingly, needs <a href="https://builds.shipilev.net/hsdis/">hsdis</a></td></tr>
 </tbody>
 </table>
 <p>Start from allocations:</p>
@@ -180,6 +180,12 @@ sbt 'jsoniter-scala-benchmarkJVM/Jmh/run -prof <span class="s">&quot;async:dir=t
 sbt 'jsoniter-scala-benchmarkJVM/Jmh/run -t 16 -prof <span class="s">&quot;perfnorm:event=cycles,instructions,cache-misses,cycle_activity.stalls_total,cycle_activity.stalls_mem_any&quot;</span> TwitterAPIReading.jsoniterScala'</code></pre>
 <p>Print machine code of the hottest methods:</p>
 <pre class="code"><code class="language-sh">sbt 'jsoniter-scala-benchmarkJVM/Jmh/run -prof perfasm -wi 10 -i 10 -p size=128 BigIntReading.jsoniterScala'</code></pre>
+<p>On macOS use <code>dtraceasm</code> instead. It runs <code>dtrace</code> by <code>sudo</code> without asking for a password, so enter it in the same
+terminal before that:</p>
+<pre class="code"><code class="language-sh">sudo -v
+sbt 'jsoniter-scala-benchmarkJVM/Jmh/run -prof dtraceasm -wi 10 -i 10 -p size=128 BigIntReading.jsoniterScala'</code></pre>
+<p>If <code>dtrace</code> is blocked by System Integrity Protection, then allow it by running <code>csrutil enable --without dtrace</code> in
+recovery mode. This weakens protection of the system, so restore it by <code>csrutil enable</code> after profiling.</p>
 <h2 id="learn-more-options">Learn more options</h2>
 <pre class="code"><code class="language-sh">sbt 'jsoniter-scala-benchmarkJVM/Jmh/run -h'
 sbt 'jsoniter-scala-benchmarkJVM/Jmh/run -lprof'

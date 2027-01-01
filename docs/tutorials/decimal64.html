@@ -143,7 +143,7 @@ println((<span class="t">Decimal64</span>.fromString(<span class="s">&quot;0.3&q
 
 <span class="k">case</span> <span class="k">class</span> <span class="t">Invoice</span>(lines: <span class="t">Array</span>[<span class="t">Line</span>], taxRate: <span class="t">Decimal64</span>)
 
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Invoice</span>] = <span class="t">JsonCodecMaker</span>.make
+<span class="k">implicit</span> <span class="k">val</span> invoiceCodec: <span class="t">JsonValueCodec</span>[<span class="t">Invoice</span>] = <span class="t">JsonCodecMaker</span>.make
 
 <span class="k">val</span> invoice = readFromString[<span class="t">Invoice</span>](
   <span class="s">&quot;&quot;&quot;{&quot;lines&quot;:[{&quot;name&quot;:&quot;Mixer&quot;,&quot;price&quot;:299.99,&quot;quantity&quot;:1},{&quot;name&quot;:&quot;Whisk&quot;,&quot;price&quot;:4.55,&quot;quantity&quot;:3}],&quot;taxRate&quot;:0.0825}&quot;&quot;&quot;</span>
@@ -195,7 +195,7 @@ nothing in runtime. Declare one product, and the compiler works out types of div
 
 <span class="k">case</span> <span class="k">class</span> <span class="t">Trade</span>(price: <span class="t">Price</span>, shares: <span class="t">Shares</span>)
 
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Trade</span>]] = <span class="t">JsonCodecMaker</span>.make
+<span class="k">implicit</span> <span class="k">val</span> tradesCodec: <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Trade</span>]] = <span class="t">JsonCodecMaker</span>.make
 
 <span class="k">def</span> averagePrice(trades: <span class="t">List</span>[<span class="t">Trade</span>]): <span class="t">Price</span> =
   trades.map(t =&gt; t.price * t.shares).total / trades.map(_.shares).total

@@ -124,6 +124,8 @@
 <li>JDK 11 or later</li>
 <li><a href="https://scala-cli.virtuslab.org/install">Scala CLI</a> to run the code as a script</li>
 </ul>
+<p>Most examples of the docs are accepted by Scala 2 too. <code>(using codec)</code> in calls needs Scala 2.13.9 or later, or write
+<code>(codec)</code> instead.</p>
 <p>Create the <code>getting-started.sc</code> file, and add all snippets below to it one after another.</p>
 <h2 id="add-dependencies">Add dependencies</h2>
 <pre class="code"><code class="language-scala"><span class="c">//&gt; using scala 3</span>
@@ -151,9 +153,11 @@
 <p>Have only a sample of JSON? <a href="https://app.quicktype.io/">quicktype</a> or
 <a href="https://chadselph.github.io/json2classes/">json2classes</a> can generate the first version of classes from it.</p>
 <h2 id="derive-a-codec">Derive a codec</h2>
-<pre class="code"><code class="language-scala"><span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Order</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<pre class="code"><code class="language-scala"><span class="k">implicit</span> <span class="k">val</span> orderCodec: <span class="t">JsonValueCodec</span>[<span class="t">Order</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
 <p>This line generates code that parses and serializes <code>Order</code> with all types nested in it. Only the type that you pass
 to parsing and serialization routines needs a codec, so don't define codecs for <code>Item</code> and <code>Product</code>.</p>
+<p><code>given</code> works too, but it is lazy, and that <a href="../how-tos/performance.html#define-only-top-level-codecs">can cause deadlocks</a> in
+complex code.</p>
 <h2 id="serialize">Serialize</h2>
 <pre class="code"><code class="language-scala"><span class="k">val</span> order = <span class="t">Order</span>(
   id = <span class="n">1</span>,
@@ -224,7 +228,7 @@ arrays, <code>readFromStream</code> and <code>writeToStream</code> for streams, 
 
 <span class="k">case</span> <span class="k">class</span> <span class="t">Recipe</span>(dish: <span class="t">String</span>, ingredients: <span class="t">Map</span>[<span class="t">String</span>, <span class="t">BigDecimal</span>], time: <span class="t">Duration</span>)
 
-<span class="k">given</span> recipeCodec: <span class="t">JsonValueCodec</span>[<span class="t">Recipe</span>] = <span class="t">JsonCodecMaker</span>.make
+<span class="k">implicit</span> <span class="k">val</span> recipeCodec: <span class="t">JsonValueCodec</span>[<span class="t">Recipe</span>] = <span class="t">JsonCodecMaker</span>.make
 
 <span class="k">val</span> pancakes = <span class="t">Recipe</span>(<span class="s">&quot;Pancakes&quot;</span>, <span class="t">Map</span>(<span class="s">&quot;eggs&quot;</span> -&gt; <span class="n">2</span>, <span class="s">&quot;milk, l&quot;</span> -&gt; <span class="t">BigDecimal</span>(<span class="s">&quot;0.5&quot;</span>)), <span class="t">Duration</span>.ofMinutes(<span class="n">20</span>))</code></pre>
 <pre class="code"><code class="language-scala">println(writeToString(pancakes))

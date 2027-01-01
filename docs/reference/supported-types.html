@@ -204,15 +204,18 @@ println(writeToString(<span class="t">Device</span>(<span class="n">1</span>, <s
 <pre class="code"><code class="language-scala"><span class="k">enum</span> <span class="t">Color</span> <span class="k">extends</span> java.lang.<span class="t">Enum</span>[<span class="t">Color</span>]:
   <span class="k">case</span> <span class="t">Red</span>, <span class="t">Green</span>
 
-<span class="k">enum</span> <span class="t">Shape</span>:
-  <span class="k">case</span> <span class="t">Circle</span>(radius: <span class="t">Double</span>)
-  <span class="k">case</span> <span class="t">Point</span>
+<span class="k">sealed</span> <span class="k">trait</span> <span class="t">Shape</span>
+
+<span class="k">object</span> <span class="t">Shape</span> {
+  <span class="k">case</span> <span class="k">class</span> <span class="t">Circle</span>(radius: <span class="t">Double</span>) <span class="k">extends</span> <span class="t">Shape</span>
+  <span class="k">case</span> <span class="k">object</span> <span class="t">Point</span> <span class="k">extends</span> <span class="t">Shape</span>
+}
 
 println(writeToString(<span class="t">List</span>(<span class="t">Color</span>.<span class="t">Red</span>, <span class="t">Color</span>.<span class="t">Green</span>))(<span class="k">using</span> <span class="t">JsonCodecMaker</span>.make))
 <span class="c">// [&quot;Red&quot;,&quot;Green&quot;]</span>
-println(writeToString(<span class="t">List</span>(<span class="t">Shape</span>.<span class="t">Circle</span>(<span class="n">1.5</span>), <span class="t">Shape</span>.<span class="t">Point</span>))(<span class="k">using</span> <span class="t">JsonCodecMaker</span>.make))
+println(writeToString(<span class="t">List</span>[<span class="t">Shape</span>](<span class="t">Shape</span>.<span class="t">Circle</span>(<span class="n">1.5</span>), <span class="t">Shape</span>.<span class="t">Point</span>))(<span class="k">using</span> <span class="t">JsonCodecMaker</span>.make))
 <span class="c">// [{&quot;type&quot;:&quot;Circle&quot;,&quot;radius&quot;:1.5},{&quot;type&quot;:&quot;Point&quot;}]</span>
-println(writeToString(<span class="t">List</span>(<span class="t">Shape</span>.<span class="t">Circle</span>(<span class="n">1.5</span>), <span class="t">Shape</span>.<span class="t">Point</span>))(<span class="k">using</span> <span class="t">JsonCodecMaker</span>.makeWithoutDiscriminator))
+println(writeToString(<span class="t">List</span>[<span class="t">Shape</span>](<span class="t">Shape</span>.<span class="t">Circle</span>(<span class="n">1.5</span>), <span class="t">Shape</span>.<span class="t">Point</span>))(<span class="k">using</span> <span class="t">JsonCodecMaker</span>.makeWithoutDiscriminator))
 <span class="c">// [{&quot;Circle&quot;:{&quot;radius&quot;:1.5}},&quot;Point&quot;]</span></code></pre>
 <ul>
 <li>Java enums, Scala 3 enums that extend <code>java.lang.Enum</code>, and <code>scala.Enumeration</code> values are strings</li>

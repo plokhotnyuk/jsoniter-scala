@@ -126,7 +126,7 @@
 <p><code>JsonValueCodec</code> has 3 methods. This one stores a point as a JSON array:</p>
 <pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Point</span>(x: <span class="t">Double</span>, y: <span class="t">Double</span>)
 
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Point</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Point</span>] {
+<span class="k">implicit</span> <span class="k">val</span> pointCodec: <span class="t">JsonValueCodec</span>[<span class="t">Point</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Point</span>] {
   <span class="k">def</span> decodeValue(in: <span class="t">JsonReader</span>, default: <span class="t">Point</span>): <span class="t">Point</span> =
     <span class="k">if</span> (in.isNextToken(<span class="s">'['</span>)) {
       <span class="k">val</span> x = in.readDouble()
@@ -148,7 +148,7 @@
 <p>Derived codecs use implicit custom ones:</p>
 <pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Shape</span>(name: <span class="t">String</span>, points: <span class="t">List</span>[<span class="t">Point</span>])
 
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Shape</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<span class="k">implicit</span> <span class="k">val</span> shapeCodec: <span class="t">JsonValueCodec</span>[<span class="t">Shape</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
 <pre class="code"><code class="language-scala">println(writeToString(<span class="t">Shape</span>(<span class="s">&quot;line&quot;</span>, <span class="t">List</span>(<span class="t">Point</span>(<span class="n">0</span>, <span class="n">0</span>), <span class="t">Point</span>(<span class="n">1.5</span>, <span class="n">2</span>)))))
 <span class="c">// {&quot;name&quot;:&quot;line&quot;,&quot;points&quot;:[[0.0,0.0],[1.5,2.0]]}</span>
 println(readFromString[<span class="t">Shape</span>](<span class="s">&quot;&quot;&quot;{&quot;name&quot;:&quot;dot&quot;,&quot;points&quot;:[[1,2]]}&quot;&quot;&quot;</span>))
@@ -162,17 +162,18 @@ println(readFromString[<span class="t">Shape</span>](<span class="s">&quot;&quot
 <h2 id="codec-for-keys-of-maps">Codec for keys of maps</h2>
 <pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">UserId</span>(value: <span class="t">Long</span>)
 
-<span class="k">given</span> <span class="t">JsonKeyCodec</span>[<span class="t">UserId</span>] = <span class="k">new</span> <span class="t">JsonKeyCodec</span>[<span class="t">UserId</span>] {
+<span class="k">implicit</span> <span class="k">val</span> userIdKeyCodec: <span class="t">JsonKeyCodec</span>[<span class="t">UserId</span>] = <span class="k">new</span> <span class="t">JsonKeyCodec</span>[<span class="t">UserId</span>] {
   <span class="k">def</span> decodeKey(in: <span class="t">JsonReader</span>): <span class="t">UserId</span> = <span class="t">UserId</span>(in.readKeyAsLong())
 
   <span class="k">def</span> encodeKey(id: <span class="t">UserId</span>, out: <span class="t">JsonWriter</span>): <span class="t">Unit</span> = out.writeKey(id.value)
 }
 
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Map</span>[<span class="t">UserId</span>, <span class="t">String</span>]] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<span class="k">implicit</span> <span class="k">val</span> usersByIdCodec: <span class="t">JsonValueCodec</span>[<span class="t">Map</span>[<span class="t">UserId</span>, <span class="t">String</span>]] = <span class="t">JsonCodecMaker</span>.make</code></pre>
 <pre class="code"><code class="language-scala">println(writeToString(<span class="t">Map</span>(<span class="t">UserId</span>(<span class="n">1</span>) -&gt; <span class="s">&quot;John&quot;</span>)))
 <span class="c">// {&quot;1&quot;:&quot;John&quot;}</span></code></pre>
-<p><code>JsonCodec</code> combines both traits, but it can slow down programs with many threads because of
-<a href="https://bugs.openjdk.org/browse/JDK-8180450">a JDK issue</a>, so prefer separate codecs.</p>
+<p><code>JsonCodec</code> combines both traits. Prefer separate codecs for JDK 22 and for versions before 21.0.8, including JDK 11 and 17,
+where it can slow down programs with many threads because of <a href="https://bugs.openjdk.org/browse/JDK-8180450">an issue</a>, that
+is fixed in later versions.</p>
 <h2 id="values">Values</h2>
 <p>Names of methods are made from the JSON form and the type:</p>
 <table>

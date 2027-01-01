@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Derive codecs for algebraic data types - jsoniter-scala</title>
-<meta name="description" content="Serialize Scala 3 enums, and choose how JSON shows which case was used. Sealed traits with case classes and objects work in the same way.">
+<meta name="description" content="Serialize sealed traits with case classes and objects, and choose how JSON shows which case was used. Scala 3 enums work in the same way.">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../assets/style.css">
@@ -118,18 +118,21 @@
 </nav>
 <main id="content">
 <h1 id="derive-codecs-for-algebraic-data-types">Derive codecs for algebraic data types</h1>
-<p>Serialize Scala 3 enums, and choose how JSON shows which case was used. Sealed traits with case classes and objects work
+<p>Serialize sealed traits with case classes and objects, and choose how JSON shows which case was used. Scala 3 enums work
 in the same way.</p>
 <p>Dependencies are the same as in <a href="getting-started.html">Getting started</a>.</p>
 <pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
 <span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._
 
-<span class="k">enum</span> <span class="t">Payment</span>:
-  <span class="k">case</span> <span class="t">Card</span>(number: <span class="t">String</span>, months: <span class="t">Int</span> = <span class="n">1</span>)
-  <span class="k">case</span> <span class="t">Transfer</span>(iban: <span class="t">String</span>)
-  <span class="k">case</span> <span class="t">Cash</span>
+<span class="k">sealed</span> <span class="k">trait</span> <span class="t">Payment</span>
 
-<span class="k">val</span> payments = <span class="t">List</span>(<span class="t">Payment</span>.<span class="t">Card</span>(<span class="s">&quot;4111&quot;</span>), <span class="t">Payment</span>.<span class="t">Transfer</span>(<span class="s">&quot;PL61&quot;</span>), <span class="t">Payment</span>.<span class="t">Cash</span>)</code></pre>
+<span class="k">object</span> <span class="t">Payment</span> {
+  <span class="k">case</span> <span class="k">class</span> <span class="t">Card</span>(number: <span class="t">String</span>, months: <span class="t">Int</span> = <span class="n">1</span>) <span class="k">extends</span> <span class="t">Payment</span>
+  <span class="k">case</span> <span class="k">class</span> <span class="t">Transfer</span>(iban: <span class="t">String</span>) <span class="k">extends</span> <span class="t">Payment</span>
+  <span class="k">case</span> <span class="k">object</span> <span class="t">Cash</span> <span class="k">extends</span> <span class="t">Payment</span>
+}
+
+<span class="k">val</span> payments = <span class="t">List</span>[<span class="t">Payment</span>](<span class="t">Payment</span>.<span class="t">Card</span>(<span class="s">&quot;4111&quot;</span>), <span class="t">Payment</span>.<span class="t">Transfer</span>(<span class="s">&quot;PL61&quot;</span>), <span class="t">Payment</span>.<span class="t">Cash</span>)</code></pre>
 <h2 id="use-a-discriminator-field">Use a discriminator field</h2>
 <p>By default, the <code>type</code> field has the name of the case:</p>
 <pre class="code"><code class="language-scala"><span class="k">val</span> codec: <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Payment</span>]] = <span class="t">JsonCodecMaker</span>.make</code></pre>
@@ -145,20 +148,24 @@ the type is already known.</p>
   .withAdtLeafClassNameMapper(x =&gt; <span class="t">JsonCodecMaker</span>.enforce_snake_case(<span class="t">JsonCodecMaker</span>.simpleClassName(x))))</code></pre>
 <pre class="code"><code class="language-scala">println(writeToString(payments)(<span class="k">using</span> renamedCodec))
 <span class="c">// [{&quot;method&quot;:&quot;card&quot;,&quot;number&quot;:&quot;4111&quot;},{&quot;method&quot;:&quot;transfer&quot;,&quot;iban&quot;:&quot;PL61&quot;},{&quot;method&quot;:&quot;cash&quot;}]</span></code></pre>
-<p>To rename one case, use an annotation: <code>@named(&quot;wire&quot;) case Transfer(iban: String)</code>.</p>
+<p>To rename one case, use an annotation: <code>@named(&quot;wire&quot;) case class Transfer(iban: String) extends Payment</code>.</p>
 <h2 id="use-wrappers-instead">Use wrappers instead</h2>
 <p>Without a discriminator, the name is a key of a wrapper object, and cases without fields are strings:</p>
 <pre class="code"><code class="language-scala"><span class="k">val</span> wrapperCodec: <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Payment</span>]] = <span class="t">JsonCodecMaker</span>.makeWithoutDiscriminator</code></pre>
 <pre class="code"><code class="language-scala">println(writeToString(payments)(<span class="k">using</span> wrapperCodec))
 <span class="c">// [{&quot;Card&quot;:{&quot;number&quot;:&quot;4111&quot;}},{&quot;Transfer&quot;:{&quot;iban&quot;:&quot;PL61&quot;}},&quot;Cash&quot;]</span></code></pre>
-<p>It is the best form for enums that have no fields at all, because all values are strings:</p>
-<pre class="code"><code class="language-scala"><span class="k">enum</span> <span class="t">Color</span>:
-  <span class="k">case</span> <span class="t">Red</span>, <span class="t">Green</span>
+<p>It is the best form for types that have no fields at all, because all values are strings:</p>
+<pre class="code"><code class="language-scala"><span class="k">sealed</span> <span class="k">trait</span> <span class="t">Color</span>
+
+<span class="k">object</span> <span class="t">Color</span> {
+  <span class="k">case</span> <span class="k">object</span> <span class="t">Red</span> <span class="k">extends</span> <span class="t">Color</span>
+  <span class="k">case</span> <span class="k">object</span> <span class="t">Green</span> <span class="k">extends</span> <span class="t">Color</span>
+}
 
 <span class="k">val</span> colorsCodec: <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Color</span>]] = <span class="t">JsonCodecMaker</span>.makeWithoutDiscriminator</code></pre>
-<pre class="code"><code class="language-scala">println(writeToString(<span class="t">List</span>(<span class="t">Color</span>.<span class="t">Red</span>, <span class="t">Color</span>.<span class="t">Green</span>))(<span class="k">using</span> colorsCodec))
+<pre class="code"><code class="language-scala">println(writeToString(<span class="t">List</span>[<span class="t">Color</span>](<span class="t">Color</span>.<span class="t">Red</span>, <span class="t">Color</span>.<span class="t">Green</span>))(<span class="k">using</span> colorsCodec))
 <span class="c">// [&quot;Red&quot;,&quot;Green&quot;]</span></code></pre>
-<p>If you also need them as keys of maps, define <code>enum Color extends java.lang.Enum[Color]</code>. Such enums are strings with any
+<p>If you also need them as keys of maps in Scala 3, define <code>enum Color extends java.lang.Enum[Color]</code>. Such enums are strings with any
 configuration.</p>
 <h2 id="see-what-happens-with-wrong-input">See what happens with wrong input</h2>
 <pre class="code"><code class="language-scala"><span class="k">val</span> shortErrors = <span class="t">ReaderConfig</span>.withAppendHexDumpToParseException(<span class="k">false</span>)</code></pre>
@@ -173,31 +180,38 @@ configuration.</p>
 <h2 id="allow-recursive-types">Allow recursive types</h2>
 <p>Trees and similar types are rejected by the compiler until you allow them, because deeply nested input can overflow the
 stack:</p>
-<pre class="code"><code class="language-scala"><span class="k">enum</span> <span class="t">Expr</span>:
-  <span class="k">case</span> <span class="t">Num</span>(value: <span class="t">Int</span>)
-  <span class="k">case</span> <span class="t">Add</span>(left: <span class="t">Expr</span>, right: <span class="t">Expr</span>)
+<pre class="code"><code class="language-scala"><span class="k">sealed</span> <span class="k">trait</span> <span class="t">Expr</span>
+
+<span class="k">object</span> <span class="t">Expr</span> {
+  <span class="k">case</span> <span class="k">class</span> <span class="t">Num</span>(value: <span class="t">Int</span>) <span class="k">extends</span> <span class="t">Expr</span>
+  <span class="k">case</span> <span class="k">class</span> <span class="t">Add</span>(left: <span class="t">Expr</span>, right: <span class="t">Expr</span>) <span class="k">extends</span> <span class="t">Expr</span>
+}
 
 <span class="k">val</span> exprCodec: <span class="t">JsonValueCodec</span>[<span class="t">Expr</span>] = <span class="t">JsonCodecMaker</span>.make(<span class="t">CodecMakerConfig</span>.withAllowRecursiveTypes(<span class="k">true</span>))</code></pre>
-<pre class="code"><code class="language-scala">println(writeToString(<span class="t">Expr</span>.<span class="t">Add</span>(<span class="t">Expr</span>.<span class="t">Num</span>(<span class="n">1</span>), <span class="t">Expr</span>.<span class="t">Num</span>(<span class="n">2</span>)))(<span class="k">using</span> exprCodec))
+<pre class="code"><code class="language-scala">println(writeToString[<span class="t">Expr</span>](<span class="t">Expr</span>.<span class="t">Add</span>(<span class="t">Expr</span>.<span class="t">Num</span>(<span class="n">1</span>), <span class="t">Expr</span>.<span class="t">Num</span>(<span class="n">2</span>)))(<span class="k">using</span> exprCodec))
 <span class="c">// {&quot;type&quot;:&quot;Add&quot;,&quot;left&quot;:{&quot;type&quot;:&quot;Num&quot;,&quot;value&quot;:1},&quot;right&quot;:{&quot;type&quot;:&quot;Num&quot;,&quot;value&quot;:2}}</span></code></pre>
 <p>See <a href="../how-tos/adt-representations.html">how to choose a representation</a> for unknown cases, and JSON without discriminators.</p>
 <h2 id="challenge">Challenge</h2>
 <ul>
-<li><strong>Warm-up.</strong> Add <code>case Crypto(wallet: String)</code> to <code>Payment</code>, and make its type <code>&quot;to-the-moon&quot;</code> in JSON</li>
+<li><strong>Warm-up.</strong> Add <code>case class Crypto(wallet: String)</code> to <code>Payment</code>, and make its type <code>&quot;to-the-moon&quot;</code> in JSON</li>
 <li><strong>Twist.</strong> Give the same <code>@named</code> value to 2 cases. Who finds that first: you, your users, or the compiler?</li>
 <li><strong>Boss level.</strong> Turn <code>Expr</code> into a calculator: add multiplication, parse <code>(2 + 3) * 4</code> from JSON, and calculate it</li>
 </ul>
 <details>
 <summary>Show a solution of the boss level</summary>
-<pre class="code"><code class="language-scala"><span class="k">enum</span> <span class="t">Calc</span>:
-  <span class="k">case</span> <span class="t">Num</span>(value: <span class="t">Int</span>)
-  <span class="k">case</span> <span class="t">Add</span>(left: <span class="t">Calc</span>, right: <span class="t">Calc</span>)
-  <span class="k">case</span> <span class="t">Mul</span>(left: <span class="t">Calc</span>, right: <span class="t">Calc</span>)
+<pre class="code"><code class="language-scala"><span class="k">sealed</span> <span class="k">trait</span> <span class="t">Calc</span> {
+  <span class="k">def</span> result: <span class="t">Int</span> = <span class="k">this</span> <span class="k">match</span> {
+    <span class="k">case</span> <span class="t">Calc</span>.<span class="t">Num</span>(x) =&gt; x
+    <span class="k">case</span> <span class="t">Calc</span>.<span class="t">Add</span>(x, y) =&gt; x.result + y.result
+    <span class="k">case</span> <span class="t">Calc</span>.<span class="t">Mul</span>(x, y) =&gt; x.result * y.result
+  }
+}
 
-  <span class="k">def</span> result: <span class="t">Int</span> = <span class="k">this</span> <span class="k">match</span>
-    <span class="k">case</span> <span class="t">Num</span>(x) =&gt; x
-    <span class="k">case</span> <span class="t">Add</span>(x, y) =&gt; x.result + y.result
-    <span class="k">case</span> <span class="t">Mul</span>(x, y) =&gt; x.result * y.result
+<span class="k">object</span> <span class="t">Calc</span> {
+  <span class="k">case</span> <span class="k">class</span> <span class="t">Num</span>(value: <span class="t">Int</span>) <span class="k">extends</span> <span class="t">Calc</span>
+  <span class="k">case</span> <span class="k">class</span> <span class="t">Add</span>(left: <span class="t">Calc</span>, right: <span class="t">Calc</span>) <span class="k">extends</span> <span class="t">Calc</span>
+  <span class="k">case</span> <span class="k">class</span> <span class="t">Mul</span>(left: <span class="t">Calc</span>, right: <span class="t">Calc</span>) <span class="k">extends</span> <span class="t">Calc</span>
+}
 
 <span class="k">val</span> calcCodec: <span class="t">JsonValueCodec</span>[<span class="t">Calc</span>] = <span class="t">JsonCodecMaker</span>.make(<span class="t">CodecMakerConfig</span>.withAllowRecursiveTypes(<span class="k">true</span>))
 

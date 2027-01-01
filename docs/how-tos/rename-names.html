@@ -141,18 +141,21 @@
 <p>The mapper is applied to fields of nested classes too. To avoid that for one of them, define its own implicit codec.</p>
 <h2 id="rename-classes-in-the-discriminator">Rename classes in the discriminator</h2>
 <p>The mapper gets full names, so shorten them by <code>simpleClassName</code> first:</p>
-<pre class="code"><code class="language-scala"><span class="k">enum</span> <span class="t">Event</span>:
-  <span class="k">case</span> <span class="t">UserCreated</span>(id: <span class="t">Int</span>)
-  @named(<span class="s">&quot;removed&quot;</span>) <span class="k">case</span> <span class="t">UserDeleted</span>(id: <span class="t">Int</span>)
+<pre class="code"><code class="language-scala"><span class="k">sealed</span> <span class="k">trait</span> <span class="t">Event</span>
+
+<span class="k">object</span> <span class="t">Event</span> {
+  <span class="k">case</span> <span class="k">class</span> <span class="t">UserCreated</span>(id: <span class="t">Int</span>) <span class="k">extends</span> <span class="t">Event</span>
+  @named(<span class="s">&quot;removed&quot;</span>) <span class="k">case</span> <span class="k">class</span> <span class="t">UserDeleted</span>(id: <span class="t">Int</span>) <span class="k">extends</span> <span class="t">Event</span>
+}
 
 <span class="k">val</span> eventCodec: <span class="t">JsonValueCodec</span>[<span class="t">Event</span>] = <span class="t">JsonCodecMaker</span>.make(<span class="t">CodecMakerConfig</span>
   .withAdtLeafClassNameMapper(x =&gt; <span class="t">JsonCodecMaker</span>.enforce_snake_case(<span class="t">JsonCodecMaker</span>.simpleClassName(x))))</code></pre>
-<pre class="code"><code class="language-scala">println(writeToString(<span class="t">Event</span>.<span class="t">UserCreated</span>(<span class="n">1</span>))(<span class="k">using</span> eventCodec))
+<pre class="code"><code class="language-scala">println(writeToString[<span class="t">Event</span>](<span class="t">Event</span>.<span class="t">UserCreated</span>(<span class="n">1</span>))(<span class="k">using</span> eventCodec))
 <span class="c">// {&quot;type&quot;:&quot;user_created&quot;,&quot;id&quot;:1}</span>
-println(writeToString(<span class="t">Event</span>.<span class="t">UserDeleted</span>(<span class="n">1</span>))(<span class="k">using</span> eventCodec))
+println(writeToString[<span class="t">Event</span>](<span class="t">Event</span>.<span class="t">UserDeleted</span>(<span class="n">1</span>))(<span class="k">using</span> eventCodec))
 <span class="c">// {&quot;type&quot;:&quot;removed&quot;,&quot;id&quot;:1}</span></code></pre>
 <h2 id="rename-values-of-enums">Rename values of enums</h2>
-<p>Enums that are strings in JSON have their own mapper:</p>
+<p>Java enums, and Scala 3 enums that extend <code>java.lang.Enum</code>, are strings in JSON, and have their own mapper:</p>
 <pre class="code"><code class="language-scala"><span class="k">enum</span> <span class="t">Level</span> <span class="k">extends</span> java.lang.<span class="t">Enum</span>[<span class="t">Level</span>]:
   <span class="k">case</span> <span class="t">High</span>, <span class="t">Low</span>
 

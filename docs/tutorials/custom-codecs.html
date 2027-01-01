@@ -129,7 +129,7 @@ for most cases. Dependencies are the same as in <a href="getting-started.html">G
 <p>By default, an array of bytes is a JSON array of numbers. A Base64 string is shorter:</p>
 <pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Attachment</span>(name: <span class="t">String</span>, content: <span class="t">Array</span>[<span class="t">Byte</span>])
 
-<span class="k">given</span> base64Codec: <span class="t">JsonValueCodec</span>[<span class="t">Array</span>[<span class="t">Byte</span>]] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Array</span>[<span class="t">Byte</span>]] {
+<span class="k">implicit</span> <span class="k">val</span> base64Codec: <span class="t">JsonValueCodec</span>[<span class="t">Array</span>[<span class="t">Byte</span>]] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Array</span>[<span class="t">Byte</span>]] {
   <span class="k">def</span> decodeValue(in: <span class="t">JsonReader</span>, default: <span class="t">Array</span>[<span class="t">Byte</span>]): <span class="t">Array</span>[<span class="t">Byte</span>] = in.readBase64AsBytes(default)
 
   <span class="k">def</span> encodeValue(x: <span class="t">Array</span>[<span class="t">Byte</span>], out: <span class="t">JsonWriter</span>): <span class="t">Unit</span> = out.writeBase64Val(x, doPadding = <span class="k">true</span>)
@@ -137,7 +137,7 @@ for most cases. Dependencies are the same as in <a href="getting-started.html">G
   <span class="k">def</span> nullValue: <span class="t">Array</span>[<span class="t">Byte</span>] = <span class="k">null</span>
 }
 
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Attachment</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<span class="k">implicit</span> <span class="k">val</span> attachmentCodec: <span class="t">JsonValueCodec</span>[<span class="t">Attachment</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
 <pre class="code"><code class="language-scala">println(writeToString(<span class="t">Attachment</span>(<span class="s">&quot;hi.txt&quot;</span>, <span class="s">&quot;Hello&quot;</span>.getBytes)))
 <span class="c">// {&quot;name&quot;:&quot;hi.txt&quot;,&quot;content&quot;:&quot;SGVsbG8=&quot;}</span></code></pre>
 <ul>
@@ -149,32 +149,33 @@ collections and options, because it's used when their fields are missing</li>
 <p>Derived codecs find <code>base64Codec</code> in the scope by its type.</p>
 <h2 id="choose-by-the-next-token">Choose by the next token</h2>
 <p>A field can be a number or a string. Look at the first byte, return it back, and read the value:</p>
-<pre class="code"><code class="language-scala"><span class="k">type</span> <span class="t">Id</span> = <span class="t">Int</span> | <span class="t">String</span>
+<pre class="code"><code class="language-scala"><span class="k">type</span> <span class="t">Id</span> = <span class="t">Either</span>[<span class="t">Int</span>, <span class="t">String</span>]
 
-<span class="k">given</span> idCodec: <span class="t">JsonValueCodec</span>[<span class="t">Id</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Id</span>] {
+<span class="k">implicit</span> <span class="k">val</span> idCodec: <span class="t">JsonValueCodec</span>[<span class="t">Id</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Id</span>] {
   <span class="k">def</span> decodeValue(in: <span class="t">JsonReader</span>, default: <span class="t">Id</span>): <span class="t">Id</span> = {
     <span class="k">val</span> isString = in.isNextToken(<span class="s">'&quot;'</span>)
     in.rollbackToken()
-    <span class="k">if</span> (isString) in.readString(<span class="k">null</span>)
-    <span class="k">else</span> in.readInt()
+    <span class="k">if</span> (isString) <span class="t">Right</span>(in.readString(<span class="k">null</span>))
+    <span class="k">else</span> <span class="t">Left</span>(in.readInt())
   }
 
   <span class="k">def</span> encodeValue(x: <span class="t">Id</span>, out: <span class="t">JsonWriter</span>): <span class="t">Unit</span> = x <span class="k">match</span> {
-    <span class="k">case</span> s: <span class="t">String</span> =&gt; out.writeVal(s)
-    <span class="k">case</span> i: <span class="t">Int</span> =&gt; out.writeVal(i)
+    <span class="k">case</span> <span class="t">Left</span>(i) =&gt; out.writeVal(i)
+    <span class="k">case</span> <span class="t">Right</span>(s) =&gt; out.writeVal(s)
   }
 
   <span class="k">def</span> nullValue: <span class="t">Id</span> = <span class="k">null</span>
 }
 
-<span class="k">given</span> idsCodec: <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Id</span>]] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<span class="k">implicit</span> <span class="k">val</span> idsCodec: <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Id</span>]] = <span class="t">JsonCodecMaker</span>.make</code></pre>
 <pre class="code"><code class="language-scala">println(readFromString[<span class="t">List</span>[<span class="t">Id</span>]](<span class="s">&quot;&quot;&quot;[1,&quot;two&quot;]&quot;&quot;&quot;</span>))
-<span class="c">// List(1, two)</span></code></pre>
+<span class="c">// List(Left(1), Right(two))</span></code></pre>
+<p>In Scala 3 <a href="../how-tos/unions-and-refined-types.html">union types</a> like <code>Int | String</code> work too.</p>
 <h2 id="validate-values">Validate values</h2>
 <p>Report your own errors by <code>decodeError</code>, it adds the position:</p>
 <pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Percent</span>(value: <span class="t">Int</span>)
 
-<span class="k">given</span> percentCodec: <span class="t">JsonValueCodec</span>[<span class="t">Percent</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Percent</span>] {
+<span class="k">implicit</span> <span class="k">val</span> percentCodec: <span class="t">JsonValueCodec</span>[<span class="t">Percent</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Percent</span>] {
   <span class="k">def</span> decodeValue(in: <span class="t">JsonReader</span>, default: <span class="t">Percent</span>): <span class="t">Percent</span> = {
     <span class="k">val</span> x = in.readInt()
     <span class="k">if</span> (x &lt; <span class="n">0</span> || x &gt; <span class="n">100</span>) in.decodeError(<span class="s">&quot;expected percent from 0 to 100&quot;</span>)
@@ -206,8 +207,9 @@ has a codec:</p>
 
 <span class="k">case</span> <span class="k">class</span> <span class="t">Message</span>(to: <span class="t">List</span>[<span class="t">String</span>])
 
-<span class="k">given</span> messageCodec: <span class="t">JsonValueCodec</span>[<span class="t">Message</span>] = {
-  <span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">String</span>]] = oneOrMany(<span class="t">JsonCodecMaker</span>.make, <span class="t">JsonCodecMaker</span>.make[<span class="t">List</span>[<span class="t">String</span>]])
+<span class="k">implicit</span> <span class="k">val</span> messageCodec: <span class="t">JsonValueCodec</span>[<span class="t">Message</span>] = {
+  <span class="k">implicit</span> <span class="k">val</span> stringsCodec: <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">String</span>]] =
+    oneOrMany(<span class="t">JsonCodecMaker</span>.make, <span class="t">JsonCodecMaker</span>.make[<span class="t">List</span>[<span class="t">String</span>]])
   <span class="t">JsonCodecMaker</span>.make
 }</code></pre>
 <pre class="code"><code class="language-scala">println(readFromString[<span class="t">Message</span>](<span class="s">&quot;&quot;&quot;{&quot;to&quot;:&quot;ann&quot;}&quot;&quot;&quot;</span>))
@@ -218,7 +220,7 @@ println(readFromString[<span class="t">Message</span>](<span class="s">&quot;&qu
 <p>Keys of JSON objects are strings, so types like tuples need a rule how to write them. <code>JsonKeyCodec</code> defines it:</p>
 <pre class="code"><code class="language-scala"><span class="k">type</span> <span class="t">Cell</span> = (<span class="t">Int</span>, <span class="t">Int</span>)
 
-<span class="k">given</span> cellCodec: <span class="t">JsonKeyCodec</span>[<span class="t">Cell</span>] = <span class="k">new</span> <span class="t">JsonKeyCodec</span>[<span class="t">Cell</span>] {
+<span class="k">implicit</span> <span class="k">val</span> cellCodec: <span class="t">JsonKeyCodec</span>[<span class="t">Cell</span>] = <span class="k">new</span> <span class="t">JsonKeyCodec</span>[<span class="t">Cell</span>] {
   <span class="k">def</span> decodeKey(in: <span class="t">JsonReader</span>): <span class="t">Cell</span> = in.readKeyAsString() <span class="k">match</span> {
     <span class="k">case</span> s<span class="s">&quot;$x:$y&quot;</span> =&gt; (toInt(in, x), toInt(in, y))
     <span class="k">case</span> _ =&gt; in.decodeError(<span class="s">&quot;expected 'x:y' key&quot;</span>)
@@ -229,7 +231,7 @@ println(readFromString[<span class="t">Message</span>](<span class="s">&quot;&qu
   <span class="k">private</span> <span class="k">def</span> toInt(in: <span class="t">JsonReader</span>, s: <span class="t">String</span>): <span class="t">Int</span> = s.toIntOption.getOrElse(in.decodeError(<span class="s">&quot;expected 'x:y' key&quot;</span>))
 }
 
-<span class="k">given</span> boardCodec: <span class="t">JsonValueCodec</span>[<span class="t">Map</span>[<span class="t">Cell</span>, <span class="t">String</span>]] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<span class="k">implicit</span> <span class="k">val</span> boardCodec: <span class="t">JsonValueCodec</span>[<span class="t">Map</span>[<span class="t">Cell</span>, <span class="t">String</span>]] = <span class="t">JsonCodecMaker</span>.make</code></pre>
 <pre class="code"><code class="language-scala">println(writeToString(<span class="t">Map</span>((<span class="n">1</span>, <span class="n">2</span>) -&gt; <span class="s">&quot;X&quot;</span>, (<span class="n">0</span>, <span class="n">0</span>) -&gt; <span class="s">&quot;O&quot;</span>)))
 <span class="c">// {&quot;1:2&quot;:&quot;X&quot;,&quot;0:0&quot;:&quot;O&quot;}</span>
 println(readFromString[<span class="t">Map</span>[<span class="t">Cell</span>, <span class="t">String</span>]](<span class="s">&quot;&quot;&quot;{&quot;5:7&quot;:&quot;X&quot;}&quot;&quot;&quot;</span>))
@@ -250,7 +252,7 @@ JavaScript. It should read both forms. Then compare it with
 <summary>Show a solution of the boss level</summary>
 <pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Square</span>(file: <span class="t">Char</span>, rank: <span class="t">Int</span>)
 
-<span class="k">given</span> squareCodec: <span class="t">JsonKeyCodec</span>[<span class="t">Square</span>] = <span class="k">new</span> <span class="t">JsonKeyCodec</span>[<span class="t">Square</span>] {
+<span class="k">implicit</span> <span class="k">val</span> squareCodec: <span class="t">JsonKeyCodec</span>[<span class="t">Square</span>] = <span class="k">new</span> <span class="t">JsonKeyCodec</span>[<span class="t">Square</span>] {
   <span class="k">def</span> decodeKey(in: <span class="t">JsonReader</span>): <span class="t">Square</span> = {
     <span class="k">val</span> s = in.readKeyAsString()
     <span class="k">if</span> (s.length != <span class="n">2</span> || s(<span class="n">0</span>) &lt; <span class="s">'a'</span> || s(<span class="n">0</span>) &gt; <span class="s">'h'</span> || s(<span class="n">1</span>) &lt; <span class="s">'1'</span> || s(<span class="n">1</span>) &gt; <span class="s">'8'</span>) in.decodeError(<span class="s">&quot;expected a square from a1 to h8&quot;</span>)
@@ -260,7 +262,7 @@ JavaScript. It should read both forms. Then compare it with
   <span class="k">def</span> encodeKey(x: <span class="t">Square</span>, out: <span class="t">JsonWriter</span>): <span class="t">Unit</span> = out.writeKey(s<span class="s">&quot;${x.file}${x.rank}&quot;</span>)
 }
 
-<span class="k">given</span> chessCodec: <span class="t">JsonValueCodec</span>[<span class="t">Map</span>[<span class="t">Square</span>, <span class="t">String</span>]] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<span class="k">implicit</span> <span class="k">val</span> chessCodec: <span class="t">JsonValueCodec</span>[<span class="t">Map</span>[<span class="t">Square</span>, <span class="t">String</span>]] = <span class="t">JsonCodecMaker</span>.make</code></pre>
 <pre class="code"><code class="language-scala">println(writeToString(<span class="t">Map</span>(<span class="t">Square</span>(<span class="s">'e'</span>, <span class="n">1</span>) -&gt; <span class="s">&quot;♔&quot;</span>, <span class="t">Square</span>(<span class="s">'d'</span>, <span class="n">8</span>) -&gt; <span class="s">&quot;♛&quot;</span>)))
 <span class="c">// {&quot;e1&quot;:&quot;♔&quot;,&quot;d8&quot;:&quot;♛&quot;}</span></code></pre>
 <pre class="code"><code class="language-scala">readFromString[<span class="t">Map</span>[<span class="t">Square</span>, <span class="t">String</span>]](<span class="s">&quot;&quot;&quot;{&quot;z9&quot;:&quot;♞&quot;}&quot;&quot;&quot;</span>, shortErrors)

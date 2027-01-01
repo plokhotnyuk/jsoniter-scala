@@ -128,7 +128,7 @@
   comment: <span class="t">Option</span>[<span class="t">String</span>] = <span class="t">None</span>
 )
 
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Order</span>] = <span class="t">JsonCodecMaker</span>.make(<span class="t">CodecMakerConfig</span>
+<span class="k">implicit</span> <span class="k">val</span> orderCodec: <span class="t">JsonValueCodec</span>[<span class="t">Order</span>] = <span class="t">JsonCodecMaker</span>.make(<span class="t">CodecMakerConfig</span>
   .withFieldNameMapper(<span class="t">JsonCodecMaker</span>.enforce_snake_case)
   .withTransientDefault(<span class="k">false</span>)
   .withTransientNone(<span class="k">false</span>))</code></pre>
@@ -193,7 +193,7 @@ is written only when both <code>transientDefault</code> and <code>transientEmpty
 </thead>
 <tbody>
 <tr><td><code>skipUnexpectedFields</code></td><td data-label="Default"><code>true</code></td><td>Skips unknown fields. When <code>false</code>, they are errors</td></tr>
-<tr><td><code>checkFieldDuplication</code></td><td data-label="Default"><code>true</code></td><td>Rejects duplicated fields. When <code>false</code>, the last value wins, and codecs are smaller and faster</td></tr>
+<tr><td><code>checkFieldDuplication</code></td><td data-label="Default"><code>true</code></td><td>Rejects duplicated fields. When <code>false</code>, the last value wins, and keys aren't checked</td></tr>
 <tr><td><code>requireCollectionFields</code></td><td data-label="Default"><code>false</code></td><td>Missing collections are errors. Needs <code>transientEmpty</code> to be <code>false</code></td></tr>
 <tr><td><code>requireDefaultFields</code></td><td data-label="Default"><code>false</code></td><td>Missing fields with default values are errors, except collections and options. Needs <code>transientDefault</code> to be <code>false</code></td></tr>
 <tr><td><code>useDefaultForNullOrEmpty</code></td><td data-label="Default"><code>true</code></td><td><code>null</code> options, and <code>null</code> or empty collections, are parsed to default values of their fields. When <code>false</code>, only missing fields are</td></tr>

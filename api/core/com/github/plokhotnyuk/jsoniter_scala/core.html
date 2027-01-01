@@ -66,11 +66,9 @@
             <div class="cover">
              <div class="doc">
               <p>A codec for both JSON values and JSON keys of type <code>A</code>.</p>
-              <p>BEWARE: <code>JsonCodec[A]</code> can hit a JDK scalability bottleneck of type checks for classes with multiple interfaces, so use it sparingly. For details see:</p>
+              <p>Prefer separate codecs for JDK 22 and for versions before 21.0.8, including all updates of JDK 11 and 17. Type checks of classes with multiple interfaces don't scale there when many threads check the same class for different interfaces. It is <a href="https://bugs.openjdk.org/browse/JDK-8180450">fixed</a> in JDK 21.0.8 and 23 for x86-64 and AArch64, and in JDK 24 for other CPUs. For details see:</p>
               <ul>
                <li><a href="https://www.youtube.com/watch?v=PxcO3WHqmng">https://www.youtube.com/watch?v=PxcO3WHqmng</a></li>
-               <li><a href="https://bugs.openjdk.org/browse/JDK-8180450">https://bugs.openjdk.org/browse/JDK-8180450</a></li>
-               <li><a href="https://github.com/netty/netty/search?q=JDK-8180450&amp;type=issues">https://github.com/netty/netty/search?q=JDK-8180450&amp;amp;type=issues</a></li>
                <li><a href="https://redhatperf.github.io/post/type-check-scalability-issue">https://redhatperf.github.io/post/type-check-scalability-issue</a></li>
                <li><a href="https://netflixtechblog.com/seeing-through-hardware-counters-a-journey-to-threefold-performance-increase-2721924a2822">https://netflixtechblog.com/seeing-through-hardware-counters-a-journey-to-threefold-performance-increase-2721924a2822</a></li>
               </ul>

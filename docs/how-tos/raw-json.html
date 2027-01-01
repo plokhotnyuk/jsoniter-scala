@@ -126,7 +126,7 @@
   <span class="k">override</span> <span class="k">def</span> toString: <span class="t">String</span> = <span class="k">new</span> <span class="t">String</span>(bytes, <span class="s">&quot;UTF-8&quot;</span>)
 }
 
-<span class="k">given</span> rawCodec: <span class="t">JsonValueCodec</span>[<span class="t">RawJson</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">RawJson</span>] {
+<span class="k">implicit</span> <span class="k">val</span> rawCodec: <span class="t">JsonValueCodec</span>[<span class="t">RawJson</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">RawJson</span>] {
   <span class="k">def</span> decodeValue(in: <span class="t">JsonReader</span>, default: <span class="t">RawJson</span>): <span class="t">RawJson</span> = <span class="k">new</span> <span class="t">RawJson</span>(in.readRawValAsBytes())
 
   <span class="k">def</span> encodeValue(x: <span class="t">RawJson</span>, out: <span class="t">JsonWriter</span>): <span class="t">Unit</span> = out.writeRawVal(x.bytes)
@@ -136,7 +136,7 @@
 
 <span class="k">case</span> <span class="k">class</span> <span class="t">Webhook</span>(id: <span class="t">Int</span>, payload: <span class="t">RawJson</span>)
 
-<span class="k">given</span> webhookCodec: <span class="t">JsonValueCodec</span>[<span class="t">Webhook</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<span class="k">implicit</span> <span class="k">val</span> webhookCodec: <span class="t">JsonValueCodec</span>[<span class="t">Webhook</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
 <pre class="code"><code class="language-scala">println(readFromString[<span class="t">Webhook</span>](<span class="s">&quot;&quot;&quot;{&quot;id&quot;:1,&quot;payload&quot;:{&quot;a&quot;:[1, 2]}}&quot;&quot;&quot;</span>))
 <span class="c">// Webhook(1,{&quot;a&quot;:[1, 2]})</span>
 println(writeToString(<span class="t">Webhook</span>(<span class="n">2</span>, <span class="k">new</span> <span class="t">RawJson</span>(<span class="s">&quot;[true]&quot;</span>.getBytes))))
@@ -148,7 +148,7 @@ of <code>null</code>.</p>
 <p>Parse fields that you know, and hold others to not lose them:</p>
 <pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Claims</span>(sub: <span class="t">String</span>, other: <span class="t">Map</span>[<span class="t">String</span>, <span class="t">RawJson</span>])
 
-<span class="k">given</span> claimsCodec: <span class="t">JsonValueCodec</span>[<span class="t">Claims</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Claims</span>] {
+<span class="k">implicit</span> <span class="k">val</span> claimsCodec: <span class="t">JsonValueCodec</span>[<span class="t">Claims</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Claims</span>] {
   <span class="k">def</span> decodeValue(in: <span class="t">JsonReader</span>, default: <span class="t">Claims</span>): <span class="t">Claims</span> =
     <span class="k">if</span> (in.isNextToken(<span class="s">'{'</span>)) {
       <span class="k">var</span> sub: <span class="t">String</span> = <span class="k">null</span>
@@ -191,7 +191,7 @@ of <code>null</code>.</p>
 current reader:</p>
 <pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Order</span>(id: <span class="t">Int</span>)
 
-<span class="k">def</span> inString[<span class="t">A</span>](<span class="k">using</span> codec: <span class="t">JsonValueCodec</span>[<span class="t">A</span>]): <span class="t">JsonValueCodec</span>[<span class="t">A</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">A</span>] {
+<span class="k">def</span> inString[<span class="t">A</span>](codec: <span class="t">JsonValueCodec</span>[<span class="t">A</span>]): <span class="t">JsonValueCodec</span>[<span class="t">A</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">A</span>] {
   <span class="k">def</span> decodeValue(in: <span class="t">JsonReader</span>, default: <span class="t">A</span>): <span class="t">A</span> = readFromStringReentrant(in.readString(<span class="k">null</span>))(<span class="k">using</span> codec)
 
   <span class="k">def</span> encodeValue(x: <span class="t">A</span>, out: <span class="t">JsonWriter</span>): <span class="t">Unit</span> = out.writeVal(writeToStringReentrant(x)(<span class="k">using</span> codec))
@@ -201,8 +201,8 @@ current reader:</p>
 
 <span class="k">case</span> <span class="k">class</span> <span class="t">Envelope</span>(topic: <span class="t">String</span>, body: <span class="t">Order</span>)
 
-<span class="k">given</span> envelopeCodec: <span class="t">JsonValueCodec</span>[<span class="t">Envelope</span>] = {
-  <span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Order</span>] = inString(<span class="k">using</span> <span class="t">JsonCodecMaker</span>.make)
+<span class="k">implicit</span> <span class="k">val</span> envelopeCodec: <span class="t">JsonValueCodec</span>[<span class="t">Envelope</span>] = {
+  <span class="k">implicit</span> <span class="k">val</span> orderCodec: <span class="t">JsonValueCodec</span>[<span class="t">Order</span>] = inString(<span class="t">JsonCodecMaker</span>.make[<span class="t">Order</span>])
   <span class="t">JsonCodecMaker</span>.make
 }</code></pre>
 <pre class="code"><code class="language-scala">println(writeToString(<span class="t">Envelope</span>(<span class="s">&quot;orders&quot;</span>, <span class="t">Order</span>(<span class="n">1</span>))))

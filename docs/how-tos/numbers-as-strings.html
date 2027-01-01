@@ -134,7 +134,7 @@
 </table>
 <pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Coin</span>(@stringified id: <span class="t">Long</span>, price: <span class="t">BigDecimal</span>)
 
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Coin</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<span class="k">implicit</span> <span class="k">val</span> coinCodec: <span class="t">JsonValueCodec</span>[<span class="t">Coin</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
 <pre class="code"><code class="language-scala">println(writeToString(<span class="t">Coin</span>(<span class="n">1</span>, <span class="n">0.5</span>)))
 <span class="c">// {&quot;id&quot;:&quot;1&quot;,&quot;price&quot;:0.5}</span></code></pre>
 <h2 id="accept-both-forms">Accept both forms</h2>
@@ -163,7 +163,7 @@ slower.</p>
 }
 
 <span class="k">val</span> longsCodec: <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Long</span>]] = {
-  <span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Long</span>] = longCodec
+  <span class="k">implicit</span> <span class="k">val</span> implicitLongCodec: <span class="t">JsonValueCodec</span>[<span class="t">Long</span>] = longCodec
   <span class="t">JsonCodecMaker</span>.make
 }</code></pre>
 <pre class="code"><code class="language-scala">println(writeToString(<span class="t">List</span>(<span class="n">1L</span>, <span class="n">9007199254740993L</span>))(<span class="k">using</span> longsCodec))
@@ -174,7 +174,7 @@ println(readFromString(<span class="s">&quot;&quot;&quot;[&quot;1&quot;,2]&quot;
 <p>A field can be a number in one message, and a string in another. When you only store it, convert the number:</p>
 <pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Tag</span>(value: <span class="t">String</span>)
 
-<span class="k">given</span> tagCodec: <span class="t">JsonValueCodec</span>[<span class="t">Tag</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Tag</span>] {
+<span class="k">implicit</span> <span class="k">val</span> tagCodec: <span class="t">JsonValueCodec</span>[<span class="t">Tag</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Tag</span>] {
   <span class="k">def</span> decodeValue(in: <span class="t">JsonReader</span>, default: <span class="t">Tag</span>): <span class="t">Tag</span> = {
     <span class="k">val</span> isString = in.isNextToken(<span class="s">'&quot;'</span>)
     in.rollbackToken()
@@ -189,7 +189,7 @@ println(readFromString(<span class="s">&quot;&quot;&quot;[&quot;1&quot;,2]&quot;
   <span class="k">def</span> nullValue: <span class="t">Tag</span> = <span class="k">null</span>
 }
 
-<span class="k">given</span> tagsCodec: <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Tag</span>]] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<span class="k">implicit</span> <span class="k">val</span> tagsCodec: <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Tag</span>]] = <span class="t">JsonCodecMaker</span>.make</code></pre>
 <pre class="code"><code class="language-scala">println(readFromString[<span class="t">List</span>[<span class="t">Tag</span>]](<span class="s">&quot;&quot;&quot;[&quot;a&quot;,10.50]&quot;&quot;&quot;</span>))
 <span class="c">// List(Tag(a), Tag(10.50))</span></code></pre>
 

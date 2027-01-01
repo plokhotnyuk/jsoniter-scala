@@ -162,7 +162,7 @@
 <span class="c">// | 00000020 | 22 3a 22 31 30 30 30 31 22 7d                   | &quot;:&quot;10001&quot;}       |</span>
 <span class="c">// +----------+-------------------------------------------------+------------------+</span></code></pre>
 <h2 id="share-a-configuration">Share a configuration</h2>
-<p>Options are evaluated by the compiler, so keep shared ones in an <code>inline def</code>:</p>
+<p>Options are evaluated by the compiler, so keep shared ones in an <code>inline def</code> of Scala 3:</p>
 <pre class="code"><code class="language-scala"><span class="k">object</span> <span class="t">Partner</span> {
   <span class="k">inline</span> <span class="k">def</span> config: <span class="t">CodecMakerConfig</span> = <span class="t">CodecMakerConfig</span>
     .withFieldNameMapper(<span class="t">JsonCodecMaker</span>.enforce_snake_case)
@@ -177,13 +177,13 @@
 <p>Annotations have priority over the configuration:</p>
 <pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Invoice</span>(@named(<span class="s">&quot;ID&quot;</span>) @stringified invoiceId: <span class="t">Long</span>, @transient draft: <span class="t">Boolean</span> = <span class="k">false</span>)
 
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Invoice</span>] = <span class="t">JsonCodecMaker</span>.make(<span class="t">Partner</span>.config)</code></pre>
+<span class="k">implicit</span> <span class="k">val</span> invoiceCodec: <span class="t">JsonValueCodec</span>[<span class="t">Invoice</span>] = <span class="t">JsonCodecMaker</span>.make(<span class="t">Partner</span>.config)</code></pre>
 <pre class="code"><code class="language-scala">println(writeToString(<span class="t">Invoice</span>(<span class="n">1</span>, draft = <span class="k">true</span>)))
 <span class="c">// {&quot;ID&quot;:&quot;1&quot;}</span></code></pre>
 <h2 id="override-it-for-one-type">Override it for one type</h2>
 <p>An implicit codec from the scope is used instead of deriving a new one. Here <code>Address</code> keeps its original names:</p>
 <pre class="code"><code class="language-scala"><span class="k">val</span> mixedCodec: <span class="t">JsonValueCodec</span>[<span class="t">Customer</span>] = {
-  <span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Address</span>] = <span class="t">JsonCodecMaker</span>.make
+  <span class="k">implicit</span> <span class="k">val</span> addressCodec: <span class="t">JsonValueCodec</span>[<span class="t">Address</span>] = <span class="t">JsonCodecMaker</span>.make
   <span class="t">JsonCodecMaker</span>.make(<span class="t">Partner</span>.config)
 }</code></pre>
 <pre class="code"><code class="language-scala">println(writeToString(customer)(<span class="k">using</span> mixedCodec))

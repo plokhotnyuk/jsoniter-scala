@@ -125,7 +125,7 @@
 <p>They are derived, and other values are errors:</p>
 <pre class="code"><code class="language-scala"><span class="k">type</span> <span class="t">Side</span> = <span class="s">&quot;buy&quot;</span> | <span class="s">&quot;sell&quot;</span>
 
-<span class="k">given</span> sidesCodec: <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Side</span>]] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<span class="k">implicit</span> <span class="k">val</span> sidesCodec: <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Side</span>]] = <span class="t">JsonCodecMaker</span>.make</code></pre>
 <pre class="code"><code class="language-scala">readFromString[<span class="t">List</span>[<span class="t">Side</span>]](<span class="s">&quot;&quot;&quot;[&quot;buy&quot;,&quot;hold&quot;]&quot;&quot;&quot;</span>, shortErrors)
 <span class="c">// JsonReaderException: illegal enum value &quot;hold&quot;, offset: 0x0000000c</span></code></pre>
 <h2 id="unions-of-different-types">Unions of different types</h2>
@@ -137,7 +137,7 @@ enum</li>
 </ul>
 <pre class="code"><code class="language-scala"><span class="k">type</span> <span class="t">Number</span> = <span class="t">Long</span> | <span class="t">BigDecimal</span>
 
-<span class="k">given</span> numberCodec: <span class="t">JsonValueCodec</span>[<span class="t">Number</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Number</span>] {
+<span class="k">implicit</span> <span class="k">val</span> numberCodec: <span class="t">JsonValueCodec</span>[<span class="t">Number</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Number</span>] {
   <span class="k">def</span> decodeValue(in: <span class="t">JsonReader</span>, default: <span class="t">Number</span>): <span class="t">Number</span> = {
     in.setMark()
     <span class="k">try</span> {
@@ -159,7 +159,7 @@ enum</li>
   <span class="k">def</span> nullValue: <span class="t">Number</span> = <span class="n">0L</span>
 }
 
-<span class="k">given</span> numbersCodec: <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Number</span>]] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<span class="k">implicit</span> <span class="k">val</span> numbersCodec: <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Number</span>]] = <span class="t">JsonCodecMaker</span>.make</code></pre>
 <pre class="code"><code class="language-scala">println(readFromString[<span class="t">List</span>[<span class="t">Number</span>]](<span class="s">&quot;[1,1.5]&quot;</span>))
 <span class="c">// List(1, 1.5)</span></code></pre>
 <p>An exception is slower than parsing of a number, so try the most frequent type first.</p>
@@ -176,7 +176,7 @@ enum</li>
     <span class="k">def</span> nullValue: <span class="t">B</span> = <span class="k">null</span>.asInstanceOf[<span class="t">B</span>]
   }
 
-<span class="k">given</span> uriCodec: <span class="t">JsonValueCodec</span>[java.net.<span class="t">URI</span>] = convert(<span class="t">JsonCodecMaker</span>.make[<span class="t">String</span>]) { s =&gt;
+<span class="k">implicit</span> <span class="k">val</span> uriCodec: <span class="t">JsonValueCodec</span>[java.net.<span class="t">URI</span>] = convert(<span class="t">JsonCodecMaker</span>.make[<span class="t">String</span>]) { s =&gt;
   <span class="k">try</span> <span class="t">Right</span>(java.net.<span class="t">URI</span>.create(s))
   <span class="k">catch</span> { <span class="k">case</span> _: <span class="t">IllegalArgumentException</span> =&gt; <span class="t">Left</span>(<span class="s">&quot;illegal URI&quot;</span>) }
 }(_.toString)</code></pre>
@@ -193,7 +193,7 @@ enum</li>
   <span class="k">object</span> <span class="t">Port</span> {
     <span class="k">def</span> from(x: <span class="t">Int</span>): <span class="t">Either</span>[<span class="t">String</span>, <span class="t">Port</span>] = <span class="k">if</span> (x &gt; <span class="n">0</span> &amp;&amp; x &lt; <span class="n">65536</span>) <span class="t">Right</span>(x) <span class="k">else</span> <span class="t">Left</span>(<span class="s">&quot;illegal port&quot;</span>)
 
-    <span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Port</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Port</span>] {
+    <span class="k">implicit</span> <span class="k">val</span> portCodec: <span class="t">JsonValueCodec</span>[<span class="t">Port</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Port</span>] {
       <span class="k">def</span> decodeValue(in: <span class="t">JsonReader</span>, default: <span class="t">Port</span>): <span class="t">Port</span> = from(in.readInt()).fold(in.decodeError, identity)
 
       <span class="k">def</span> encodeValue(x: <span class="t">Port</span>, out: <span class="t">JsonWriter</span>): <span class="t">Unit</span> = out.writeVal(x)
@@ -205,7 +205,7 @@ enum</li>
 
 <span class="k">case</span> <span class="k">class</span> <span class="t">Server</span>(host: <span class="t">String</span>, port: <span class="t">Types</span>.<span class="t">Port</span>)
 
-<span class="k">given</span> serverCodec: <span class="t">JsonValueCodec</span>[<span class="t">Server</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<span class="k">implicit</span> <span class="k">val</span> serverCodec: <span class="t">JsonValueCodec</span>[<span class="t">Server</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
 <pre class="code"><code class="language-scala">readFromString[<span class="t">Server</span>](<span class="s">&quot;&quot;&quot;{&quot;host&quot;:&quot;localhost&quot;,&quot;port&quot;:70000}&quot;&quot;&quot;</span>, shortErrors)
 <span class="c">// JsonReaderException: illegal port, offset: 0x0000001f</span></code></pre>
 <p>Derive codecs of classes with such fields <a href="../project/known-issues.html#codecs-of-opaque-types-arent-used-in-their-scope">outside of that object</a>.</p>

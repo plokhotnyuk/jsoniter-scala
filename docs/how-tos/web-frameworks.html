@@ -142,8 +142,8 @@
 
 <span class="k">case</span> <span class="k">class</span> <span class="t">Response</span>(greeting: <span class="t">String</span>)
 
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Request</span>] = <span class="t">JsonCodecMaker</span>.make
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Response</span>] = <span class="t">JsonCodecMaker</span>.make
+<span class="k">implicit</span> <span class="k">val</span> requestCodec: <span class="t">JsonValueCodec</span>[<span class="t">Request</span>] = <span class="t">JsonCodecMaker</span>.make
+<span class="k">implicit</span> <span class="k">val</span> responseCodec: <span class="t">JsonValueCodec</span>[<span class="t">Response</span>] = <span class="t">JsonCodecMaker</span>.make
 
 <span class="k">val</span> config = <span class="t">ReaderConfig</span>.withAppendHexDumpToParseException(<span class="k">false</span>)
 

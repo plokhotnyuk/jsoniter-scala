@@ -132,13 +132,16 @@
 <tr><td><code>@transient</code></td><td>Skips the field in both directions. It must have a default value</td></tr>
 </tbody>
 </table>
-<pre class="code"><code class="language-scala"><span class="k">enum</span> <span class="t">Event</span>:
-  @named(<span class="s">&quot;user.login&quot;</span>) <span class="k">case</span> <span class="t">Login</span>(
+<pre class="code"><code class="language-scala"><span class="k">sealed</span> <span class="k">trait</span> <span class="t">Event</span>
+
+<span class="k">object</span> <span class="t">Event</span> {
+  @named(<span class="s">&quot;user.login&quot;</span>) <span class="k">case</span> <span class="k">class</span> <span class="t">Login</span>(
     @named(<span class="s">&quot;user_id&quot;</span>) @stringified id: <span class="t">Long</span>,
     @transient session: <span class="t">String</span> = <span class="s">&quot;&quot;</span>
-  )
+  ) <span class="k">extends</span> <span class="t">Event</span>
+}
 
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Event</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<span class="k">implicit</span> <span class="k">val</span> eventCodec: <span class="t">JsonValueCodec</span>[<span class="t">Event</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
 <pre class="code"><code class="language-scala">println(writeToString[<span class="t">Event</span>](<span class="t">Event</span>.<span class="t">Login</span>(<span class="n">9007199254740993L</span>, <span class="s">&quot;secret&quot;</span>)))
 <span class="c">// {&quot;type&quot;:&quot;user.login&quot;,&quot;user_id&quot;:&quot;9007199254740993&quot;}</span>
 println(readFromString[<span class="t">Event</span>](<span class="s">&quot;&quot;&quot;{&quot;type&quot;:&quot;user.login&quot;,&quot;user_id&quot;:&quot;1&quot;}&quot;&quot;&quot;</span>))

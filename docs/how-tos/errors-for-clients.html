@@ -125,7 +125,7 @@
 
 <span class="k">case</span> <span class="k">class</span> <span class="t">User</span>(name: <span class="t">String</span>, address: <span class="t">Address</span>)
 
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">User</span>] = <span class="t">JsonCodecMaker</span>.make
+<span class="k">implicit</span> <span class="k">val</span> userCodec: <span class="t">JsonValueCodec</span>[<span class="t">User</span>] = <span class="t">JsonCodecMaker</span>.make
 
 <span class="k">val</span> config = <span class="t">ReaderConfig</span>.withAppendHexDumpToParseException(<span class="k">false</span>)</code></pre>
 <h2 id="return-the-reason-and-offset">Return the reason and offset</h2>
@@ -158,9 +158,10 @@ hand:</p>
 valid messages. When clients need that, parse the same body again by circe, only after an error:</p>
 <pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.circe.<span class="t">JsoniterScalaCodec</span>._
 <span class="k">import</span> io.circe._
+<span class="k">import</span> io.circe.generic.semiauto._
 
-<span class="k">given</span> <span class="t">Decoder</span>[<span class="t">Address</span>] = <span class="t">Decoder</span>.derived
-<span class="k">given</span> <span class="t">Decoder</span>[<span class="t">User</span>] = <span class="t">Decoder</span>.derived
+<span class="k">implicit</span> <span class="k">val</span> addressDecoder: <span class="t">Decoder</span>[<span class="t">Address</span>] = deriveDecoder
+<span class="k">implicit</span> <span class="k">val</span> userDecoder: <span class="t">Decoder</span>[<span class="t">User</span>] = deriveDecoder
 
 <span class="k">def</span> illegalFields(body: <span class="t">Array</span>[<span class="t">Byte</span>]): <span class="t">List</span>[<span class="t">String</span>] =
   <span class="k">try</span> {

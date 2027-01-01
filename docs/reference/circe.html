@@ -131,9 +131,12 @@ libraryDependencies += <span class="s">&quot;com.github.plokhotnyuk.jsoniter-sca
 <pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.circe.<span class="t">JsoniterScalaCodec</span>._
 <span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
 <span class="k">import</span> io.circe._
+<span class="k">import</span> io.circe.generic.semiauto._
 <span class="k">import</span> io.circe.syntax._
 
-<span class="k">case</span> <span class="k">class</span> <span class="t">Device</span>(id: <span class="t">Int</span>, model: <span class="t">String</span>, note: <span class="t">Option</span>[<span class="t">String</span>] = <span class="t">None</span>) <span class="k">derives</span> <span class="t">Codec</span>.<span class="t">AsObject</span></code></pre>
+<span class="k">case</span> <span class="k">class</span> <span class="t">Device</span>(id: <span class="t">Int</span>, model: <span class="t">String</span>, note: <span class="t">Option</span>[<span class="t">String</span>] = <span class="t">None</span>)
+
+<span class="k">implicit</span> <span class="k">val</span> deviceCodec: <span class="t">Codec</span>[<span class="t">Device</span>] = deriveCodec</code></pre>
 <h2 id="replace-the-parser-and-printer">Replace the parser and printer</h2>
 <table>
 <thead>
@@ -187,7 +190,7 @@ println(writeToString(<span class="t">Device</span>(<span class="n">1</span>, <s
 
 <span class="k">case</span> <span class="k">class</span> <span class="t">Event</span>(id: <span class="t">Long</span>, payload: <span class="t">Json</span>)
 
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Event</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<span class="k">implicit</span> <span class="k">val</span> eventCodec: <span class="t">JsonValueCodec</span>[<span class="t">Event</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
 <pre class="code"><code class="language-scala">println(readFromString[<span class="t">Event</span>](<span class="s">&quot;&quot;&quot;{&quot;id&quot;:1,&quot;payload&quot;:{&quot;tags&quot;:[&quot;a&quot;,&quot;b&quot;]}}&quot;&quot;&quot;</span>))
 <span class="c">// Event(1,{</span>
 <span class="c">//   &quot;tags&quot; : [</span>
@@ -202,10 +205,13 @@ because already derived ones aren't changed:</p>
 <span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.circe.<span class="t">JsoniterScalaCodec</span>._
 <span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
 <span class="k">import</span> io.circe._
+<span class="k">import</span> io.circe.generic.semiauto._
 <span class="k">import</span> io.circe.syntax._
 <span class="k">import</span> java.time._
 
-<span class="k">case</span> <span class="k">class</span> <span class="t">Payment</span>(id: <span class="t">Long</span>, amount: <span class="t">BigDecimal</span>, date: <span class="t">LocalDate</span>) <span class="k">derives</span> <span class="t">Codec</span>.<span class="t">AsObject</span></code></pre>
+<span class="k">case</span> <span class="k">class</span> <span class="t">Payment</span>(id: <span class="t">Long</span>, amount: <span class="t">BigDecimal</span>, date: <span class="t">LocalDate</span>)
+
+<span class="k">implicit</span> <span class="k">val</span> paymentCodec: <span class="t">Codec</span>[<span class="t">Payment</span>] = deriveCodec</code></pre>
 <pre class="code"><code class="language-scala">println(writeToString(<span class="t">Payment</span>(<span class="n">1</span>, <span class="t">BigDecimal</span>(<span class="s">&quot;19.99&quot;</span>), <span class="t">LocalDate</span>.of(<span class="n">2026</span>, <span class="n">12</span>, <span class="n">31</span>)).asJson))
 <span class="c">// {&quot;id&quot;:1,&quot;amount&quot;:19.99,&quot;date&quot;:&quot;2026-12-31&quot;}</span>
 println(readFromString[<span class="t">Json</span>](<span class="s">&quot;&quot;&quot;{&quot;id&quot;:1,&quot;amount&quot;:19.99,&quot;date&quot;:&quot;2026-12-31&quot;}&quot;&quot;&quot;</span>).as[<span class="t">Payment</span>])

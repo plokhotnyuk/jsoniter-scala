@@ -139,7 +139,7 @@
 <tr><td><code>maxCharBufSize</code></td><td data-label="Default">4194304</td><td>Maximum size of that buffer, so also of parsed strings, up to 2147483645</td></tr>
 </tbody>
 </table>
-<pre class="code"><code class="language-scala"><span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Int</span>]] = <span class="t">JsonCodecMaker</span>.make
+<pre class="code"><code class="language-scala"><span class="k">implicit</span> <span class="k">val</span> intsCodec: <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Int</span>]] = <span class="t">JsonCodecMaker</span>.make
 
 <span class="k">val</span> shortErrors = <span class="t">ReaderConfig</span>.withAppendHexDumpToParseException(<span class="k">false</span>)</code></pre>
 <pre class="code"><code class="language-scala">readFromString[<span class="t">List</span>[<span class="t">Int</span>]](<span class="s">&quot;[1,2,x]&quot;</span>, shortErrors)

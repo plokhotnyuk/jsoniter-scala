@@ -144,9 +144,12 @@
 </tbody>
 </table>
 <h2 id="compare-results">Compare results</h2>
-<pre class="code"><code class="language-scala"><span class="k">enum</span> <span class="t">Status</span>:
-  <span class="k">case</span> <span class="t">Active</span>
-  <span class="k">case</span> <span class="t">Blocked</span>(untilYear: <span class="t">Int</span>)
+<pre class="code"><code class="language-scala"><span class="k">sealed</span> <span class="k">trait</span> <span class="t">Status</span>
+
+<span class="k">object</span> <span class="t">Status</span> {
+  <span class="k">case</span> <span class="k">object</span> <span class="t">Active</span> <span class="k">extends</span> <span class="t">Status</span>
+  <span class="k">case</span> <span class="k">class</span> <span class="t">Blocked</span>(untilYear: <span class="t">Int</span>) <span class="k">extends</span> <span class="t">Status</span>
+}
 
 <span class="k">case</span> <span class="k">class</span> <span class="t">Account</span>(userId: <span class="t">Int</span>, status: <span class="t">Status</span>, tags: <span class="t">List</span>[<span class="t">String</span>] = <span class="t">Nil</span>, note: <span class="t">Option</span>[<span class="t">String</span>] = <span class="t">None</span>)
 

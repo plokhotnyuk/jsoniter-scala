@@ -126,7 +126,7 @@
 
 <span class="k">case</span> <span class="k">class</span> <span class="t">Banner</span>(id: <span class="t">Opt</span>[<span class="t">String</span>] = <span class="t">Opt</span>.empty, w: <span class="t">Opt</span>[<span class="t">Int</span>] = <span class="t">Opt</span>.empty, h: <span class="t">Opt</span>[<span class="t">Int</span>] = <span class="t">Opt</span>.empty)
 
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Banner</span>] = <span class="t">JsonCodecMaker</span>.make
+<span class="k">implicit</span> <span class="k">val</span> bannerCodec: <span class="t">JsonValueCodec</span>[<span class="t">Banner</span>] = <span class="t">JsonCodecMaker</span>.make
 
 <span class="k">def</span> area(x: <span class="t">Banner</span>): <span class="t">Int</span> = x.w.getOrElse(<span class="n">0</span>) * x.h.getOrElse(<span class="n">0</span>)</code></pre>
 <pre class="code"><code class="language-scala">println(area(readFromString[<span class="t">Banner</span>](<span class="s">&quot;&quot;&quot;{&quot;w&quot;:300,&quot;h&quot;:250}&quot;&quot;&quot;</span>)))

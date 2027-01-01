@@ -137,7 +137,7 @@ unknown length use <a href="../reference/security.html#limit-the-length-of-input
 <span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._</code></pre>
 <pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Vote</span>(user: <span class="t">String</span>, choices: <span class="t">Set</span>[<span class="t">Int</span>])
 
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Vote</span>] = <span class="t">JsonCodecMaker</span>.make(<span class="t">CodecMakerConfig</span>
+<span class="k">implicit</span> <span class="k">val</span> voteCodec: <span class="t">JsonValueCodec</span>[<span class="t">Vote</span>] = <span class="t">JsonCodecMaker</span>.make(<span class="t">CodecMakerConfig</span>
   .withSetMaxInsertNumber(<span class="n">10</span>)
   .withSkipUnexpectedFields(<span class="k">false</span>))
 

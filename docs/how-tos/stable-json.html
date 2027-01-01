@@ -128,7 +128,7 @@ derived without tricks, and refactoring of the model is safe.</p>
 <h2 id="test-both-directions">Test both directions</h2>
 <pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Order</span>(id: <span class="t">Int</span>, items: <span class="t">List</span>[<span class="t">String</span>] = <span class="t">Nil</span>, note: <span class="t">Option</span>[<span class="t">String</span>] = <span class="t">None</span>)
 
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Order</span>] = <span class="t">JsonCodecMaker</span>.make
+<span class="k">implicit</span> <span class="k">val</span> orderCodec: <span class="t">JsonValueCodec</span>[<span class="t">Order</span>] = <span class="t">JsonCodecMaker</span>.make
 
 <span class="k">def</span> check(x: <span class="t">Order</span>, json: <span class="t">String</span>): <span class="t">Unit</span> = {
   assert(writeToString(x) == json)

@@ -147,7 +147,7 @@ your case to it.</p>
 
 <span class="k">case</span> <span class="k">class</span> <span class="t">Device</span>(id: <span class="t">Int</span>, model: <span class="t">Option</span>[<span class="t">String</span>])
 
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Device</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<span class="k">implicit</span> <span class="k">val</span> deviceCodec: <span class="t">JsonValueCodec</span>[<span class="t">Device</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
 <pre class="code"><code class="language-scala">println(readFromString[<span class="t">Device</span>](<span class="s">&quot;&quot;&quot;{&quot;id&quot;:1,&quot;model&quot;:null}&quot;&quot;&quot;</span>))
 <span class="c">// Device(1,None)</span></code></pre>
 <p>Add to it:</p>

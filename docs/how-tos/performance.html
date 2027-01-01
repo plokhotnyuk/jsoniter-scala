@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Squeeze more performance - jsoniter-scala</title>
-<meta name="description" content="Defaults are fast already. Measure before and after each step, on your messages.">
+<meta name="description" content="Defaults are fast already. Measure on your messages before and after each step. The first 2 sections are about data, so they help with other JSON libraries too. The next ones are about jsoniter-scala.">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../assets/style.css">
@@ -118,43 +118,173 @@
 </nav>
 <main id="content">
 <h1 id="squeeze-more-performance">Squeeze more performance</h1>
-<p>Defaults are fast already. Measure before and after each step, on your messages.</p>
+<p>Defaults are fast already. <a href="run-benchmarks.html">Measure</a> on your messages before and after each step. The first
+2 sections are about data, so they help with other JSON libraries too. The next ones are about jsoniter-scala.</p>
 <pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
-<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._</code></pre>
-<h2 id="use-bytes">Use bytes</h2>
+<span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._
+<span class="k">import</span> java.time.<span class="t">Instant</span></code></pre>
+<h2 id="make-messages-shorter">Make messages shorter</h2>
+<p>Each byte costs time on both sides. Here is the same trade before and after:</p>
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Trade</span>(instrumentId: <span class="t">Long</span>, executedAt: <span class="t">Instant</span>, currency: <span class="t">String</span>, isAggressor: <span class="t">Boolean</span>)
+
+<span class="k">case</span> <span class="k">class</span> <span class="t">ShortTrade</span>(
+  @named(<span class="s">&quot;i&quot;</span>) instrumentId: <span class="t">Long</span>,
+  @named(<span class="s">&quot;t&quot;</span>) executedAt: <span class="t">Long</span>, <span class="c">// in milliseconds</span>
+  @named(<span class="s">&quot;c&quot;</span>) currency: <span class="t">String</span> = <span class="s">&quot;USD&quot;</span>,
+  @named(<span class="s">&quot;a&quot;</span>) isAggressor: <span class="t">Boolean</span> = <span class="k">false</span>
+)
+
+<span class="k">implicit</span> <span class="k">val</span> tradeCodec: <span class="t">JsonValueCodec</span>[<span class="t">Trade</span>] = <span class="t">JsonCodecMaker</span>.make
+<span class="k">implicit</span> <span class="k">val</span> shortTradeCodec: <span class="t">JsonValueCodec</span>[<span class="t">ShortTrade</span>] = <span class="t">JsonCodecMaker</span>.make
+
+<span class="k">val</span> time = <span class="t">Instant</span>.parse(<span class="s">&quot;2026-12-31T12:30:45.123Z&quot;</span>)</code></pre>
+<pre class="code"><code class="language-scala">println(writeToString(<span class="t">Trade</span>(<span class="n">42</span>, time, <span class="s">&quot;USD&quot;</span>, <span class="k">false</span>)))
+<span class="c">// {&quot;instrumentId&quot;:42,&quot;executedAt&quot;:&quot;2026-12-31T12:30:45.123Z&quot;,&quot;currency&quot;:&quot;USD&quot;,&quot;isAggressor&quot;:false}</span>
+println(writeToString(<span class="t">ShortTrade</span>(<span class="n">42</span>, time.toEpochMilli)))
+<span class="c">// {&quot;i&quot;:42,&quot;t&quot;:1798720245123}</span></code></pre>
+<ul>
+<li><strong>Short keys</strong> by <code>@named</code>: names in Scala stay readable. Compression hides most of the difference in traffic, but long
+keys still should be parsed and compressed</li>
+<li><strong>Default values</strong> for the most frequent cases: they aren't written. Both sides should know them, and changing them
+changes the meaning of stored messages</li>
+<li><strong>Numbers for time</strong>: <a href="timestamps.html#milliseconds">milliseconds</a> instead of ISO-8601 strings</li>
+<li><strong>Base64</strong> <a href="binary-data.html">for bytes</a> instead of arrays of numbers</li>
+<li><strong>Rounded numbers</strong>: <code>0.1 + 0.2</code> is written as <code>0.30000000000000004</code>. <a href="replace-double.html">Decimal64</a> has no such tails</li>
+<li><strong>Tuples for tiny objects</strong>: <code>(Double, Double)</code> is written as <code>[49.84,24.03]</code>. New elements break old readers, so use
+them for things that don't change, like coordinates</li>
+</ul>
+<p>For long lists of records write columns instead of rows. Keys are written once, and no object is created for each record:</p>
+<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Candle</span>(time: <span class="t">Long</span>, price: <span class="t">Double</span>)
+
+<span class="k">case</span> <span class="k">class</span> <span class="t">Candles</span>(times: <span class="t">Array</span>[<span class="t">Long</span>], prices: <span class="t">Array</span>[<span class="t">Double</span>])
+
+<span class="k">implicit</span> <span class="k">val</span> rowsCodec: <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Candle</span>]] = <span class="t">JsonCodecMaker</span>.make
+<span class="k">implicit</span> <span class="k">val</span> columnsCodec: <span class="t">JsonValueCodec</span>[<span class="t">Candles</span>] = <span class="t">JsonCodecMaker</span>.make
+
+<span class="k">val</span> rows = <span class="t">List</span>.tabulate(<span class="n">1000</span>)(i =&gt; <span class="t">Candle</span>(<span class="n">1798720200000L</span> + i * <span class="n">60000</span>, <span class="n">100.5</span> + i))
+<span class="k">val</span> columns = <span class="t">Candles</span>(rows.map(_.time).toArray, rows.map(_.price).toArray)</code></pre>
+<pre class="code"><code class="language-scala">println(writeToArray(rows).length)
+<span class="c">// 37101</span>
+println(writeToArray(columns).length)
+<span class="c">// 20122</span></code></pre>
+<h2 id="do-less-work">Do less work</h2>
+<ul>
+<li>Remove fields that you don't use from classes: skipping is faster than parsing</li>
+<li>Keep a part that you only forward <a href="raw-json.html">as raw bytes</a></li>
+<li>Serialize a part that is the same in many messages once, and write its bytes by <code>writeRawVal</code></li>
+<li>Handle elements of huge arrays <a href="../tutorials/streams.html">one by one</a>, without holding all of them in memory</li>
+</ul>
+<p>To route a message, read one field and stop. The rest isn't even looked at, so it
+<a href="../reference/security.html#skipped-values-arent-validated">isn't validated</a> too:</p>
+<pre class="code"><code class="language-scala"><span class="k">val</span> typeCodec = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">String</span>] {
+  <span class="k">def</span> decodeValue(in: <span class="t">JsonReader</span>, default: <span class="t">String</span>): <span class="t">String</span> =
+    <span class="k">if</span> (in.isNextToken(<span class="s">'{'</span>) &amp;&amp; in.skipToKey(<span class="s">&quot;type&quot;</span>)) in.readString(<span class="k">null</span>)
+    <span class="k">else</span> in.decodeError(<span class="s">&quot;expected object with type&quot;</span>)
+
+  <span class="k">def</span> encodeValue(x: <span class="t">String</span>, out: <span class="t">JsonWriter</span>): <span class="t">Unit</span> = out.encodeError(<span class="s">&quot;not supported&quot;</span>)
+
+  <span class="k">def</span> nullValue: <span class="t">String</span> = <span class="k">null</span>
+}
+
+<span class="k">val</span> message = <span class="s">&quot;&quot;&quot;{&quot;id&quot;:1,&quot;type&quot;:&quot;order&quot;,&quot;items&quot;:[&quot;many&quot;,&quot;of&quot;,&quot;them&quot;]}&quot;&quot;&quot;</span>.getBytes</code></pre>
+<pre class="code"><code class="language-scala">println(readFromArray(message, <span class="t">ReaderConfig</span>.withCheckForEndOfInput(<span class="k">false</span>))(<span class="k">using</span> typeCodec))
+<span class="c">// order</span></code></pre>
+<h2 id="select-compact-types">Select compact types</h2>
+<p>Less memory means less work for the garbage collector. This is how much is allocated to parse 1000 values:</p>
+<table>
+<thead>
+<tr><th>Instead of</th><th>Allocates</th><th>Use</th><th>Allocates</th></tr>
+</thead>
+<tbody>
+<tr><td><code>List[Int]</code></td><td data-label="Allocates">40 KB</td><td data-label="Use"><code>Array[Int]</code>, <code>IArray[Int]</code>, or <code>ArraySeq[Int]</code></td><td data-label="Allocates">12 KB</td></tr>
+<tr><td><code>Set[Int]</code></td><td data-label="Allocates">151 KB</td><td data-label="Use"><code>BitSet</code></td><td data-label="Allocates">less than 1 KB</td></tr>
+<tr><td><code>Map[Long, Int]</code></td><td data-label="Allocates">254 KB</td><td data-label="Use"><code>mutable.LongMap[Int]</code></td><td data-label="Allocates">64 KB</td></tr>
+<tr><td><code>Array[BigDecimal]</code></td><td data-label="Allocates">76 KB</td><td data-label="Use"><code>Array[Decimal64]</code></td><td data-label="Allocates">24 KB</td></tr>
+<tr><td><code>Array[Option[Int]]</code></td><td data-label="Allocates">44 KB</td><td data-label="Use"><code>Array[Opt[Int]]</code></td><td data-label="Allocates">12 KB</td></tr>
+<tr><td><code>Array[String]</code> for names</td><td data-label="Allocates">60 KB</td><td data-label="Use"><code>Array[Side]</code> with an enum</td><td data-label="Allocates">12 KB</td></tr>
+<tr><td><code>Array[String]</code> for UUIDs</td><td data-label="Allocates">92 KB</td><td data-label="Use"><code>Array[UUID]</code></td><td data-label="Allocates">44 KB</td></tr>
+</tbody>
+</table>
+<ul>
+<li><code>Array</code> and <code>IArray</code> are compared by references, also in case classes. Use <code>immutable.ArraySeq</code> to compare elements</li>
+<li><a href="../tutorials/opt.html"><code>Opt</code></a> and <a href="../tutorials/decimal64.html"><code>Decimal64</code></a> are for Scala 3 only. <code>T | Null</code> is between
+<code>Opt</code> and <code>Option</code>: it boxes numbers, but has no wrapper</li>
+<li><a href="unions-and-refined-types.html#unions-of-literals">Unions of literals</a> don't allocate strings either</li>
+<li><code>BitSet</code> accepts values <a href="../reference/codec-options.html#limits-for-untrusted-input">below 1024</a> by default</li>
+<li>Use <code>java.time</code> types instead of <code>String</code> when you convert them later: they are parsed from bytes directly</li>
+<li>Use classes instead of <code>Map[String, _]</code> when keys are known</li>
+</ul>
+<h2 id="help-codecs-to-match-names">Help codecs to match names</h2>
+<ul>
+<li><strong>Define fields in the order of JSON.</strong> The codec expects the next field of the class, and compares its name with bytes of
+the key. Keys in other order are decoded and searched</li>
+<li><strong>Use ASCII names for all keys.</strong> One key with other or escaped characters turns off comparison of bytes for the whole
+class</li>
+<li><strong>Put frequent cases of enums and ADTs first.</strong> Up to 8 names with up to 64 characters in total are compared one by one,
+in the order of definition. More names are found by hash codes. Cases of ADTs are always checked one by one when they are
+written</li>
+<li><strong>Send discriminators first.</strong> <code>withRequireDiscriminatorFirst(false)</code> allows any position, but scans the object to find it</li>
+<li><strong>Write cases without fields as strings.</strong> Use <code>makeWithoutDiscriminator</code> for ADTs, or enums that extend <code>java.lang.Enum</code>:</li>
+</ul>
+<pre class="code"><code class="language-scala"><span class="k">sealed</span> <span class="k">trait</span> <span class="t">Status</span>
+
+<span class="k">object</span> <span class="t">Status</span> {
+  <span class="k">case</span> <span class="k">object</span> <span class="t">Filled</span> <span class="k">extends</span> <span class="t">Status</span> <span class="c">// the most frequent is the first</span>
+  <span class="k">case</span> <span class="k">object</span> <span class="t">Rejected</span> <span class="k">extends</span> <span class="t">Status</span>
+}</code></pre>
+<pre class="code"><code class="language-scala">println(writeToString[<span class="t">Status</span>](<span class="t">Status</span>.<span class="t">Filled</span>)(<span class="k">using</span> <span class="t">JsonCodecMaker</span>.make))
+<span class="c">// {&quot;type&quot;:&quot;Filled&quot;}</span>
+println(writeToString[<span class="t">Status</span>](<span class="t">Status</span>.<span class="t">Filled</span>)(<span class="k">using</span> <span class="t">JsonCodecMaker</span>.makeWithoutDiscriminator))
+<span class="c">// &quot;Filled&quot;</span></code></pre>
+<h2 id="select-options">Select options</h2>
+<ul>
+<li><code>withCheckFieldDuplication(false)</code> removes the check for duplicated keys. Use it for trusted input only</li>
+<li><code>withAllowStringifiedNumbers</code>, <code>withAllowDecimalNotationForIntegers</code>, and <code>makeCirceLike</code> are slower</li>
+<li><code>withIndentionStep</code> and <code>withEscapeUnicode</code> make messages longer</li>
+<li><code>withAppendHexDumpToParseException(false)</code> makes errors cheaper when they are frequent</li>
+</ul>
+<h2 id="define-only-top-level-codecs">Define only top-level codecs</h2>
+<ul>
+<li><strong>Use <code>implicit val</code></strong> for codecs of whole messages, and don't call <code>make</code> for each request. A <code>given</code> constant is a
+<code>lazy val</code> under the hood: each access checks that it is initialized, and initialization from several threads can end
+with a deadlock in complex code</li>
+<li><strong>Define codecs before their first use</strong>, and common ones above others. An <code>implicit val</code> that isn't initialized yet is
+<code>null</code>, and that leads to <code>NullPointerException</code></li>
+<li><strong>Don't define codecs for nested types</strong>, except large ones that are <a href="compilation-time.html#share-codecs-of-large-nested-types">common for many messages</a>.
+The macro generates private methods for them, that are easier to inline on all platforms, and don't box values of types
+based on primitives</li>
+<li><strong>Don't combine codecs</strong> of values and keys in <a href="../reference/reader-and-writer.html#codec-for-keys-of-maps">one <code>JsonCodec</code></a>,
+if you use JDK 22 or versions before 21.0.8. It can slow down programs with many threads there</li>
+</ul>
+<h2 id="use-bytes-and-your-own-buffers">Use bytes and your own buffers</h2>
 <p>Strings are converted to bytes and back. Use <code>readFromArray</code>, <code>readFromByteBuffer</code>, or <code>readFromStream</code>, that take what
 came from the network, and don't create a <code>String</code> between.</p>
-<h2 id="write-to-a-prepared-buffer">Write to a prepared buffer</h2>
 <p><code>writeToArray</code> allocates an array for each result. If your server gives a buffer, then write to it:</p>
-<pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Location</span>(city: <span class="t">String</span>, lat: <span class="t">Double</span>, lon: <span class="t">Double</span>)
-
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Location</span>] = <span class="t">JsonCodecMaker</span>.make
-
-<span class="k">val</span> buffer = <span class="k">new</span> <span class="t">Array</span>[<span class="t">Byte</span>](<span class="n">4096</span>)
-<span class="k">val</span> <span class="k">end</span> = writeToSubArray(<span class="t">Location</span>(<span class="s">&quot;Lviv&quot;</span>, <span class="n">49.84</span>, <span class="n">24.03</span>), buffer, <span class="n">0</span>, buffer.length)</code></pre>
+<pre class="code"><code class="language-scala"><span class="k">val</span> buffer = <span class="k">new</span> <span class="t">Array</span>[<span class="t">Byte</span>](<span class="n">4096</span>)
+<span class="k">val</span> <span class="k">end</span> = writeToSubArray(<span class="t">ShortTrade</span>(<span class="n">42</span>, time.toEpochMilli), buffer, <span class="n">0</span>, buffer.length)</code></pre>
 <pre class="code"><code class="language-scala">println(<span class="k">new</span> <span class="t">String</span>(buffer, <span class="n">0</span>, <span class="k">end</span>, <span class="s">&quot;UTF-8&quot;</span>))
-<span class="c">// {&quot;city&quot;:&quot;Lviv&quot;,&quot;lat&quot;:49.84,&quot;lon&quot;:24.03}</span></code></pre>
+<span class="c">// {&quot;i&quot;:42,&quot;t&quot;:1798720245123}</span></code></pre>
 <p>Leave <a href="../reference/routines.html#byte-buffers-and-parts-of-arrays">spare space</a> at its end.</p>
 <h2 id="set-sizes-of-internal-buffers">Set sizes of internal buffers</h2>
-<p>Each thread keeps a buffer. When a message is larger, the buffer grows, then is replaced by a new one of the preferred
-size after the call. So set the preferred size to the size of most messages:</p>
-<pre class="code"><code class="language-scala"><span class="k">val</span> writerConfig = <span class="t">WriterConfig</span>.withPreferredBufSize(<span class="n">128</span> * <span class="n">1024</span>)</code></pre>
-<p>It takes that memory for each thread that writes JSON.</p>
-<h2 id="select-fast-types">Select fast types</h2>
+<p>Each thread keeps its buffers. When a message is larger, the buffer grows by copying, then is replaced by a new one of the
+preferred size after the call. So set preferred sizes to fit most messages:</p>
+<pre class="code"><code class="language-scala"><span class="k">val</span> writerConfig = <span class="t">WriterConfig</span>.withPreferredBufSize(<span class="n">128</span> * <span class="n">1024</span>) <span class="c">// for messages over 32 KB</span>
+<span class="k">val</span> readerConfig = <span class="t">ReaderConfig</span>.withPreferredCharBufSize(<span class="n">32</span> * <span class="n">1024</span>) <span class="c">// for non-ASCII strings over 4096 characters</span></code></pre>
+<p>They can take that memory in each thread that uses them.</p>
+<h2 id="dont-waste-buffers-of-virtual-threads">Don't waste buffers of virtual threads</h2>
+<p>A new thread allocates about 40 KB of buffers for its first parsing, and 32 KB for its first serialization. Virtual
+threads are often created for one request, so they never reuse them. For messages of up to several kilobytes use
+<code>...Reentrant</code> versions, that allocate only what they need:</p>
+<pre class="code"><code class="language-scala"><span class="k">val</span> request = <span class="s">&quot;&quot;&quot;{&quot;i&quot;:42,&quot;t&quot;:1798720245123}&quot;&quot;&quot;</span>.getBytes
+
+<span class="k">def</span> handle(): <span class="t">Array</span>[<span class="t">Byte</span>] = writeToArrayReentrant(readFromArrayReentrant[<span class="t">ShortTrade</span>](request))</code></pre>
+<p>Or parse and serialize in a pool of platform threads. In usual threads <code>...Reentrant</code> versions are slower.</p>
+<h2 id="tune-jvm">Tune JVM</h2>
 <ul>
-<li><code>Array</code> or <code>IArray</code> instead of <code>List</code> for numbers: no boxing</li>
-<li><a href="../tutorials/opt.html"><code>Opt</code></a> instead of <code>Option</code>: no wrappers</li>
-<li><a href="../tutorials/decimal64.html"><code>Decimal64</code></a> instead of <code>BigDecimal</code></li>
-<li><code>java.time</code> types and <code>UUID</code> instead of <code>String</code>, when you convert them later: they are parsed from bytes directly</li>
-<li>Enums and <a href="unions-and-refined-types.html#unions-of-literals">unions of literals</a> instead of <code>String</code></li>
-</ul>
-<p>Remove fields that you don't use from classes: skipping is faster than parsing.</p>
-<h2 id="avoid-slow-options">Avoid slow options</h2>
-<ul>
-<li>Send discriminators first, and don't use <code>withRequireDiscriminatorFirst(false)</code></li>
-<li><code>withAllowStringifiedNumbers</code>, <code>withAllowDecimalNotationForIntegers</code>, and <code>makeCirceLike</code> are slower</li>
-<li><code>withCheckFieldDuplication(false)</code> makes parsing faster, but use it for trusted input only</li>
-<li>Indentation makes messages larger</li>
+<li>Try other JVMs. Oracle GraalVM 25 is the fastest in <a href="../../benchmarks/index.html#all-results">our benchmarks</a></li>
+<li>Split classes with more than 200 optional fields to nested ones. HotSpot never compiles methods that are larger than 8000
+bytes, so their codecs can stay interpreted, that is many times slower. If you can't change classes, then add the
+<code>-XX:-DontCompileHugeMethods</code> option</li>
 </ul>
 <h2 id="measure">Measure</h2>
 <ul>
@@ -171,11 +301,16 @@ JSON</li>
 <nav class="contents" aria-label="On this page">
 <h2>On this page</h2>
 <ul>
-<li><a href="#use-bytes">Use bytes</a></li>
-<li><a href="#write-to-a-prepared-buffer">Write to a prepared buffer</a></li>
+<li><a href="#make-messages-shorter">Make messages shorter</a></li>
+<li><a href="#do-less-work">Do less work</a></li>
+<li><a href="#select-compact-types">Select compact types</a></li>
+<li><a href="#help-codecs-to-match-names">Help codecs to match names</a></li>
+<li><a href="#select-options">Select options</a></li>
+<li><a href="#define-only-top-level-codecs">Define only top-level codecs</a></li>
+<li><a href="#use-bytes-and-your-own-buffers">Use bytes and your own buffers</a></li>
 <li><a href="#set-sizes-of-internal-buffers">Set sizes of internal buffers</a></li>
-<li><a href="#select-fast-types">Select fast types</a></li>
-<li><a href="#avoid-slow-options">Avoid slow options</a></li>
+<li><a href="#dont-waste-buffers-of-virtual-threads">Don't waste buffers of virtual threads</a></li>
+<li><a href="#tune-jvm">Tune JVM</a></li>
 <li><a href="#measure">Measure</a></li>
 </ul>
 </nav>

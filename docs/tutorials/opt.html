@@ -135,7 +135,7 @@
   note: <span class="t">Opt</span>[<span class="t">String</span>] = <span class="t">Opt</span>.empty
 )
 
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Parcel</span>] = <span class="t">JsonCodecMaker</span>.make
+<span class="k">implicit</span> <span class="k">val</span> parcelCodec: <span class="t">JsonValueCodec</span>[<span class="t">Parcel</span>] = <span class="t">JsonCodecMaker</span>.make
 
 <span class="k">val</span> parcel = readFromString[<span class="t">Parcel</span>](<span class="s">&quot;&quot;&quot;{&quot;id&quot;:&quot;a1&quot;,&quot;width&quot;:30,&quot;height&quot;:25}&quot;&quot;&quot;</span>)</code></pre>
 <pre class="code"><code class="language-scala">println(writeToString(parcel.copy(note = <span class="t">Opt</span>(<span class="s">&quot;Ring twice&quot;</span>))))
@@ -172,12 +172,12 @@ println(parcel.height.exists(_ &gt;= <span class="n">20</span>))
 <span class="c">// java.lang.IllegalArgumentException: value is reserved for Opt.empty</span>
 <span class="c">// 	at com.github.plokhotnyuk.jsoniter_scala.opt.OptImpl$.reservedValue(OptOps.scala:449)</span>
 <span class="c">// 	at com.github.plokhotnyuk.jsoniter_scala.opt.OptImpl$.checked(OptOps.scala:456)</span>
-<span class="c">// 	at repl.MdocSession$MdocApp0$.$init$$$anonfun$1(opt.md:74)</span></code></pre>
+<span class="c">// 	at repl.MdocSession$MdocApp0$.$init$$$anonfun$1(opt.md:75)</span></code></pre>
 <p>The same is for minimal values of other numbers, while <code>Boolean</code> has no reserved values.
 If all numbers are valid for you, use a union with <code>Null</code>, that boxes numbers, but doesn't wrap them:</p>
 <pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Range</span>(min: <span class="t">Int</span> | <span class="t">Null</span> = <span class="k">null</span>, max: <span class="t">Int</span> | <span class="t">Null</span> = <span class="k">null</span>)
 
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Range</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<span class="k">implicit</span> <span class="k">val</span> rangeCodec: <span class="t">JsonValueCodec</span>[<span class="t">Range</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
 <pre class="code"><code class="language-scala">println(writeToString(<span class="t">Range</span>(min = <span class="t">Int</span>.<span class="t">MinValue</span>)))
 <span class="c">// {&quot;min&quot;:-2147483648}</span></code></pre>
 <h2 id="decide-where-to-use-it">Decide where to use it</h2>

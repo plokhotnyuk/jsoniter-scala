@@ -124,7 +124,8 @@
 <h2 id="dont-generate-codecs-twice">Don't generate codecs twice</h2>
 <ul>
 <li>Derive codecs for top-level types only, nested ones are included</li>
-<li>Keep a codec in a <code>given</code> constant, and don't call <code>make</code> in methods or for each request</li>
+<li>Keep a codec in an <code>implicit val</code>, and don't call <code>make</code> in methods or for each request. A <code>given</code> constant is a
+<code>lazy val</code> under the hood, that can cause <a href="performance.html#define-only-top-level-codecs">deadlocks</a> in complex code</li>
 <li>Don't use <code>inline given</code> and <code>implicit def</code> with <code>make</code>: they
 <a href="../project/known-issues.html#methods-that-generate-codecs-duplicate-them">generate a new codec</a> for each usage</li>
 </ul>
@@ -138,12 +139,12 @@ generating the same code:</p>
 <span class="k">case</span> <span class="k">class</span> <span class="t">Company</span>(title: <span class="t">String</span>, address: <span class="t">Address</span>)
 
 <span class="k">object</span> <span class="t">Codecs</span> {
-  <span class="k">given</span> address: <span class="t">JsonValueCodec</span>[<span class="t">Address</span>] = <span class="t">JsonCodecMaker</span>.make
-  <span class="k">given</span> user: <span class="t">JsonValueCodec</span>[<span class="t">User</span>] = <span class="t">JsonCodecMaker</span>.make
-  <span class="k">given</span> company: <span class="t">JsonValueCodec</span>[<span class="t">Company</span>] = <span class="t">JsonCodecMaker</span>.make
+  <span class="k">implicit</span> <span class="k">val</span> address: <span class="t">JsonValueCodec</span>[<span class="t">Address</span>] = <span class="t">JsonCodecMaker</span>.make
+  <span class="k">implicit</span> <span class="k">val</span> user: <span class="t">JsonValueCodec</span>[<span class="t">User</span>] = <span class="t">JsonCodecMaker</span>.make
+  <span class="k">implicit</span> <span class="k">val</span> company: <span class="t">JsonValueCodec</span>[<span class="t">Company</span>] = <span class="t">JsonCodecMaker</span>.make
 }</code></pre>
-<p>The order of <code>given</code> constants isn't important. In Scala 2 define the nested codec before others, or use
-<code>implicit lazy val</code>.</p>
+<p>Define the nested codec before others. Don't do that for small classes, because code that is generated inside of one codec
+is faster.</p>
 <h2 id="forbid-hidden-derivation">Forbid hidden derivation</h2>
 <p>With <code>withDeriveNestedClasses(false)</code> the compiler requires a codec for each nested class, so nothing is generated
 unexpectedly:</p>
@@ -157,7 +158,8 @@ unexpectedly:</p>
 <code>NotImplementedError</code> when it is called:</p>
 <pre class="code"><code class="language-scala"><span class="k">val</span> readOnly: <span class="t">JsonValueCodec</span>[<span class="t">User</span>] = <span class="t">JsonCodecMaker</span>.make(<span class="t">CodecMakerConfig</span>.withDecodingOnly(<span class="k">true</span>))
 <span class="k">val</span> writeOnly: <span class="t">JsonValueCodec</span>[<span class="t">User</span>] = <span class="t">JsonCodecMaker</span>.make(<span class="t">CodecMakerConfig</span>.withEncodingOnly(<span class="k">true</span>))</code></pre>
-<p><code>withCheckFieldDuplication(false)</code> also makes code smaller, but is for trusted input only.</p>
+<p>Don't use <code>withCheckFieldDuplication(false)</code> for that. It makes codecs of numbers slightly smaller, but codecs of wide classes
+with strings and options become larger.</p>
 <h2 id="put-codecs-to-a-separate-module">Put codecs to a separate module</h2>
 <p>They are compiled again only when message classes change, not with each change of business logic.</p>
 <h2 id="look-at-the-code">Look at the code</h2>

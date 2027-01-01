@@ -125,7 +125,7 @@
 <p>It needs no custom codecs:</p>
 <pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">UserPatch</span>(name: <span class="t">Option</span>[<span class="t">String</span>] = <span class="t">None</span>, phone: <span class="t">Option</span>[<span class="t">Option</span>[<span class="t">String</span>]] = <span class="t">None</span>)
 
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">UserPatch</span>] = <span class="t">JsonCodecMaker</span>.makeWithSkipNestedOptionValues</code></pre>
+<span class="k">implicit</span> <span class="k">val</span> userPatchCodec: <span class="t">JsonValueCodec</span>[<span class="t">UserPatch</span>] = <span class="t">JsonCodecMaker</span>.makeWithSkipNestedOptionValues</code></pre>
 <pre class="code"><code class="language-scala">println(readFromString[<span class="t">UserPatch</span>](<span class="s">&quot;&quot;&quot;{&quot;name&quot;:&quot;Ann&quot;}&quot;&quot;&quot;</span>).phone)
 <span class="c">// None</span>
 println(readFromString[<span class="t">UserPatch</span>](<span class="s">&quot;&quot;&quot;{&quot;phone&quot;:null}&quot;&quot;&quot;</span>).phone)
@@ -143,10 +143,13 @@ println(writeToString(<span class="t">UserPatch</span>(phone = <span class="t">S
 <span class="c">// User(Ann,None)</span></code></pre>
 <h2 id="use-your-own-type">Use your own type</h2>
 <p>Clear names are easier to read than <code>Some(None)</code>:</p>
-<pre class="code"><code class="language-scala"><span class="k">enum</span> <span class="t">Change</span>[+<span class="t">A</span>]:
-  <span class="k">case</span> <span class="t">Keep</span>
-  <span class="k">case</span> <span class="t">Clear</span>
-  <span class="k">case</span> <span class="t">Update</span>(value: <span class="t">A</span>)
+<pre class="code"><code class="language-scala"><span class="k">sealed</span> <span class="k">trait</span> <span class="t">Change</span>[+<span class="t">A</span>]
+
+<span class="k">object</span> <span class="t">Change</span> {
+  <span class="k">case</span> <span class="k">object</span> <span class="t">Keep</span> <span class="k">extends</span> <span class="t">Change</span>[<span class="t">Nothing</span>]
+  <span class="k">case</span> <span class="k">object</span> <span class="t">Clear</span> <span class="k">extends</span> <span class="t">Change</span>[<span class="t">Nothing</span>]
+  <span class="k">case</span> <span class="k">class</span> <span class="t">Update</span>[<span class="t">A</span>](value: <span class="t">A</span>) <span class="k">extends</span> <span class="t">Change</span>[<span class="t">A</span>]
+}
 
 <span class="k">def</span> changeCodec[<span class="t">A</span>](codec: <span class="t">JsonValueCodec</span>[<span class="t">A</span>]): <span class="t">JsonValueCodec</span>[<span class="t">Change</span>[<span class="t">A</span>]] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Change</span>[<span class="t">A</span>]] {
   <span class="k">def</span> decodeValue(in: <span class="t">JsonReader</span>, default: <span class="t">Change</span>[<span class="t">A</span>]): <span class="t">Change</span>[<span class="t">A</span>] =
@@ -167,9 +170,9 @@ println(writeToString(<span class="t">UserPatch</span>(phone = <span class="t">S
 
 <span class="k">case</span> <span class="k">class</span> <span class="t">ProductPatch</span>(price: <span class="t">Change</span>[<span class="t">BigDecimal</span>] = <span class="t">Change</span>.<span class="t">Keep</span>, note: <span class="t">Change</span>[<span class="t">String</span>] = <span class="t">Change</span>.<span class="t">Keep</span>)
 
-<span class="k">given</span> productPatchCodec: <span class="t">JsonValueCodec</span>[<span class="t">ProductPatch</span>] = {
-  <span class="k">given</span> priceCodec: <span class="t">JsonValueCodec</span>[<span class="t">Change</span>[<span class="t">BigDecimal</span>]] = changeCodec(<span class="t">JsonCodecMaker</span>.make[<span class="t">BigDecimal</span>])
-  <span class="k">given</span> noteCodec: <span class="t">JsonValueCodec</span>[<span class="t">Change</span>[<span class="t">String</span>]] = changeCodec(<span class="t">JsonCodecMaker</span>.make[<span class="t">String</span>])
+<span class="k">implicit</span> <span class="k">val</span> productPatchCodec: <span class="t">JsonValueCodec</span>[<span class="t">ProductPatch</span>] = {
+  <span class="k">implicit</span> <span class="k">val</span> priceCodec: <span class="t">JsonValueCodec</span>[<span class="t">Change</span>[<span class="t">BigDecimal</span>]] = changeCodec(<span class="t">JsonCodecMaker</span>.make[<span class="t">BigDecimal</span>])
+  <span class="k">implicit</span> <span class="k">val</span> noteCodec: <span class="t">JsonValueCodec</span>[<span class="t">Change</span>[<span class="t">String</span>]] = changeCodec(<span class="t">JsonCodecMaker</span>.make[<span class="t">String</span>])
   <span class="t">JsonCodecMaker</span>.make
 }</code></pre>
 <pre class="code"><code class="language-scala">println(readFromString[<span class="t">ProductPatch</span>](<span class="s">&quot;&quot;&quot;{&quot;note&quot;:null}&quot;&quot;&quot;</span>))

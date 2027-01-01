@@ -124,9 +124,12 @@
 <pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.circe.<span class="t">JsoniterScalaCodec</span>._
 <span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
 <span class="k">import</span> io.circe._
+<span class="k">import</span> io.circe.generic.semiauto._
 <span class="k">import</span> io.circe.syntax._
 
-<span class="k">case</span> <span class="k">class</span> <span class="t">Device</span>(id: <span class="t">Int</span>, model: <span class="t">String</span>) <span class="k">derives</span> <span class="t">Codec</span>.<span class="t">AsObject</span>
+<span class="k">case</span> <span class="k">class</span> <span class="t">Device</span>(id: <span class="t">Int</span>, model: <span class="t">String</span>)
+
+<span class="k">implicit</span> <span class="k">val</span> deviceCodec: <span class="t">Codec</span>[<span class="t">Device</span>] = deriveCodec
 
 <span class="k">def</span> decode(bytes: <span class="t">Array</span>[<span class="t">Byte</span>]): <span class="t">Either</span>[<span class="t">Throwable</span>, <span class="t">Device</span>] =
   <span class="k">try</span> readFromArray[<span class="t">Json</span>](bytes).as[<span class="t">Device</span>]
@@ -149,12 +152,15 @@ println(decode(encode(<span class="t">Device</span>(<span class="n">1</span>, <s
 circe, <a href="../reference/make-methods.html#things-to-know">with few exceptions</a>:</p>
 <pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._
 
-<span class="k">enum</span> <span class="t">Event</span>:
-  <span class="k">case</span> <span class="t">Created</span>(id: <span class="t">Int</span>, note: <span class="t">Option</span>[<span class="t">String</span>])
-  <span class="k">case</span> <span class="t">Closed</span>
+<span class="k">sealed</span> <span class="k">trait</span> <span class="t">Event</span>
+
+<span class="k">object</span> <span class="t">Event</span> {
+  <span class="k">case</span> <span class="k">class</span> <span class="t">Created</span>(id: <span class="t">Int</span>, note: <span class="t">Option</span>[<span class="t">String</span>]) <span class="k">extends</span> <span class="t">Event</span>
+  <span class="k">case</span> <span class="k">object</span> <span class="t">Closed</span> <span class="k">extends</span> <span class="t">Event</span>
+}
 
 <span class="k">val</span> eventsCodec: <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Event</span>]] = <span class="t">JsonCodecMaker</span>.makeCirceLike</code></pre>
-<pre class="code"><code class="language-scala">println(writeToString(<span class="t">List</span>(<span class="t">Event</span>.<span class="t">Created</span>(<span class="n">1</span>, <span class="t">None</span>), <span class="t">Event</span>.<span class="t">Closed</span>))(<span class="k">using</span> eventsCodec))
+<pre class="code"><code class="language-scala">println(writeToString(<span class="t">List</span>[<span class="t">Event</span>](<span class="t">Event</span>.<span class="t">Created</span>(<span class="n">1</span>, <span class="t">None</span>), <span class="t">Event</span>.<span class="t">Closed</span>))(<span class="k">using</span> eventsCodec))
 <span class="c">// [{&quot;Created&quot;:{&quot;id&quot;:1,&quot;note&quot;:null}},{&quot;Closed&quot;:{}}]</span></code></pre>
 <p>Compare results with circe in tests for your messages. When clients accept shorter JSON, replace <code>makeCirceLike</code> by <code>make</code>.</p>
 <h2 id="keep-circe-where-it-is-better">Keep circe where it is better</h2>

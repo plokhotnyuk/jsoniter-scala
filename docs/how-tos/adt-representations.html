@@ -122,9 +122,12 @@
 <pre class="code"><code class="language-scala"><span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.core._
 <span class="k">import</span> com.github.plokhotnyuk.jsoniter_scala.macros._</code></pre>
 <h2 id="find-an-option">Find an option</h2>
-<pre class="code"><code class="language-scala"><span class="k">enum</span> <span class="t">Pet</span>:
-  <span class="k">case</span> <span class="t">Cat</span>(name: <span class="t">String</span>)
-  <span class="k">case</span> <span class="t">Dog</span>(name: <span class="t">String</span>)
+<pre class="code"><code class="language-scala"><span class="k">sealed</span> <span class="k">trait</span> <span class="t">Pet</span>
+
+<span class="k">object</span> <span class="t">Pet</span> {
+  <span class="k">case</span> <span class="k">class</span> <span class="t">Cat</span>(name: <span class="t">String</span>) <span class="k">extends</span> <span class="t">Pet</span>
+  <span class="k">case</span> <span class="k">class</span> <span class="t">Dog</span>(name: <span class="t">String</span>) <span class="k">extends</span> <span class="t">Pet</span>
+}
 
 <span class="k">val</span> pet: <span class="t">Pet</span> = <span class="t">Pet</span>.<span class="t">Cat</span>(<span class="s">&quot;Tom&quot;</span>)</code></pre>
 <table>
@@ -143,28 +146,34 @@
 <p>With <code>withRequireDiscriminatorFirst(false)</code> nested objects can be scanned many times, so use it only for trusted input or
 flat objects.</p>
 <h2 id="write-the-discriminator-for-a-single-case">Write the discriminator for a single case</h2>
-<p>A codec for one case doesn't write the discriminator, because the type is known. Pass the type of the enum, or turn it on:</p>
+<p>A codec for one case doesn't write the discriminator, because the type is known. Pass the type of the trait, or turn it on:</p>
 <pre class="code"><code class="language-scala"><span class="k">val</span> catCodec: <span class="t">JsonValueCodec</span>[<span class="t">Pet</span>.<span class="t">Cat</span>] = <span class="t">JsonCodecMaker</span>.make(<span class="t">CodecMakerConfig</span>.withAlwaysEmitDiscriminator(<span class="k">true</span>))</code></pre>
-<pre class="code"><code class="language-scala">println(writeToString[<span class="t">Pet</span>.<span class="t">Cat</span>](<span class="k">new</span> <span class="t">Pet</span>.<span class="t">Cat</span>(<span class="s">&quot;Tom&quot;</span>))(<span class="k">using</span> catCodec))
+<pre class="code"><code class="language-scala">println(writeToString(<span class="t">Pet</span>.<span class="t">Cat</span>(<span class="s">&quot;Tom&quot;</span>))(<span class="k">using</span> catCodec))
 <span class="c">// {&quot;type&quot;:&quot;Cat&quot;,&quot;name&quot;:&quot;Tom&quot;}</span></code></pre>
 <h2 id="get-the-discriminator-from-a-field">Get the discriminator from a field</h2>
 <p>When cases already have its value in a field, hide the field by <code>@transient</code>, and name cases by the same value:</p>
-<pre class="code"><code class="language-scala"><span class="k">enum</span> <span class="t">Command</span>(@transient <span class="k">val</span> code: <span class="t">String</span>):
-  @named(<span class="s">&quot;p&quot;</span>) <span class="k">case</span> <span class="t">Ping</span>(time: <span class="t">Long</span>) <span class="k">extends</span> <span class="t">Command</span>(<span class="s">&quot;p&quot;</span>)
-  @named(<span class="s">&quot;m&quot;</span>) <span class="k">case</span> <span class="t">Move</span>(step: <span class="t">Int</span>) <span class="k">extends</span> <span class="t">Command</span>(<span class="s">&quot;m&quot;</span>)
+<pre class="code"><code class="language-scala"><span class="k">sealed</span> <span class="k">abstract</span> <span class="k">class</span> <span class="t">Command</span>(@transient <span class="k">val</span> code: <span class="t">String</span>)
+
+<span class="k">object</span> <span class="t">Command</span> {
+  @named(<span class="s">&quot;p&quot;</span>) <span class="k">case</span> <span class="k">class</span> <span class="t">Ping</span>(time: <span class="t">Long</span>) <span class="k">extends</span> <span class="t">Command</span>(<span class="s">&quot;p&quot;</span>)
+  @named(<span class="s">&quot;m&quot;</span>) <span class="k">case</span> <span class="k">class</span> <span class="t">Move</span>(step: <span class="t">Int</span>) <span class="k">extends</span> <span class="t">Command</span>(<span class="s">&quot;m&quot;</span>)
+}
 
 <span class="k">val</span> commandCodec: <span class="t">JsonValueCodec</span>[<span class="t">Command</span>] =
   <span class="t">JsonCodecMaker</span>.make(<span class="t">CodecMakerConfig</span>.withDiscriminatorFieldName(<span class="t">Some</span>(<span class="s">&quot;t&quot;</span>)))</code></pre>
-<pre class="code"><code class="language-scala">println(writeToString(<span class="t">Command</span>.<span class="t">Ping</span>(<span class="n">1</span>))(<span class="k">using</span> commandCodec))
+<pre class="code"><code class="language-scala">println(writeToString[<span class="t">Command</span>](<span class="t">Command</span>.<span class="t">Ping</span>(<span class="n">1</span>))(<span class="k">using</span> commandCodec))
 <span class="c">// {&quot;t&quot;:&quot;p&quot;,&quot;time&quot;:1}</span></code></pre>
 <h2 id="accept-unknown-cases">Accept unknown cases</h2>
 <p>New types of events shouldn't break old clients. Look at the discriminator first, and parse only known ones:</p>
-<pre class="code"><code class="language-scala"><span class="k">enum</span> <span class="t">Event</span>:
-  <span class="k">case</span> <span class="t">Created</span>(id: <span class="t">Int</span>)
-  <span class="k">case</span> <span class="t">Deleted</span>(id: <span class="t">Int</span>)
-  <span class="k">case</span> <span class="t">Unknown</span>(kind: <span class="t">String</span>)
+<pre class="code"><code class="language-scala"><span class="k">sealed</span> <span class="k">trait</span> <span class="t">Event</span>
 
-<span class="k">given</span> eventCodec: <span class="t">JsonValueCodec</span>[<span class="t">Event</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Event</span>] {
+<span class="k">object</span> <span class="t">Event</span> {
+  <span class="k">case</span> <span class="k">class</span> <span class="t">Created</span>(id: <span class="t">Int</span>) <span class="k">extends</span> <span class="t">Event</span>
+  <span class="k">case</span> <span class="k">class</span> <span class="t">Deleted</span>(id: <span class="t">Int</span>) <span class="k">extends</span> <span class="t">Event</span>
+  <span class="k">case</span> <span class="k">class</span> <span class="t">Unknown</span>(kind: <span class="t">String</span>) <span class="k">extends</span> <span class="t">Event</span>
+}
+
+<span class="k">implicit</span> <span class="k">val</span> eventCodec: <span class="t">JsonValueCodec</span>[<span class="t">Event</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Event</span>] {
   <span class="k">private</span> <span class="k">val</span> codec: <span class="t">JsonValueCodec</span>[<span class="t">Event</span>] = <span class="t">JsonCodecMaker</span>.make
   <span class="k">private</span> <span class="k">val</span> known = <span class="t">Set</span>(<span class="s">&quot;Created&quot;</span>, <span class="s">&quot;Deleted&quot;</span>)
 
@@ -190,16 +199,19 @@ flat objects.</p>
   <span class="k">def</span> nullValue: <span class="t">Event</span> = <span class="k">null</span>
 }
 
-<span class="k">given</span> eventsCodec: <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Event</span>]] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<span class="k">implicit</span> <span class="k">val</span> eventsCodec: <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Event</span>]] = <span class="t">JsonCodecMaker</span>.make</code></pre>
 <pre class="code"><code class="language-scala">println(readFromString[<span class="t">List</span>[<span class="t">Event</span>]](<span class="s">&quot;&quot;&quot;[{&quot;type&quot;:&quot;Created&quot;,&quot;id&quot;:1},{&quot;type&quot;:&quot;Renamed&quot;,&quot;id&quot;:1,&quot;name&quot;:&quot;x&quot;}]&quot;&quot;&quot;</span>))
 <span class="c">// List(Created(1), Unknown(Renamed))</span></code></pre>
 <h2 id="work-without-any-discriminator">Work without any discriminator</h2>
 <p>Some APIs return different objects for success and failure. Select the codec by a field that only one of them has:</p>
-<pre class="code"><code class="language-scala"><span class="k">enum</span> <span class="t">Response</span>:
-  <span class="k">case</span> <span class="t">Order</span>(id: <span class="t">Long</span>, total: <span class="t">BigDecimal</span>)
-  <span class="k">case</span> <span class="t">Error</span>(status: <span class="t">String</span>, reason: <span class="t">String</span>)
+<pre class="code"><code class="language-scala"><span class="k">sealed</span> <span class="k">trait</span> <span class="t">Response</span>
 
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Response</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Response</span>] {
+<span class="k">object</span> <span class="t">Response</span> {
+  <span class="k">case</span> <span class="k">class</span> <span class="t">Order</span>(id: <span class="t">Long</span>, total: <span class="t">BigDecimal</span>) <span class="k">extends</span> <span class="t">Response</span>
+  <span class="k">case</span> <span class="k">class</span> <span class="t">Error</span>(status: <span class="t">String</span>, reason: <span class="t">String</span>) <span class="k">extends</span> <span class="t">Response</span>
+}
+
+<span class="k">implicit</span> <span class="k">val</span> responseCodec: <span class="t">JsonValueCodec</span>[<span class="t">Response</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Response</span>] {
   <span class="k">private</span> <span class="k">val</span> orderCodec: <span class="t">JsonValueCodec</span>[<span class="t">Response</span>.<span class="t">Order</span>] = <span class="t">JsonCodecMaker</span>.make
   <span class="k">private</span> <span class="k">val</span> errorCodec: <span class="t">JsonValueCodec</span>[<span class="t">Response</span>.<span class="t">Error</span>] = <span class="t">JsonCodecMaker</span>.make
 

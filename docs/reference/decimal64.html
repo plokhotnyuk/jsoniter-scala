@@ -126,7 +126,7 @@ standard, for Scala 3 only, from the <code>jsoniter-scala-decimal64</code> <a hr
 <span class="k">import</span> java.math.<span class="t">RoundingMode</span></code></pre>
 <pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Quote</span>(price: <span class="t">Decimal64</span>, quantity: <span class="t">Decimal64</span>)
 
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Quote</span>] = <span class="t">JsonCodecMaker</span>.make
+<span class="k">implicit</span> <span class="k">val</span> quoteCodec: <span class="t">JsonValueCodec</span>[<span class="t">Quote</span>] = <span class="t">JsonCodecMaker</span>.make
 
 <span class="k">val</span> quote = readFromString[<span class="t">Quote</span>](<span class="s">&quot;&quot;&quot;{&quot;price&quot;:19.99,&quot;quantity&quot;:3}&quot;&quot;&quot;</span>)</code></pre>
 <pre class="code"><code class="language-scala">println((quote.price * quote.quantity).show)

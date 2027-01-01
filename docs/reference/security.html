@@ -169,7 +169,7 @@ can silently cut numbers:</p>
   }
 }
 
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Int</span>]] = <span class="t">JsonCodecMaker</span>.make
+<span class="k">implicit</span> <span class="k">val</span> intsCodec: <span class="t">JsonValueCodec</span>[<span class="t">List</span>[<span class="t">Int</span>]] = <span class="t">JsonCodecMaker</span>.make
 
 <span class="k">val</span> in = <span class="k">new</span> <span class="t">LimitedInputStream</span>(<span class="k">new</span> <span class="t">ByteArrayInputStream</span>(<span class="s">&quot;[1,2,3,4,5]&quot;</span>.getBytes), <span class="n">10</span>)</code></pre>
 <pre class="code"><code class="language-scala"><span class="k">try</span> println(readFromStream[<span class="t">List</span>[<span class="t">Int</span>]](in))
@@ -182,7 +182,7 @@ can silently cut numbers:</p>
 accepted:</p>
 <pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">User</span>(id: <span class="t">Int</span>)
 
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">User</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<span class="k">implicit</span> <span class="k">val</span> userCodec: <span class="t">JsonValueCodec</span>[<span class="t">User</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
 <pre class="code"><code class="language-scala">println(readFromString[<span class="t">User</span>](<span class="s">&quot;{\&quot;id\&quot;:1,\&quot;unknown\&quot;:[1.2.3,}]}&quot;</span>))
 <span class="c">// User(1)</span></code></pre>
 <p>It isn't a problem when you use only parsed values. If you pass the original JSON to other systems, then reject unknown fields by

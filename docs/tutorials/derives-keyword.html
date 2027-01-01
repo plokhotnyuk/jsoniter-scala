@@ -160,7 +160,7 @@ the configuration.</p>
   <span class="k">object</span> <span class="t">Cents</span> {
     <span class="k">def</span> apply(x: <span class="t">Long</span>): <span class="t">Cents</span> = x
 
-    <span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Cents</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Cents</span>] {
+    <span class="k">implicit</span> <span class="k">val</span> centsCodec: <span class="t">JsonValueCodec</span>[<span class="t">Cents</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Cents</span>] {
       <span class="k">def</span> decodeValue(in: <span class="t">JsonReader</span>, default: <span class="t">Cents</span>): <span class="t">Cents</span> = {
         <span class="k">val</span> x = in.readBigDecimal(<span class="k">null</span>) * <span class="n">100</span>
         <span class="k">if</span> (!x.isValidLong) in.decodeError(<span class="s">&quot;expected a price in whole cents&quot;</span>)
@@ -184,14 +184,14 @@ codec of <code>Cents</code> isn't used.</p>
 <h2 id="decide-if-you-need-it">Decide if you need it</h2>
 <table>
 <thead>
-<tr><th>Difference</th><th><code>derives</code></th><th><code>given ... = JsonCodecMaker.make</code></th></tr>
+<tr><th>Difference</th><th><code>derives</code></th><th><code>implicit val ... = JsonCodecMaker.make</code></th></tr>
 </thead>
 <tbody>
-<tr><td>Place</td><td data-label="derives">Definition of the type</td><td data-label="given ... = JsonCodecMaker.make">Anywhere</td></tr>
-<tr><td>Types of other libraries</td><td data-label="derives">No</td><td data-label="given ... = JsonCodecMaker.make">Yes</td></tr>
-<tr><td>Several codecs of one type</td><td data-label="derives">No</td><td data-label="given ... = JsonCodecMaker.make">Yes</td></tr>
-<tr><td>Macros module in runtime</td><td data-label="derives">Required</td><td data-label="given ... = JsonCodecMaker.make">Not needed</td></tr>
-<tr><td>Additional cost</td><td data-label="derives">One wrapper object per codec</td><td data-label="given ... = JsonCodecMaker.make">None</td></tr>
+<tr><td>Place</td><td data-label="derives">Definition of the type</td><td data-label="implicit val ... = JsonCodecMaker.make">Anywhere</td></tr>
+<tr><td>Types of other libraries</td><td data-label="derives">No</td><td data-label="implicit val ... = JsonCodecMaker.make">Yes</td></tr>
+<tr><td>Several codecs of one type</td><td data-label="derives">No</td><td data-label="implicit val ... = JsonCodecMaker.make">Yes</td></tr>
+<tr><td>Macros module in runtime</td><td data-label="derives">Required</td><td data-label="implicit val ... = JsonCodecMaker.make">Not needed</td></tr>
+<tr><td>Additional cost</td><td data-label="derives">One wrapper object per codec</td><td data-label="implicit val ... = JsonCodecMaker.make">None</td></tr>
 </tbody>
 </table>
 <h2 id="challenge">Challenge</h2>
@@ -205,7 +205,7 @@ codec of <code>Cents</code> isn't used.</p>
 <pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Stars</span>(count: <span class="t">Int</span>)
 
 <span class="k">object</span> <span class="t">Stars</span> {
-  <span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Stars</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Stars</span>] {
+  <span class="k">implicit</span> <span class="k">val</span> starsCodec: <span class="t">JsonValueCodec</span>[<span class="t">Stars</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">Stars</span>] {
     <span class="k">def</span> decodeValue(in: <span class="t">JsonReader</span>, default: <span class="t">Stars</span>): <span class="t">Stars</span> = {
       <span class="k">val</span> s = in.readString(<span class="k">null</span>)
       <span class="k">if</span> (s.isEmpty || s.length &gt; <span class="n">5</span> || s.exists(_ != <span class="s">'★'</span>)) in.decodeError(<span class="s">&quot;expected from 1 to 5 stars&quot;</span>)

@@ -50,15 +50,12 @@ libraryDependencies ++= <span class="t">Seq</span>(
 <span class="k">case</span> <span class="k">class</span> <span class="t">Device</span>(id: <span class="t">Int</span>, model: <span class="t">String</span>)
 <span class="k">case</span> <span class="k">class</span> <span class="t">User</span>(name: <span class="t">String</span>, devices: <span class="t">Seq</span>[<span class="t">Device</span>])
 
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">User</span>] = <span class="t">JsonCodecMaker</span>.make
+<span class="k">implicit</span> <span class="k">val</span> userCodec: <span class="t">JsonValueCodec</span>[<span class="t">User</span>] = <span class="t">JsonCodecMaker</span>.make
 
 <span class="k">val</span> user = readFromString[<span class="t">User</span>](
-  <span class="s">&quot;&quot;&quot;{&quot;name&quot;:&quot;John&quot;,&quot;devices&quot;:[{&quot;id&quot;:1,&quot;model&quot;:&quot;HTC One X&quot;}]}&quot;&quot;&quot;</span>)
-<span class="c">// user: User = User(</span>
-<span class="c">//   name = &quot;John&quot;,</span>
-<span class="c">//   devices = List(Device(id = 1, model = &quot;HTC One X&quot;))</span>
-<span class="c">// )</span>
-
+  <span class="s">&quot;&quot;&quot;{&quot;name&quot;:&quot;John&quot;,&quot;devices&quot;:[{&quot;id&quot;:1,&quot;model&quot;:&quot;HTC One X&quot;}]}&quot;&quot;&quot;</span>)</code></pre>
+<pre class="code"><code class="language-scala">println(user)
+<span class="c">// User(John,List(Device(1,HTC One X)))</span>
 println(writeToString(user.copy(name = <span class="s">&quot;Jane&quot;</span>)))
 <span class="c">// {&quot;name&quot;:&quot;Jane&quot;,&quot;devices&quot;:[{&quot;id&quot;:1,&quot;model&quot;:&quot;HTC One X&quot;}]}</span></code></pre>
 </div>
@@ -121,7 +118,7 @@ code.</p>
 <div>
 <pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Transfer</span>(to: <span class="t">String</span>, amount: <span class="t">BigDecimal</span>)
 
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Transfer</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<span class="k">implicit</span> <span class="k">val</span> transferCodec: <span class="t">JsonValueCodec</span>[<span class="t">Transfer</span>] = <span class="t">JsonCodecMaker</span>.make</code></pre>
 <pre class="code dump"><code class="language-scala">readFromString[<span class="t">Transfer</span>](<span class="s">&quot;&quot;&quot;{&quot;to&quot;:&quot;Bob&quot;,&quot;amount&quot;:10,&quot;amount&quot;:9999}&quot;&quot;&quot;</span>)
 <span class="c">// JsonReaderException: duplicated field &quot;amount&quot;, offset: 0x00000020, buf:</span>
 <span class="c">// +----------+-------------------------------------------------+------------------+</span>
@@ -152,7 +149,7 @@ calculations don't allocate, and huge numbers can't slow them down. The compiler
 
 <span class="k">case</span> <span class="k">class</span> <span class="t">Order</span>(amount: <span class="t">Usd</span>, fee: <span class="t">Usd</span>)
 
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Order</span>] = <span class="t">JsonCodecMaker</span>.make
+<span class="k">implicit</span> <span class="k">val</span> orderCodec: <span class="t">JsonValueCodec</span>[<span class="t">Order</span>] = <span class="t">JsonCodecMaker</span>.make
 
 <span class="k">val</span> order = readFromString[<span class="t">Order</span>](
   <span class="s">&quot;&quot;&quot;{&quot;amount&quot;:0.1,&quot;fee&quot;:0.2}&quot;&quot;&quot;</span>)</code></pre>
@@ -172,7 +169,7 @@ are no <code>Some</code> objects: <code>Opt[Int]</code> is stored as <code>int</
   width: <span class="t">Opt</span>[<span class="t">Int</span>] = <span class="t">Opt</span>.empty,
   title: <span class="t">Opt</span>[<span class="t">String</span>] = <span class="t">Opt</span>.empty)
 
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Banner</span>] = <span class="t">JsonCodecMaker</span>.make
+<span class="k">implicit</span> <span class="k">val</span> bannerCodec: <span class="t">JsonValueCodec</span>[<span class="t">Banner</span>] = <span class="t">JsonCodecMaker</span>.make
 
 <span class="k">val</span> banner = readFromString[<span class="t">Banner</span>](
   <span class="s">&quot;&quot;&quot;{&quot;width&quot;:300}&quot;&quot;&quot;</span>)</code></pre>

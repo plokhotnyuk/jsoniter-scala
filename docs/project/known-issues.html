@@ -136,9 +136,9 @@ recursion between types that have own implicit codecs:</p>
 <span class="k">case</span> <span class="k">class</span> <span class="t">File</span>(name: <span class="t">String</span>, folder: <span class="t">Option</span>[<span class="t">Folder</span>])
 
 <span class="k">object</span> <span class="t">UnsafeCodecs</span> {
-  <span class="k">given</span> folderCodec: <span class="t">JsonValueCodec</span>[<span class="t">Folder</span>] = <span class="t">JsonCodecMaker</span>.make
+  <span class="k">implicit</span> <span class="k">val</span> folderCodec: <span class="t">JsonValueCodec</span>[<span class="t">Folder</span>] = <span class="t">JsonCodecMaker</span>.make
 
-  <span class="k">given</span> fileCodec: <span class="t">JsonValueCodec</span>[<span class="t">File</span>] = <span class="t">JsonCodecMaker</span>.make
+  <span class="k">implicit</span> <span class="k">val</span> fileCodec: <span class="t">JsonValueCodec</span>[<span class="t">File</span>] = <span class="t">JsonCodecMaker</span>.make
 }</code></pre>
 <p>Here <code>folderCodec</code> calls <code>fileCodec</code>, and <code>fileCodec</code> calls <code>folderCodec</code>. A message of 100 KB with 3000 nested folders ends with
 <code>StackOverflowError</code> on JVM with default settings.</p>
@@ -187,7 +187,7 @@ first, and parse a string only after an error and <code>in.rollbackToMark()</cod
 
 <span class="k">case</span> <span class="k">class</span> <span class="t">Item</span>(itemId: <span class="t">Int</span> = <span class="n">1</span>)
 
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Item</span>] = <span class="t">JsonCodecMaker</span>.make(<span class="t">Configs</span>.snakeCase)</code></pre>
+<span class="k">implicit</span> <span class="k">val</span> itemCodec: <span class="t">JsonValueCodec</span>[<span class="t">Item</span>] = <span class="t">JsonCodecMaker</span>.make(<span class="t">Configs</span>.snakeCase)</code></pre>
 <pre class="code"><code class="language-scala">println(writeToString(<span class="t">Item</span>()))
 <span class="c">// {&quot;item_id&quot;:1}</span></code></pre>
 <p>Move own name mappers to a separate submodule. In Scala 3 it is also required for mappers with string patterns (like
@@ -209,12 +209,12 @@ jsoniter-scala local</li>
   @named(<span class="s">&quot;8.09&quot;</span>) <span class="k">case</span> <span class="k">object</span> `<span class="n">8.09</span>` <span class="k">extends</span> <span class="t">Version</span>(<span class="s">&quot;8.09&quot;</span>)
 }
 
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Version</span>] = <span class="t">JsonCodecMaker</span>.makeWithoutDiscriminator</code></pre>
+<span class="k">implicit</span> <span class="k">val</span> versionCodec: <span class="t">JsonValueCodec</span>[<span class="t">Version</span>] = <span class="t">JsonCodecMaker</span>.makeWithoutDiscriminator</code></pre>
 <pre class="code"><code class="language-scala">println(writeToString[<span class="t">Version</span>](<span class="t">Version</span>.`<span class="n">8.10</span>`))
 <span class="c">// &quot;8.10&quot;</span></code></pre>
 <h3 id="methods-that-generate-codecs-duplicate-them">Methods that generate codecs duplicate them</h3>
 <p><code>implicit def</code> and <code>inline given</code> methods create a new codec for each usage, sometimes without a warning. Use <code>def</code>, and
-define each codec explicitly: <code>given JsonValueCodec[NodeId] = taggedCodec(...)</code>.</p>
+define each codec explicitly: <code>implicit val nodeIdCodec: JsonValueCodec[NodeId] = taggedCodec(...)</code>.</p>
 <h3 id="java-enums-on-scalajs">Java enums on Scala.js</h3>
 <p>Scala.js can't link enums compiled from Java sources, it fails with <code>Referring to non-existent class</code>. In Scala 3 define
 them for all platforms as:</p>
@@ -228,11 +228,11 @@ them for all platforms as:</p>
 <p>Modules with <code>ModuleKind.WasmModule</code> of Scala.js aren't linked for Scala 3: <code>Uses JS interop with a Wasm-without-JS module kind</code>. Use Scala 2.13, or Wasm with a JS host (<code>ModuleKind.ESModule</code>).</p>
 <h2 id="scala-3-types">Scala 3 types</h2>
 <h3 id="anonymous-codecs-of-generic-types-conflict">Anonymous codecs of generic types conflict</h3>
-<p>The compiler gives the same name to anonymous codecs of one generic type: <code>Conflicting definitions</code>. Name them:</p>
+<p>The compiler gives the same name to anonymous <code>given</code> codecs of one generic type: <code>Conflicting definitions</code>. Name them:</p>
 <pre class="code"><code class="language-scala"><span class="k">case</span> <span class="k">class</span> <span class="t">Result</span>[<span class="t">T</span>](data: <span class="t">T</span>)
 
-<span class="k">given</span> textResultCodec: <span class="t">JsonValueCodec</span>[<span class="t">Result</span>[<span class="t">String</span>]] = <span class="t">JsonCodecMaker</span>.make
-<span class="k">given</span> numberResultCodec: <span class="t">JsonValueCodec</span>[<span class="t">Result</span>[<span class="t">Int</span>]] = <span class="t">JsonCodecMaker</span>.make</code></pre>
+<span class="k">implicit</span> <span class="k">val</span> textResultCodec: <span class="t">JsonValueCodec</span>[<span class="t">Result</span>[<span class="t">String</span>]] = <span class="t">JsonCodecMaker</span>.make
+<span class="k">implicit</span> <span class="k">val</span> numberResultCodec: <span class="t">JsonValueCodec</span>[<span class="t">Result</span>[<span class="t">Int</span>]] = <span class="t">JsonCodecMaker</span>.make</code></pre>
 <h3 id="union-types">Union types</h3>
 <p>Only these unions are derived: literals of one type (<code>&quot;A&quot; | &quot;B&quot;</code>), a type with <code>Null</code> (<code>String | Null</code>), and unions
 where other types are redundant (<code>List[Int] | Seq[Int]</code>). Define
@@ -242,13 +242,13 @@ where other types are redundant (<code>List[Int] | Seq[Int]</code>). Define
 <li>Pass the type to <code>make</code>, because the compiler infers <code>LocalDate</code> instead of <code>LocalDate | Null</code> without the
 <code>-Yexplicit-nulls</code> option:</li>
 </ul>
-<pre class="code"><code class="language-scala"><span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">LocalDate</span> | <span class="t">Null</span>] = <span class="t">JsonCodecMaker</span>.make[<span class="t">LocalDate</span> | <span class="t">Null</span>]</code></pre>
+<pre class="code"><code class="language-scala"><span class="k">implicit</span> <span class="k">val</span> localDateCodec: <span class="t">JsonValueCodec</span>[<span class="t">LocalDate</span> | <span class="t">Null</span>] = <span class="t">JsonCodecMaker</span>.make[<span class="t">LocalDate</span> | <span class="t">Null</span>]</code></pre>
 <ul>
 <li>Types with several empty values, like <code>Option[T] | Null</code>, <code>Option[T | Null]</code>, or <code>Opt[Option[T]]</code>, aren't derived,
 because all of them are the same <code>null</code> in JSON. Only encoding-only codecs support them. Use only one of <code>Option[T]</code>, <code>T | Null</code>, or <code>Opt[T]</code></li>
 <li><code>null</code> is read and written without calling a custom codec of <code>T</code>, and missing fields are <code>null</code>. If that codec handles
 <code>null</code> itself, like codecs of JSON ASTs, define it for the union too:
-<code>given JsonValueCodec[Json | Null] = jsonCodec.asInstanceOf[JsonValueCodec[Json | Null]]</code></li>
+<code>implicit val nullableJsonCodec: JsonValueCodec[Json | Null] = jsonCodec.asInstanceOf[JsonValueCodec[Json | Null]]</code></li>
 <li>Custom codecs for opaque types and value classes should write their empty values not as <code>null</code>, to be distinguished in
 unions with <code>Null</code></li>
 </ul>
@@ -282,7 +282,7 @@ without a warning, when an implicit codec isn't found. Add the <code>iron-jsonit
 <span class="k">import</span> io.github.iltotore.iron.constraint.numeric.<span class="t">Positive</span>
 <span class="k">import</span> io.github.iltotore.iron.jsoniter.<span class="k">given</span></code></pre>
 <p>It has no codecs for keys of maps, so define them:</p>
-<pre class="code"><code class="language-scala"><span class="k">given</span> <span class="t">JsonKeyCodec</span>[<span class="t">Int</span> :| <span class="t">Positive</span>] = <span class="k">new</span> <span class="t">JsonKeyCodec</span>[<span class="t">Int</span> :| <span class="t">Positive</span>] {
+<pre class="code"><code class="language-scala"><span class="k">implicit</span> <span class="k">val</span> positiveKeyCodec: <span class="t">JsonKeyCodec</span>[<span class="t">Int</span> :| <span class="t">Positive</span>] = <span class="k">new</span> <span class="t">JsonKeyCodec</span>[<span class="t">Int</span> :| <span class="t">Positive</span>] {
   <span class="k">def</span> decodeKey(in: <span class="t">JsonReader</span>): <span class="t">Int</span> :| <span class="t">Positive</span> = in.readKeyAsInt().refineEither[<span class="t">Positive</span>].fold(in.decodeError, identity)
 
   <span class="k">def</span> encodeKey(x: <span class="t">Int</span> :| <span class="t">Positive</span>, out: <span class="t">JsonWriter</span>): <span class="t">Unit</span> = out.writeKey(x)

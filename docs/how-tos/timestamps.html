@@ -165,8 +165,8 @@ JSON. Choose yours, for example milliseconds:</p>
 
 <span class="k">case</span> <span class="k">class</span> <span class="t">Job</span>(name: <span class="t">String</span>, timeout: <span class="t">FiniteDuration</span>)
 
-<span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">Job</span>] = {
-  <span class="k">given</span> <span class="t">JsonValueCodec</span>[<span class="t">FiniteDuration</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">FiniteDuration</span>] {
+<span class="k">implicit</span> <span class="k">val</span> jobCodec: <span class="t">JsonValueCodec</span>[<span class="t">Job</span>] = {
+  <span class="k">implicit</span> <span class="k">val</span> durationCodec: <span class="t">JsonValueCodec</span>[<span class="t">FiniteDuration</span>] = <span class="k">new</span> <span class="t">JsonValueCodec</span>[<span class="t">FiniteDuration</span>] {
     <span class="k">def</span> decodeValue(in: <span class="t">JsonReader</span>, default: <span class="t">FiniteDuration</span>): <span class="t">FiniteDuration</span> = {
       <span class="k">val</span> x = in.readLong()
       <span class="k">if</span> (x &lt; <span class="n">0</span> || x &gt; <span class="n">9223372036854L</span>) in.decodeError(<span class="s">&quot;illegal duration&quot;</span>)
