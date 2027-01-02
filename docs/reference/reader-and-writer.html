@@ -370,7 +370,8 @@ your own array of chars.</p>
 </tbody>
 </table>
 <p><code>duplicatedKeyError</code>, <code>unexpectedKeyError</code>, and <code>enumValueError</code> accept the length of the name in the
-<a href="#names-without-allocations">buffer</a>.</p>
+<a href="#names-without-allocations">buffer</a>. Pass it only after <code>readKeyAsCharBuf</code> or <code>readStringAsCharBuf</code>, because <code>readKeyAsString</code>
+and <code>readString</code> can leave other characters there.</p>
 <h2 id="rules-for-safe-codecs">Rules for safe codecs</h2>
 <ul>
 <li>Don't call <code>readFrom...</code> and <code>writeTo...</code> in codecs, they break the current reader or writer. If you need them, use
