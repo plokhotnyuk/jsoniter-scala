@@ -95,7 +95,7 @@ scala-cli --power package --js --js-version 1.23.0 --js-mode release --js-emit-w
 node main-wasm/main.js
 ```
 
-For Node.js 22 add the `--experimental-wasm-exnref` option.
+For Node.js 22 add the `--experimental-wasm-exnref` option. Faster code for Wasm is in [separate modules](../reference/modules.md#wasm).
 
 ### GraalVM native image
 

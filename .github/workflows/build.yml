@@ -57,7 +57,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24 # tests of modules for Wasm require 22 or later
       - name: Setup Clang for Scala Native
         run: |
           sudo apt-get update

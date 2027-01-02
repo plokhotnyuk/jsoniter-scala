@@ -34,6 +34,21 @@ private[core] object PlatformAccess {
       JsStrings.fromChars(cs, from, len)
     }
 
+  // Decoding by a charset is slower than creation of strings from chars for Wasm modules without JS
+  @inline
+  def fromAsciiBytes(bs: Array[Byte], from: Int, len: Int): String =
+    LinkingInfo.linkTimeIf(LinkingInfo.moduleKind == LinkingInfo.ModuleKind.WasmModule) {
+      val cs = new Array[Char](len)
+      var i = 0
+      while (i < len) {
+        cs(i) = bs(from + i).toChar
+        i += 1
+      }
+      new String(cs, 0, len)
+    } {
+      JsStrings.fromAsciiBytes(bs, from, len)
+    }
+
   @inline
   def fromUtf8Bytes(bs: Array[Byte], from: Int, len: Int): String =
     LinkingInfo.linkTimeIf(LinkingInfo.moduleKind == LinkingInfo.ModuleKind.WasmModule) {

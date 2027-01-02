@@ -40,7 +40,8 @@ private[core] class TextDecoder(label: String, options: js.Object) extends js.Ob
 }
 
 // In Scala.js `new String(...)` appends chars one by one, so here each `String.fromCharCode` call creates a chunk of
-// up to 8 chars. Strings from 1024 chars or bytes are decoded by `TextDecoder` when it is available
+// up to 32 chars. Strings from 1024 chars or bytes, or from 768 bytes when all of them are ASCII ones, are decoded by
+// `TextDecoder` when it is available
 private[core] object JsStrings {
   // A buffer for decoded chars that is shared between calls of `fromUtf8Bytes` because JS runtimes are single-threaded
   // and the method is not reentrant. It has space for 9 chars, so a surrogate pair can be added when it holds 7 chars
@@ -84,7 +85,24 @@ private[core] object JsStrings {
       s = utf16Decoder.decode(java.util.Arrays.copyOfRange(cs, from, limit).toTypedArray) // `toTypedArray` copies whole arrays
       i = limit
     }
-    while (i + 8 <= limit) {
+    if (len >= 16) {
+      while (i + 32 <= limit) {
+        s += JsString.fromCharCode(cs(i).toInt, cs(i + 1).toInt, cs(i + 2).toInt, cs(i + 3).toInt, cs(i + 4).toInt, cs(i + 5).toInt,
+          cs(i + 6).toInt, cs(i + 7).toInt, cs(i + 8).toInt, cs(i + 9).toInt, cs(i + 10).toInt, cs(i + 11).toInt,
+          cs(i + 12).toInt, cs(i + 13).toInt, cs(i + 14).toInt, cs(i + 15).toInt, cs(i + 16).toInt,
+          cs(i + 17).toInt, cs(i + 18).toInt, cs(i + 19).toInt, cs(i + 20).toInt, cs(i + 21).toInt,
+          cs(i + 22).toInt, cs(i + 23).toInt, cs(i + 24).toInt, cs(i + 25).toInt, cs(i + 26).toInt,
+          cs(i + 27).toInt, cs(i + 28).toInt, cs(i + 29).toInt, cs(i + 30).toInt, cs(i + 31).toInt)
+        i += 32
+      }
+      if (i + 16 <= limit) {
+        s += JsString.fromCharCode(cs(i).toInt, cs(i + 1).toInt, cs(i + 2).toInt, cs(i + 3).toInt, cs(i + 4).toInt, cs(i + 5).toInt,
+          cs(i + 6).toInt, cs(i + 7).toInt, cs(i + 8).toInt, cs(i + 9).toInt, cs(i + 10).toInt, cs(i + 11).toInt,
+          cs(i + 12).toInt, cs(i + 13).toInt, cs(i + 14).toInt, cs(i + 15).toInt)
+        i += 16
+      }
+    }
+    if (i + 8 <= limit) {
       s += JsString.fromCharCode(cs(i).toInt, cs(i + 1).toInt, cs(i + 2).toInt, cs(i + 3).toInt, cs(i + 4).toInt,
         cs(i + 5).toInt, cs(i + 6).toInt, cs(i + 7).toInt)
       i += 8
@@ -104,6 +122,52 @@ private[core] object JsStrings {
     }
   }
 
+  // Creates a string from ASCII bytes without expanding them to chars, other bytes are not expected and not checked
+  def fromAsciiBytes(bs: Array[Byte], from: Int, len: Int): String = {
+    val limit = from + len
+    var s = ""
+    var i = from
+    if (len >= 768 && (utf8Decoder ne null)) {
+      s = utf8Decoder.decode(java.util.Arrays.copyOfRange(bs, from, limit).toTypedArray) // `toTypedArray` copies whole arrays
+      i = limit
+    }
+    if (len >= 16) {
+      while (i + 32 <= limit) {
+        s += JsString.fromCharCode(bs(i).toInt, bs(i + 1).toInt, bs(i + 2).toInt, bs(i + 3).toInt, bs(i + 4).toInt, bs(i + 5).toInt,
+          bs(i + 6).toInt, bs(i + 7).toInt, bs(i + 8).toInt, bs(i + 9).toInt, bs(i + 10).toInt, bs(i + 11).toInt,
+          bs(i + 12).toInt, bs(i + 13).toInt, bs(i + 14).toInt, bs(i + 15).toInt, bs(i + 16).toInt,
+          bs(i + 17).toInt, bs(i + 18).toInt, bs(i + 19).toInt, bs(i + 20).toInt, bs(i + 21).toInt,
+          bs(i + 22).toInt, bs(i + 23).toInt, bs(i + 24).toInt, bs(i + 25).toInt, bs(i + 26).toInt,
+          bs(i + 27).toInt, bs(i + 28).toInt, bs(i + 29).toInt, bs(i + 30).toInt, bs(i + 31).toInt)
+        i += 32
+      }
+      if (i + 16 <= limit) {
+        s += JsString.fromCharCode(bs(i).toInt, bs(i + 1).toInt, bs(i + 2).toInt, bs(i + 3).toInt, bs(i + 4).toInt, bs(i + 5).toInt,
+          bs(i + 6).toInt, bs(i + 7).toInt, bs(i + 8).toInt, bs(i + 9).toInt, bs(i + 10).toInt, bs(i + 11).toInt,
+          bs(i + 12).toInt, bs(i + 13).toInt, bs(i + 14).toInt, bs(i + 15).toInt)
+        i += 16
+      }
+    }
+    if (i + 8 <= limit) {
+      s += JsString.fromCharCode(bs(i).toInt, bs(i + 1).toInt, bs(i + 2).toInt, bs(i + 3).toInt, bs(i + 4).toInt,
+        bs(i + 5).toInt, bs(i + 6).toInt, bs(i + 7).toInt)
+      i += 8
+    }
+    (limit - i: @switch) match {
+      case 0 => s
+      case 1 => s + JsString.fromCharCode(bs(i).toInt)
+      case 2 => s + JsString.fromCharCode(bs(i).toInt, bs(i + 1).toInt)
+      case 3 => s + JsString.fromCharCode(bs(i).toInt, bs(i + 1).toInt, bs(i + 2).toInt)
+      case 4 => s + JsString.fromCharCode(bs(i).toInt, bs(i + 1).toInt, bs(i + 2).toInt, bs(i + 3).toInt)
+      case 5 => s + JsString.fromCharCode(bs(i).toInt, bs(i + 1).toInt, bs(i + 2).toInt, bs(i + 3).toInt,
+        bs(i + 4).toInt)
+      case 6 => s + JsString.fromCharCode(bs(i).toInt, bs(i + 1).toInt, bs(i + 2).toInt, bs(i + 3).toInt,
+        bs(i + 4).toInt, bs(i + 5).toInt)
+      case _ => s + JsString.fromCharCode(bs(i).toInt, bs(i + 1).toInt, bs(i + 2).toInt, bs(i + 3).toInt,
+        bs(i + 4).toInt, bs(i + 5).toInt, bs(i + 6).toInt)
+    }
+  }
+
   // Leading chunks of 8 ASCII bytes are converted directly, and the rest is decoded from UTF-8 inline to a buffer
   // that is converted to a string chunk when it has 8 or more chars. Malformed input (possible only for raw values) is
   // decoded starting from the first malformed sequence by `new String(...)` to get the same replacements as on JVM
@@ -118,6 +182,19 @@ private[core] object JsStrings {
       } catch {
         case _: js.JavaScriptException => () // malformed input
       }
+    }
+    while (pos + 32 <= limit && (bs(pos) | bs(pos + 1) | bs(pos + 2) | bs(pos + 3) | bs(pos + 4) | bs(pos + 5) | bs(pos + 6) | bs(pos + 7)) >= 0 &&
+      (bs(pos + 8) | bs(pos + 9) | bs(pos + 10) | bs(pos + 11) | bs(pos + 12) | bs(pos + 13) | bs(pos + 14) | bs(pos + 15) |
+        bs(pos + 16) | bs(pos + 17) | bs(pos + 18) | bs(pos + 19) | bs(pos + 20) | bs(pos + 21) | bs(pos + 22) | bs(pos + 23) |
+        bs(pos + 24) | bs(pos + 25) | bs(pos + 26) | bs(pos + 27) | bs(pos + 28) | bs(pos + 29) | bs(pos + 30) | bs(pos + 31)) >= 0) {
+      s += JsString.fromCharCode(bs(pos).toInt, bs(pos + 1).toInt, bs(pos + 2).toInt, bs(pos + 3).toInt, bs(pos + 4).toInt,
+        bs(pos + 5).toInt, bs(pos + 6).toInt, bs(pos + 7).toInt, bs(pos + 8).toInt, bs(pos + 9).toInt,
+        bs(pos + 10).toInt, bs(pos + 11).toInt, bs(pos + 12).toInt, bs(pos + 13).toInt, bs(pos + 14).toInt,
+        bs(pos + 15).toInt, bs(pos + 16).toInt, bs(pos + 17).toInt, bs(pos + 18).toInt, bs(pos + 19).toInt,
+        bs(pos + 20).toInt, bs(pos + 21).toInt, bs(pos + 22).toInt, bs(pos + 23).toInt, bs(pos + 24).toInt,
+        bs(pos + 25).toInt, bs(pos + 26).toInt, bs(pos + 27).toInt, bs(pos + 28).toInt, bs(pos + 29).toInt,
+        bs(pos + 30).toInt, bs(pos + 31).toInt)
+      pos += 32
     }
     while (pos + 8 <= limit && (bs(pos) | bs(pos + 1) | bs(pos + 2) | bs(pos + 3) | bs(pos + 4) | bs(pos + 5) |
       bs(pos + 6) | bs(pos + 7)) >= 0) {

@@ -35,7 +35,7 @@ git fetch --tags upstream
 ## Install tools
 
 - JDK 17 or later, and [sbt](https://www.scala-sbt.org/)
-- Node.js 20 for Scala.js
+- Node.js 24 for Scala.js. Tests of modules for Wasm need 22 or later
 - Clang 15 or later for Scala Native. Use 17 or later, because Scala Native warns about bugs of earlier ones
 
 On Ubuntu 24.04 or later:
@@ -53,7 +53,7 @@ xcode-select --install
 On both, get Node.js by [nvm](https://github.com/nvm-sh/nvm):
 
 ```sh
-nvm install 20
+nvm install 24
 ```
 
 ## Run tests
@@ -63,6 +63,15 @@ Test one module for JVM, it's the fastest check:
 ```sh
 sbt jsoniter-scala-coreJVM/test
 ```
+
+Test it for JS and Wasm. They have own sources in `js` and `wasm` directories of `jsoniter-scala-core` and
+`jsoniter-scala-decimal64`, so change both:
+
+```sh
+sbt jsoniter-scala-coreJS/test jsoniter-scala-coreWASM/test
+```
+
+If `node` in `PATH` is older than 22, set the path to a newer one for Wasm by the `NODE_WASM` environment variable.
 
 Before a pull request, test all modules on all platforms, and check binary compatibility and license headers:
 
@@ -80,6 +89,9 @@ New versions are also tested with other projects by [the community build](https:
 Scala 2, and [the open community build](https://github.com/VirtusLab/community-build3) for Scala 3.
 
 ## Improve the site
+
+After merging to `master` the `site` workflow publishes pages, and [benchmarks for browsers](../how-tos/run-benchmarks.md#run-in-browsers)
+that are built from the same sources.
 
 Pages are Markdown files in `jsoniter-scala-docs/site`. All code samples are compiled and run by
 [mdoc](https://scalameta.org/mdoc/), so the build fails when a sample is wrong. Build the site to

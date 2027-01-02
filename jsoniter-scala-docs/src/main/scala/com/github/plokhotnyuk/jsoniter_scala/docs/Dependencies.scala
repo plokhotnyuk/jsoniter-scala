@@ -26,9 +26,12 @@ import mdoc.{Reporter, StringModifier}
 import scala.meta.inputs.Input
 
 object Dependencies {
-  /** Directories of modules in the root of the repo have the same names as their artifacts. */
+  /**
+    * Directories of modules in the root of the repo have the same names as their artifacts, and sources or builds of artifacts
+    * with the `-wasm` suffix are in `wasm` directories of them.
+    */
   def check(organization: String, name: String): Unit =
-    if (organization == "com.github.plokhotnyuk.jsoniter-scala" && !Files.isDirectory(Path.of(name))) {
+    if (organization == "com.github.plokhotnyuk.jsoniter-scala" && !Files.isDirectory(Path.of(name.stripSuffix("-wasm")))) {
       throw new IllegalArgumentException(s"Unknown module: $name")
     }
 }
@@ -53,6 +56,18 @@ object SbtSyntax {
     def +=(module: Module): Setting = new Setting
 
     def ++=(modules: Seq[Module]): Setting = new Setting
+  }
+
+  final case class ExclusionRule(organization: String, name: String) {
+    Dependencies.check(organization, name.replaceFirst("_sjs1_.*", ""))
+  }
+
+  object excludeDependencies {
+    def ++=(rules: Seq[ExclusionRule]): Setting = new Setting
+  }
+
+  object scalaBinaryVersion {
+    val value: String = "3"
   }
 
   final class Repository

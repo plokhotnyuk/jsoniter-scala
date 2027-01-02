@@ -1590,7 +1590,7 @@ final class JsonWriter private[jsoniter_scala](
       codec.encodeValue(x, this)
       java.util.Arrays.copyOf(buf, count)
     } finally {
-      if (limit > maxPreferredBufSize) reallocateBuf(maxPreferredBufSize)
+      if (limit > maxPreferredBufSize) shrinkBuf()
     }
 
   /**
@@ -1613,7 +1613,7 @@ final class JsonWriter private[jsoniter_scala](
       codec.encodeValue(x, this)
       PlatformAccess.fromUtf8Bytes(buf, 0, count)
     } finally {
-      if (limit > maxPreferredBufSize) reallocateBuf(maxPreferredBufSize)
+      if (limit > maxPreferredBufSize) shrinkBuf()
     }
 
   /**
@@ -3523,6 +3523,12 @@ final class JsonWriter private[jsoniter_scala](
     }
     setBuf(java.util.Arrays.copyOf(buf, newLimit))
   }
+
+  // Growing of buffers is slower than writing of numbers to them, so buffers up to 1Mb are kept until the first output that
+  // fits the preferred size
+  @noinline
+  private[this] def shrinkBuf(): Unit =
+    if (count <= maxPreferredBufSize || limit > 1048576) reallocateBuf(maxPreferredBufSize)
 
   @noinline
   private[this] def reallocateBuf(length: Int): Unit = setBuf(new Array[Byte](length))

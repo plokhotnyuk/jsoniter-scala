@@ -1,6 +1,7 @@
 import com.jsuereth.sbtpgp.PgpKeys
 import com.typesafe.tools.mima.core.*
 import org.scalajs.jsenv.{Input, JSComRun, JSEnv, JSRun, RunConfig}
+import org.scalajs.jsenv.nodejs.NodeJSEnv
 import org.scalajs.linker.interface.{CheckedBehavior, ESVersion}
 import sbt.*
 import scala.scalanative.build.*
@@ -115,6 +116,44 @@ lazy val jsSettings = Seq(
   coverageEnabled := false // FIXME: Unexpected crash of scalac
 )
 
+// Modules with own sources for Wasm have the same names of classes as ones for JS, so only one of them can be used at once
+lazy val wasmSettings = jsSettings ++ Seq(
+  scalaJSLinkerConfig ~= {
+    _.withClosureCompiler(false)
+      .withModuleKind(ModuleKind.ESModule)
+      .withESFeatures(_.withESVersion(ESVersion.ES2022).withUseWebAssembly(true))
+  },
+  jsEnv := new NodeJSEnv(NodeJSEnv.Config() // requires Node.js 22 or later, use the `NODE_WASM` environment variable to set its path
+    .withExecutable(sys.env.getOrElse("NODE_WASM", "node"))
+    .withArgs(List("--experimental-wasm-exnref", "--experimental-wasm-imported-strings"))),
+  excludeDependencies ++= { // other libraries can depend on modules for JS
+    val suffix = s"_sjs1_${scalaBinaryVersion.value}"
+    Seq("core", "decimal64", "macros", "circe").map(x => ExclusionRule(organization.value, s"jsoniter-scala-$x$suffix"))
+  },
+  mimaPreviousArtifacts := Set() // FIXME: Remove after the first release of modules for Wasm
+)
+
+// Adds shared sources and tests for JS, as `crossProject` does for other platforms
+def wasmSources(module: String, hasOwnSources: Boolean): Seq[Setting[_]] = {
+  def sourceDirs(config: String, platforms: String*) = Def.setting {
+    val suffixes = Seq("scala", s"scala-${scalaBinaryVersion.value}") ++ (CrossVersion.partialVersion(scalaVersion.value) match {
+      case Some((2, _)) => Seq("scala-2")
+      case _ => Seq()
+    })
+    platforms.flatMap { platform =>
+      suffixes.map(x => (LocalRootProject / baseDirectory).value / module / platform / "src" / config / x)
+    }
+  }
+
+  Seq(
+    Compile / unmanagedSourceDirectories ++= {
+      if (hasOwnSources) sourceDirs("main", "shared").value
+      else sourceDirs("main", "shared", "js", "js-jvm", "js-native").value
+    },
+    Test / unmanagedSourceDirectories ++= sourceDirs("test", "shared", "js", "js-jvm", "js-native").value
+  )
+}
+
 lazy val nativeSettings = Seq(
   scalacOptions ++= Seq("-P:scalanative:genStaticForwardersForNonTopLevelObjects"),
   scalacOptions -= "-Yfuture-lazy-vals",
@@ -172,18 +211,22 @@ lazy val `jsoniter-scala` = project.in(file("."))
   .aggregate(
     `jsoniter-scala-coreJVM`,
     `jsoniter-scala-coreJS`,
+    `jsoniter-scala-coreWASM`,
     `jsoniter-scala-coreNative`,
     `jsoniter-scala-decimal64JVM`,
     `jsoniter-scala-decimal64JS`,
+    `jsoniter-scala-decimal64WASM`,
     `jsoniter-scala-decimal64Native`,
     `jsoniter-scala-optJVM`,
     `jsoniter-scala-optJS`,
     `jsoniter-scala-optNative`,
     `jsoniter-scala-circeJVM`,
     `jsoniter-scala-circeJS`,
+    `jsoniter-scala-circeWASM`,
     `jsoniter-scala-circeNative`,
     `jsoniter-scala-macrosJVM`,
     `jsoniter-scala-macrosJS`,
+    `jsoniter-scala-macrosWASM`,
     `jsoniter-scala-macrosNative`,
     `jsoniter-scala-next-testsJVM`,
     `jsoniter-scala-next-testsJS`,
@@ -192,23 +235,25 @@ lazy val `jsoniter-scala` = project.in(file("."))
     `jsoniter-scala-benchmarkJS`
   )
 
+lazy val coreSettings = Seq(
+  crossScalaVersions := Seq("3.3.9", "2.13.18", "2.12.21"),
+  scalacOptions ++= (CrossVersion.partialVersion(scalaVersion.value) match {
+    case Some((2, _)) => Seq()
+    case _ => Seq(
+      "-source:3.3"
+    )
+  }),
+  libraryDependencies ++= Seq(
+    "org.scala-lang.modules" %%% "scala-collection-compat" % "2.14.0" % Test,
+    "org.scalatestplus" %%% "scalacheck-1-19" % "3.2.20.0" % Test
+  )
+)
+
 lazy val `jsoniter-scala-core` = crossProject(JVMPlatform, JSPlatform, NativePlatform)
   .crossType(CrossType.Full)
   .settings(commonSettings)
   .settings(publishSettings)
-  .settings(
-    crossScalaVersions := Seq("3.3.9", "2.13.18", "2.12.21"),
-    scalacOptions ++= (CrossVersion.partialVersion(scalaVersion.value) match {
-      case Some((2, _)) => Seq()
-      case _ => Seq(
-        "-source:3.3"
-      )
-    }),
-    libraryDependencies ++= Seq(
-      "org.scala-lang.modules" %%% "scala-collection-compat" % "2.14.0" % Test,
-      "org.scalatestplus" %%% "scalacheck-1-19" % "3.2.20.0" % Test
-    )
-  )
+  .settings(coreSettings)
 
 // Compiles classes that replace ones with the same names on JDK 18+, see `java-18` directories
 lazy val Java18 = config("java18").hide
@@ -245,6 +290,20 @@ lazy val `jsoniter-scala-coreJS` = `jsoniter-scala-core`.js
     )
   )
 
+lazy val `jsoniter-scala-coreWASM` = project.in(file("jsoniter-scala-core/wasm"))
+  .enablePlugins(ScalaJSPlugin)
+  .settings(commonSettings)
+  .settings(publishSettings)
+  .settings(coreSettings)
+  .settings(wasmSettings)
+  .settings(wasmSources("jsoniter-scala-core", hasOwnSources = true))
+  .settings(
+    name := "jsoniter-scala-core-wasm",
+    libraryDependencies ++= Seq(
+      "io.github.cquiroz" %%% "scala-java-time" % "2.7.0"
+    )
+  )
+
 lazy val `jsoniter-scala-coreNative` = `jsoniter-scala-core`.native
   .settings(nativeSettings)
   .settings(
@@ -256,30 +315,32 @@ lazy val `jsoniter-scala-coreNative` = `jsoniter-scala-core`.native
     )
   )
 
+lazy val decimal64Settings = Seq(
+  crossScalaVersions := Seq("3.3.9", "2.13.18", "2.12.21"),
+  scalacOptions ++= (CrossVersion.partialVersion(scalaVersion.value) match {
+    case Some((2, _)) => Seq()
+    case _ => Seq(
+      "-source:3.3"
+    )
+  }),
+  publish / skip := scalaVersion.value.startsWith("2."),
+  PgpKeys.publishSigned / skip := (publish / skip).value,
+  mimaPreviousArtifacts := {
+    if (scalaVersion.value.startsWith("2.") || oldVersion == "2.45.0") Set() // wasn't published for 2.45.0
+    else mimaPreviousArtifacts.value
+  },
+  libraryDependencies ++= Seq(
+    "org.scalatestplus" %%% "scalacheck-1-19" % "3.2.20.0" % Test
+  )
+)
+
 // Has sources for Scala 3 only, it's an empty and unpublished module for Scala 2 to be a dependency of `jsoniter-scala-macros`
 lazy val `jsoniter-scala-decimal64` = crossProject(JVMPlatform, JSPlatform, NativePlatform)
   .crossType(CrossType.Full)
   .dependsOn(`jsoniter-scala-opt`, `jsoniter-scala-core` % Test)
   .settings(commonSettings)
   .settings(publishSettings)
-  .settings(
-    crossScalaVersions := Seq("3.3.9", "2.13.18", "2.12.21"),
-    scalacOptions ++= (CrossVersion.partialVersion(scalaVersion.value) match {
-      case Some((2, _)) => Seq()
-      case _ => Seq(
-        "-source:3.3"
-      )
-    }),
-    publish / skip := scalaVersion.value.startsWith("2."),
-    PgpKeys.publishSigned / skip := (publish / skip).value,
-    mimaPreviousArtifacts := {
-      if (scalaVersion.value.startsWith("2.") || oldVersion == "2.45.0") Set() // wasn't published for 2.45.0
-      else mimaPreviousArtifacts.value
-    },
-    libraryDependencies ++= Seq(
-      "org.scalatestplus" %%% "scalacheck-1-19" % "3.2.20.0" % Test
-    )
-  )
+  .settings(decimal64Settings)
 
 lazy val `jsoniter-scala-decimal64JVM` = `jsoniter-scala-decimal64`.jvm
   .configs(Java18)
@@ -290,6 +351,18 @@ lazy val `jsoniter-scala-decimal64JVM` = `jsoniter-scala-decimal64`.jvm
 
 lazy val `jsoniter-scala-decimal64JS` = `jsoniter-scala-decimal64`.js
   .settings(jsSettings)
+
+lazy val `jsoniter-scala-decimal64WASM` = project.in(file("jsoniter-scala-decimal64/wasm"))
+  .enablePlugins(ScalaJSPlugin)
+  .dependsOn(`jsoniter-scala-optJS`, `jsoniter-scala-coreWASM` % Test)
+  .settings(commonSettings)
+  .settings(publishSettings)
+  .settings(decimal64Settings)
+  .settings(wasmSettings)
+  .settings(wasmSources("jsoniter-scala-decimal64", hasOwnSources = true))
+  .settings(
+    name := "jsoniter-scala-decimal64-wasm"
+  )
 
 lazy val `jsoniter-scala-decimal64Native` = `jsoniter-scala-decimal64`.native
   .settings(nativeSettings)
@@ -328,41 +401,43 @@ lazy val `jsoniter-scala-optJS` = `jsoniter-scala-opt`.js
 lazy val `jsoniter-scala-optNative` = `jsoniter-scala-opt`.native
   .settings(nativeSettings)
 
+lazy val macrosSettings = Seq(
+  projectDependencies := { // `jsoniter-scala-decimal64` and `jsoniter-scala-opt` are published for Scala 3 only
+    val dependencies = projectDependencies.value
+    if (scalaVersion.value.startsWith("2.")) {
+      dependencies.filterNot(x => x.name.startsWith("jsoniter-scala-decimal64") || x.name == "jsoniter-scala-opt")
+    }
+    else dependencies
+  },
+  crossScalaVersions := Seq("3.3.9", "2.13.18", "2.12.21"),
+  scalacOptions ++= (CrossVersion.partialVersion(scalaVersion.value) match {
+    case Some((2, _)) => Seq()
+    case _ => Seq(
+      "-source:3.3",
+      "-Ydebug"
+    )
+  }),
+  libraryDependencies ++= (CrossVersion.partialVersion(scalaVersion.value) match {
+    case Some((2, _)) => Seq(
+      "org.scala-lang" % "scala-reflect" % scalaVersion.value,
+      "com.beachape" %%% "enumeratum" % "1.9.9" % Test
+    )
+    case _ => Seq()
+  }) ++ Seq(
+    "dev.zio" %%% "zio" % "2.2.0" % Test,
+    "io.circe" %%% "circe-generic" % "0.14.17" % Test,
+    "io.circe" %%% "circe-parser" % "0.14.17" % Test,
+    "com.epam.deltix" % "dfp" % "1.0.10" % Test,
+    "org.scala-lang.modules" %%% "scala-collection-compat" % "2.14.0" % Test
+  )
+)
+
 lazy val `jsoniter-scala-macros` = crossProject(JVMPlatform, JSPlatform, NativePlatform)
   .crossType(CrossType.Full)
   .dependsOn(`jsoniter-scala-core`, `jsoniter-scala-decimal64`, `jsoniter-scala-opt`)
   .settings(commonSettings)
   .settings(publishSettings)
-  .settings(
-    projectDependencies := { // `jsoniter-scala-decimal64` and `jsoniter-scala-opt` are published for Scala 3 only
-      val dependencies = projectDependencies.value
-      if (scalaVersion.value.startsWith("2.")) {
-        dependencies.filterNot(x => x.name == "jsoniter-scala-decimal64" || x.name == "jsoniter-scala-opt")
-      }
-      else dependencies
-    },
-    crossScalaVersions := Seq("3.3.9", "2.13.18", "2.12.21"),
-    scalacOptions ++= (CrossVersion.partialVersion(scalaVersion.value) match {
-      case Some((2, _)) => Seq()
-      case _ => Seq(
-        "-source:3.3",
-        "-Ydebug"
-      )
-    }),
-    libraryDependencies ++= (CrossVersion.partialVersion(scalaVersion.value) match {
-      case Some((2, _)) => Seq(
-        "org.scala-lang" % "scala-reflect" % scalaVersion.value,
-        "com.beachape" %%% "enumeratum" % "1.9.9" % Test
-      )
-      case _ => Seq()
-    }) ++ Seq(
-      "dev.zio" %%% "zio" % "2.2.0" % Test,
-      "io.circe" %%% "circe-generic" % "0.14.17" % Test,
-      "io.circe" %%% "circe-parser" % "0.14.17" % Test,
-      "com.epam.deltix" % "dfp" % "1.0.10" % Test,
-      "org.scala-lang.modules" %%% "scala-collection-compat" % "2.14.0" % Test
-    )
-  )
+  .settings(macrosSettings)
 
 lazy val `jsoniter-scala-macrosJVM` = `jsoniter-scala-macros`.jvm
   .settings(
@@ -378,6 +453,20 @@ lazy val `jsoniter-scala-macrosJVM` = `jsoniter-scala-macros`.jvm
 
 lazy val `jsoniter-scala-macrosJS` = `jsoniter-scala-macros`.js
   .settings(jsSettings)
+
+lazy val `jsoniter-scala-macrosWASM` = project.in(file("jsoniter-scala-macros/wasm"))
+  .enablePlugins(ScalaJSPlugin)
+  .dependsOn(`jsoniter-scala-coreWASM`, `jsoniter-scala-decimal64WASM`, `jsoniter-scala-optJS`)
+  .settings(commonSettings)
+  .settings(publishSettings)
+  .settings(macrosSettings)
+  .settings(wasmSettings)
+  .settings(wasmSources("jsoniter-scala-macros", hasOwnSources = false))
+  .settings(
+    name := "jsoniter-scala-macros-wasm",
+    Test / unmanagedSourceDirectories -= // has own `TestUtils`
+      (LocalRootProject / baseDirectory).value / "jsoniter-scala-macros" / "js" / "src" / "test" / "scala"
+  )
 
 lazy val `jsoniter-scala-macrosNative` = `jsoniter-scala-macros`.native
   .settings(nativeSettings)
@@ -418,30 +507,44 @@ lazy val `jsoniter-scala-next-testsJS` = `jsoniter-scala-next-tests`.js
 lazy val `jsoniter-scala-next-testsNative` = `jsoniter-scala-next-tests`.native
   .settings(nativeSettings)
 
+lazy val circeSettings = Seq(
+  crossScalaVersions := Seq("3.3.9", "2.13.18", "2.12.21"),
+  scalacOptions ++= (CrossVersion.partialVersion(scalaVersion.value) match {
+    case Some((2, _)) => Seq()
+    case _ => Seq(
+      "-source:3.3"
+    )
+  }),
+  libraryDependencies ++= Seq(
+    "io.circe" %%% "circe-core" % "0.14.17",
+    "io.circe" %%% "circe-parser" % "0.14.17" % Test,
+    "org.scalatestplus" %%% "scalacheck-1-19" % "3.2.20.0" % Test
+  )
+)
+
 lazy val `jsoniter-scala-circe` = crossProject(JVMPlatform, JSPlatform, NativePlatform)
   .crossType(CrossType.Full)
   .dependsOn(`jsoniter-scala-core`)
   .settings(commonSettings)
   .settings(publishSettings)
-  .settings(
-    crossScalaVersions := Seq("3.3.9", "2.13.18", "2.12.21"),
-    scalacOptions ++= (CrossVersion.partialVersion(scalaVersion.value) match {
-      case Some((2, _)) => Seq()
-      case _ => Seq(
-        "-source:3.3"
-      )
-    }),
-    libraryDependencies ++= Seq(
-      "io.circe" %%% "circe-core" % "0.14.17",
-      "io.circe" %%% "circe-parser" % "0.14.17" % Test,
-      "org.scalatestplus" %%% "scalacheck-1-19" % "3.2.20.0" % Test
-    )
-  )
+  .settings(circeSettings)
 
 lazy val `jsoniter-scala-circeJVM` = `jsoniter-scala-circe`.jvm
 
 lazy val `jsoniter-scala-circeJS` = `jsoniter-scala-circe`.js
   .settings(jsSettings)
+
+lazy val `jsoniter-scala-circeWASM` = project.in(file("jsoniter-scala-circe/wasm"))
+  .enablePlugins(ScalaJSPlugin)
+  .dependsOn(`jsoniter-scala-coreWASM`)
+  .settings(commonSettings)
+  .settings(publishSettings)
+  .settings(circeSettings)
+  .settings(wasmSettings)
+  .settings(wasmSources("jsoniter-scala-circe", hasOwnSources = false))
+  .settings(
+    name := "jsoniter-scala-circe-wasm"
+  )
 
 lazy val `jsoniter-scala-circeNative` = `jsoniter-scala-circe`.native
   .settings(nativeSettings)
@@ -559,75 +662,77 @@ lazy val `jsoniter-scala-docs` = project
     }.value
   )
 
+lazy val benchmarkSettings = Seq(
+  crossScalaVersions := Seq("3.9.0", "2.13.18"),
+  scalacOptions ++= (CrossVersion.partialVersion(scalaVersion.value) match {
+    case Some((2, _)) => Seq(
+      "-Wopt",
+      "-opt:l:inline",
+      "-opt-inline-from:**:!java.**"
+    )
+    case _ => Seq(
+      "-opt",
+      "-opt-inline:**,!java.**",
+      "-source:3.3",
+      "-Xmax-inlines:100",
+      "-preview"
+    )
+  }),
+  //evictionErrorLevel := Level.Warn,
+  libraryDependencies ++= Seq(
+    "com.disneystreaming.smithy4s" %%% "smithy4s-json" % "0.19.14",
+    "dev.zio" %%% "zio-json" % "1.1.3",
+    "dev.zio" %%% "zio-schema-json" % "1.9.2",
+    "io.circe" %%% "circe-generic" % "0.14.17",
+    "io.circe" %%% "circe-jawn" % "0.14.17",
+    "com.lihaoyi" %%% "upickle" % "4.4.3",
+    "com.rallyhealth" %% "weepickle-v1" % "1.9.1",
+    "io.spray" %% "spray-json" % "1.3.6",
+    "io.github.json4s" %% "json4s-ext" % "4.1.1",
+    "io.github.json4s" %% "json4s-jackson" % "4.1.1",
+    "io.github.json4s" %% "json4s-native" % "4.1.1",
+    "tools.jackson.module" %% "jackson-module-scala" % "3.3.1",
+    "org.apache.fory" %% "fory-json-scala" % "1.7.8",
+    "org.scalatestplus" %%% "scalacheck-1-19" % "3.2.20.0" % Test
+  ) ++ (crossProjectPlatform.value match {
+    case NativePlatform => Seq( // FIXME: No Scala Native artifacts for latest versions of play-json, play-json-jsoniter and zio-blocks-schema
+      "com.evolutiongaming" %% "play-json-jsoniter" % "0.10.3" intransitive(),
+      "org.playframework" %%% "play-json" % "3.1.0-M10",
+      "dev.zio" %% "zio-blocks-schema" % "0.0.56",
+      "io.github.wojciechmazur" %%% "microbench" % "1.0.1"
+    )
+    case _ => Seq(
+      "com.evolutiongaming" %%% "play-json-jsoniter" % "0.10.3" intransitive(),
+      "org.playframework" %%% "play-json" % "3.0.6",
+      "dev.zio" %%% "zio-blocks-schema" % "0.0.56",
+      "org.openjdk.jmh" % "jmh-core" % "1.37",
+      "org.openjdk.jmh" % "jmh-generator-asm" % "1.37",
+      "org.openjdk.jmh" % "jmh-generator-bytecode" % "1.37",
+      "org.openjdk.jmh" % "jmh-generator-reflection" % "1.37"
+    )
+  }) ++ (CrossVersion.partialVersion(scalaVersion.value) match {
+    case Some((2, _)) => Seq(
+      "io.bullet" %%% "borer-derivation" % "1.8.0",
+      "com.avsystem.commons" %%% "commons-core" % "2.33.0",
+      "com.dslplatform" %% "dsl-json-scala" % "2.2.0"
+    )
+    case _ => Seq(
+      "org.scala-lang" %% "scala3-staging" % scalaVersion.value, // required by `OpenRTBReading.json4sNative` and `OpenRTBReading.json4sNative` benchmarks for Scala 3
+      "io.bullet" %%% "borer-derivation" % "1.19.0",
+      "com.epam.deltix" % "dfp" % "1.0.10"
+    ) ++ (crossProjectPlatform.value match { // FIXME: No Scala Native artifact for zio-blocks-maybe
+      case NativePlatform => Seq("dev.zio" %% "zio-blocks-maybe" % "0.0.58")
+      case _ => Seq("dev.zio" %%% "zio-blocks-maybe" % "0.0.58")
+    })
+  })
+)
+
 lazy val `jsoniter-scala-benchmark` = crossProject(JVMPlatform, JSPlatform, NativePlatform)
   .crossType(CrossType.Full)
   .dependsOn(`jsoniter-scala-macros`, `jsoniter-scala-circe`)
   .settings(commonSettings)
   .settings(noPublishSettings)
-  .settings(
-    crossScalaVersions := Seq("3.9.0", "2.13.18"),
-    scalacOptions ++= (CrossVersion.partialVersion(scalaVersion.value) match {
-      case Some((2, _)) => Seq(
-        "-Wopt",
-        "-opt:l:inline",
-        "-opt-inline-from:**:!java.**"
-      )
-      case _ => Seq(
-        "-opt",
-        "-opt-inline:**,!java.**",
-        "-source:3.3",
-        "-Xmax-inlines:100",
-        "-preview"
-      )
-    }),
-    //evictionErrorLevel := Level.Warn,
-    libraryDependencies ++= Seq(
-      "com.disneystreaming.smithy4s" %%% "smithy4s-json" % "0.19.14",
-      "dev.zio" %%% "zio-json" % "1.1.3",
-      "dev.zio" %%% "zio-schema-json" % "1.9.2",
-      "io.circe" %%% "circe-generic" % "0.14.17",
-      "io.circe" %%% "circe-jawn" % "0.14.17",
-      "com.lihaoyi" %%% "upickle" % "4.4.3",
-      "com.rallyhealth" %% "weepickle-v1" % "1.9.1",
-      "io.spray" %% "spray-json" % "1.3.6",
-      "io.github.json4s" %% "json4s-ext" % "4.1.1",
-      "io.github.json4s" %% "json4s-jackson" % "4.1.1",
-      "io.github.json4s" %% "json4s-native" % "4.1.1",
-      "tools.jackson.module" %% "jackson-module-scala" % "3.3.1",
-      "org.apache.fory" %% "fory-json-scala" % "1.7.8",
-      "org.scalatestplus" %%% "scalacheck-1-19" % "3.2.20.0" % Test
-    ) ++ (crossProjectPlatform.value match {
-      case NativePlatform => Seq( // FIXME: No Scala Native artifacts for latest versions of play-json, play-json-jsoniter and zio-blocks-schema
-        "com.evolutiongaming" %% "play-json-jsoniter" % "0.10.3" intransitive(),
-        "org.playframework" %%% "play-json" % "3.1.0-M10",
-        "dev.zio" %% "zio-blocks-schema" % "0.0.56",
-        "io.github.wojciechmazur" %%% "microbench" % "1.0.1"
-      )
-      case _ => Seq(
-        "com.evolutiongaming" %%% "play-json-jsoniter" % "0.10.3" intransitive(),
-        "org.playframework" %%% "play-json" % "3.0.6",
-        "dev.zio" %%% "zio-blocks-schema" % "0.0.56",
-        "org.openjdk.jmh" % "jmh-core" % "1.37",
-        "org.openjdk.jmh" % "jmh-generator-asm" % "1.37",
-        "org.openjdk.jmh" % "jmh-generator-bytecode" % "1.37",
-        "org.openjdk.jmh" % "jmh-generator-reflection" % "1.37"
-      )
-    }) ++ (CrossVersion.partialVersion(scalaVersion.value) match {
-      case Some((2, _)) => Seq(
-        "io.bullet" %%% "borer-derivation" % "1.8.0",
-        "com.avsystem.commons" %%% "commons-core" % "2.33.0",
-        "com.dslplatform" %% "dsl-json-scala" % "2.2.0"
-      )
-      case _ => Seq(
-        "org.scala-lang" %% "scala3-staging" % scalaVersion.value, // required by `OpenRTBReading.json4sNative` and `OpenRTBReading.json4sNative` benchmarks for Scala 3
-        "io.bullet" %%% "borer-derivation" % "1.19.0",
-        "com.epam.deltix" % "dfp" % "1.0.10"
-      ) ++ (crossProjectPlatform.value match { // FIXME: No Scala Native artifact for zio-blocks-maybe
-        case NativePlatform => Seq("dev.zio" %% "zio-blocks-maybe" % "0.0.58")
-        case _ => Seq("dev.zio" %%% "zio-blocks-maybe" % "0.0.58")
-      })
-    })
-  )
+  .settings(benchmarkSettings)
 
 lazy val `jsoniter-scala-benchmarkJVM` = `jsoniter-scala-benchmark`.jvm
   .enablePlugins(JmhPlugin)
@@ -671,11 +776,10 @@ lazy val `jsoniter-scala-benchmarkNative` = `jsoniter-scala-benchmark`.native
   )
 
 lazy val assemblyJSBenchmarks = sys.props.get("assemblyJSBenchmarks").isDefined
-lazy val assemblyWASMBenchmarks = sys.props.get("assemblyWASMBenchmarks").isDefined
 
 lazy val `jsoniter-scala-benchmarkJS` = `jsoniter-scala-benchmark`.js
   .enablePlugins({
-    if (assemblyJSBenchmarks || assemblyWASMBenchmarks) {
+    if (assemblyJSBenchmarks) {
       Seq(
         JSDependenciesPlugin
       )
@@ -697,14 +801,6 @@ lazy val `jsoniter-scala-benchmarkJS` = `jsoniter-scala-benchmark`.js
       Seq(
         scalaJSLinkerConfig ~= {
           _.withModuleKind(ModuleKind.NoModule)
-        },
-        Test / test := {}
-      )
-    } else if (assemblyWASMBenchmarks) {
-      Seq(
-        scalaJSLinkerConfig ~= {
-          _.withModuleKind(ModuleKind.ESModule)
-            .withESFeatures(_.withESVersion(ESVersion.ES2022).withUseWebAssembly(true))
         },
         Test / test := {}
       )
@@ -735,3 +831,20 @@ lazy val `jsoniter-scala-benchmarkJS` = `jsoniter-scala-benchmark`.js
       )
     }
   }*)
+
+// Isn't aggregated by the root project, use `sbt ++3.9.0 jsoniter-scala-benchmarkWASM/fullLinkJS` to build it
+lazy val `jsoniter-scala-benchmarkWASM` = project.in(file("jsoniter-scala-benchmark/wasm"))
+  .enablePlugins(ScalaJSPlugin)
+  .dependsOn(`jsoniter-scala-macrosWASM`, `jsoniter-scala-circeWASM`)
+  .settings(commonSettings)
+  .settings(noPublishSettings)
+  .settings(crossProjectPlatform := JSPlatform)
+  .settings(benchmarkSettings)
+  .settings(wasmSettings)
+  .settings(wasmSources("jsoniter-scala-benchmark", hasOwnSources = false))
+  .settings(
+    libraryDependencies += "com.github.japgolly.scalajs-benchmark" %%% "benchmark" % "0.10.0",
+    scalaJSUseMainModuleInitializer := true,
+    Compile / mainClass := Some("com.github.plokhotnyuk.jsoniter_scala.benchmark.Main"),
+    Test / test := {}
+  )

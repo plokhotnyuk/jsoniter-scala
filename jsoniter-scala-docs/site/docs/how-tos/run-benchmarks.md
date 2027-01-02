@@ -141,27 +141,36 @@ blogs of [Aleksey Shipilёv](https://shipilev.net/) and
 
 ## Run in browsers
 
-Open ready benchmarks, no installation is needed:
+Open ready benchmarks, that are built from the latest `master`, no installation is needed:
 
 - [JS](https://plokhotnyuk.github.io/jsoniter-scala/scala-3-fullopt.html)
 - [Wasm + JS](https://plokhotnyuk.github.io/jsoniter-scala/scala-3-fulllink.html), where JS is used for dependencies
 
 The batch mode stores results to a `.zip` file.
 
-To build them from sources, use JDK 17 or later:
+To build them from sources, use JDK 17 or later. The first command builds JS, and the second one builds Wasm that uses
+[own modules](../reference/modules.md#wasm):
 
 ```sh
 sbt -DassemblyJSBenchmarks ++3.9.0 jsoniter-scala-benchmarkJS/fullOptJS
-sbt -DassemblyWASMBenchmarks ++3.9.0 jsoniter-scala-benchmarkJS/fullLinkJS
+sbt ++3.9.0 jsoniter-scala-benchmarkWASM/fullLinkJS
 ```
 
-Optimize Wasm by [Binaryen](https://github.com/WebAssembly/binaryen):
+Run both even for Wasm only, because its page loads JS dependencies from the first build.
+
+Then install [Binaryen](https://github.com/WebAssembly/binaryen) 134 or later, optimize Wasm by it, and collect both pages to one
+directory. It can be published by any hosting of static files to measure on other devices:
 
 ```sh
-wasm-opt --all-features --disable-custom-descriptors --disable-compact-imports -O3 main.wasm -o main-o3.wasm
+jsoniter-scala-benchmark/collect-browser-pages.sh target/browser-benchmarks
+python3 -m http.server 8001 --bind 127.0.0.1 -d target/browser-benchmarks
 ```
 
-Publish the page, for example to GitHub Pages, and open it in a browser. Merge unpacked results to one file:
+Open the page for [JS](http://localhost:8001/scala-3-fullopt.html), or for [Wasm + JS](http://localhost:8001/scala-3-fulllink.html),
+which also loads React from the Internet. Compare them in the same browser with the same parameters, and keep the tab visible,
+because browsers slow down hidden ones.
+
+Merge unpacked results to one file:
 
 ```sh
 jq -s '[.[][]]' firefox/*.json >firefox.json

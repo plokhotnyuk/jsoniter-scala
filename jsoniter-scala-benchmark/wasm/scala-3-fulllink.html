@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+    <head lang="en">
+        <meta charset="UTF-8">
+        <title>Jsoniter Scala - Wasm benchmarks</title>
+        <meta name="description" content="Jsoniter Scala - Scala.js benchmarks for browsers, linked to Wasm">
+        <meta name="keywords" content="jsoniter-scala, Scala, borer, circe, uPickle, play-json, zio-blocks, zio-json, zio-schema-json, benchmark, visualization, charts">
+    </head>
+    <!-- Is opened after collecting of files by `collect-browser-pages.sh` -->
+    <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@17.0.2",
+        "react-dom": "https://esm.sh/react-dom@17.0.2",
+        "react-dom/client": "https://esm.sh/react-dom@17.0.2/client"
+      }
+    }
+    </script>
+    <body>
+        <div id="body">Loading...</div>
+        <script type="text/javascript" src="scala-3/jsoniter-scala-benchmark-jsdeps.min.js"></script>
+        <script type="module" src="scala-3/main.js"></script>
+    </body>
+</html>

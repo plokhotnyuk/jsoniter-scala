@@ -28,6 +28,9 @@ private[core] object PlatformAccess {
   def fromChars(cs: Array[Char], from: Int, len: Int): String = JsStrings.fromChars(cs, from, len)
 
   @inline
+  def fromAsciiBytes(bs: Array[Byte], from: Int, len: Int): String = JsStrings.fromAsciiBytes(bs, from, len)
+
+  @inline
   def fromUtf8Bytes(bs: Array[Byte], from: Int, len: Int): String = JsStrings.fromUtf8Bytes(bs, from, len)
 
   // 64-bit unsigned multiplication was adopted from the great Hacker's Delight function

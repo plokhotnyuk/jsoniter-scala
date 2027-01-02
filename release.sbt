@@ -37,29 +37,29 @@ lazy val removeSignatureChecksums: ReleaseStep = { st: State =>
 
 addCommandAlias(
   "releaseTest",
-  "+jsoniter-scala-coreJVM/test; +jsoniter-scala-coreJS/test; +jsoniter-scala-coreNative/test; " +
-  "+jsoniter-scala-decimal64JVM/test; +jsoniter-scala-decimal64JS/test; +jsoniter-scala-decimal64Native/test; " +
+  "+jsoniter-scala-coreJVM/test; +jsoniter-scala-coreJS/test; +jsoniter-scala-coreWASM/test; +jsoniter-scala-coreNative/test; " +
+  "+jsoniter-scala-decimal64JVM/test; +jsoniter-scala-decimal64JS/test; +jsoniter-scala-decimal64WASM/test; +jsoniter-scala-decimal64Native/test; " +
   "+jsoniter-scala-optJVM/test; +jsoniter-scala-optJS/test; +jsoniter-scala-optNative/test; " +
-  "+jsoniter-scala-macrosJVM/test; +jsoniter-scala-macrosJS/test; +jsoniter-scala-macrosNative/test; " +
-  "+jsoniter-scala-circeJVM/test; +jsoniter-scala-circeJS/test; +jsoniter-scala-circeNative/test; "
+  "+jsoniter-scala-macrosJVM/test; +jsoniter-scala-macrosJS/test; +jsoniter-scala-macrosWASM/test; +jsoniter-scala-macrosNative/test; " +
+  "+jsoniter-scala-circeJVM/test; +jsoniter-scala-circeJS/test; +jsoniter-scala-circeWASM/test; +jsoniter-scala-circeNative/test; "
 )
 
 addCommandAlias(
   "releaseMima",
-  "+jsoniter-scala-coreJVM/mimaReportBinaryIssues; +jsoniter-scala-coreJS/mimaReportBinaryIssues; +jsoniter-scala-coreNative/mimaReportBinaryIssues; " +
-  "+jsoniter-scala-decimal64JVM/mimaReportBinaryIssues; +jsoniter-scala-decimal64JS/mimaReportBinaryIssues; +jsoniter-scala-decimal64Native/mimaReportBinaryIssues; " +
+  "+jsoniter-scala-coreJVM/mimaReportBinaryIssues; +jsoniter-scala-coreJS/mimaReportBinaryIssues; +jsoniter-scala-coreWASM/mimaReportBinaryIssues; +jsoniter-scala-coreNative/mimaReportBinaryIssues; " +
+  "+jsoniter-scala-decimal64JVM/mimaReportBinaryIssues; +jsoniter-scala-decimal64JS/mimaReportBinaryIssues; +jsoniter-scala-decimal64WASM/mimaReportBinaryIssues; +jsoniter-scala-decimal64Native/mimaReportBinaryIssues; " +
   "+jsoniter-scala-optJVM/mimaReportBinaryIssues; +jsoniter-scala-optJS/mimaReportBinaryIssues; +jsoniter-scala-optNative/mimaReportBinaryIssues; " +
-  "+jsoniter-scala-macrosJVM/mimaReportBinaryIssues; +jsoniter-scala-macrosJS/mimaReportBinaryIssues; +jsoniter-scala-macrosNative/mimaReportBinaryIssues; " +
-  "+jsoniter-scala-circeJVM/mimaReportBinaryIssues; +jsoniter-scala-circeJS/mimaReportBinaryIssues; +jsoniter-scala-circeNative/mimaReportBinaryIssues; "
+  "+jsoniter-scala-macrosJVM/mimaReportBinaryIssues; +jsoniter-scala-macrosJS/mimaReportBinaryIssues; +jsoniter-scala-macrosWASM/mimaReportBinaryIssues; +jsoniter-scala-macrosNative/mimaReportBinaryIssues; " +
+  "+jsoniter-scala-circeJVM/mimaReportBinaryIssues; +jsoniter-scala-circeJS/mimaReportBinaryIssues; +jsoniter-scala-circeWASM/mimaReportBinaryIssues; +jsoniter-scala-circeNative/mimaReportBinaryIssues; "
 )
 
 addCommandAlias(
   "releasePublish",
-  "+jsoniter-scala-coreJVM/publishSigned; +jsoniter-scala-coreJS/publishSigned; +jsoniter-scala-coreNative/publishSigned; " +
-  "+jsoniter-scala-decimal64JVM/publishSigned; +jsoniter-scala-decimal64JS/publishSigned; +jsoniter-scala-decimal64Native/publishSigned; " +
+  "+jsoniter-scala-coreJVM/publishSigned; +jsoniter-scala-coreJS/publishSigned; +jsoniter-scala-coreWASM/publishSigned; +jsoniter-scala-coreNative/publishSigned; " +
+  "+jsoniter-scala-decimal64JVM/publishSigned; +jsoniter-scala-decimal64JS/publishSigned; +jsoniter-scala-decimal64WASM/publishSigned; +jsoniter-scala-decimal64Native/publishSigned; " +
   "+jsoniter-scala-optJVM/publishSigned; +jsoniter-scala-optJS/publishSigned; +jsoniter-scala-optNative/publishSigned; " +
-  "+jsoniter-scala-macrosJVM/publishSigned; +jsoniter-scala-macrosJS/publishSigned; +jsoniter-scala-macrosNative/publishSigned; " +
-  "+jsoniter-scala-circeJVM/publishSigned; +jsoniter-scala-circeJS/publishSigned; +jsoniter-scala-circeNative/publishSigned; "
+  "+jsoniter-scala-macrosJVM/publishSigned; +jsoniter-scala-macrosJS/publishSigned; +jsoniter-scala-macrosWASM/publishSigned; +jsoniter-scala-macrosNative/publishSigned; " +
+  "+jsoniter-scala-circeJVM/publishSigned; +jsoniter-scala-circeJS/publishSigned; +jsoniter-scala-circeWASM/publishSigned; +jsoniter-scala-circeNative/publishSigned; "
 )
 
 releaseCrossBuild := false

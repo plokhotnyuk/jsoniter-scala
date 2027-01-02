@@ -36,6 +36,35 @@ libraryDependencies ++= Seq(
 - Use the same version for all modules. Different versions on the classpath cause
   [compilation errors](../project/known-issues.md#configuration-cannot-be-evaluated)
 
+### Wasm
+
+Scala.js can link all modules to Wasm, but these ones have own implementations for it, that are more efficient there:
+`jsoniter-scala-core-wasm`, `jsoniter-scala-decimal64-wasm`, `jsoniter-scala-macros-wasm`, and `jsoniter-scala-circe-wasm`.
+They have the same API, packages, and names of classes, so use them instead of modules without the `-wasm` suffix, not
+together. Exclude the latter if other libraries depend on them:
+
+```scala mdoc:silent
+libraryDependencies ++= Seq(
+  "com.github.plokhotnyuk.jsoniter-scala" %%% "jsoniter-scala-core-wasm" % "@VERSION@",
+  "com.github.plokhotnyuk.jsoniter-scala" %%% "jsoniter-scala-macros-wasm" % "@VERSION@" % "compile-internal"
+)
+excludeDependencies ++= Seq("core", "macros", "circe", "decimal64").map { x =>
+  ExclusionRule("com.github.plokhotnyuk.jsoniter-scala", s"jsoniter-scala-${x}_sjs1_${scalaBinaryVersion.value}")
+}
+```
+
+With Scala CLI:
+
+```scala mdoc:directives
+//> using dep com.github.plokhotnyuk.jsoniter-scala::jsoniter-scala-core-wasm::@VERSION@
+//> using compileOnly.dep com.github.plokhotnyuk.jsoniter-scala::jsoniter-scala-macros-wasm::@VERSION@
+```
+
+There are no errors if modules for JS are still on the classpath: the first one is silently used. Artifacts of both have the
+same `_sjs1` suffix, because Scala.js has no separate one for Wasm.
+
+The `jsoniter-scala-opt` module is the same for JS and Wasm.
+
 ## Snapshots
 
 Docs describe the current state of the code, so samples use its version, `@VERSION@`. It's published to the repository of
@@ -54,7 +83,7 @@ snapshots after each change of code, when all tests are passed. That takes about
 |---|---|
 | JVM | Java 11 or later |
 | GraalVM native image | Supported |
-| Scala.js | 1.23.0 or later, to JS or Wasm with a JS host |
+| Scala.js | 1.23.0 or later, to JS or Wasm with a JS host, see [modules for Wasm](#wasm) |
 | Scala Native | 0.5.14 or later |
 | Scala | 2.12, 2.13, and 3.3 (LTS) or later |
 

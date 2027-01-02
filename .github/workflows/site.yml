@@ -2,16 +2,23 @@ name: site
 
 # Compiles and runs all code samples of the site by mdoc, so changes in sources or docs that break them are rejected.
 # After that, publishes the site from `master` to the `gh-pages` branch next to benchmark results. Its docs have the version of
-# the snapshot, that is published by `build.yml` later, after all tests
+# the snapshot, that is published by `build.yml` later, after all tests. Pages with benchmarks for browsers are built from the same
+# sources, and published together with the site
 on:
   push:
     paths-ignore:
-      - 'jsoniter-scala-benchmark/**'
+      - 'jsoniter-scala-benchmark/*.sh'
+      - 'jsoniter-scala-benchmark/jvm/**'
+      - 'jsoniter-scala-benchmark/jvm-native/**'
+      - 'jsoniter-scala-benchmark/native/**'
     branches-ignore:
       - "gh-pages"
   pull_request:
     paths-ignore:
-      - 'jsoniter-scala-benchmark/**'
+      - 'jsoniter-scala-benchmark/*.sh'
+      - 'jsoniter-scala-benchmark/jvm/**'
+      - 'jsoniter-scala-benchmark/jvm-native/**'
+      - 'jsoniter-scala-benchmark/native/**'
     branches-ignore:
       - "gh-pages"
   workflow_dispatch:
@@ -56,8 +63,51 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  browser-benchmarks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 300
+      - name: Fetch tags
+        run: git fetch --depth=300 origin +refs/tags/*:refs/tags/*
+      - name: Cache SBT deps
+        uses: coursier/cache-action@v6
+      - name: Setup Scala with SBT
+        uses: coursier/setup-action@v1
+        with:
+          jvm: temurin:25
+          apps: sbt
+      - name: Build benchmarks for JS
+        run: "sbt -batch -DassemblyJSBenchmarks ++3.9.0 jsoniter-scala-benchmarkJS/fullOptJS"
+        shell: bash
+      - name: Build benchmarks for Wasm
+        run: "sbt -batch ++3.9.0 jsoniter-scala-benchmarkWASM/fullLinkJS"
+        shell: bash
+      - name: Install Binaryen
+        run: |
+          curl -sSfL -o binaryen.tar.gz https://github.com/WebAssembly/binaryen/releases/download/version_134.a/binaryen-version_134.a-x86_64-linux.tar.gz
+          echo "1d36402f83ccef82f7d53ed5cc4a1f55b73b4e9e141e469397cdcdc33d46f6dd  binaryen.tar.gz" | sha256sum -c
+          mkdir "$RUNNER_TEMP/binaryen"
+          tar -xzf binaryen.tar.gz -C "$RUNNER_TEMP/binaryen" --strip-components=1
+          echo "$RUNNER_TEMP/binaryen/bin" >> "$GITHUB_PATH"
+        shell: bash
+      - name: Optimize Wasm and collect pages without source maps, that are several times bigger than the code
+        run: "jsoniter-scala-benchmark/collect-browser-pages.sh target/browser-benchmarks"
+        shell: bash
+      - name: Keep the pages for publishing
+        if: github.ref == 'refs/heads/master'
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-benchmarks
+          path: target/browser-benchmarks
+          if-no-files-found: error
+          retention-days: 1
+
   publish:
-    needs: site
+    needs: [site, browser-benchmarks]
     if: github.repository == 'plokhotnyuk/jsoniter-scala' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -78,14 +128,22 @@ jobs:
             /benchmarks/
             /docs/
             /favicons/
+            /scala-3/
+            /scala-3-fullopt.html
+            /scala-3-fulllink.html
       - name: Remove the published site
         working-directory: gh-pages
-        run: rm -rf index.html api assets benchmarks docs
+        run: rm -rf index.html api assets benchmarks docs scala-3 scala-3-fullopt.html scala-3-fulllink.html
         shell: bash
       - name: Get the checked site
         uses: actions/download-artifact@v4
         with:
           name: site
+          path: gh-pages
+      - name: Get pages with benchmarks for browsers
+        uses: actions/download-artifact@v4
+        with:
+          name: browser-benchmarks
           path: gh-pages
       - name: Replace the icon of JMH Visualizer, that is used by pages of benchmark results
         working-directory: gh-pages

@@ -28,7 +28,6 @@ import java.time._
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import com.github.plokhotnyuk.jsoniter_scala.core.JsonReader._
-import java.nio.charset.StandardCharsets.UTF_8
 import scala.annotation.{switch, tailrec}
 import scala.{specialized => sp}
 
@@ -269,8 +268,11 @@ final class JsonReader private[jsoniter_scala](
     nextTokenOrError('"', head)
     val pos = head
     val len = parseString(0, Math.min(tail - pos, charBuf.length), charBuf, pos)
+    var s: String = null
+    if (len >= 768) s = longString(pos, len) // before changing of `head`
     nextTokenOrError(':', head)
-    PlatformAccess.fromChars(charBuf, 0, len)
+    if (s eq null) s = PlatformAccess.fromChars(charBuf, 0, len)
+    s
   }
 
   /**
@@ -852,7 +854,8 @@ final class JsonReader private[jsoniter_scala](
     if (isNextToken('"', head)) {
       val pos = head
       val len = parseString(0, Math.min(tail - pos, charBuf.length), charBuf, pos)
-      PlatformAccess.fromChars(charBuf, 0, len)
+      if (len >= 768) longString(pos, len)
+      else PlatformAccess.fromChars(charBuf, 0, len)
     } else readNullOrTokenError(default, '"')
 
   /**
@@ -2271,13 +2274,12 @@ final class JsonReader private[jsoniter_scala](
   private[jsoniter_scala] def read[@sp A](codec: JsonValueCodec[A], s: String, config: ReaderConfig): A = {
     val currBuf = this.buf
     try {
-      this.buf = s.getBytes(UTF_8)
+      val to = encode(s)
       this.config = config
       val preferredCharBufSize = config.preferredCharBufSize
       if (maxPreferredCharBufSize < preferredCharBufSize) maxPreferredCharBufSize = preferredCharBufSize
       if (charBuf.length > config.maxCharBufSize) reallocateCharBuf(preferredCharBufSize)
       head = 0
-      val to = buf.length
       tail = to
       totalRead = 0
       mark = -1
@@ -2290,6 +2292,72 @@ final class JsonReader private[jsoniter_scala](
       if (charBuf.length > charBufSize) reallocateCharBuf(charBufSize)
     }
   }
+
+  // Replaces the buffer by a new one with the UTF-8 encoded string and returns the number of bytes, unpaired surrogate chars
+  // are replaced by '?' as `String.getBytes` does
+  private[this] def encode(s: String): Int = {
+    val len = s.length
+    var bs = new Array[Byte](len)
+    var i = 0
+    while (i < len && {
+      val ch = s.charAt(i)
+      bs(i) = ch.toByte
+      ch < 0x80
+    }) i += 1
+    var pos = i
+    if (i < len) {
+      var j = i
+      while (j < len) { // count bytes of the rest
+        val ch = s.charAt(j)
+        pos += {
+          if (ch < 0x80) 1
+          else if (ch < 0x800) 2
+          else if ((ch & 0xF800) != 0xD800) 3
+          else if (isSurrogatePair(s, ch, j + 1, len)) {
+            j += 1
+            4
+          } else 1
+        }
+        j += 1
+      }
+      bs = java.util.Arrays.copyOf(bs, pos)
+      pos = i
+      while (i < len) {
+        val ch = s.charAt(i).toInt
+        if (ch < 0x80) {
+          bs(pos) = ch.toByte
+          pos += 1
+        } else if (ch < 0x800) { // 00000bbbbbaaaaaa (UTF-16 char) -> 110bbbbb 10aaaaaa (UTF-8 bytes)
+          bs(pos) = (ch >> 6 | 0xC0).toByte
+          bs(pos + 1) = (ch & 0x3F | 0x80).toByte
+          pos += 2
+        } else if ((ch & 0xF800) != 0xD800) { // ccccbbbbbbaaaaaa (UTF-16 char) -> 1110cccc 10bbbbbb 10aaaaaa (UTF-8 bytes)
+          bs(pos) = (ch >> 12 | 0xE0).toByte
+          bs(pos + 1) = (ch >> 6 & 0x3F | 0x80).toByte
+          bs(pos + 2) = (ch & 0x3F | 0x80).toByte
+          pos += 3
+        } else if (isSurrogatePair(s, ch.toChar, i + 1, len)) {
+          i += 1
+          val cp = (ch << 10) + (s.charAt(i) - 56613888) // -56613888 == 0x10000 - (0xD800 << 10) - 0xDC00
+          bs(pos) = (cp >> 18 | 0xF0).toByte
+          bs(pos + 1) = (cp >> 12 & 0x3F | 0x80).toByte
+          bs(pos + 2) = (cp >> 6 & 0x3F | 0x80).toByte
+          bs(pos + 3) = (cp & 0x3F | 0x80).toByte
+          pos += 4
+        } else {
+          bs(pos) = '?'
+          pos += 1
+        }
+        i += 1
+      }
+    }
+    buf = bs
+    pos
+  }
+
+  @inline
+  private[this] def isSurrogatePair(s: String, ch: Char, next: Int, len: Int): Boolean =
+    ch < 0xDC00 && next < len && (s.charAt(next) & 0xFC00) == 0xDC00
 
   /**
     * Scans JSON values separated by whitespace from the given input stream and applies the given function to each
@@ -2506,12 +2574,13 @@ final class JsonReader private[jsoniter_scala](
   @noinline
   private[this] def isExpectedNonEscapedAsciiKey(s: String, len: Int, pos: Int): Boolean = {
     val buf = this.buf
+    if (buf(pos + len) != '"') return false
     var i = 0
     while (i < len) { // non-ASCII bytes are negative, so they never match
       if (buf(pos + i) != s.charAt(i)) return false
       i += 1
     }
-    buf(pos + len) == '"'
+    true
   }
 
   @noinline
@@ -5456,6 +5525,12 @@ final class JsonReader private[jsoniter_scala](
       new UUID(mostSigBits1 << 32 | mostSigBits2.toLong << 16 | mostSigBits3,
         leastSigBits1.toLong << 48 | leastSigBits2)
     } else parseUUID(loadMoreOrError(pos))
+
+  // ASCII strings without escaping, which are not loaded by parts, are created from bytes of the input
+  @noinline
+  private[this] def longString(pos: Int, len: Int): String =
+    if (head - pos == len + 1 && (bbuf eq null) && (in eq null)) PlatformAccess.fromAsciiBytes(buf, pos, len)
+    else PlatformAccess.fromChars(charBuf, 0, len)
 
   @tailrec
   private[this] def parseString(i: Int, minLim: Int, charBuf: Array[Char], pos: Int): Int =
