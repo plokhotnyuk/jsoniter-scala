@@ -258,7 +258,8 @@ final class JsonReader private[jsoniter_scala](
   }
 
   /**
-    * Reads a JSON key into the internal char buffer and returns a `String` instance.
+    * Reads a JSON key into a `String` instance. The content of the internal char buffer is unspecified after that, use
+    * `readKeyAsCharBuf()` for methods that accept the length of the key in the internal char buffer.
     *
     * @return the parsed `String` value
     * @throws JsonReaderException if the JSON key has an illegal encoding or the input ends unexpectedly

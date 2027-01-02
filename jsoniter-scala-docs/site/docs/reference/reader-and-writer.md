@@ -262,7 +262,8 @@ These methods of `JsonReader` give the same messages as derived codecs:
 | `discriminatorValueError("x")` | `illegal value of discriminator field "x"` |
 
 `duplicatedKeyError`, `unexpectedKeyError`, and `enumValueError` accept the length of the name in the
-[buffer](#names-without-allocations).
+[buffer](#names-without-allocations). Pass it only after `readKeyAsCharBuf` or `readStringAsCharBuf`, because `readKeyAsString`
+and `readString` can leave other characters there.
 
 ## Rules for safe codecs
 
