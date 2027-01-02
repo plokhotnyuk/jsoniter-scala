@@ -47,9 +47,9 @@ class PlatformAccessSpec extends AnyWordSpec with Matchers {
       }
     }
     "give the same results when the access is denied or compact strings are turned off" in {
-      val expected = Seq(PlatformAccessChecks.hash().toString)
+      val expected = Seq(s"hash=${PlatformAccessChecks.hash()}")
       Seq("--limit-modules=java.base", "-XX:-CompactStrings").foreach { option =>
-        OtherJVM.run(option, PlatformAccessChecks.getClass).filterNot(_.startsWith("WARNING:")) shouldBe expected
+        OtherJVM.run(option, PlatformAccessChecks.getClass).filter(_.startsWith("hash=")) shouldBe expected
       }
     }
   }
@@ -67,7 +67,7 @@ object PlatformAccessChecks {
     sign + digits.substring(0, dot) + "." + digits.substring(dot) + exp
   }
 
-  def main(args: Array[String]): Unit = println(hash())
+  def main(args: Array[String]): Unit = println(s"hash=${hash()}")
 
   def hash(): Int = strings.map { s =>
     val x = Decimal64.fromString(s)
