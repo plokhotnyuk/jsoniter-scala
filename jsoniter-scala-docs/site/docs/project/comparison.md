@@ -36,7 +36,12 @@ turn on options to check that they change results. Options for sizes of buffers 
 
 Reading and writing of huge arrays is checked by
 [other tests](https://github.com/plokhotnyuk/jsoniter-scala/blob/master/jsoniter-scala-docs/src/test/scala/com/github/plokhotnyuk/jsoniter_scala/docs/HugeArraysSpec.scala):
-54 MB of JSON with 2 million objects should be processed by JVM with 48 MB of memory.
+54 MB of JSON with 2 million objects should be processed by JVM with 48 MB of memory. They read from a synchronous
+`java.io.InputStream` and write to a `java.io.OutputStream`. circe-fs2, zio-json, and zio-schema-json get fs2 or ZIO
+streams that are made from them.
+
+Synchronous streams block the thread while they wait for data. Asynchronous ones, like fs2, ZIO, or Pekko streams, don't.
+So they are compared in separate rows.
 
 Other facts in "Basics" are taken from docs of libraries and Maven repositories on January 1, 2027.
 

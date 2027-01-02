@@ -223,12 +223,21 @@ preferred size after the call. So set preferred sizes to fit most messages:
 
 ```scala mdoc:silent
 val writerConfig = WriterConfig.withPreferredBufSize(128 * 1024) // for messages over 32 KB
-val readerConfig = ReaderConfig.withPreferredCharBufSize(32 * 1024) // for non-ASCII strings over 4096 characters in streams
+val readerConfig = ReaderConfig.withPreferredCharBufSize(32 * 1024) // for non-ASCII strings over 4096 characters
 ```
 
-On JVMs, non-ASCII strings that are fully loaded into the byte buffer skip the buffer for chars, so this setting only
-helps strings that are split across reads from a stream. On Scala.js and Scala Native it helps all long non-ASCII
-strings. They can take that memory in each thread that uses them.
+They can take that memory in each thread that uses them.
+
+On JVMs, non-ASCII strings that are fully loaded into the byte buffer skip the buffer for chars. So `preferredCharBufSize`
+matters only where long strings can be split between reads:
+
+- **Synchronous streams**: `readFromStream` and `scanJsonValuesFromStream` with a `java.io.InputStream`, including one
+  made from an fs2, ZIO, or Pekko stream, read it by parts of the byte buffer
+- **Asynchronous streams**: if chunks of fs2, ZIO, or Pekko streams are collected to a whole message or a line, and parsed
+  by `readFromArray` as [advised](huge-files.md#work-with-asynchronous-streams), then strings are fully loaded and it
+  doesn't matter
+
+On Scala.js and Scala Native the buffer for chars is used for all non-ASCII strings.
 
 ## Don't waste buffers of virtual threads
 
