@@ -128,12 +128,16 @@ class RuntimeConfigurationSpec extends DocsSpec {
       allocated(readFromArrayReentrant[List[Int]](json)) should be < ints + 16000
       allocated(readFromStreamReentrant[List[Int]](new ByteArrayInputStream(json))) should be < ints + 48000 // isn't grown
       allocated(readFromStreamReentrant[List[Int]](new ByteArrayInputStream(json), config)) should be > ints + 256 * 1024
-      // long non-ASCII strings grow the buffer for chars, and ASCII ones don't use it
-      val bytes = ("\"" + "é" * 20000 + "\"").getBytes("UTF-8") // 40 KB
+      // long non-ASCII strings that are not fully loaded grow the buffer for chars, and ASCII ones don't use it
+      val bytes = ("\"" + "é" * 20000 + "\"").getBytes("UTF-8") // 40 KB, larger than the default buffer of 32 KB
       val ascii = ("\"" + "x" * 20000 + "\"").getBytes("UTF-8")
       allocated(readFromArrayReentrant[String](ascii)) should be < 40000L
-      allocated(readFromArrayReentrant[String](bytes, ReaderConfig.withPreferredCharBufSize(32768))) should
-        be < allocated(readFromArrayReentrant[String](bytes))
+      allocated(readFromStreamReentrant[String](new ByteArrayInputStream(bytes),
+        ReaderConfig.withPreferredCharBufSize(32768))) should
+        be < allocated(readFromStreamReentrant[String](new ByteArrayInputStream(bytes)))
+      // on JVMs fully loaded non-ASCII strings are decoded without the buffer for chars
+      allocated(readFromArrayReentrant[String](bytes)) should
+        be < allocated(readFromArrayReentrant[String](bytes, ReaderConfig.withPreferredCharBufSize(32768)))
     }
     "tell the truth about buffers after large messages" in {
       val xs = List.fill(50000)(1)
