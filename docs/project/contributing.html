@@ -200,10 +200,13 @@ Scala 2, and <a href="https://github.com/VirtusLab/community-build3">the open co
 <li>Mark methods that use libraries of JVM only by <code>@Platforms(Array(Platform.JVM))</code></li>
 </ul>
 <h2 id="run-all-benchmarks">Run all benchmarks</h2>
-<p>Scripts run benchmarks on all JVMs, and store results in the <code>results</code> directory. They have paths to JVMs of our Linux
-machine, so edit them first:</p>
-<pre class="code"><code class="language-sh">cd jsoniter-scala-benchmark &amp;&amp; ./json.sh</code></pre>
-<p><code>decimal64.sh</code> and <code>opt.sh</code> do the same for other groups.</p>
+<p>Scripts with the <code>-jvm</code> suffix run benchmarks on all JVMs, and store results in the <code>results</code> directory. They have paths to
+JVMs of our Linux machine, so edit them first:</p>
+<pre class="code"><code class="language-sh">cd jsoniter-scala-benchmark &amp;&amp; ./json-jvm.sh</code></pre>
+<p>Scripts with the <code>-native</code> suffix do the same for Scala Native. They need only the path to JDK 17, which runs the build:</p>
+<pre class="code"><code class="language-sh">cd jsoniter-scala-benchmark &amp;&amp; ./json-native.sh</code></pre>
+<p><code>decimal64-*.sh</code>, <code>opt-*.sh</code>, and <code>realworld-json-*.sh</code> do the same for other groups. Scala Native results have no allocation
+rates, because its benchmark harness doesn't support <code>-prof gc</code>.</p>
 <h2 id="release">Release</h2>
 <p>This part is for maintainers. Check compatibility of binaries, sources, and behavior by
 <a href="../reference/compatibility.html">the policy</a>. Then release on a machine with 16 GB of RAM or more:</p>
