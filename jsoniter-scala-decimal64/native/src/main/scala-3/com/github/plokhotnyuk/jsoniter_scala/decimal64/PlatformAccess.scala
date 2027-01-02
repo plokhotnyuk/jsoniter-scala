@@ -22,7 +22,7 @@
 package com.github.plokhotnyuk.jsoniter_scala.decimal64
 
 import scala.scalanative.annotation.alwaysinline
-import scala.scalanative.runtime.{Array => SNA, ByteArray, Intrinsics}
+import scala.scalanative.runtime.{Array => SNA, ByteArray, Intrinsics, RawPtr}
 
 // Access to memory, internals of strings, and multiplication of 64-bit numbers
 private[decimal64] object PlatformAccess {
@@ -51,8 +51,8 @@ private[decimal64] object PlatformAccess {
   // Returns internal bytes of the string when they are 1 byte per char, or `null` if the string has other chars or is a part of
   // another one. Returned bytes are shared with the string: never modify them, store to fields, or pass to user code.
   //
-  // `java.lang._String` has the `value: AnyRef` field after the header, that is the same for objects and arrays, but values of
-  // arrays go after 2 additional `Int` fields: length and stride
+  // `java.lang._String` has the `value: AnyRef`, `offset: Int`, `count: Int`, `cachedHashCode: Int`, and `coder: Byte` fields after
+  // the header, that is the same for objects and arrays, but values of arrays go after 2 additional `Int` fields: length and stride
   @alwaysinline
   def latin1Bytes(s: String): Array[Byte] = {
     val len = s.length // throws `NullPointerException` before the access without checks
@@ -62,6 +62,13 @@ private[decimal64] object PlatformAccess {
     }
   }
 
+  // Creates a string that owns the given array, so it should not be modified after that. Other fields of the string are zeros,
+  // where 0 of `coder` is for strings with 1 byte per char
   @alwaysinline
-  def newLatin1String(bs: Array[Byte]): String = new String(bs, 0)
+  def newLatin1String(bs: Array[Byte]): String = {
+    val s = new String
+    Intrinsics.storeObject(SNA.unsafeElemRawPtr(s, -8, 0), bs)
+    Intrinsics.storeInt(SNA.unsafeElemRawPtr(s, Intrinsics.castRawSizeToInt(Intrinsics.sizeOf[RawPtr]) - 4, 0), bs.length)
+    s
+  }
 }

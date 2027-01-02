@@ -3360,6 +3360,39 @@ class JsonReaderSpec extends AnyWordSpec with Matchers with ScalaCheckPropertyCh
       sb.append('"')
       checkError(sb.toString, """too long string exceeded 'maxCharBufSize'""")
     }
+    "parse fully and partially loaded strings equally, including malformed ones" in {
+      val codec = new JsonValueCodec[String] {
+        def decodeValue(in: JsonReader, default: String): String = in.readString(default)
+
+        def encodeValue(x: String, out: JsonWriter): Unit = out.writeVal(x)
+
+        def nullValue: String = null
+      }
+      val config = ReaderConfig.withAppendHexDumpToParseException(false)
+
+      def result(f: => String): Either[String, String] =
+        try new Right(f) catch { case ex: JsonReaderException => new Left(ex.getMessage) }
+
+      val legalParts = Array("a", "bc", "0123456789abcdef", "\\n", "\\\"", "\\\\", "\\/", "\\u0041", "\\u00e9", "\\u0404",
+        "\\ud83d\\ude00", "\u007f", "\u0080", "\u00ff", "\u0100", "\u07ff", "\u0800", "\u4e2d", "\uffff", "\ud800\udc00",
+        "\udbff\udfff").map(_.getBytes(UTF_8))
+      val illegalParts = Array("\n", "\\x", "\\u00", "\\u00\"", "\\ud83d", "\\ude00", "\\ud83d\\n", "\\ud83d\\u0041", "\\\u00e9")
+        .map(_.getBytes(UTF_8)) ++ Array(Array(0x80), Array(0xBF), Array(0xC0, 0x80), Array(0xC1, 0xBF), Array(0xC2), Array(0xC3, 0xC3),
+        Array(0xE0, 0x80, 0x80), Array(0xE4, 0xB8), Array(0xED, 0xA0, 0x80), Array(0xF0, 0x80, 0x80, 0x80), Array(0xF0, 0x9F, 0x98),
+        Array(0xF4, 0x90, 0x80, 0x80), Array(0xF8, 0x88, 0x80, 0x80, 0x80), Array(0xFF)).map(_.map(_.toByte))
+      (1 to 20000).foreach { _ =>
+        val parts = Seq.fill(Random.nextInt(20)) {
+          val ps = if (Random.nextInt(32) == 0) illegalParts else legalParts
+          ps(Random.nextInt(ps.length))
+        }
+        val closingQuote = if (Random.nextInt(32) == 0) "" else "\""
+        val json = ("\"".getBytes(UTF_8) +: parts :+ (closingQuote + " " * Random.nextInt(9)).getBytes(UTF_8)).toArray.flatten
+        withClue(json.map(_ & 0xFF).mkString(", ") + ": ") {
+          result(readFromArray(json, config)(codec)) shouldBe
+            result(readFromStream(new ByteArrayInputStream(json), config.withPreferredBufSize(12))(codec))
+        }
+      }
+    }
   }
   "JsonReader.readKeyAsChar" should {
     "throw parsing exception for missing ':' in the end" in {

@@ -183,16 +183,26 @@ private[core] object PlatformAccess {
 
   // Raw loads and stores of Scala Native are atomic (`unordered`) when multithreading is enabled, so LLVM cannot
   // vectorize them and SWAR with 64-bit words is used instead. Each word of 8 bytes is copied to chars unconditionally
-  // and the returned mask has the highest bit set in lanes of bytes that are '"', '\\', control or non-ASCII ones,
-  // the lowest set bit points to the first of them.
+  // and the mask of `specialBytes` is returned
   @alwaysinline
   def widen8(src: RawPtr, dst: RawPtr): Long = {
     val bs = SNI.loadLong(src)
+    storeWiden8(bs, dst)
+    specialBytes(bs)
+  }
+
+  @alwaysinline
+  def storeWiden8(bs: Long, dst: RawPtr): Unit = {
     SNI.storeLong(dst, widen(bs & 0xFFFFFFFFL))
     SNI.storeLong(SNI.elemRawPtr(dst, 8), widen(bs >>> 32))
+  }
+
+  // Returns the mask with the highest bit set in lanes of bytes that are '"', '\\', control or non-ASCII ones, the
+  // lowest set bit points to the first of them
+  @alwaysinline
+  def specialBytes(bs: Long): Long =
     ((bs - 0x2020202020202020L ^ 0x3C3C3C3C3C3C3C3CL) - 0x101010101010101L |
       (bs ^ 0x5D5D5D5D5D5D5D5DL) + 0x101010101010101L) & 0x8080808080808080L
-  }
 
   @alwaysinline
   def widen(x: Long): Long = { // 4 bytes -> 4 chars

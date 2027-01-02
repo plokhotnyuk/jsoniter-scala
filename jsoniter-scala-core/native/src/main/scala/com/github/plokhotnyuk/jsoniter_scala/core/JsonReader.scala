@@ -6324,8 +6324,74 @@ final class JsonReader private[jsoniter_scala](
   }
 
   private[this] def parseString(pos: Int): String = {
-    val len = parseStringWide(0, Math.min(tail - pos, charBuf.length), charBuf, pos)
-    new String(charBuf, 0, len)
+    val buf = this.buf
+    val tail = this.tail
+    val p = findSpecialByte(pos, tail, buf)
+    val len = p - pos
+    if (p < tail && buf(p) == '"' && len < config.maxCharBufSize) { // a fast path for plain ASCII strings
+      head = p + 1
+      new String(buf, 0, pos, len)
+    } else parseNonAsciiString(pos, p)
+  }
+
+  // Returns the position of the first '"', '\\', control or non-ASCII byte, or `tail` if there are no such bytes
+  @alwaysinline
+  private[this] def findSpecialByte(pos: Int, tail: Int, buf: Array[Byte]): Int = {
+    var p = pos
+    var m = 0L
+    if (p < tail - 7) { // the first word is checked separately to be fast for short strings
+      m = specialBytes(getLong(buf, p))
+      if (m == 0) {
+        p += 8
+        var m2 = 0L
+        while ((m | m2) == 0 && p < tail - 15) {
+          m = specialBytes(getLong(buf, p))
+          m2 = specialBytes(getLong(buf, p + 8))
+          p += 16
+        }
+        if ((m | m2) != 0) {
+          p -= 16
+          if (m == 0) {
+            m = m2
+            p += 8
+          }
+        } else if (p < tail - 7) {
+          m = specialBytes(getLong(buf, p))
+          if (m == 0) p += 8
+        }
+      }
+    }
+    if (m != 0) p += java.lang.Long.numberOfTrailingZeros(m) >> 3
+    else {
+      while (p < tail && {
+        val b = buf(p)
+        b != '"' && (b - 0x20 ^ 0x3C) > 0
+      }) p += 1
+    }
+    p
+  }
+
+  // Decodes in one pass through the char buffer, because counting of chars before decoding directly to an array of the exact
+  // size, as on JVMs, is up to 3x slower on Scala Native for strings with many escaped or non-ASCII chars
+  @noinline
+  private[this] def parseNonAsciiString(pos: Int, specialPos: Int): String = {
+    val len = specialPos - pos
+    val charBuf = this.charBuf
+    val charLen =
+      if (len < charBuf.length) { // copy the scanned prefix and continue from the first special byte
+        val buf = this.buf
+        var i = 0
+        while (i < len - 7) {
+          storeWiden8(getLong(buf, pos + i), charsPtr(charBuf, i))
+          i += 8
+        }
+        while (i < len) {
+          charBuf(i) = buf(pos + i).toChar
+          i += 1
+        }
+        parseString(len, Math.min(charBuf.length, tail - pos), charBuf, specialPos)
+      } else parseStringWide(0, Math.min(tail - pos, charBuf.length), charBuf, pos)
+    new String(this.charBuf, 0, charLen)
   }
 
   // Copies 8 bytes, then 16 bytes, and then 8 bytes at once to chars while they are ASCII chars that don't require
