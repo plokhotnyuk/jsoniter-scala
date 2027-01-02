@@ -136,8 +136,10 @@
 <tr><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>3. Older versions for 2.12 and 2.13</td></tr>
 <tr class="same"><th scope="row">Codecs</th><td>Derived at compile time</td><td>Derived at compile time</td></tr>
 <tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
-<tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, by <code>Json.reader</code></td></tr>
-<tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, by <code>writeIterator</code></td></tr>
+<tr><th scope="row">Reading of huge arrays<small>From a synchronous <code>java.io.InputStream</code>, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, by <code>Json.reader</code></td></tr>
+<tr><th scope="row">Writing of huge arrays<small>To a synchronous <code>java.io.OutputStream</code>, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, by <code>writeIterator</code></td></tr>
+<tr><th scope="row">Reading of huge arrays from asynchronous streams<small>From fs2, ZIO, or Pekko streams, without blocking of threads</small></th><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td><td>Not found</td></tr>
+<tr><th scope="row">Writing of huge arrays to asynchronous streams<small>To fs2, ZIO, or Pekko streams, without blocking of threads</small></th><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td><td>Not found</td></tr>
 <tr><th scope="row">Other formats</th><td>No</td><td>CBOR</td></tr>
 </tbody>
 <tbody>
@@ -207,8 +209,10 @@
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
 <tr class="same"><th scope="row">Codecs</th><td>Derived at compile time</td><td>Derived at compile time</td></tr>
 <tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Always</td></tr>
-<tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, with <a href="https://github.com/circe/circe-fs2">circe-fs2</a>. Each element is parsed to a tree first</td></tr>
-<tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Not found</td></tr>
+<tr><th scope="row">Reading of huge arrays<small>From a synchronous <code>java.io.InputStream</code>, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Not found</td></tr>
+<tr><th scope="row">Writing of huge arrays<small>To a synchronous <code>java.io.OutputStream</code>, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Not found</td></tr>
+<tr><th scope="row">Reading of huge arrays from asynchronous streams<small>From fs2, ZIO, or Pekko streams, without blocking of threads</small></th><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td><td>Yes, with <a href="https://github.com/circe/circe-fs2">circe-fs2</a>. Each element is parsed to a tree first</td></tr>
+<tr><th scope="row">Writing of huge arrays to asynchronous streams<small>To fs2, ZIO, or Pekko streams, without blocking of threads</small></th><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td><td>Not found</td></tr>
 <tr><th scope="row">Other formats</th><td>No</td><td>YAML, with <a href="https://github.com/circe/circe-yaml">circe-yaml</a></td></tr>
 </tbody>
 <tbody>
@@ -278,8 +282,10 @@
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
 <tr><th scope="row">Codecs</th><td>Derived at compile time</td><td>Derived at compile time by circe</td></tr>
 <tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Always</td></tr>
-<tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, with <a href="../tutorials/streams.html">scan routines</a> of jsoniter-scala. Each element is parsed to a tree first</td></tr>
-<tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, from <code>Iterator</code> of trees</td></tr>
+<tr><th scope="row">Reading of huge arrays<small>From a synchronous <code>java.io.InputStream</code>, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, with <a href="../tutorials/streams.html">scan routines</a> of jsoniter-scala. Each element is parsed to a tree first</td></tr>
+<tr><th scope="row">Writing of huge arrays<small>To a synchronous <code>java.io.OutputStream</code>, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, from <code>Iterator</code> of trees</td></tr>
+<tr class="same"><th scope="row">Reading of huge arrays from asynchronous streams<small>From fs2, ZIO, or Pekko streams, without blocking of threads</small></th><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td></tr>
+<tr class="same"><th scope="row">Writing of huge arrays to asynchronous streams<small>To fs2, ZIO, or Pekko streams, without blocking of threads</small></th><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td></tr>
 <tr><th scope="row">Other formats</th><td>No</td><td>The same as for circe</td></tr>
 </tbody>
 <tbody>
@@ -349,8 +355,10 @@
 <tr><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.13, 3</td></tr>
 <tr><th scope="row">Codecs</th><td>Derived at compile time</td><td>Generated at runtime. Macros only list cases of sealed traits and enums</td></tr>
 <tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
-<tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, by <code>newArrayStreamDecoder</code>. But <code>fromJson</code> reads the whole stream to memory</td></tr>
-<tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>No, the whole JSON is kept in memory before writing to a stream</td></tr>
+<tr><th scope="row">Reading of huge arrays<small>From a synchronous <code>java.io.InputStream</code>, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, by <code>newArrayStreamDecoder</code>. But <code>fromJson</code> reads the whole stream to memory</td></tr>
+<tr><th scope="row">Writing of huge arrays<small>To a synchronous <code>java.io.OutputStream</code>, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>No, the whole JSON is kept in memory before writing to a stream</td></tr>
+<tr><th scope="row">Reading of huge arrays from asynchronous streams<small>From fs2, ZIO, or Pekko streams, without blocking of threads</small></th><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td><td>Not found</td></tr>
+<tr><th scope="row">Writing of huge arrays to asynchronous streams<small>To fs2, ZIO, or Pekko streams, without blocking of threads</small></th><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td><td>Not found</td></tr>
 <tr><th scope="row">Other formats</th><td>No</td><td>Binary formats, with other modules of Apache Fory</td></tr>
 </tbody>
 <tbody>
@@ -420,8 +428,10 @@
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
 <tr><th scope="row">Codecs</th><td>Derived at compile time</td><td>Reflection at runtime</td></tr>
 <tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
-<tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, by <code>readValues</code></td></tr>
-<tr class="same"><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, from <code>Iterator</code></td></tr>
+<tr><th scope="row">Reading of huge arrays<small>From a synchronous <code>java.io.InputStream</code>, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, by <code>readValues</code></td></tr>
+<tr class="same"><th scope="row">Writing of huge arrays<small>To a synchronous <code>java.io.OutputStream</code>, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, from <code>Iterator</code></td></tr>
+<tr><th scope="row">Reading of huge arrays from asynchronous streams<small>From fs2, ZIO, or Pekko streams, without blocking of threads</small></th><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td><td>Only by the non-blocking parser of jackson-core, without codecs</td></tr>
+<tr><th scope="row">Writing of huge arrays to asynchronous streams<small>To fs2, ZIO, or Pekko streams, without blocking of threads</small></th><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td><td>Not found</td></tr>
 <tr><th scope="row">Other formats</th><td>No</td><td>YAML, XML, CBOR, CSV, Avro, Protobuf, and more</td></tr>
 </tbody>
 <tbody>
@@ -491,8 +501,10 @@
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
 <tr><th scope="row">Codecs</th><td>Derived at compile time</td><td>Reflection at runtime</td></tr>
 <tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Always</td></tr>
-<tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Not found</td></tr>
-<tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, by <code>JsonWriter.streaming</code>. Each element is converted to a tree first</td></tr>
+<tr><th scope="row">Reading of huge arrays<small>From a synchronous <code>java.io.InputStream</code>, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Not found</td></tr>
+<tr><th scope="row">Writing of huge arrays<small>To a synchronous <code>java.io.OutputStream</code>, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, by <code>JsonWriter.streaming</code>. Each element is converted to a tree first</td></tr>
+<tr><th scope="row">Reading of huge arrays from asynchronous streams<small>From fs2, ZIO, or Pekko streams, without blocking of threads</small></th><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td><td>Not found</td></tr>
+<tr><th scope="row">Writing of huge arrays to asynchronous streams<small>To fs2, ZIO, or Pekko streams, without blocking of threads</small></th><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td><td>Not found</td></tr>
 <tr><th scope="row">Other formats</th><td>No</td><td>XML</td></tr>
 </tbody>
 <tbody>
@@ -562,8 +574,10 @@
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
 <tr><th scope="row">Codecs</th><td>Derived at compile time</td><td>Reflection at runtime</td></tr>
 <tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Always</td></tr>
-<tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Not found. The pull parser keeps the whole text in memory</td></tr>
-<tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, by <code>JsonWriter.streaming</code>. Each element is converted to a tree first</td></tr>
+<tr><th scope="row">Reading of huge arrays<small>From a synchronous <code>java.io.InputStream</code>, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Not found. The pull parser keeps the whole text in memory</td></tr>
+<tr><th scope="row">Writing of huge arrays<small>To a synchronous <code>java.io.OutputStream</code>, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, by <code>JsonWriter.streaming</code>. Each element is converted to a tree first</td></tr>
+<tr><th scope="row">Reading of huge arrays from asynchronous streams<small>From fs2, ZIO, or Pekko streams, without blocking of threads</small></th><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td><td>Not found</td></tr>
+<tr><th scope="row">Writing of huge arrays to asynchronous streams<small>To fs2, ZIO, or Pekko streams, without blocking of threads</small></th><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td><td>Not found</td></tr>
 <tr><th scope="row">Other formats</th><td>No</td><td>XML</td></tr>
 </tbody>
 <tbody>
@@ -633,8 +647,10 @@
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
 <tr class="same"><th scope="row">Codecs</th><td>Derived at compile time</td><td>Derived at compile time</td></tr>
 <tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Always</td></tr>
-<tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Not found</td></tr>
-<tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Not found</td></tr>
+<tr><th scope="row">Reading of huge arrays<small>From a synchronous <code>java.io.InputStream</code>, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Not found</td></tr>
+<tr><th scope="row">Writing of huge arrays<small>To a synchronous <code>java.io.OutputStream</code>, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Not found</td></tr>
+<tr><th scope="row">Reading of huge arrays from asynchronous streams<small>From fs2, ZIO, or Pekko streams, without blocking of threads</small></th><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td><td>Not found</td></tr>
+<tr><th scope="row">Writing of huge arrays to asynchronous streams<small>To fs2, ZIO, or Pekko streams, without blocking of threads</small></th><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td><td>Not found</td></tr>
 <tr class="same"><th scope="row">Other formats</th><td>No</td><td>No</td></tr>
 </tbody>
 <tbody>
@@ -704,8 +720,10 @@
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
 <tr><th scope="row">Codecs</th><td>Derived at compile time</td><td>Derived at compile time by play-json</td></tr>
 <tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Always</td></tr>
-<tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, with <a href="../tutorials/streams.html">scan routines</a> of jsoniter-scala. Each element is parsed to a tree first</td></tr>
-<tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, from <code>Iterator</code> of trees</td></tr>
+<tr><th scope="row">Reading of huge arrays<small>From a synchronous <code>java.io.InputStream</code>, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, with <a href="../tutorials/streams.html">scan routines</a> of jsoniter-scala. Each element is parsed to a tree first</td></tr>
+<tr><th scope="row">Writing of huge arrays<small>To a synchronous <code>java.io.OutputStream</code>, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, from <code>Iterator</code> of trees</td></tr>
+<tr class="same"><th scope="row">Reading of huge arrays from asynchronous streams<small>From fs2, ZIO, or Pekko streams, without blocking of threads</small></th><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td></tr>
+<tr class="same"><th scope="row">Writing of huge arrays to asynchronous streams<small>To fs2, ZIO, or Pekko streams, without blocking of threads</small></th><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td></tr>
 <tr class="same"><th scope="row">Other formats</th><td>No</td><td>No</td></tr>
 </tbody>
 <tbody>
@@ -775,8 +793,10 @@
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
 <tr><th scope="row">Codecs</th><td>Derived at compile time</td><td>Built at runtime when they are initialized, from schemas that are generated from Smithy models</td></tr>
 <tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
-<tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, with <a href="../tutorials/streams.html">scan routines</a> of jsoniter-scala</td></tr>
-<tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, from <code>Iterator</code> by jsoniter-scala</td></tr>
+<tr><th scope="row">Reading of huge arrays<small>From a synchronous <code>java.io.InputStream</code>, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, with <a href="../tutorials/streams.html">scan routines</a> of jsoniter-scala</td></tr>
+<tr><th scope="row">Writing of huge arrays<small>To a synchronous <code>java.io.OutputStream</code>, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, from <code>Iterator</code> by jsoniter-scala</td></tr>
+<tr class="same"><th scope="row">Reading of huge arrays from asynchronous streams<small>From fs2, ZIO, or Pekko streams, without blocking of threads</small></th><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td></tr>
+<tr class="same"><th scope="row">Writing of huge arrays to asynchronous streams<small>To fs2, ZIO, or Pekko streams, without blocking of threads</small></th><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td></tr>
 <tr><th scope="row">Other formats</th><td>No</td><td>XML, Protobuf, and URL-encoded forms</td></tr>
 </tbody>
 <tbody>
@@ -846,8 +866,10 @@
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
 <tr><th scope="row">Codecs</th><td>Derived at compile time</td><td>A line of code for each class, like <code>jsonFormat2(User.apply)</code></td></tr>
 <tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Always</td></tr>
-<tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Not found</td></tr>
-<tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Not found</td></tr>
+<tr><th scope="row">Reading of huge arrays<small>From a synchronous <code>java.io.InputStream</code>, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Not found</td></tr>
+<tr><th scope="row">Writing of huge arrays<small>To a synchronous <code>java.io.OutputStream</code>, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Not found</td></tr>
+<tr><th scope="row">Reading of huge arrays from asynchronous streams<small>From fs2, ZIO, or Pekko streams, without blocking of threads</small></th><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td><td>Not found</td></tr>
+<tr><th scope="row">Writing of huge arrays to asynchronous streams<small>To fs2, ZIO, or Pekko streams, without blocking of threads</small></th><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td><td>Not found</td></tr>
 <tr class="same"><th scope="row">Other formats</th><td>No</td><td>No</td></tr>
 </tbody>
 <tbody>
@@ -917,8 +939,10 @@
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
 <tr class="same"><th scope="row">Codecs</th><td>Derived at compile time</td><td>Derived at compile time</td></tr>
 <tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
-<tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Only with your own <code>Visitor</code></td></tr>
-<tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, from <code>Iterable</code> that calculates elements when they are needed</td></tr>
+<tr><th scope="row">Reading of huge arrays<small>From a synchronous <code>java.io.InputStream</code>, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Only with your own <code>Visitor</code></td></tr>
+<tr><th scope="row">Writing of huge arrays<small>To a synchronous <code>java.io.OutputStream</code>, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, from <code>Iterable</code> that calculates elements when they are needed</td></tr>
+<tr><th scope="row">Reading of huge arrays from asynchronous streams<small>From fs2, ZIO, or Pekko streams, without blocking of threads</small></th><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td><td>Not found</td></tr>
+<tr><th scope="row">Writing of huge arrays to asynchronous streams<small>To fs2, ZIO, or Pekko streams, without blocking of threads</small></th><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td><td>Not found</td></tr>
 <tr><th scope="row">Other formats</th><td>No</td><td>MessagePack</td></tr>
 </tbody>
 <tbody>
@@ -988,8 +1012,10 @@
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
 <tr class="same"><th scope="row">Codecs</th><td>Derived at compile time</td><td>Derived at compile time</td></tr>
 <tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
-<tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Only with your own <code>Visitor</code></td></tr>
-<tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, from <code>Iterable</code> that calculates elements when they are needed</td></tr>
+<tr><th scope="row">Reading of huge arrays<small>From a synchronous <code>java.io.InputStream</code>, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Only with your own <code>Visitor</code></td></tr>
+<tr><th scope="row">Writing of huge arrays<small>To a synchronous <code>java.io.OutputStream</code>, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, from <code>Iterable</code> that calculates elements when they are needed</td></tr>
+<tr><th scope="row">Reading of huge arrays from asynchronous streams<small>From fs2, ZIO, or Pekko streams, without blocking of threads</small></th><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td><td>Not found</td></tr>
+<tr><th scope="row">Writing of huge arrays to asynchronous streams<small>To fs2, ZIO, or Pekko streams, without blocking of threads</small></th><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td><td>Not found</td></tr>
 <tr><th scope="row">Other formats</th><td>No</td><td>YAML, XML, CBOR, MessagePack, and more</td></tr>
 </tbody>
 <tbody>
@@ -1059,8 +1085,10 @@
 <tr><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.13, 3</td></tr>
 <tr><th scope="row">Codecs</th><td>Derived at compile time</td><td>Built at runtime when they are initialized, from schemas that are derived at compile time</td></tr>
 <tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
-<tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Only with your own <code>JsonCodec</code></td></tr>
-<tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Only with your own <code>JsonCodec</code></td></tr>
+<tr><th scope="row">Reading of huge arrays<small>From a synchronous <code>java.io.InputStream</code>, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Only with your own <code>JsonCodec</code></td></tr>
+<tr><th scope="row">Writing of huge arrays<small>To a synchronous <code>java.io.OutputStream</code>, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Only with your own <code>JsonCodec</code></td></tr>
+<tr><th scope="row">Reading of huge arrays from asynchronous streams<small>From fs2, ZIO, or Pekko streams, without blocking of threads</small></th><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td><td>Not found</td></tr>
+<tr><th scope="row">Writing of huge arrays to asynchronous streams<small>To fs2, ZIO, or Pekko streams, without blocking of threads</small></th><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td><td>Not found</td></tr>
 <tr><th scope="row">Other formats</th><td>No</td><td>Avro, BSON, CSV, MessagePack, Thrift, XML, YAML, and more</td></tr>
 </tbody>
 <tbody>
@@ -1130,8 +1158,10 @@
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
 <tr class="same"><th scope="row">Codecs</th><td>Derived at compile time</td><td>Derived at compile time</td></tr>
 <tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
-<tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, with ZIO streams on JVM</td></tr>
-<tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, with ZIO streams on JVM</td></tr>
+<tr><th scope="row">Reading of huge arrays<small>From a synchronous <code>java.io.InputStream</code>, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Only by ZIO streams, for example, made by <code>ZStream.fromInputStream</code> on JVM</td></tr>
+<tr><th scope="row">Writing of huge arrays<small>To a synchronous <code>java.io.OutputStream</code>, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Only by ZIO streams on JVM</td></tr>
+<tr><th scope="row">Reading of huge arrays from asynchronous streams<small>From fs2, ZIO, or Pekko streams, without blocking of threads</small></th><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td><td>Yes, with ZIO streams on JVM</td></tr>
+<tr><th scope="row">Writing of huge arrays to asynchronous streams<small>To fs2, ZIO, or Pekko streams, without blocking of threads</small></th><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td><td>Yes, with ZIO streams on JVM</td></tr>
 <tr><th scope="row">Other formats</th><td>No</td><td>YAML</td></tr>
 </tbody>
 <tbody>
@@ -1201,8 +1231,10 @@
 <tr class="same"><th scope="row">Scala versions</th><td>2.12, 2.13, 3</td><td>2.12, 2.13, 3</td></tr>
 <tr><th scope="row">Codecs</th><td>Derived at compile time</td><td>Built at runtime when they are initialized, from schemas that are derived at compile time</td></tr>
 <tr><th scope="row">Trees of JSON values<small>Are they created when JSON is converted to your types?</small></th><td>No, JSON is converted directly. Use trees of circe or play-json if you need them</td><td>Optional</td></tr>
-<tr><th scope="row">Reading of huge arrays<small>From a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Yes, with ZIO streams</td></tr>
-<tr><th scope="row">Writing of huge arrays<small>To a stream, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Yes, with ZIO streams</td></tr>
+<tr><th scope="row">Reading of huge arrays<small>From a synchronous <code>java.io.InputStream</code>, without keeping of all JSON or all elements in memory</small></th><td>Yes, with <a href="../tutorials/streams.html">scan routines</a></td><td>Only by ZIO streams, for example, made by <code>ZStream.fromInputStream</code></td></tr>
+<tr><th scope="row">Writing of huge arrays<small>To a synchronous <code>java.io.OutputStream</code>, without keeping of all JSON or all elements in memory</small></th><td>Yes, from <code>Iterator</code></td><td>Only by ZIO streams</td></tr>
+<tr><th scope="row">Reading of huge arrays from asynchronous streams<small>From fs2, ZIO, or Pekko streams, without blocking of threads</small></th><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td><td>Yes, with ZIO streams</td></tr>
+<tr><th scope="row">Writing of huge arrays to asynchronous streams<small>To fs2, ZIO, or Pekko streams, without blocking of threads</small></th><td>No, routines of jsoniter-scala block threads. See <a href="../how-tos/huge-files.html#work-with-asynchronous-streams">how to use them with asynchronous streams</a></td><td>Yes, with ZIO streams</td></tr>
 <tr><th scope="row">Other formats</th><td>No</td><td>Avro, BSON, MessagePack, Protobuf, Thrift, XML</td></tr>
 </tbody>
 <tbody>
@@ -1285,7 +1317,11 @@ other places, see &quot;Where codecs are configured&quot;. The build checks that
 turn on options to check that they change results. Options for sizes of buffers are checked only for existence.</p>
 <p>Reading and writing of huge arrays is checked by
 <a href="https://github.com/plokhotnyuk/jsoniter-scala/blob/master/jsoniter-scala-docs/src/test/scala/com/github/plokhotnyuk/jsoniter_scala/docs/HugeArraysSpec.scala">other tests</a>:
-54 MB of JSON with 2 million objects should be processed by JVM with 48 MB of memory.</p>
+54 MB of JSON with 2 million objects should be processed by JVM with 48 MB of memory. They read from a synchronous
+<code>java.io.InputStream</code> and write to a <code>java.io.OutputStream</code>. circe-fs2, zio-json, and zio-schema-json get fs2 or ZIO
+streams that are made from them.</p>
+<p>Synchronous streams block the thread while they wait for data. Asynchronous ones, like fs2, ZIO, or Pekko streams, don't.
+So they are compared in separate rows.</p>
 <p>Other facts in &quot;Basics&quot; are taken from docs of libraries and Maven repositories on January 1, 2027.</p>
 <p>Libraries have default settings, and codecs are made in the simplest way from their docs. A lot of them can be
 configured to be stricter, or to write other JSON.</p>
