@@ -156,6 +156,24 @@ libraryDependencies ++= <span class="t">Seq</span>(
 <li>Use the same version for all modules. Different versions on the classpath cause
 <a href="../project/known-issues.html#configuration-cannot-be-evaluated">compilation errors</a></li>
 </ul>
+<h3 id="wasm">Wasm</h3>
+<p>Scala.js can link all modules to Wasm, but these ones have own implementations for it, that are more efficient there:
+<code>jsoniter-scala-core-wasm</code>, <code>jsoniter-scala-decimal64-wasm</code>, <code>jsoniter-scala-macros-wasm</code>, and <code>jsoniter-scala-circe-wasm</code>.
+They have the same API, packages, and names of classes, so use them instead of modules without the <code>-wasm</code> suffix, not
+together. Exclude the latter if other libraries depend on them:</p>
+<pre class="code"><code class="language-scala">libraryDependencies ++= <span class="t">Seq</span>(
+  <span class="s">&quot;com.github.plokhotnyuk.jsoniter-scala&quot;</span> %%% <span class="s">&quot;jsoniter-scala-core-wasm&quot;</span> % <span class="s">&quot;2.46.1-SNAPSHOT&quot;</span>,
+  <span class="s">&quot;com.github.plokhotnyuk.jsoniter-scala&quot;</span> %%% <span class="s">&quot;jsoniter-scala-macros-wasm&quot;</span> % <span class="s">&quot;2.46.1-SNAPSHOT&quot;</span> % <span class="s">&quot;compile-internal&quot;</span>
+)
+excludeDependencies ++= <span class="t">Seq</span>(<span class="s">&quot;core&quot;</span>, <span class="s">&quot;macros&quot;</span>, <span class="s">&quot;circe&quot;</span>, <span class="s">&quot;decimal64&quot;</span>).map { x =&gt;
+  <span class="t">ExclusionRule</span>(<span class="s">&quot;com.github.plokhotnyuk.jsoniter-scala&quot;</span>, s<span class="s">&quot;jsoniter-scala-${x}_sjs1_${scalaBinaryVersion.value}&quot;</span>)
+}</code></pre>
+<p>With Scala CLI:</p>
+<pre class="code"><code class="language-scala"><span class="c">//&gt; using dep com.github.plokhotnyuk.jsoniter-scala::jsoniter-scala-core-wasm::2.46.1-SNAPSHOT</span>
+<span class="c">//&gt; using compileOnly.dep com.github.plokhotnyuk.jsoniter-scala::jsoniter-scala-macros-wasm::2.46.1-SNAPSHOT</span></code></pre>
+<p>There are no errors if modules for JS are still on the classpath: the first one is silently used. Artifacts of both have the
+same <code>_sjs1</code> suffix, because Scala.js has no separate one for Wasm.</p>
+<p>The <code>jsoniter-scala-opt</code> module is the same for JS and Wasm.</p>
 <h2 id="snapshots">Snapshots</h2>
 <p>Docs describe the current state of the code, so samples use its version, <code>2.46.1-SNAPSHOT</code>. It's published to the repository of
 snapshots after each change of code, when all tests are passed. That takes about an hour, while docs are updated in minutes.</p>
@@ -175,7 +193,7 @@ snapshots after each change of code, when all tests are passed. That takes about
 <tbody>
 <tr><td>JVM</td><td>Java 11 or later</td></tr>
 <tr><td>GraalVM native image</td><td>Supported</td></tr>
-<tr><td>Scala.js</td><td>1.23.0 or later, to JS or Wasm with a JS host</td></tr>
+<tr><td>Scala.js</td><td>1.23.0 or later, to JS or Wasm with a JS host, see <a href="#wasm">modules for Wasm</a></td></tr>
 <tr><td>Scala Native</td><td>0.5.14 or later</td></tr>
 <tr><td>Scala</td><td>2.12, 2.13, and 3.3 (LTS) or later</td></tr>
 </tbody>

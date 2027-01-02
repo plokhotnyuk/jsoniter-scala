@@ -184,7 +184,7 @@ node main.js</code></pre>
 <p>To build Wasm, and run it by Node.js 24:</p>
 <pre class="code"><code class="language-sh">scala-cli --power package --js --js-version 1.23.0 --js-mode release --js-emit-wasm --js-module-kind es --js-module-split-style fewestmodules main.sc -f -o main-wasm
 node main-wasm/main.js</code></pre>
-<p>For Node.js 22 add the <code>--experimental-wasm-exnref</code> option.</p>
+<p>For Node.js 22 add the <code>--experimental-wasm-exnref</code> option. Faster code for Wasm is in <a href="../reference/modules.html#wasm">separate modules</a>.</p>
 <h3 id="graalvm-native-image">GraalVM native image</h3>
 <p>Codecs are generated at compile time and don't use reflection, so they need no configuration of GraalVM:</p>
 <pre class="code"><code class="language-sh">scala-cli --power package --native-image --graalvm-jvm-id graalvm-oracle:25 main.sc -f -o main-graalvm -- --no-fallback -O3 -R:MaxHeapSize=16m --initialize-at-build-time

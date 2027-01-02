@@ -203,18 +203,25 @@ read <a href="https://github.com/openjdk/jmh/tree/master/jmh-samples/src/main/ja
 blogs of <a href="https://shipilev.net/">Aleksey Shipilёv</a> and
 <a href="https://psy-lob-saw.blogspot.com/p/jmh-related-posts.html">Nitsan Wakart</a>.</p>
 <h2 id="run-in-browsers">Run in browsers</h2>
-<p>Open ready benchmarks, no installation is needed:</p>
+<p>Open ready benchmarks, that are built from the latest <code>master</code>, no installation is needed:</p>
 <ul>
 <li><a href="https://plokhotnyuk.github.io/jsoniter-scala/scala-3-fullopt.html">JS</a></li>
 <li><a href="https://plokhotnyuk.github.io/jsoniter-scala/scala-3-fulllink.html">Wasm + JS</a>, where JS is used for dependencies</li>
 </ul>
 <p>The batch mode stores results to a <code>.zip</code> file.</p>
-<p>To build them from sources, use JDK 17 or later:</p>
+<p>To build them from sources, use JDK 17 or later. The first command builds JS, and the second one builds Wasm that uses
+<a href="../reference/modules.html#wasm">own modules</a>:</p>
 <pre class="code"><code class="language-sh">sbt -DassemblyJSBenchmarks ++3.9.0 jsoniter-scala-benchmarkJS/fullOptJS
-sbt -DassemblyWASMBenchmarks ++3.9.0 jsoniter-scala-benchmarkJS/fullLinkJS</code></pre>
-<p>Optimize Wasm by <a href="https://github.com/WebAssembly/binaryen">Binaryen</a>:</p>
-<pre class="code"><code class="language-sh">wasm-opt --all-features --disable-custom-descriptors --disable-compact-imports -O3 main.wasm -o main-o3.wasm</code></pre>
-<p>Publish the page, for example to GitHub Pages, and open it in a browser. Merge unpacked results to one file:</p>
+sbt ++3.9.0 jsoniter-scala-benchmarkWASM/fullLinkJS</code></pre>
+<p>Run both even for Wasm only, because its page loads JS dependencies from the first build.</p>
+<p>Then install <a href="https://github.com/WebAssembly/binaryen">Binaryen</a> 134 or later, optimize Wasm by it, and collect both pages to one
+directory. It can be published by any hosting of static files to measure on other devices:</p>
+<pre class="code"><code class="language-sh">jsoniter-scala-benchmark/collect-browser-pages.sh target/browser-benchmarks
+python3 -m http.server 8001 --bind 127.0.0.1 -d target/browser-benchmarks</code></pre>
+<p>Open the page for <a href="http://localhost:8001/scala-3-fullopt.html">JS</a>, or for <a href="http://localhost:8001/scala-3-fulllink.html">Wasm + JS</a>,
+which also loads React from the Internet. Compare them in the same browser with the same parameters, and keep the tab visible,
+because browsers slow down hidden ones.</p>
+<p>Merge unpacked results to one file:</p>
 <pre class="code"><code class="language-sh">jq -s '[.[][]]' firefox/*.json &gt;firefox.json</code></pre>
 <h2 id="run-with-scala-native">Run with Scala Native</h2>
 <p>Benchmarks for Scala 3 are run by <a href="https://github.com/wojciechmazur/scala-microbench-harness">Scala MicroBench Harness</a>.

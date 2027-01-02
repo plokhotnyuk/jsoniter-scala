@@ -148,7 +148,7 @@ git fetch --tags upstream</code></pre>
 <h2 id="install-tools">Install tools</h2>
 <ul>
 <li>JDK 17 or later, and <a href="https://www.scala-sbt.org/">sbt</a></li>
-<li>Node.js 20 for Scala.js</li>
+<li>Node.js 24 for Scala.js. Tests of modules for Wasm need 22 or later</li>
 <li>Clang 15 or later for Scala Native. Use 17 or later, because Scala Native warns about bugs of earlier ones</li>
 </ul>
 <p>On Ubuntu 24.04 or later:</p>
@@ -156,10 +156,14 @@ git fetch --tags upstream</code></pre>
 <p>On macOS:</p>
 <pre class="code"><code class="language-sh">xcode-select --install</code></pre>
 <p>On both, get Node.js by <a href="https://github.com/nvm-sh/nvm">nvm</a>:</p>
-<pre class="code"><code class="language-sh">nvm install 20</code></pre>
+<pre class="code"><code class="language-sh">nvm install 24</code></pre>
 <h2 id="run-tests">Run tests</h2>
 <p>Test one module for JVM, it's the fastest check:</p>
 <pre class="code"><code class="language-sh">sbt jsoniter-scala-coreJVM/test</code></pre>
+<p>Test it for JS and Wasm. They have own sources in <code>js</code> and <code>wasm</code> directories of <code>jsoniter-scala-core</code> and
+<code>jsoniter-scala-decimal64</code>, so change both:</p>
+<pre class="code"><code class="language-sh">sbt jsoniter-scala-coreJS/test jsoniter-scala-coreWASM/test</code></pre>
+<p>If <code>node</code> in <code>PATH</code> is older than 22, set the path to a newer one for Wasm by the <code>NODE_WASM</code> environment variable.</p>
 <p>Before a pull request, test all modules on all platforms, and check binary compatibility and license headers:</p>
 <pre class="code"><code class="language-sh">sbt clean +test +mimaReportBinaryIssues +headerCheckAll</code></pre>
 <p>See how well tests cover the code:</p>
@@ -167,6 +171,8 @@ git fetch --tags upstream</code></pre>
 <p>New versions are also tested with other projects by <a href="https://github.com/scala/community-build">the community build</a> for
 Scala 2, and <a href="https://github.com/VirtusLab/community-build3">the open community build</a> for Scala 3.</p>
 <h2 id="improve-the-site">Improve the site</h2>
+<p>After merging to <code>master</code> the <code>site</code> workflow publishes pages, and <a href="../how-tos/run-benchmarks.html#run-in-browsers">benchmarks for browsers</a>
+that are built from the same sources.</p>
 <p>Pages are Markdown files in <code>jsoniter-scala-docs/site</code>. All code samples are compiled and run by
 <a href="https://scalameta.org/mdoc/">mdoc</a>, so the build fails when a sample is wrong. Build the site to
 <code>jsoniter-scala-docs/target/site</code>:</p>
