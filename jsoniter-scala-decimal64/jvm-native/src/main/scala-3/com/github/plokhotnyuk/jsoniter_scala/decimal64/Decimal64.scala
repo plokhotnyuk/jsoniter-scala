@@ -3688,7 +3688,7 @@ object Decimal64 extends Decimal64Units {
     if (s >= 62) { // the product is less than 2^64
       if (e < minExponent && m >>> 54 == 0L) return checkOverflow(roundSignificand(sign, m, minExponent - e, minExponent, rm, 0L), rm)
       if (m < 0L) { // is rounded to odd to be less than 2^63, that doesn't affect rounding because 2 more digits are dropped at least
-        val q = java.lang.Long.divideUnsigned(m, 10L)
+        val q = (m >>> 1) / 5L // `Long.divideUnsigned` allocates on JDK 11
         m = -(q * 10L ^ m) >>> 63 | q
         e += 1
       }
@@ -3836,11 +3836,12 @@ object Decimal64 extends Decimal64Units {
     var m = q + s
     var rest = (r >> 1) + (d & s) // is not negative
     var scale = 398 - e
-    while (m < 100000000000000000L) {
-      rest *= 10L // up to 10^19
-      val digit = java.lang.Long.divideUnsigned(rest, d)
-      rest -= digit * d
-      m = m * 10L + digit
+    while (m < 100000000000000000L) { // `Long.divideUnsigned` isn't used for values up to 10^19, because it allocates on JDK 11
+      val digit = rest * 5L / d << 1 // an even digit that can be less by 1
+      rest = rest * 10L - digit * d // is less than 2 * d
+      val correction = d - rest - 1L >> 63
+      rest -= correction & d
+      m = m * 10L + digit - correction
       scale += 1
     }
     if (rest != 0L || (r & 1L) != 0L) m |= 1L

@@ -23,6 +23,7 @@ package com.github.plokhotnyuk.jsoniter_scala.decimal64
 
 import java.lang.management.ManagementFactory
 import java.math.RoundingMode
+import java.nio.charset.StandardCharsets.ISO_8859_1
 import java.util.function.LongSupplier
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
@@ -34,6 +35,12 @@ class Decimal64AllocationsJVMSpec extends AnyWordSpec with Matchers {
       val output = OtherJVM.run("-Xint", Decimal64AllocationsChecks.getClass).filter(_.contains(": allocated="))
       output.filterNot(_.endsWith(": allocated=0")).map(_.takeWhile(_ != ':')) shouldBe Seq("toBigDecimal")
       output.size shouldBe Decimal64AllocationsChecks.names.size
+      // Unsigned division and remainder of `java.lang.Long` allocate `BigInteger` values only on JDK 15 and older
+      val in = Decimal64.getClass.getResourceAsStream("Decimal64$package$Decimal64$.class")
+      val classFile =
+        try new String(in.readAllBytes, ISO_8859_1)
+        finally in.close()
+      Seq("multiplyHigh", "divideUnsigned", "remainderUnsigned").filter(classFile.contains(_)) shouldBe Seq("multiplyHigh")
     }
   }
 }
@@ -81,6 +88,8 @@ object Decimal64AllocationsChecks {
     ("/ with rounding", () => sum(i => bits(xs(i)./(ys(i), mode(i))))),
     ("/ with units", () => sum(i => bits(xs(i).as["USD"] / ys(i).as["USD"]))),
     ("multiply", () => sum(i => bits(xs(i).multiply(ys(i), i & 7, mode(i))))),
+    ("multiply with products from 2^63 to 2^64", () =>
+      sum(i => bits(Decimal64.fromLong(4000000001L + i).multiply(Decimal64.fromLong(3999999999L - i), i & 7, mode(i))))),
     ("divide", () => sum(i => bits(xs(i).divide(ys(i), i & 7, mode(i))))),
     ("%", () => sum(i => bits(xs(i) % ys(i)))),
     ("fma", () => sum(i => bits(xs(i).fma(ys(i), zs(i))))),
