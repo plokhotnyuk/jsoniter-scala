@@ -129,144 +129,92 @@
 <code>Double</code> calculates 8-13 times faster, but can't store most of decimal numbers exactly, and it is 4-5 times slower in parsing
 and formatting.</p>
 <h2 id="how-to-read-the-tables">How to read the tables</h2>
+<p>Scores are throughput: millions of operations per second, in one thread. Greater is better. Benchmarks have two parameters:</p>
 <ul>
-<li>Speed is millions of operations per second, in one thread. More is better</li>
+<li><code>digits</code> is the number of significant digits in operands, from 1 to 16. We use 4 for short numbers, like most prices, and
+16 for the longest ones that <code>Decimal64</code> can store. Cells with two scores, like <code>104 / 110</code>, are for 4 and 16 digits</li>
+<li><code>size</code> is the number of values in arrays that one call of a benchmark handles. We use 1,000,000, because the CPU remembers
+shorter sequences, and that makes results too good. JMH reports arrays per second, so we multiply its scores by <code>size</code></li>
+</ul>
+<p>Compared types:</p>
+<ul>
 <li><strong>DFP</strong> is <a href="https://github.com/epam/DFP">a library for Java</a> that stores decimal numbers in <code>Long</code> too</li>
 <li><strong>BigDecimal</strong> is the Scala one. <code>java.math.BigDecimal</code>, which it wraps, is 1.1 times faster on average</li>
 <li>A dash means that there is no such benchmark for the type</li>
 </ul>
 <h2 id="average-results">Average results</h2>
 <table class="numbers">
-<caption>How many times Decimal64 is faster on average, 16 digits</caption>
+<caption>How many times Decimal64 is faster on average, 4 / 16 digits</caption>
 <tr><th scope="col">Operations</th><th scope="col">DFP</th><th scope="col">BigDecimal</th><th scope="col">Double</th></tr>
-<tr><th scope="row">Arithmetic</th><td>1.9</td><td>7.2</td><td>0.08</td></tr>
-<tr><th scope="row">Rounding</th><td>2.4</td><td>3.2</td><td>0.23</td></tr>
-<tr><th scope="row">Comparison</th><td>4.3</td><td>3.6</td><td>0.25</td></tr>
-<tr><th scope="row">Conversion</th><td>1.8</td><td>6.0</td><td>1.0</td></tr>
-<tr><th scope="row">Parsing and formatting</th><td>1.4</td><td>5.2</td><td>5.2</td></tr>
-<tr><th scope="row">All</th><td>2.2</td><td>5.2</td><td>0.42</td></tr>
+<tr><th scope="row">Arithmetic</th><td>1.6x&nbsp;/ <span>1.9x</span></td><td>7.4x&nbsp;/ <span>7.2x</span></td><td>0.12x&nbsp;/ <span>0.08x</span></td></tr>
+<tr><th scope="row">Rounding</th><td>2.2x&nbsp;/ <span>2.4x</span></td><td>3.2x&nbsp;/ <span>3.2x</span></td><td>0.27x&nbsp;/ <span>0.23x</span></td></tr>
+<tr><th scope="row">Comparison</th><td>4.9x&nbsp;/ <span>4.3x</span></td><td>4.8x&nbsp;/ <span>3.6x</span></td><td>0.31x&nbsp;/ <span>0.25x</span></td></tr>
+<tr><th scope="row">Conversion</th><td>2.2x&nbsp;/ <span>1.8x</span></td><td>8.7x&nbsp;/ <span>6.0x</span></td><td>1.1x&nbsp;/ <span>1.0x</span></td></tr>
+<tr><th scope="row">Parsing and formatting</th><td>1.5x&nbsp;/ <span>1.4x</span></td><td>4.0x&nbsp;/ <span>5.2x</span></td><td>4.2x&nbsp;/ <span>5.2x</span></td></tr>
+<tr><th scope="row">All</th><td>2.3x&nbsp;/ <span>2.2x</span></td><td>6.0x&nbsp;/ <span>5.2x</span></td><td>0.52x&nbsp;/ <span>0.42x</span></td></tr>
 </table>
-<p><code>Decimal64</code> is slower where the value is below 1. <code>Double</code> is so fast in arithmetic because CPUs have instructions for it.
+<p><code>Decimal64</code> is slower where the value is below <code>1x</code>. <code>Double</code> is so fast in arithmetic because CPUs have instructions for it.
 DFP is ahead in <code>fromInt</code>, in <code>fromLong</code> for 16 digits, and slightly in <code>x * y</code> for 4 digits.</p>
-<h2 id="results-for-16-digits">Results for 16 digits</h2>
+<h2 id="results-for-4--16-digits">Results for 4 / 16 digits</h2>
+<p>Millions of operations per second, greater is better.</p>
 <table class="numbers">
 <caption>Arithmetic</caption>
 <tr><th scope="col">Operation</th><th scope="col">Decimal64</th><th scope="col">DFP</th><th scope="col">BigDecimal</th><th scope="col">Double</th></tr>
-<tr><th scope="row"><code>x + y</code></th><td class="own">110</td><td>85.0</td><td>19.1</td><td>2,211</td></tr>
-<tr><th scope="row"><code>x - y</code></th><td class="own">111</td><td>80.6</td><td>18.5</td><td>2,254</td></tr>
-<tr><th scope="row"><code>x * y</code></th><td class="own">131</td><td>55.2</td><td>30.9</td><td>2,191</td></tr>
-<tr><th scope="row"><code>x / y</code></th><td class="own">99.8</td><td>64.3</td><td>29.2</td><td>2,195</td></tr>
-<tr><th scope="row"><code>x % y</code></th><td class="own">96.8</td><td>–</td><td>4.9</td><td>83.5</td></tr>
-<tr><th scope="row"><code>fma</code></th><td class="own">70.1</td><td>36.4</td><td>8.3</td><td>1,558</td></tr>
-<tr><th scope="row"><code>sqrt</code></th><td class="own">95.6</td><td>–</td><td>10.2</td><td>3,327</td></tr>
-<tr><th scope="row"><code>total</code></th><td class="own">343</td><td>103</td><td>38.2</td><td>2,838</td></tr>
+<tr><th scope="row"><code>x + y</code></th><td class="own">104&nbsp;/ <span>110</span></td><td>85.9&nbsp;/ <span>85.0</span></td><td>25.1&nbsp;/ <span>19.1</span></td><td>2,193&nbsp;/ <span>2,211</span></td></tr>
+<tr><th scope="row"><code>x - y</code></th><td class="own">106&nbsp;/ <span>111</span></td><td>80.9&nbsp;/ <span>80.6</span></td><td>23.3&nbsp;/ <span>18.5</span></td><td>2,248&nbsp;/ <span>2,254</span></td></tr>
+<tr><th scope="row"><code>x * y</code></th><td class="own">655&nbsp;/ <span>131</span></td><td>683&nbsp;/ <span>55.2</span></td><td>68.8&nbsp;/ <span>30.9</span></td><td>2,130&nbsp;/ <span>2,191</span></td></tr>
+<tr><th scope="row"><code>x / y</code></th><td class="own">105&nbsp;/ <span>99.8</span></td><td>81.6&nbsp;/ <span>64.3</span></td><td>33.5&nbsp;/ <span>29.2</span></td><td>2,235&nbsp;/ <span>2,195</span></td></tr>
+<tr><th scope="row"><code>x % y</code></th><td class="own">106&nbsp;/ <span>96.8</span></td><td>–</td><td>9.6&nbsp;/ <span>4.9</span></td><td>83.2&nbsp;/ <span>83.5</span></td></tr>
+<tr><th scope="row"><code>fma</code></th><td class="own">106&nbsp;/ <span>70.1</span></td><td>75.8&nbsp;/ <span>36.4</span></td><td>21.9&nbsp;/ <span>8.3</span></td><td>1,620&nbsp;/ <span>1,558</span></td></tr>
+<tr><th scope="row"><code>sqrt</code></th><td class="own">110&nbsp;/ <span>95.6</span></td><td>–</td><td>9.9&nbsp;/ <span>10.2</span></td><td>3,312&nbsp;/ <span>3,327</span></td></tr>
+<tr><th scope="row"><code>total</code></th><td class="own">1,509&nbsp;/ <span>343</span></td><td>274&nbsp;/ <span>103</span></td><td>58.5&nbsp;/ <span>38.2</span></td><td>2,837&nbsp;/ <span>2,838</span></td></tr>
 </table>
 <table class="numbers">
 <caption>Rounding</caption>
 <tr><th scope="col">Operation</th><th scope="col">Decimal64</th><th scope="col">DFP</th><th scope="col">BigDecimal</th><th scope="col">Double</th></tr>
-<tr><th scope="row"><code>round</code></th><td class="own">286</td><td>216</td><td>66.2</td><td>429</td></tr>
-<tr><th scope="row"><code>roundTo</code></th><td class="own">104</td><td>17.0</td><td>48.5</td><td>1,371</td></tr>
-<tr><th scope="row"><code>multiply</code></th><td class="own">123</td><td>49.8</td><td>22.1</td><td>–</td></tr>
-<tr><th scope="row"><code>divide</code></th><td class="own">82.6</td><td>47.8</td><td>42.8</td><td>–</td></tr>
+<tr><th scope="row"><code>round</code></th><td class="own">363&nbsp;/ <span>286</span></td><td>247&nbsp;/ <span>216</span></td><td>70.9&nbsp;/ <span>66.2</span></td><td>407&nbsp;/ <span>429</span></td></tr>
+<tr><th scope="row"><code>roundTo</code></th><td class="own">118&nbsp;/ <span>104</span></td><td>18.4&nbsp;/ <span>17.0</span></td><td>52.3&nbsp;/ <span>48.5</span></td><td>1,425&nbsp;/ <span>1,371</span></td></tr>
+<tr><th scope="row"><code>multiply</code></th><td class="own">336&nbsp;/ <span>123</span></td><td>201&nbsp;/ <span>49.8</span></td><td>62.1&nbsp;/ <span>22.1</span></td><td>–</td></tr>
+<tr><th scope="row"><code>divide</code></th><td class="own">86.9&nbsp;/ <span>82.6</span></td><td>58.8&nbsp;/ <span>47.8</span></td><td>51.5&nbsp;/ <span>42.8</span></td><td>–</td></tr>
 </table>
 <table class="numbers">
 <caption>Comparison</caption>
 <tr><th scope="col">Operation</th><th scope="col">Decimal64</th><th scope="col">DFP</th><th scope="col">BigDecimal</th><th scope="col">Double</th></tr>
-<tr><th scope="row"><code>x === y</code></th><td class="own">3,237</td><td>134</td><td>152</td><td>3,152</td></tr>
-<tr><th scope="row"><code>x &lt; y</code></th><td class="own">334</td><td>132</td><td>144</td><td>3,325</td></tr>
-<tr><th scope="row"><code>compareTo</code></th><td class="own">306</td><td>130</td><td>143</td><td>307</td></tr>
-<tr><th scope="row"><code>min</code></th><td class="own">319</td><td>101</td><td>108</td><td>2,199</td></tr>
-<tr><th scope="row"><code>max</code></th><td class="own">315</td><td>97.8</td><td>104</td><td>2,231</td></tr>
-<tr><th scope="row"><code>clamp</code></th><td class="own">150</td><td>–</td><td>65.2</td><td>1,350</td></tr>
+<tr><th scope="row"><code>x === y</code></th><td class="own">3,247&nbsp;/ <span>3,237</span></td><td>142&nbsp;/ <span>134</span></td><td>150&nbsp;/ <span>152</span></td><td>3,093&nbsp;/ <span>3,152</span></td></tr>
+<tr><th scope="row"><code>x &lt; y</code></th><td class="own">483&nbsp;/ <span>334</span></td><td>143&nbsp;/ <span>132</span></td><td>121&nbsp;/ <span>144</span></td><td>3,192&nbsp;/ <span>3,325</span></td></tr>
+<tr><th scope="row"><code>compareTo</code></th><td class="own">484&nbsp;/ <span>306</span></td><td>150&nbsp;/ <span>130</span></td><td>145&nbsp;/ <span>143</span></td><td>322&nbsp;/ <span>307</span></td></tr>
+<tr><th scope="row"><code>min</code></th><td class="own">403&nbsp;/ <span>319</span></td><td>117&nbsp;/ <span>101</span></td><td>108&nbsp;/ <span>108</span></td><td>2,186&nbsp;/ <span>2,199</span></td></tr>
+<tr><th scope="row"><code>max</code></th><td class="own">400&nbsp;/ <span>315</span></td><td>116&nbsp;/ <span>97.8</span></td><td>105&nbsp;/ <span>104</span></td><td>2,210&nbsp;/ <span>2,231</span></td></tr>
+<tr><th scope="row"><code>clamp</code></th><td class="own">194&nbsp;/ <span>150</span></td><td>–</td><td>65.2&nbsp;/ <span>65.2</span></td><td>1,593&nbsp;/ <span>1,350</span></td></tr>
 </table>
 <table class="numbers">
 <caption>Conversion</caption>
 <tr><th scope="col">Operation</th><th scope="col">Decimal64</th><th scope="col">DFP</th><th scope="col">BigDecimal</th><th scope="col">Double</th></tr>
-<tr><th scope="row"><code>fromInt</code></th><td class="own">1,605</td><td>4,335</td><td>170</td><td>4,352</td></tr>
-<tr><th scope="row"><code>fromLong</code></th><td class="own">670</td><td>862</td><td>201</td><td>1,376</td></tr>
-<tr><th scope="row"><code>fromBigDecimal</code></th><td class="own">361</td><td>201</td><td>235</td><td>46.6</td></tr>
-<tr><th scope="row"><code>fromDouble</code></th><td class="own">187</td><td>64.8</td><td>7.8</td><td>–</td></tr>
-<tr><th scope="row"><code>fromFloat</code></th><td class="own">108</td><td>61.7</td><td>9.7</td><td>–</td></tr>
-<tr><th scope="row"><code>fromDoubleLiteral</code></th><td class="own">57.0</td><td>39.8</td><td>13.1</td><td>–</td></tr>
-<tr><th scope="row"><code>fromFloatLiteral</code></th><td class="own">103</td><td>–</td><td>20.0</td><td>–</td></tr>
-<tr><th scope="row"><code>toInt</code></th><td class="own">171</td><td>98.2</td><td>92.1</td><td>3,994</td></tr>
-<tr><th scope="row"><code>toLong</code></th><td class="own">179</td><td>96.6</td><td>62.0</td><td>205</td></tr>
-<tr><th scope="row"><code>toIntExact</code></th><td class="own">1,626</td><td>–</td><td>81.4</td><td>4,555</td></tr>
-<tr><th scope="row"><code>toLongExact</code></th><td class="own">690</td><td>–</td><td>559</td><td>–</td></tr>
-<tr><th scope="row"><code>toBigDecimal</code></th><td class="own">302</td><td>218</td><td>–</td><td>7.9</td></tr>
-<tr><th scope="row"><code>toDouble</code></th><td class="own">576</td><td>90.5</td><td>45.4</td><td>–</td></tr>
-<tr><th scope="row"><code>toFloat</code></th><td class="own">691</td><td>89.3</td><td>25.1</td><td>–</td></tr>
+<tr><th scope="row"><code>fromInt</code></th><td class="own">1,521&nbsp;/ <span>1,605</span></td><td>4,243&nbsp;/ <span>4,335</span></td><td>142&nbsp;/ <span>170</span></td><td>4,380&nbsp;/ <span>4,352</span></td></tr>
+<tr><th scope="row"><code>fromLong</code></th><td class="own">1,505&nbsp;/ <span>670</span></td><td>312&nbsp;/ <span>862</span></td><td>201&nbsp;/ <span>201</span></td><td>1,421&nbsp;/ <span>1,376</span></td></tr>
+<tr><th scope="row"><code>fromBigDecimal</code></th><td class="own">443&nbsp;/ <span>361</span></td><td>269&nbsp;/ <span>201</span></td><td>204&nbsp;/ <span>235</span></td><td>54.2&nbsp;/ <span>46.6</span></td></tr>
+<tr><th scope="row"><code>fromDouble</code></th><td class="own">126&nbsp;/ <span>187</span></td><td>74.7&nbsp;/ <span>64.8</span></td><td>6.7&nbsp;/ <span>7.8</span></td><td>–</td></tr>
+<tr><th scope="row"><code>fromFloat</code></th><td class="own">95.5&nbsp;/ <span>108</span></td><td>61.0&nbsp;/ <span>61.7</span></td><td>7.4&nbsp;/ <span>9.7</span></td><td>–</td></tr>
+<tr><th scope="row"><code>fromDoubleLiteral</code></th><td class="own">97.2&nbsp;/ <span>57.0</span></td><td>60.3&nbsp;/ <span>39.8</span></td><td>27.6&nbsp;/ <span>13.1</span></td><td>–</td></tr>
+<tr><th scope="row"><code>fromFloatLiteral</code></th><td class="own">142&nbsp;/ <span>103</span></td><td>–</td><td>28.4&nbsp;/ <span>20.0</span></td><td>–</td></tr>
+<tr><th scope="row"><code>toInt</code></th><td class="own">216&nbsp;/ <span>171</span></td><td>95.9&nbsp;/ <span>98.2</span></td><td>92.7&nbsp;/ <span>92.1</span></td><td>2,424&nbsp;/ <span>3,994</span></td></tr>
+<tr><th scope="row"><code>toLong</code></th><td class="own">189&nbsp;/ <span>179</span></td><td>101&nbsp;/ <span>96.6</span></td><td>76.1&nbsp;/ <span>62.0</span></td><td>352&nbsp;/ <span>205</span></td></tr>
+<tr><th scope="row"><code>toIntExact</code></th><td class="own">1,702&nbsp;/ <span>1,626</span></td><td>–</td><td>77.2&nbsp;/ <span>81.4</span></td><td>4,594&nbsp;/ <span>4,555</span></td></tr>
+<tr><th scope="row"><code>toLongExact</code></th><td class="own">2,311&nbsp;/ <span>690</span></td><td>–</td><td>76.5&nbsp;/ <span>559</span></td><td>–</td></tr>
+<tr><th scope="row"><code>toBigDecimal</code></th><td class="own">334&nbsp;/ <span>302</span></td><td>245&nbsp;/ <span>218</span></td><td>–</td><td>6.9&nbsp;/ <span>7.9</span></td></tr>
+<tr><th scope="row"><code>toDouble</code></th><td class="own">864&nbsp;/ <span>576</span></td><td>97.0&nbsp;/ <span>90.5</span></td><td>49.5&nbsp;/ <span>45.4</span></td><td>–</td></tr>
+<tr><th scope="row"><code>toFloat</code></th><td class="own">1,041&nbsp;/ <span>691</span></td><td>95.8&nbsp;/ <span>89.3</span></td><td>33.7&nbsp;/ <span>25.1</span></td><td>–</td></tr>
 </table>
 <table class="numbers">
 <caption>Parsing and formatting</caption>
 <tr><th scope="col">Operation</th><th scope="col">Decimal64</th><th scope="col">DFP</th><th scope="col">BigDecimal</th><th scope="col">Double</th></tr>
-<tr><th scope="row"><code>fromString</code></th><td class="own">40.5</td><td>36.1</td><td>17.1</td><td>12.3</td></tr>
-<tr><th scope="row"><code>d64&quot;$x&quot;</code></th><td class="own">92.6</td><td>–</td><td>28.5</td><td>17.7</td></tr>
-<tr><th scope="row"><code>toPlainString</code></th><td class="own">66.1</td><td>30.8</td><td>23.0</td><td>–</td></tr>
-<tr><th scope="row"><code>toScientificString</code></th><td class="own">88.4</td><td>78.4</td><td>–</td><td>–</td></tr>
-<tr><th scope="row"><code>%.2f</code></th><td class="own">54.8</td><td>–</td><td>6.4</td><td>9.5</td></tr>
-<tr><th scope="row"><code>%,20.2f</code></th><td class="own">41.4</td><td>–</td><td>5.5</td><td>8.0</td></tr>
-<tr><th scope="row"><code>%.5e</code></th><td class="own">139</td><td>–</td><td>10.2</td><td>18.6</td></tr>
-</table>
-<h2 id="results-for-4-digits">Results for 4 digits</h2>
-<table class="numbers">
-<caption>Arithmetic</caption>
-<tr><th scope="col">Operation</th><th scope="col">Decimal64</th><th scope="col">DFP</th><th scope="col">BigDecimal</th><th scope="col">Double</th></tr>
-<tr><th scope="row"><code>x + y</code></th><td class="own">104</td><td>85.9</td><td>25.1</td><td>2,193</td></tr>
-<tr><th scope="row"><code>x - y</code></th><td class="own">106</td><td>80.9</td><td>23.3</td><td>2,248</td></tr>
-<tr><th scope="row"><code>x * y</code></th><td class="own">655</td><td>683</td><td>68.8</td><td>2,130</td></tr>
-<tr><th scope="row"><code>x / y</code></th><td class="own">105</td><td>81.6</td><td>33.5</td><td>2,235</td></tr>
-<tr><th scope="row"><code>x % y</code></th><td class="own">106</td><td>–</td><td>9.6</td><td>83.2</td></tr>
-<tr><th scope="row"><code>fma</code></th><td class="own">106</td><td>75.8</td><td>21.9</td><td>1,620</td></tr>
-<tr><th scope="row"><code>sqrt</code></th><td class="own">110</td><td>–</td><td>9.9</td><td>3,312</td></tr>
-<tr><th scope="row"><code>total</code></th><td class="own">1,509</td><td>274</td><td>58.5</td><td>2,837</td></tr>
-</table>
-<table class="numbers">
-<caption>Rounding</caption>
-<tr><th scope="col">Operation</th><th scope="col">Decimal64</th><th scope="col">DFP</th><th scope="col">BigDecimal</th><th scope="col">Double</th></tr>
-<tr><th scope="row"><code>round</code></th><td class="own">363</td><td>247</td><td>70.9</td><td>407</td></tr>
-<tr><th scope="row"><code>roundTo</code></th><td class="own">118</td><td>18.4</td><td>52.3</td><td>1,425</td></tr>
-<tr><th scope="row"><code>multiply</code></th><td class="own">336</td><td>201</td><td>62.1</td><td>–</td></tr>
-<tr><th scope="row"><code>divide</code></th><td class="own">86.9</td><td>58.8</td><td>51.5</td><td>–</td></tr>
-</table>
-<table class="numbers">
-<caption>Comparison</caption>
-<tr><th scope="col">Operation</th><th scope="col">Decimal64</th><th scope="col">DFP</th><th scope="col">BigDecimal</th><th scope="col">Double</th></tr>
-<tr><th scope="row"><code>x === y</code></th><td class="own">3,247</td><td>142</td><td>150</td><td>3,093</td></tr>
-<tr><th scope="row"><code>x &lt; y</code></th><td class="own">483</td><td>143</td><td>121</td><td>3,192</td></tr>
-<tr><th scope="row"><code>compareTo</code></th><td class="own">484</td><td>150</td><td>145</td><td>322</td></tr>
-<tr><th scope="row"><code>min</code></th><td class="own">403</td><td>117</td><td>108</td><td>2,186</td></tr>
-<tr><th scope="row"><code>max</code></th><td class="own">400</td><td>116</td><td>105</td><td>2,210</td></tr>
-<tr><th scope="row"><code>clamp</code></th><td class="own">194</td><td>–</td><td>65.2</td><td>1,593</td></tr>
-</table>
-<table class="numbers">
-<caption>Conversion</caption>
-<tr><th scope="col">Operation</th><th scope="col">Decimal64</th><th scope="col">DFP</th><th scope="col">BigDecimal</th><th scope="col">Double</th></tr>
-<tr><th scope="row"><code>fromInt</code></th><td class="own">1,521</td><td>4,243</td><td>142</td><td>4,380</td></tr>
-<tr><th scope="row"><code>fromLong</code></th><td class="own">1,505</td><td>312</td><td>201</td><td>1,421</td></tr>
-<tr><th scope="row"><code>fromBigDecimal</code></th><td class="own">443</td><td>269</td><td>204</td><td>54.2</td></tr>
-<tr><th scope="row"><code>fromDouble</code></th><td class="own">126</td><td>74.7</td><td>6.7</td><td>–</td></tr>
-<tr><th scope="row"><code>fromFloat</code></th><td class="own">95.5</td><td>61.0</td><td>7.4</td><td>–</td></tr>
-<tr><th scope="row"><code>fromDoubleLiteral</code></th><td class="own">97.2</td><td>60.3</td><td>27.6</td><td>–</td></tr>
-<tr><th scope="row"><code>fromFloatLiteral</code></th><td class="own">142</td><td>–</td><td>28.4</td><td>–</td></tr>
-<tr><th scope="row"><code>toInt</code></th><td class="own">216</td><td>95.9</td><td>92.7</td><td>2,424</td></tr>
-<tr><th scope="row"><code>toLong</code></th><td class="own">189</td><td>101</td><td>76.1</td><td>352</td></tr>
-<tr><th scope="row"><code>toIntExact</code></th><td class="own">1,702</td><td>–</td><td>77.2</td><td>4,594</td></tr>
-<tr><th scope="row"><code>toLongExact</code></th><td class="own">2,311</td><td>–</td><td>76.5</td><td>–</td></tr>
-<tr><th scope="row"><code>toBigDecimal</code></th><td class="own">334</td><td>245</td><td>–</td><td>6.9</td></tr>
-<tr><th scope="row"><code>toDouble</code></th><td class="own">864</td><td>97.0</td><td>49.5</td><td>–</td></tr>
-<tr><th scope="row"><code>toFloat</code></th><td class="own">1,041</td><td>95.8</td><td>33.7</td><td>–</td></tr>
-</table>
-<table class="numbers">
-<caption>Parsing and formatting</caption>
-<tr><th scope="col">Operation</th><th scope="col">Decimal64</th><th scope="col">DFP</th><th scope="col">BigDecimal</th><th scope="col">Double</th></tr>
-<tr><th scope="row"><code>fromString</code></th><td class="own">56.8</td><td>53.1</td><td>37.3</td><td>31.5</td></tr>
-<tr><th scope="row"><code>d64&quot;$x&quot;</code></th><td class="own">128</td><td>–</td><td>45.3</td><td>30.1</td></tr>
-<tr><th scope="row"><code>toPlainString</code></th><td class="own">62.2</td><td>35.5</td><td>29.5</td><td>–</td></tr>
-<tr><th scope="row"><code>toScientificString</code></th><td class="own">128</td><td>64.6</td><td>–</td><td>–</td></tr>
-<tr><th scope="row"><code>%.2f</code></th><td class="own">56.5</td><td>–</td><td>10.2</td><td>12.1</td></tr>
-<tr><th scope="row"><code>%,20.2f</code></th><td class="own">48.9</td><td>–</td><td>8.9</td><td>10.8</td></tr>
-<tr><th scope="row"><code>%.5e</code></th><td class="own">157</td><td>–</td><td>10.9</td><td>20.6</td></tr>
+<tr><th scope="row"><code>fromString</code></th><td class="own">56.8&nbsp;/ <span>40.5</span></td><td>53.1&nbsp;/ <span>36.1</span></td><td>37.3&nbsp;/ <span>17.1</span></td><td>31.5&nbsp;/ <span>12.3</span></td></tr>
+<tr><th scope="row"><code>d64&quot;$x&quot;</code></th><td class="own">128&nbsp;/ <span>92.6</span></td><td>–</td><td>45.3&nbsp;/ <span>28.5</span></td><td>30.1&nbsp;/ <span>17.7</span></td></tr>
+<tr><th scope="row"><code>toPlainString</code></th><td class="own">62.2&nbsp;/ <span>66.1</span></td><td>35.5&nbsp;/ <span>30.8</span></td><td>29.5&nbsp;/ <span>23.0</span></td><td>–</td></tr>
+<tr><th scope="row"><code>toScientificString</code></th><td class="own">128&nbsp;/ <span>88.4</span></td><td>64.6&nbsp;/ <span>78.4</span></td><td>–</td><td>–</td></tr>
+<tr><th scope="row"><code>%.2f</code></th><td class="own">56.5&nbsp;/ <span>54.8</span></td><td>–</td><td>10.2&nbsp;/ <span>6.4</span></td><td>12.1&nbsp;/ <span>9.5</span></td></tr>
+<tr><th scope="row"><code>%,20.2f</code></th><td class="own">48.9&nbsp;/ <span>41.4</span></td><td>–</td><td>8.9&nbsp;/ <span>5.5</span></td><td>10.8&nbsp;/ <span>8.0</span></td></tr>
+<tr><th scope="row"><code>%.5e</code></th><td class="own">157&nbsp;/ <span>139</span></td><td>–</td><td>10.9&nbsp;/ <span>10.2</span></td><td>20.6&nbsp;/ <span>18.6</span></td></tr>
 </table>
 <h2 id="memory">Memory</h2>
 <p>Operations of <code>Decimal64</code> don't allocate, except for results that are strings or <code>BigDecimal</code>. Each arithmetic operation of
@@ -287,8 +235,7 @@ DFP is ahead in <code>fromInt</code>, in <code>fromLong</code> for 16 digits, an
 <ul>
 <li>On <a href="index.html#how-it-was-measured">the same machine and JVM</a> as for JSON, these are the first results of <code>Decimal64</code> from it.
 Results from other JVMs and platforms will be added later</li>
-<li>Each benchmark handles arrays of a million random numbers, because the CPU remembers shorter sequences</li>
-<li>Numbers have 4 or 16 digits, and exponents from -32 to 32. <code>total</code> sums numbers with 2 digits after the decimal point, and
+<li>Numbers are random, with exponents from -32 to 32. <code>total</code> sums numbers with 2 digits after the decimal point, and
 <code>fromInt</code> and <code>toIntExact</code> use integers of up to 9 digits</li>
 <li>All decimal types round to 16 digits, half to even</li>
 <li><code>multiply</code> and <code>divide</code> in the table about rounding round the exact result once, but those of DFP round twice. Its
@@ -308,8 +255,7 @@ Results from other JVMs and platforms will be added later</li>
 <ul>
 <li><a href="#how-to-read-the-tables">How to read the tables</a></li>
 <li><a href="#average-results">Average results</a></li>
-<li><a href="#results-for-16-digits">Results for 16 digits</a></li>
-<li><a href="#results-for-4-digits">Results for 4 digits</a></li>
+<li><a href="#results-for-4--16-digits">Results for 4 / 16 digits</a></li>
 <li><a href="#memory">Memory</a></li>
 <li><a href="#how-it-was-measured">How it was measured</a></li>
 </ul>
