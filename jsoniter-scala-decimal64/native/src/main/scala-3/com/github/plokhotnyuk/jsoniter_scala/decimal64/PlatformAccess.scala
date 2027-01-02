@@ -22,12 +22,17 @@
 package com.github.plokhotnyuk.jsoniter_scala.decimal64
 
 import scala.scalanative.annotation.alwaysinline
-import scala.scalanative.runtime.{ByteArray, Intrinsics}
+import scala.scalanative.runtime.{Array => SNA, ByteArray, Intrinsics}
 
-private[decimal64] object ByteArrayAccess {
+// Access to memory, internals of strings, and multiplication of 64-bit numbers
+private[decimal64] object PlatformAccess {
   @alwaysinline
   def getInt(buf: Array[Byte], pos: Int): Int =
     Intrinsics.loadInt(buf.asInstanceOf[ByteArray].atRawUnsafe(pos))
+
+  @alwaysinline
+  def getLong(buf: Array[Byte], pos: Int): Long =
+    Intrinsics.loadLong(buf.asInstanceOf[ByteArray].atRawUnsafe(pos))
 
   @alwaysinline
   def setInt(buf: Array[Byte], pos: Int, value: Int): Unit =
@@ -42,4 +47,21 @@ private[decimal64] object ByteArrayAccess {
 
   @alwaysinline
   def unsignedMultiplyHigh2(x: Long, y: Long): Long = Intrinsics.unsignedMultiplyHigh(x, y)
+
+  // Returns internal bytes of the string when they are 1 byte per char, or `null` if the string has other chars or is a part of
+  // another one. Returned bytes are shared with the string: never modify them, store to fields, or pass to user code.
+  //
+  // `java.lang._String` has the `value: AnyRef` field after the header, that is the same for objects and arrays, but values of
+  // arrays go after 2 additional `Int` fields: length and stride
+  @alwaysinline
+  def latin1Bytes(s: String): Array[Byte] = {
+    val len = s.length // throws `NullPointerException` before the access without checks
+    Intrinsics.loadObject(SNA.unsafeElemRawPtr(s, -8, 0)) match {
+      case bs: Array[Byte] if bs.length == len => bs
+      case _ => null
+    }
+  }
+
+  @alwaysinline
+  def newLatin1String(bs: Array[Byte]): String = new String(bs, 0)
 }

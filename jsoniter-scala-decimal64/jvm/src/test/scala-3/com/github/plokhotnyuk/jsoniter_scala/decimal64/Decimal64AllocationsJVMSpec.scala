@@ -56,6 +56,7 @@ object Decimal64AllocationsChecks {
   private val longs: Array[Long] = Array.fill(size)(rnd.nextLong() >> rnd.nextInt(64))
   private val doubles: Array[Double] = Array.fill(size)(java.lang.Double.longBitsToDouble(rnd.nextLong()))
   private val floats: Array[Float] = Array.fill(size)(java.lang.Float.intBitsToFloat(rnd.nextInt()))
+  private val strings: Array[String] = xs.map(x => if (x.isFinite) x.toScientificString else "1.5")
   private val modes: Array[RoundingMode] = RoundingMode.values.filter(_ != RoundingMode.UNNECESSARY)
   private val operations: Seq[(String, LongSupplier)] = Seq(
     ("toBigDecimal", () => sum(i => xs(i & 7).toBigDecimal.hashCode.toLong)), // checks that allocations are found
@@ -73,6 +74,7 @@ object Decimal64AllocationsChecks {
     ("fromFloat", () => sum(i => bits(Decimal64.fromFloat(floats(i))))),
     ("fromFloat with rounding", () => sum(i => bits(Decimal64.fromFloat(floats(i), mode(i))))),
     ("fromFloatLiteral", () => sum(i => bits(Decimal64.fromFloatLiteral(floats(i))))),
+    ("fromString", () => sum(i => bits(Decimal64.fromString(strings(i))))),
     ("sqrt", () => sum(i => bits(xs(i).sqrt))),
     ("sqrt with rounding", () => sum(i => bits(xs(i).sqrt(mode(i))))),
     ("abs", () => sum(i => bits(xs(i).abs))),

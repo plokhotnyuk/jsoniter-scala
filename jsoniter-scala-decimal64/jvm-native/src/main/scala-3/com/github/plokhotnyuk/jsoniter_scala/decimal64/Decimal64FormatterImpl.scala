@@ -24,6 +24,12 @@ package com.github.plokhotnyuk.jsoniter_scala.decimal64
 import com.github.plokhotnyuk.jsoniter_scala.decimal64.Decimal64Formatter._
 
 private[decimal64] object Decimal64FormatterImpl {
+  // Is used only for formats with padding or separators, where clearing of a new array for temporary space is slower. Resulting
+  // strings get copies of its bytes
+  private val buffers: ThreadLocal[Array[Byte]] = new ThreadLocal[Array[Byte]] {
+    override def initialValue(): Array[Byte] = new Array[Byte](512)
+  }
+
   def toUpperCase(s: String): String = FormatSymbols.toUpperCase(s)
 
   def formatFixed(x: Decimal64, precision: Int, specifier: String): String = {
@@ -34,19 +40,19 @@ private[decimal64] object Decimal64FormatterImpl {
     else {
       var m = Decimal64.finiteSignificand(bits)
       var scale = Decimal64.finiteScale(bits)
-      val digits = scale - precision
-      if (digits > 0) {
-        m = dropHalfUp(m, digits)
+      if (scale > precision) {
+        m = dropHalfUp(m, scale - precision)
         scale = precision
       }
-      var from = 24
-      val buf = buffer(Math.max(-scale, 0) + precision + 64)
-      val to = write(m, scale, precision, symbols.decimal, from, buf)
-      if (bits < 0L) { // the sign is kept for numbers that are rounded to zero
-        from -= 1
-        buf(from) = '-'
-      }
-      new String(buf, 0, from, to - from) // the fastest way for ASCII characters
+      val pos = (bits >>> 63).toInt // the sign is kept for numbers that are rounded to zero
+      val digits = Decimal64.digitCount(m)
+      val intDigits = Math.max(digits - scale, 1)
+      var size = pos + intDigits
+      if (precision > 0) size += precision + 1
+      val bs = new Array[Byte](size)
+      bs(0) = '-' // is overwritten by the first digit for non-negative numbers
+      writeFixed(m, digits, scale, intDigits, precision, symbols.decimal, pos, bs)
+      PlatformAccess.newLatin1String(bs)
     }
   }
 
@@ -77,18 +83,32 @@ private[decimal64] object Decimal64FormatterImpl {
         }
       }
     }
-    val from = width + 24
-    val buf = buffer(from + width + precision + 48)
     val q = Math.multiplyHigh(m, 6189700196426901375L) >>> 25 // divide a positive long by 100000000
     val hi = Decimal64.to8Digits(q)
-    ByteArrayAccess.setLong(buf, from + 1, hi)
-    if (precision > 7) ByteArrayAccess.setLong(buf, from + 9, Decimal64.to8Digits(m - q * 100000000L))
+    val w = exponentWord(exp, flags)
+    var n = 4
+    if (w >>> 32 != 0L) n = 5
+    var d2 = 0L
+    if (precision > 7) d2 = Decimal64.to8Digits(m - q * 100000000L)
+    if (precision < 16 && width == 0 && (flags & ~UpperCase) == 0) { // has up to 16 digits without padding
+      var d1 = hi
+      if (precision < 7) d1 &= (256L << (precision << 3)) - 1L
+      else if (precision > 7) d2 = d2 << (15 - precision << 3) >>> (15 - precision << 3)
+      var pos = 0
+      if (isNeg) pos = 1
+      return Decimal64.newScientificString(pos, precision + 1, symbols.decimal & 0xFF, d1, d2, n, w)
+    }
+    val from = width + 24
+    val buf = buffer(from + width + precision + 48)
+    PlatformAccess.setLong(buf, from + 1, hi)
+    PlatformAccess.setLong(buf, from + 9, d2)
     buf(from) = hi.toByte
     buf(from + 1) = symbols.decimal
     var to = from + precision + 2
     if (precision > 15) writeZeros(from + 17, precision - 15, buf)
     else if (precision == 0 && (flags & Alternate) == 0) to -= 1
-    layout(isNeg, flags, width, from, writeExponent(exp, flags, to, buf), symbols, buf)
+    PlatformAccess.setLong(buf, to, w)
+    layout(isNeg, flags, width, from, to + n, symbols, buf)
   }
 
   def format(x: Decimal64, conversion: Char, flags: Int, width: Int, precision: Int, specifier: String): String = {
@@ -155,7 +175,7 @@ private[decimal64] object Decimal64FormatterImpl {
       if (sign != 0) minFrom += 1
       while (from > minFrom) { // can write up to 7 extra bytes that are overwritten later or skipped
         from -= 8
-        ByteArrayAccess.setLong(buf, from, 0x3030303030303030L)
+        PlatformAccess.setLong(buf, from, 0x3030303030303030L)
       }
       from = Math.min(start, minFrom)
     }
@@ -167,7 +187,7 @@ private[decimal64] object Decimal64FormatterImpl {
       val last = to
       val maxTo = from + width
       while (to < maxTo) {
-        ByteArrayAccess.setLong(buf, to, spaces)
+        PlatformAccess.setLong(buf, to, spaces)
         to += 8
       }
       to = Math.max(last, maxTo)
@@ -176,7 +196,7 @@ private[decimal64] object Decimal64FormatterImpl {
       if (from > minFrom) {
         while (from > minFrom) {
           from -= 8
-          ByteArrayAccess.setLong(buf, from, spaces)
+          PlatformAccess.setLong(buf, from, spaces)
         }
         from = minFrom
       }
@@ -195,28 +215,11 @@ private[decimal64] object Decimal64FormatterImpl {
     var n = separators
     var pos = dotPos - n * 3 - 3 // the first group can include up to 2 bytes before the start position
     while (n > 0) {
-      ByteArrayAccess.setInt(buf, pos - n, ByteArrayAccess.getInt(buf, pos) & 0xFFFFFF | sep)
+      PlatformAccess.setInt(buf, pos - n, PlatformAccess.getInt(buf, pos) & 0xFFFFFF | sep)
       pos += 3
       n -= 1
     }
     from - separators
-  }
-
-  // Can write up to 4 extra bytes after the returned end position
-  private def writeExponent(exp: Int, flags: Int, from: Int, buf: Array[Byte]): Int = {
-    val signMask = exp >> 31
-    val absExp = (exp ^ signMask) - signMask
-    var w = 0x2B65L - (signMask << 9) // "e+" or "e-"
-    if ((flags & UpperCase) != 0) w -= 0x20L
-    var to = from + 4
-    if (absExp < 100) w |= Decimal64.twoDigits(absExp).toLong << 16
-    else {
-      val q = absExp * 41 >>> 12 // divide a small positive int by 100
-      w |= Decimal64.twoDigits(absExp - q * 100).toLong << 24 | q + '0' << 16
-      to += 1
-    }
-    ByteArrayAccess.setLong(buf, from, w)
-    to
   }
 
   // Writes m * 10^-scale with the provided precision that isn't less than the scale. Up to 15 bytes before the start position and
@@ -235,20 +238,20 @@ private[decimal64] object Decimal64FormatterImpl {
       val mask = -1L << s
       val d = (decimal & 0xFFL) << s
       if (dot < 8) {
-        ByteArrayAccess.setLong(buf, from, (hi & mask) << 8 | hi & ~mask | d)
+        PlatformAccess.setLong(buf, from, (hi & mask) << 8 | hi & ~mask | d)
         buf(from + 8) = (hi >>> 56).toByte
-        ByteArrayAccess.setLong(buf, from + 9, lo)
+        PlatformAccess.setLong(buf, from + 9, lo)
       } else {
-        ByteArrayAccess.setLong(buf, from, hi)
-        ByteArrayAccess.setLong(buf, from + 8, (lo & mask) << 8 | lo & ~mask | d)
+        PlatformAccess.setLong(buf, from, hi)
+        PlatformAccess.setLong(buf, from + 8, (lo & mask) << 8 | lo & ~mask | d)
         buf(from + 16) = (lo >>> 56).toByte
       }
       to = from + 17
       if (precision > scale) to = writeZeros(to, precision - scale, buf)
     } else if (scale <= 0) {
       val from = start - leadingZeros
-      ByteArrayAccess.setLong(buf, from, hi)
-      ByteArrayAccess.setLong(buf, from + 8, lo)
+      PlatformAccess.setLong(buf, from, hi)
+      PlatformAccess.setLong(buf, from + 8, lo)
       to = from + 16
       if (scale < 0) to = writeZeros(to, -scale, buf)
       if (precision > 0) {
@@ -259,8 +262,8 @@ private[decimal64] object Decimal64FormatterImpl {
       buf(start) = '0'
       buf(start + 1) = decimal
       to = writeZeros(start + 2, scale - 16, buf)
-      ByteArrayAccess.setLong(buf, to, hi)
-      ByteArrayAccess.setLong(buf, to + 8, lo)
+      PlatformAccess.setLong(buf, to, hi)
+      PlatformAccess.setLong(buf, to + 8, lo)
       to = writeZeros(to + 16, precision - scale, buf)
     }
     to
@@ -271,13 +274,75 @@ private[decimal64] object Decimal64FormatterImpl {
     val zeros = 0x3030303030303030L
     val to = from + n
     var pos = from + 16
-    ByteArrayAccess.setLong(buf, from, zeros)
-    ByteArrayAccess.setLong(buf, from + 8, zeros)
+    PlatformAccess.setLong(buf, from, zeros)
+    PlatformAccess.setLong(buf, from + 8, zeros)
     while (pos < to) {
-      ByteArrayAccess.setLong(buf, pos, zeros)
+      PlatformAccess.setLong(buf, pos, zeros)
       pos += 8
     }
     to
+  }
+
+  // Writes m * 10^-scale with the provided number of digits, precision that isn't less than the scale, and number of digits before
+  // the point, that is 1 for numbers less than 1
+  private def writeFixed(m: Long, digits: Int, scale: Int, intDigits: Int, precision: Int, decimal: Byte, pos: Int, bs: Array[Byte]): Unit = {
+    var x = m
+    var count = digits
+    val maxCount = precision + intDigits
+    val isShort = maxCount <= 16
+    if (isShort) { // all zeros are added to the number
+      x *= Decimal64.powerOf10(precision - scale)
+      count = maxCount
+    }
+    val q = Math.multiplyHigh(x, 6189700196426901375L) >>> 25 // divide a positive long by 100000000
+    val lo = Decimal64.to8Digits(x - q * 100000000L)
+    val s = 16 - count << 3 // only the lowest 6 bits are used for shifts
+    var d1 = lo >>> s
+    var d2 = 0L
+    if (count > 8) {
+      d2 = d1
+      d1 = Decimal64.to8Digits(q) >>> s | lo << 1 << ~s
+    }
+    if (isShort) {
+      if (precision > 0) Decimal64.setCharsWithPoint(bs, pos, count, intDigits, decimal & 0xFF, d1, d2)
+      else Decimal64.setChars(bs, pos, count, d1, d2, 0L)
+    } else writeLongFixed(digits, scale, intDigits, precision, decimal, d1, d2, pos, bs)
+  }
+
+  // Requires more than 16 digits with zeros
+  private def writeLongFixed(digits: Int, scale: Int, intDigits: Int, precision: Int, decimal: Byte, d1: Long, d2: Long, pos: Int,
+                             bs: Array[Byte]): Unit = {
+    val zeros = 0x3030303030303030L
+    val dot = pos + intDigits
+    var last = dot - 8
+    if (precision > 0) last += precision + 1
+    var to = pos
+    while (to < last) {
+      PlatformAccess.setLong(bs, to, zeros)
+      to += 8
+    }
+    PlatformAccess.setLong(bs, last, zeros)
+    if (scale > 0 && scale < digits) Decimal64.setCharsWithPoint(bs, pos, digits, intDigits, decimal & 0xFF, d1, d2)
+    else {
+      var from = pos
+      if (scale > 0) from += scale + 2 - digits
+      Decimal64.setChars(bs, from, digits, d1, d2, 0L)
+      if (precision > 0) bs(dot) = decimal
+    }
+  }
+
+  // Returns 4 or 5 characters, the first one is in the lowest byte
+  private def exponentWord(exp: Int, flags: Int): Long = {
+    val signMask = exp >> 31
+    val absExp = (exp ^ signMask) - signMask
+    var w = 0x2B65L - (signMask << 9) // "e+" or "e-"
+    if ((flags & UpperCase) != 0) w -= 0x20L
+    if (absExp < 100) w |= Decimal64.twoDigits(absExp).toLong << 16
+    else {
+      val q = absExp * 41 >>> 12 // divide a small positive int by 100
+      w |= Decimal64.twoDigits(absExp - q * 100).toLong << 24 | q + '0' << 16
+    }
+    w
   }
 
   private def dropHalfUp(m: Long, digits: Int): Long = {
@@ -287,7 +352,7 @@ private[decimal64] object Decimal64FormatterImpl {
   }
 
   private def buffer(size: Int): Array[Byte] = {
-    var buf = Decimal64.buffers.get
+    var buf = buffers.get
     if (size > buf.length) buf = new Array[Byte](size)
     buf
   }

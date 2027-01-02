@@ -1665,8 +1665,8 @@ object Decimal64 extends Decimal64Units {
       val pl = widePow10s(i + 1)
       val w = n - s - (j * 2068207 >> 15) - 65 // number of fractional bits in the highest 64 bits of the result, from 9
       // The lowest 2 bits are dropped to have only one carry, 4 is greater than the total error to get exact values rounded up
-      val low = (ByteArrayAccess.unsignedMultiplyHigh2(h, pl) >>> 2) + (ByteArrayAccess.unsignedMultiplyHigh2(ph, l) >>> 2) + (h * ph >>> 2) + 4L
-      val high = ByteArrayAccess.unsignedMultiplyHigh1(h, ph) + (low >>> 62)
+      val low = (PlatformAccess.unsignedMultiplyHigh2(h, pl) >>> 2) + (PlatformAccess.unsignedMultiplyHigh2(ph, l) >>> 2) + (h * ph >>> 2) + 4L
+      val high = PlatformAccess.unsignedMultiplyHigh1(h, ph) + (low >>> 62)
       val rest = high << -w | low << 2 >>> w // 64 fractional bits, is 0 for integers and 2^63 for ties only
       q = high >>> w
       r = 0L // the doubled remainder of division by 4 that has the same order with 0 and the half as the exact one
@@ -2143,15 +2143,141 @@ object Decimal64 extends Decimal64Units {
     m
   }
 
-  // A fast path for up to 18 characters of the significand after the sign, so its digits cannot overflow
   private def parse(s: String, rm: Int): Decimal64 = {
+    val bs = PlatformAccess.latin1Bytes(s)
+    if (bs eq null) parseChars(s, rm)
+    else if (bs.length > 12) parseLongBytes(s, bs, rm)
+    else parseShortBytes(s, bs, rm)
+  }
+
+  // Requires up to 12 characters. Parses digits one by one, that is faster for short numbers
+  private def parseShortBytes(s: String, bs: Array[Byte], rm: Int): Decimal64 = {
+    val len = bs.length
+    if (len == 0) numberFormatError()
+    var ch: Int = bs(0)
+    var sign = 0L
+    var pos = 0
+    if (ch == '-' && {
+      sign = 0x8000000000000000L
+      true
+    } || ch == '+') pos = 1
+    val from = pos
+    var m = 0L
+    while (pos < len && {
+      ch = bs(pos) - '0'
+      Integer.compareUnsigned(ch, 10) < 0
+    }) {
+      m = m * 10L + ch
+      pos += 1
+    }
+    var count = pos - from
+    var scale = 0
+    if (pos < len && ch == -2) { // '.' - '0'
+      pos += 1
+      val dot = pos
+      while (pos < len && {
+        ch = bs(pos) - '0'
+        Integer.compareUnsigned(ch, 10) < 0
+      }) {
+        m = m * 10L + ch
+        pos += 1
+      }
+      scale = pos - dot
+      count += scale
+    }
+    if (count == 0) parseNonFinite(s, from, sign)
+    else {
+      // fails if the rest doesn't start with 'e' or 'E', so on any illegal character or the second point too
+      if (pos < len) scale = Math.max(Math.min(scale - parseExponent(s, pos), 2147483647L), -2147483648L).toInt
+      fromSignificand(sign, m, scale, rm)
+    }
+  }
+
+  // Requires more than 12 characters. A fast path for up to 18 digits of the significand, so they cannot overflow. Parses up to 8
+  // digits at once
+  private def parseLongBytes(s: String, bs: Array[Byte], rm: Int): Decimal64 = {
+    val pow10 = 100000000L
+    val len = bs.length
+    val ch = bs(0)
+    var sign = 0L
+    var pos = 0
+    if (ch == '-' && {
+      sign = 0x8000000000000000L
+      true
+    } || ch == '+') pos = 1
+    val from = pos
+    var w = digitsFrom(bs, pos)
+    var mask = nonDigits(w)
+    var m = 0L
+    while (mask == 0L && pos < 16) {
+      m = to8DigitNumber(w) + m * pow10
+      pos += 8
+      w = digitsFrom(bs, pos)
+      mask = nonDigits(w)
+    }
+    var tz = java.lang.Long.numberOfTrailingZeros(mask)
+    var n = tz >> 3 // is 8 only if there are too many digits
+    m = to8DigitNumber(w << 8 << ~tz) + m * powerOf10(n) // only the lowest 6 bits of `~tz` are used: 56 - n * 8
+    pos += n
+    var count = pos - from
+    var scale = 0
+    if (pos < len && bs(pos) == '.') {
+      pos += 1
+      val dot = pos
+      w = digitsFrom(bs, pos)
+      mask = nonDigits(w)
+      while (mask == 0L && pos < 24) {
+        m = to8DigitNumber(w) + m * pow10
+        pos += 8
+        w = digitsFrom(bs, pos)
+        mask = nonDigits(w)
+      }
+      tz = java.lang.Long.numberOfTrailingZeros(mask)
+      n = tz >> 3
+      m = to8DigitNumber(w << 8 << ~tz) + m * powerOf10(n)
+      pos += n
+      scale = pos - dot
+      count += scale
+    }
+    if (count > 18) parseChars(s, rm)
+    else if (count == 0) parseNonFinite(s, from, sign)
+    else {
+      // fails if the rest doesn't start with 'e' or 'E', so on any illegal character or the second point too
+      if (pos < len) scale = Math.max(Math.min(scale - parseExponent(s, bs, pos), 2147483647L), -2147483648L).toInt
+      fromSignificand(sign, m, scale, rm)
+    }
+  }
+
+  // Requires at least 8 bytes. Returns up to 8 bytes from the position that isn't greater than the length, where '0'..'9' are
+  // replaced by 0..9, and bytes after the end are replaced by 0x30
+  private def digitsFrom(bs: Array[Byte], pos: Int): Long = {
+    val last = bs.length - 8
+    var w = 0L
+    if (last >= pos) w = PlatformAccess.getLong(bs, pos)
+    else w = PlatformAccess.getLong(bs, last) >>> 8 >>> (pos - last - 1 << 3)
+    w ^ 0x3030303030303030L
+  }
+
+  // The lowest set bit is the highest bit of the first byte that isn't 0..9
+  private inline def nonDigits(w: Long): Long = (w + 0x7676767676767676L | w) & 0x8080808080808080L
+
+  // Requires bytes from 0 to 9, the first digit is in the lowest byte. Based on the fast parsing of numbers by 8-byte words:
+  // https://github.com/wrandelshofer/FastDoubleParser
+  private inline def to8DigitNumber(w: Long): Long =
+    ((w * 2561 >>> 8 & 0xFF00FF00FF00FFL) * 6553601 >>> 16 & 0xFFFF0000FFFFL) * 42949672960001L >>> 32
+
+  // Supports any strings, including illegal ones and ones with more than 18 digits
+  @noinline
+  private def parseChars(s: String, rm: Int): Decimal64 = {
     val len = s.length
     if (len == 0) numberFormatError()
     var ch: Int = s.charAt(0)
     var sign = 0L
     var pos = 0
-    if (ch == '-') sign = 0x8000000000000000L
-    if (ch == '-' || ch == '+') pos = 1
+    if (ch == '-' && {
+      sign = 0x8000000000000000L
+      true
+    } || ch == '+') pos = 1
     val from = pos
     val to = Math.min(from + 18, len)
     var m = 0L
@@ -2215,6 +2341,22 @@ object Decimal64 extends Decimal64Units {
     fromSignificand(sign, m | sticky, Math.max(Math.min(scale, 2147483647L), -2147483648L).toInt, rm)
   }
 
+  // A fast path for legal exponents with up to 7 digits
+  private def parseExponent(s: String, bs: Array[Byte], pos: Int): Long = {
+    val zeros = 0x3030303030303030L
+    val w = digitsFrom(bs, pos) ^ zeros
+    val sign = (w >>> 8).toInt & 0xFF
+    var from = 1
+    if (sign == '-' || sign == '+') from = 2
+    val x = w >>> (from << 3) ^ zeros
+    val tz = java.lang.Long.numberOfTrailingZeros(nonDigits(x))
+    val n = tz >> 3
+    if ((w & 0xDF) != 'E' || n == 0 || pos + from + n != bs.length) return parseExponent(s, pos)
+    var e = to8DigitNumber(x << 8 << ~tz)
+    if (sign == '-') e = -e
+    e
+  }
+
   private def parseExponent(s: String, from: Int): Long = {
     val len = s.length
     var pos = from
@@ -2270,134 +2412,141 @@ object Decimal64 extends Decimal64Units {
   // Returns a pair of ASCII digits, the first one is in the lowest byte
   private[decimal64] inline def twoDigits(x: Int): Int = digitPairs(x)
 
-  private[decimal64] val buffers: ThreadLocal[Array[Byte]] = new ThreadLocal[Array[Byte]] {
-    // up to 401 characters of `toPlainString` results, and the rest for writing by 8-byte words
-    override def initialValue: Array[Byte] = new Array[Byte](424)
-  }
-
   // Requires the position of the first digit: 1 for negative numbers, or 0 for others, and the number of digits
   private def toPlain(pos: Int, m: Long, scale: Int, len: Int): String = {
-    val buf = buffers.get
-    buf(0) = '-' // is overwritten by the first digit for non-negative numbers
     var q0 = m.toInt
-    var w2 = 0L // the last 8 digits if there are more than 8 digits
+    var d2 = 0L // the last 8 digits if there are more than 8 digits
     if (m >= 100000000L) { // split to the high part (up to 8 digits) and the last 8 digits
       val q = Math.multiplyHigh(m, 6189700196426901375L) >>> 25 // divide a positive long by 100000000
       q0 = q.toInt
-      w2 = to8Digits(m - q * 100000000L)
+      d2 = to8Digits(m - q * 100000000L)
     }
-    val w = toDigits(q0)
-    // d1 is the first digit, w1 and w2 hold the rest digits (up to 15), only the lowest 6 bits of shift distances are used
-    val d1 = w.toInt & 0xFF
-    val w1 = w >>> 8 | w2 << (len - 1 << 3)
-    w2 = w2 >>> 8 >>> -(len << 3)
-    val exp = ~scale + len
-    if (scale < 0 || exp < -6) toPaddedPlain(pos, d1, w1, w2, len, scale, buf)
+    // move digits to the first word, only the lowest 6 bits of shift distances are used
+    val d1 = d2 << (len - 1 << 3) << 8 | toDigits(q0)
+    d2 >>>= -(len << 3)
+    if (scale == 0) newString(pos, len, d1, d2, 0L)
     else {
-      var to = pos + len
-      if (scale == 0) {
-        buf(pos) = d1.toByte
-        ByteArrayAccess.setLong(buf, pos + 1, w1)
-        ByteArrayAccess.setLong(buf, pos + 9, w2)
-      } else if (exp < 0) {
-        ByteArrayAccess.setLong(buf, pos, 0x3030303030302E30L)
-        val from = pos + 1 - exp
-        buf(from) = d1.toByte
-        ByteArrayAccess.setLong(buf, from + 1, w1)
-        ByteArrayAccess.setLong(buf, from + 9, w2)
-        to = from + len
+      val exp = ~scale + len
+      if (scale < 0 || exp < -6) toPaddedPlain(pos, d1, d2, len, scale)
+      else if (exp < 0) { // from 1 to 6 zeros before digits
+        val s = 1 - exp << 3
+        newString(pos, 1 - exp + len, d1 << s | 0x3030303030302E30L & ~(-1L << s), d2 << s | d1 >>> -s, d2 >>> -s)
       } else {
-        val s = exp << 3
-        val mask = -1L << s
-        buf(pos) = d1.toByte
-        if (exp < 8) {
-          ByteArrayAccess.setLong(buf, pos + 1, (w1 & mask) << 8 | w1 & ~mask | 0x2EL << s)
-          buf(pos + 9) = (w1 >>> 56).toByte
-          ByteArrayAccess.setLong(buf, pos + 10, w2)
-        } else { // only the lowest 6 bits of `s` are used for shifts
-          ByteArrayAccess.setLong(buf, pos + 1, w1)
-          ByteArrayAccess.setLong(buf, pos + 9, (w2 & mask) << 8 | w2 & ~mask | 0x2EL << s)
-        }
-        to += 1
+        val bs = new Array[Byte](pos + len + 1)
+        bs(0) = '-' // is overwritten by the first digit for non-negative numbers
+        setCharsWithPoint(bs, pos, len, exp + 1, '.', d1, d2)
+        PlatformAccess.newLatin1String(bs)
       }
-      new String(buf, 0, 0, to) // the fastest way for ASCII characters
     }
   }
 
   // Supports numbers with zeros after the significand or with more than 5 zeros between it and the decimal point
   @noinline
-  private def toPaddedPlain(pos: Int, d1: Int, w1: Long, w2: Long, len: Int, scale: Int, buf: Array[Byte]): String = {
-    val zeros = 0x3030303030303030L
+  private def toPaddedPlain(pos: Int, d1: Long, d2: Long, len: Int, scale: Int): String = {
     var from = pos
-    if (scale > 0) from += scale + 2 - len
-    var to = pos
-    while (to < from) { // can write up to 7 extra bytes that are overwritten later or skipped
-      ByteArrayAccess.setLong(buf, to, zeros)
-      to += 8
+    var to = pos + len - scale
+    if (scale > 0) {
+      to = scale + 2 + pos
+      from = to - len
     }
-    if (scale > 0) buf(pos + 1) = '.'
-    buf(from) = d1.toByte
-    ByteArrayAccess.setLong(buf, from + 1, w1)
-    ByteArrayAccess.setLong(buf, from + 9, w2)
-    to = from + len
-    if (scale < 0) { // isn't zero, because canonized zeros have the zero scale
-      val end = to - scale
-      while (to < end) {
-        ByteArrayAccess.setLong(buf, to, zeros)
-        to += 8
-      }
-      to = end
+    val bs = new Array[Byte](to)
+    java.util.Arrays.fill(bs, '0'.toByte)
+    bs(0) = '-' // is overwritten by the first digit for non-negative numbers
+    if (scale > 0) {
+      bs(pos) = '0'
+      bs(pos + 1) = '.'
     }
-    new String(buf, 0, 0, to)
+    setChars(bs, from, len, d1, d2, 0L)
+    PlatformAccess.newLatin1String(bs)
   }
 
   // Requires the position of the first digit: 1 for negative numbers, or 0 for others, and the number of digits
   private def toScientific(pos: Int, m: Long, scale: Int, len: Int): String = {
-    val buf = buffers.get
-    buf(0) = '-' // is overwritten by the first digit for non-negative numbers
     var q0 = m.toInt
-    var w2 = 0L // the last 8 digits if there are more than 8 digits
+    var d2 = 0L // the last 8 digits if there are more than 8 digits
     if (m >= 100000000L) { // split to the high part (up to 8 digits) and the last 8 digits
       val q = Math.multiplyHigh(m, 6189700196426901375L) >>> 25 // divide a positive long by 100000000
       q0 = q.toInt
-      w2 = to8Digits(m - q * 100000000L)
+      d2 = to8Digits(m - q * 100000000L)
     }
-    val hi = toDigits(q0)
-    // d1 is the first digit, w1 and w2 hold the rest digits (up to 15), only the lowest 6 bits of shift distances are used
-    val d1 = hi.toInt & 0xFF
-    val w1 = hi >>> 8 | w2 << (len - 1 << 3)
-    w2 = w2 >>> 8 >>> -(len << 3)
     val exp = ~scale + len
     val signMask = exp >> 31
     val absExp = (exp ^ signMask) - signMask
     var w = 0x2B45L - (signMask << 9) // "E+" or "E-"
-    val end = pos + len
-    var to = end + 5
-    if (absExp < 10) {
-      w |= absExp + '0' << 16
-      to = end + 4
-    } else if (absExp < 100) w |= digitPairs(absExp) << 16
-    else {
+    var n = 3
+    if (absExp < 10) w |= absExp + '0' << 16
+    else if (absExp < 100) {
+      w |= digitPairs(absExp) << 16
+      n = 4
+    } else {
       val q = absExp * 41 >>> 12 // divide a small positive int by 100
       w |= digitPairs(absExp - q * 100).toLong << 24 | q + '0' << 16
-      to = end + 6
+      n = 5
     }
-    // combine digits with the exponent to have non-overlapping writes for faster subsequent copying of the result
-    val lo = w1 << 16 | d1 | 0x2E00L
-    val s = len + 1 << 3 // only the lowest 6 bits are used for shifts
-    if (len == 1) {
-      ByteArrayAccess.setLong(buf, pos, w << 8 | d1)
-      to -= 1
-    } else if (len < 7) {
-      ByteArrayAccess.setLong(buf, pos, w << s | lo)
-      ByteArrayAccess.setLong(buf, pos + 8, w >>> -s)
+    // move digits to the first word, only the lowest 6 bits of shift distances are used
+    newScientificString(pos, len, '.', d2 << (len - 1 << 3) << 8 | toDigits(q0), d2 >>> -(len << 3), n, w)
+  }
+
+  // Requires 1 for negative numbers or 0 for others, from 1 to 16 digits in lowest bytes of `d1` and `d2`, zeros in other bytes, and
+  // the exponent with `n` characters. The point is added after the first digit if there are others
+  private[decimal64] def newScientificString(pos: Int, len: Int, point: Int, d1: Long, d2: Long, n: Int, exponent: Long): String =
+    if (len == 1) newString(pos, n + 1, exponent << 8 | d1, 0L, 0L)
+    else {
+      var w1 = (d1 & 0xFFFFFFFFFFFFFF00L) << 8 | point << 8 | d1 & 0xFF
+      var w2 = d2 << 8 | d1 >>> 56
+      var w3 = d2 >>> 56
+      val s = len + 1 << 3 // only the lowest 6 bits are used for shifts
+      if (len < 7) {
+        w1 |= exponent << s
+        w2 = exponent >>> -s
+      } else if (len < 15) {
+        w2 |= exponent << s
+        w3 = exponent >>> 1 >>> ~s
+      } else w3 |= exponent << s
+      newString(pos, len + 1 + n, w1, w2, w3)
+    }
+
+  // Requires from 2 to 16 digits in lowest bytes of `d1` and `d2`, and from 1 to 15 digits before the point
+  private[decimal64] def setCharsWithPoint(bs: Array[Byte], pos: Int, len: Int, dot: Int, point: Int, d1: Long, d2: Long): Unit = {
+    val s = dot << 3 // only the lowest 6 bits are used for shifts
+    val mask = -1L << s
+    val p = point.toLong << s
+    var w1 = d1
+    var w2 = (d2 & mask) << 8 | d2 & ~mask | p
+    if (dot < 8) {
+      w1 = (d1 & mask) << 8 | d1 & ~mask | p
+      w2 = d2 << 8 | d1 >>> 56
+    }
+    setChars(bs, pos, len + 1, w1, w2, d2 >>> 56)
+  }
+
+  // Requires 1 for negative numbers or 0 for others, and from 1 to 24 ASCII characters in lowest bytes of words
+  private def newString(pos: Int, len: Int, w1: Long, w2: Long, w3: Long): String = {
+    val bs = new Array[Byte](pos + len)
+    bs(0) = '-' // is overwritten by the first character for non-negative numbers
+    setChars(bs, pos, len, w1, w2, w3)
+    PlatformAccess.newLatin1String(bs)
+  }
+
+  // Requires from 1 to 24 characters in lowest bytes of words. Writes the last word at first, its extra lowest bytes are overwritten by the next writes
+  private[decimal64] def setChars(bs: Array[Byte], pos: Int, len: Int, w1: Long, w2: Long, w3: Long): Unit = {
+    val end = pos + len
+    val s = len << 3 // only the lowest 6 bits are used for shifts of `Long` values
+    if (len > 16) {
+      PlatformAccess.setLong(bs, end - 8, w3 << -s)
+      PlatformAccess.setLong(bs, pos + 8, w2)
+      PlatformAccess.setLong(bs, pos, w1)
+    } else if (len > 7) {
+      PlatformAccess.setLong(bs, end - 8, w2 << -s)
+      PlatformAccess.setLong(bs, pos, w1)
+    } else if (len > 3) {
+      PlatformAccess.setInt(bs, end - 4, (w1 >>> (s - 32)).toInt)
+      PlatformAccess.setInt(bs, pos, w1.toInt)
     } else {
-      ByteArrayAccess.setLong(buf, pos, lo)
-      ByteArrayAccess.setLong(buf, pos + 8, w2 << 16 | w1 >>> 48)
-      if (len > 14) ByteArrayAccess.setLong(buf, pos + 16, w << s | w2 >>> 48)
-      else ByteArrayAccess.setLong(buf, end + 1, w)
+      bs(end - 1) = (w1 >>> (s - 8)).toByte
+      bs((len >> 1) + pos) = (w1 >>> (len >> 1 << 3)).toByte
+      bs(pos) = w1.toByte
     }
-    new String(buf, 0, 0, to) // the fastest way for ASCII characters
   }
 
   // Returns up to 8 digits without leading zeros, the first one is in the lowest byte
@@ -3301,8 +3450,8 @@ object Decimal64 extends Decimal64Units {
       }
       val i = (j << 1) + 36
       val ph = widePow10s(i)
-      val low = (ByteArrayAccess.unsignedMultiplyHigh2(h, widePow10s(i + 1)) >>> 2) + (ByteArrayAccess.unsignedMultiplyHigh2(ph, l) >>> 2) + (h * ph >>> 2) + 4L
-      val high = ByteArrayAccess.unsignedMultiplyHigh1(h, ph) + (low >>> 62)
+      val low = (PlatformAccess.unsignedMultiplyHigh2(h, widePow10s(i + 1)) >>> 2) + (PlatformAccess.unsignedMultiplyHigh2(ph, l) >>> 2) + (h * ph >>> 2) + 4L
+      val high = PlatformAccess.unsignedMultiplyHigh1(h, ph) + (low >>> 62)
       var z = high >>> 1 // from 2^61 to 2^63
       if ((high & 1L) != 0L || (low & 0x3FFFFFFFFFFFFFFFL) > 4L) z |= 1L // the last bit is set for inexact values
       val s = (j * 2068207 >> 15) - n + 66 // the result is z * 2^s
