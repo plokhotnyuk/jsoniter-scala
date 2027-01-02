@@ -316,8 +316,10 @@ came from the network, and don't create a <code>String</code> between.</p>
 <p>Each thread keeps its buffers. When a message is larger, the buffer grows by copying, then is replaced by a new one of the
 preferred size after the call. So set preferred sizes to fit most messages:</p>
 <pre class="code"><code class="language-scala"><span class="k">val</span> writerConfig = <span class="t">WriterConfig</span>.withPreferredBufSize(<span class="n">128</span> * <span class="n">1024</span>) <span class="c">// for messages over 32 KB</span>
-<span class="k">val</span> readerConfig = <span class="t">ReaderConfig</span>.withPreferredCharBufSize(<span class="n">32</span> * <span class="n">1024</span>) <span class="c">// for non-ASCII strings over 4096 characters</span></code></pre>
-<p>They can take that memory in each thread that uses them.</p>
+<span class="k">val</span> readerConfig = <span class="t">ReaderConfig</span>.withPreferredCharBufSize(<span class="n">32</span> * <span class="n">1024</span>) <span class="c">// for non-ASCII strings over 4096 characters in streams</span></code></pre>
+<p>On JVMs, non-ASCII strings that are fully loaded into the byte buffer skip the buffer for chars, so this setting only
+helps strings that are split across reads from a stream. On Scala.js and Scala Native it helps all long non-ASCII
+strings. They can take that memory in each thread that uses them.</p>
 <h2 id="dont-waste-buffers-of-virtual-threads">Don't waste buffers of virtual threads</h2>
 <p>A new thread allocates about 40 KB of buffers for its first parsing, and 32 KB for its first serialization. Virtual
 threads are often created for one request, so they never reuse them. For messages of up to several kilobytes use
