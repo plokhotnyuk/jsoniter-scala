@@ -21,17 +21,23 @@
 
 package com.github.plokhotnyuk.jsoniter_scala.decimal64
 
-import com.sun.management.HotSpotDiagnosticMXBean
-import java.lang.management.ManagementFactory
-
 private[decimal64] object FmaSupport {
-  // Is a constant for JIT compilers. HotSpot JVMs turn off the option when the CPU doesn't support FMA instructions. If the option
-  // or the `jdk.management` module aren't available, then FMA is used only for ARM64, where the instructions are mandatory.
+  // Is a constant for JIT compilers. A call of `Math.fma` takes less than 0.1 us when it's replaced by an instruction, including
+  // calls from the interpreter, otherwise it's emulated using `BigDecimal`, that takes more than 10 us for these arguments, because
+  // their exact result has about 1000 digits. The minimum time of several calls is used to ignore pauses. Results of conversions
+  // don't depend on this check.
   // Is initialized lazily by the first conversion that needs it. The initializer depends on JDK classes only, that never refer back,
   // so it cannot cause deadlocks
-  val isAvailable: Boolean =
-    try ManagementFactory.getPlatformMXBean(classOf[HotSpotDiagnosticMXBean]).getVMOption("UseFMA").getValue == "true"
-    catch {
-      case _: Exception | _: LinkageError => System.getProperty("os.arch") == "aarch64"
+  val isAvailable: Boolean = {
+    var x = 1.1e300
+    var time = Long.MaxValue
+    var i = 0
+    while (i < 5) {
+      val start = System.nanoTime
+      x = Math.fma(x, 1.1, 1.1e-300)
+      time = Math.min(System.nanoTime - start, time)
+      i += 1
     }
+    time < 2000L && x > 0.0 // uses the result to keep calls
+  }
 }
