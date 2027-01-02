@@ -46,11 +46,8 @@ object CirceCodecs {
   private[this] val writeConfig = WriterConfig.withPreferredBufSize(512)
 
   private[this] def stringCodec[A](codec: JsonValueCodec[A], name: String): Codec[A] = new Codec[A] {
-    override def apply(x: A): Json = {
-      val tlb = pool.get
-      val buf = tlb._2
-      io.circe.JsoniterScalaCodec.asciiStringToJString(buf, tlb._3.write(codec, x, buf, 0, 512, writeConfig))
-    }
+    override def apply(x: A): Json =
+      Json.fromString(pool.get._3.writeToStringWithoutBufReallocation(codec, x, writeConfig))
 
     override def apply(c: HCursor): Decoder.Result[A] = {
       val tlb = pool.get

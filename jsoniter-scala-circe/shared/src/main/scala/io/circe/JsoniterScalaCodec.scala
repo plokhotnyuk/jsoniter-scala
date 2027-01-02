@@ -130,7 +130,7 @@ object JsoniterScalaCodec {
    * @return a JSON string
    */
   @inline
-  def asciiStringToJString(buf: Array[Byte], len: Int): Json = new JString(StringUtil.toString(buf, len))
+  def asciiStringToJString(buf: Array[Byte], len: Int): Json = new JString(new String(buf, 0, len, StandardCharsets.US_ASCII))
 
   /**
    * Extracts a `String` value from a JSON cursor.
