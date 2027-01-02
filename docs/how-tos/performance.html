@@ -114,7 +114,8 @@
 <summary>Project</summary>
 <ul>
 <li><a href="../../docs/project/about.html">About the project</a></li>
-<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../benchmarks/index.html">JSON benchmarks</a></li>
+<li><a href="../../benchmarks/decimal64.html">Decimal64 benchmarks</a></li>
 <li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
 <li><a href="../../docs/project/known-issues.html">Known issues</a></li>
 <li><a href="../../docs/project/reporting.html">Report an issue</a></li>
@@ -336,6 +337,35 @@ threads are often created for one request, so they never reuse them. For message
 
 <span class="k">def</span> handle(): <span class="t">Array</span>[<span class="t">Byte</span>] = writeToArrayReentrant(readFromArrayReentrant[<span class="t">ShortTrade</span>](request))</code></pre>
 <p>Or parse and serialize in a pool of platform threads. In usual threads <code>...Reentrant</code> versions are slower.</p>
+<h2 id="keep-direct-access-to-strings">Keep direct access to strings</h2>
+<p>On JVMs, versions after 2.46.0 read bytes of strings and create new strings without copying, through internals of <code>String</code>. It
+works by default. Without it serialization of messages with many strings was 1.3-1.9 times slower on Oracle GraalVM 25.</p>
+<table>
+<thead>
+<tr><th>JVM</th><th>Bytes are read by</th><th>Strings are created by</th></tr>
+</thead>
+<tbody>
+<tr><td>JDK 11-17</td><td data-label="Bytes are read by"><code>sun.misc.Unsafe</code></td><td data-label="Strings are created by"><code>MethodHandle</code></td></tr>
+<tr><td>JDK 18 or later</td><td data-label="Bytes are read by"><code>VarHandle</code></td><td data-label="Strings are created by"><code>MethodHandle</code></td></tr>
+</tbody>
+</table>
+<p><strong>Warning: set the <code>Multi-Release</code> attribute when you build an uber JAR.</strong> Classes for JDK 18 or later are in a separate
+directory of our JARs, and without this attribute JVM silently ignores them and takes ones for JDK 11-17. They need
+<code>sun.misc.Unsafe</code>, that will be removed from JDK, so <code>--add-opens</code> can't help them. Other libraries can lose speed too: Fory was
+1.4 times slower without it in <a href="../../benchmarks/index.html#what-changed">our benchmarks</a>. For
+<a href="https://github.com/sbt/sbt-assembly">sbt-assembly</a> add to settings of your application:</p>
+<pre class="code"><code class="language-scala">assembly / packageOptions += <span class="t">Package</span>.<span class="t">ManifestAttributes</span>(<span class="s">&quot;Multi-Release&quot;</span> -&gt; <span class="s">&quot;true&quot;</span>)</code></pre>
+<p>For other tools find how to add <code>Multi-Release: true</code> to the manifest. Then check the built file:</p>
+<pre class="code"><code class="language-sh">unzip -p app.jar META-INF/MANIFEST.MF | grep Multi-Release</code></pre>
+<p>The access is turned off silently, and slower public methods of <code>String</code> are used:</p>
+<ul>
+<li>In native images, and on big-endian platforms</li>
+<li>When JVM is started with <code>--sun-misc-unsafe-memory-access=deny</code>, or its image has no <code>jdk.unsupported</code> module. On JDK 18 or
+later <code>--add-opens=java.base/java.lang=ALL-UNNAMED</code> turns the access on again</li>
+<li>With <code>-XX:-CompactStrings</code>, only for creating of strings</li>
+</ul>
+<p>JDK 24 or later prints a warning about <code>sun.misc.Unsafe</code> at the first use. Hide it by the same <code>--add-opens</code> option, or by
+<code>--sun-misc-unsafe-memory-access=allow</code>. Speed is the same with and without them.</p>
 <h2 id="tune-jvm">Tune JVM</h2>
 <ul>
 <li>Try other JVMs. Oracle GraalVM 25 is the fastest in <a href="../../benchmarks/index.html#all-results">our benchmarks</a></li>
@@ -367,6 +397,7 @@ JSON</li>
 <li><a href="#use-bytes-and-your-own-buffers">Use bytes and your own buffers</a></li>
 <li><a href="#set-sizes-of-internal-buffers">Set sizes of internal buffers</a></li>
 <li><a href="#dont-waste-buffers-of-virtual-threads">Don't waste buffers of virtual threads</a></li>
+<li><a href="#keep-direct-access-to-strings">Keep direct access to strings</a></li>
 <li><a href="#tune-jvm">Tune JVM</a></li>
 <li><a href="#measure">Measure</a></li>
 </ul>

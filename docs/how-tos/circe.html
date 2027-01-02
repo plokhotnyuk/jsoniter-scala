@@ -114,7 +114,8 @@
 <summary>Project</summary>
 <ul>
 <li><a href="../../docs/project/about.html">About the project</a></li>
-<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../benchmarks/index.html">JSON benchmarks</a></li>
+<li><a href="../../benchmarks/decimal64.html">Decimal64 benchmarks</a></li>
 <li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
 <li><a href="../../docs/project/known-issues.html">Known issues</a></li>
 <li><a href="../../docs/project/reporting.html">Report an issue</a></li>
@@ -151,7 +152,7 @@ println(decode(encode(<span class="t">Device</span>(<span class="n">1</span>, <s
 <code>io.circe.parser</code> and <code>noSpaces</code> that you leave work as before.</p>
 <h2 id="step-2-replace-codecs-of-numbers-and-dates">Step 2: replace codecs of numbers and dates</h2>
 <p>Import <code>CirceCodecs._</code> where codecs are derived, see <a href="../reference/circe.html#import-faster-codecs">the reference</a>.</p>
-<p>After 2 steps it is 1.6 times faster on average in
+<p>After 2 steps it is 1.7 times faster on average in
 <a href="../reference/circe.html">our real-world benchmarks</a>. The AST is still created for each message.</p>
 <h2 id="step-3-derive-codecs-for-hot-messages">Step 3: derive codecs for hot messages</h2>
 <p>Codecs without the AST are several times faster than the booster. <code>makeCirceLike</code> gives the same JSON as derivation of

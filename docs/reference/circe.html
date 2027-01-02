@@ -114,7 +114,8 @@
 <summary>Project</summary>
 <ul>
 <li><a href="../../docs/project/about.html">About the project</a></li>
-<li><a href="../../benchmarks/index.html">Benchmarks of real-world messages</a></li>
+<li><a href="../../benchmarks/index.html">JSON benchmarks</a></li>
+<li><a href="../../benchmarks/decimal64.html">Decimal64 benchmarks</a></li>
 <li><a href="../../docs/project/comparison.html">Feature comparison</a></li>
 <li><a href="../../docs/project/known-issues.html">Known issues</a></li>
 <li><a href="../../docs/project/reporting.html">Report an issue</a></li>
@@ -129,7 +130,7 @@
 <li><a href="#replace-the-parser-and-printer">Replace the parser and printer</a> of JSON trees. Your codecs stay the same</li>
 <li><a href="#import-faster-codecs">Import faster codecs</a> of numbers and <code>java.time</code> types</li>
 </ol>
-<p>Together they are 1.1-2.2 times faster than circe, 1.6 times on average, in parsing and serialization of the 5 real-world
+<p>Together they are 1.1-2.4 times faster than circe, 1.7 times on average, in parsing and serialization of the 5 real-world
 messages from <a href="../../index.html">the main page</a>, on Oracle GraalVM 25.</p>
 <p><code>circe-parser</code> and <code>circe-jawn</code> aren't needed.</p>
 <pre class="code"><code class="language-scala">resolvers += <span class="t">Resolver</span>.sonatypeCentralSnapshots

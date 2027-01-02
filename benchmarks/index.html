@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Benchmarks of real-world messages - jsoniter-scala</title>
-<meta name="description" content="These are the numbers behind the chart on the main page. Each library parses and serializes the same 5 messages.">
+<title>JSON benchmarks - jsoniter-scala</title>
+<meta name="description" content="These are the numbers behind the chart on the main page. Each library parses and serializes the same 5 real-world messages.">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="../assets/favicon.ico" sizes="32x32">
 <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
@@ -114,7 +114,8 @@
 <summary>Project</summary>
 <ul>
 <li><a href="../docs/project/about.html">About the project</a></li>
-<li><a href="../benchmarks/index.html" aria-current="page">Benchmarks of real-world messages</a></li>
+<li><a href="../benchmarks/index.html" aria-current="page">JSON benchmarks</a></li>
+<li><a href="../benchmarks/decimal64.html">Decimal64 benchmarks</a></li>
 <li><a href="../docs/project/comparison.html">Feature comparison</a></li>
 <li><a href="../docs/project/known-issues.html">Known issues</a></li>
 <li><a href="../docs/project/reporting.html">Report an issue</a></li>
@@ -123,9 +124,9 @@
 </details>
 </nav>
 <main id="content">
-<h1 id="benchmarks-of-real-world-messages">Benchmarks of real-world messages</h1>
+<h1 id="json-benchmarks">JSON benchmarks</h1>
 <p>These are the numbers behind the chart on <a href="../index.html">the main page</a>. Each library parses and serializes the same 5
-messages.</p>
+real-world messages.</p>
 <h2 id="how-to-read-the-tables">How to read the tables</h2>
 <ul>
 <li><strong>Parse</strong> and <strong>Serialize</strong> are thousands of messages per second, in one thread. More is better</li>
@@ -149,111 +150,120 @@ JSON by <a href="../docs/how-tos/circe.html">our module for circe</a>, or by
 <table class="numbers expandable">
 <caption>GeoJSON</caption>
 <tr><th scope="col">Library</th><th scope="col">Parse</th><th scope="col">Memory</th><th scope="col">Serialize</th><th scope="col">Memory</th></tr>
-<tr class="own"><th scope="row">jsoniter-scala</th><td>203.9</td><td>20.8</td><td>111.5</td><td>11.5</td></tr>
-<tr><th scope="row">zio-blocks</th><td>171.5</td><td>21.2</td><td>75.4</td><td>11.8</td></tr>
-<tr><th scope="row">smithy4s-json</th><td>66.6</td><td>136.1</td><td>97.8</td><td>11.6</td></tr>
-<tr><th scope="row">borer</th><td>61.2</td><td>39.8</td><td>32.9</td><td>93.1</td></tr>
-<tr><th scope="row">play-json with jsoniter-scala</th><td>42.7</td><td>192.7</td><td>19.7</td><td>240.9</td></tr>
-<tr><th scope="row">jackson-module-scala</th><td>34.2</td><td>206.2</td><td>56.3</td><td>22.2</td></tr>
-<tr><th scope="row">circe with jsoniter-scala</th><td>33.0</td><td>332.2</td><td>54.0</td><td>85.4</td></tr>
-<tr><th scope="row">zio-json</th><td>26.7</td><td>68.5</td><td>32.7</td><td>24.3</td></tr>
-<tr><th scope="row">fory-json-scala</th><td>25.6</td><td>82.2</td><td>56.8</td><td>11.7</td></tr>
-<tr><th scope="row">uPickle</th><td>25.1</td><td>171.0</td><td>27.5</td><td>78.0</td></tr>
-<tr><th scope="row">weePickle</th><td>23.7</td><td>162.4</td><td>22.7</td><td>162.6</td></tr>
-<tr><th scope="row">spray-json</th><td>21.8</td><td>313.1</td><td>13.4</td><td>479.1</td></tr>
-<tr><th scope="row">json4s-jackson</th><td>20.7</td><td>177.1</td><td>22.2</td><td>163.0</td></tr>
-<tr><th scope="row">circe</th><td>19.4</td><td>428.3</td><td>24.2</td><td>234.8</td></tr>
-<tr><th scope="row">play-json</th><td>17.4</td><td>410.0</td><td>7.7</td><td>748.3</td></tr>
-<tr><th scope="row">json4s-native</th><td>11.8</td><td>468.2</td><td>16.1</td><td>148.4</td></tr>
-<tr><th scope="row">zio-schema-json</th><td>–</td><td>–</td><td>55.6</td><td>25.3</td></tr>
+<tr class="own"><th scope="row">jsoniter-scala</th><td>204.9</td><td>21.0</td><td>114.8</td><td>11.5</td></tr>
+<tr><th scope="row">zio-blocks</th><td>172.9</td><td>21.2</td><td>74.1</td><td>11.8</td></tr>
+<tr><th scope="row">borer</th><td>65.1</td><td>39.8</td><td>32.1</td><td>93.1</td></tr>
+<tr><th scope="row">smithy4s-json</th><td>61.1</td><td>136.1</td><td>104.9</td><td>11.6</td></tr>
+<tr><th scope="row">play-json with jsoniter-scala</th><td>42.9</td><td>192.3</td><td>20.7</td><td>249.6</td></tr>
+<tr><th scope="row">circe with jsoniter-scala</th><td>30.5</td><td>332.2</td><td>54.1</td><td>85.5</td></tr>
+<tr><th scope="row">jackson-module-scala</th><td>28.9</td><td>206.3</td><td>56.3</td><td>22.2</td></tr>
+<tr><th scope="row">zio-json</th><td>28.5</td><td>42.4</td><td>36.0</td><td>24.3</td></tr>
+<tr><th scope="row">fory-json-scala</th><td>26.8</td><td>82.1</td><td>60.7</td><td>11.8</td></tr>
+<tr><th scope="row">uPickle</th><td>26.5</td><td>171.0</td><td>27.3</td><td>78.0</td></tr>
+<tr><th scope="row">weePickle</th><td>24.4</td><td>162.4</td><td>22.4</td><td>162.6</td></tr>
+<tr><th scope="row">spray-json</th><td>22.5</td><td>313.1</td><td>14.1</td><td>478.5</td></tr>
+<tr><th scope="row">json4s-jackson</th><td>21.8</td><td>177.1</td><td>21.9</td><td>163.0</td></tr>
+<tr><th scope="row">circe</th><td>19.3</td><td>428.3</td><td>24.8</td><td>234.8</td></tr>
+<tr><th scope="row">play-json</th><td>17.3</td><td>407.3</td><td>7.8</td><td>748.2</td></tr>
+<tr><th scope="row">json4s-native</th><td>12.1</td><td>479.3</td><td>16.0</td><td>148.4</td></tr>
+<tr><th scope="row">zio-schema-json</th><td>–</td><td>–</td><td>56.7</td><td>25.3</td></tr>
 </table>
 <table class="numbers expandable">
 <caption>GitHub Actions API</caption>
 <tr><th scope="col">Library</th><th scope="col">Parse</th><th scope="col">Memory</th><th scope="col">Serialize</th><th scope="col">Memory</th></tr>
-<tr class="own"><th scope="row">jsoniter-scala</th><td>2,812.7</td><td>1.3</td><td>4,833.1</td><td>1.1</td></tr>
-<tr><th scope="row">fory-json-scala</th><td>1,704.8</td><td>1.6</td><td>3,605.9</td><td>1.1</td></tr>
-<tr><th scope="row">zio-blocks</th><td>1,665.9</td><td>1.3</td><td>2,311.7</td><td>1.1</td></tr>
-<tr><th scope="row">smithy4s-json</th><td>938.7</td><td>5.8</td><td>1,801.3</td><td>1.8</td></tr>
-<tr><th scope="row">zio-json</th><td>800.1</td><td>3.1</td><td>2,271.8</td><td>2.2</td></tr>
-<tr><th scope="row">zio-schema-json</th><td>772.5</td><td>3.5</td><td>1,587.7</td><td>2.5</td></tr>
-<tr><th scope="row">circe with jsoniter-scala</th><td>711.5</td><td>8.1</td><td>1,000.3</td><td>4.6</td></tr>
-<tr><th scope="row">play-json with jsoniter-scala</th><td>643.0</td><td>12.3</td><td>1,168.6</td><td>5.2</td></tr>
-<tr><th scope="row">borer</th><td>436.3</td><td>9.3</td><td>893.3</td><td>3.0</td></tr>
-<tr><th scope="row">weePickle</th><td>374.7</td><td>10.8</td><td>1,103.7</td><td>2.4</td></tr>
-<tr><th scope="row">uPickle</th><td>341.9</td><td>11.5</td><td>791.7</td><td>7.4</td></tr>
-<tr><th scope="row">circe</th><td>324.4</td><td>15.6</td><td>714.3</td><td>6.3</td></tr>
-<tr><th scope="row">jackson-module-scala</th><td>318.6</td><td>11.3</td><td>1,426.6</td><td>2.4</td></tr>
-<tr><th scope="row">spray-json</th><td>245.3</td><td>16.6</td><td>613.5</td><td>12.8</td></tr>
-<tr><th scope="row">play-json</th><td>201.8</td><td>28.1</td><td>585.6</td><td>7.9</td></tr>
-<tr><th scope="row">json4s-jackson</th><td>167.7</td><td>21.6</td><td>239.9</td><td>23.6</td></tr>
-<tr><th scope="row">json4s-native</th><td>141.4</td><td>29.1</td><td>57.1</td><td>24.7</td></tr>
+<tr class="own"><th scope="row">jsoniter-scala</th><td>3,148.8</td><td>1.3</td><td>5,916.0</td><td>1.1</td></tr>
+<tr><th scope="row">fory-json-scala</th><td>2,319.7</td><td>1.3</td><td>5,309.4</td><td>1.1</td></tr>
+<tr><th scope="row">zio-blocks</th><td>1,573.8</td><td>1.3</td><td>2,316.1</td><td>1.1</td></tr>
+<tr><th scope="row">smithy4s-json</th><td>975.5</td><td>5.5</td><td>1,919.6</td><td>1.8</td></tr>
+<tr><th scope="row">zio-json</th><td>816.1</td><td>3.1</td><td>2,247.2</td><td>2.2</td></tr>
+<tr><th scope="row">circe with jsoniter-scala</th><td>792.2</td><td>7.8</td><td>1,585.5</td><td>4.4</td></tr>
+<tr><th scope="row">zio-schema-json</th><td>769.1</td><td>3.5</td><td>1,622.4</td><td>2.5</td></tr>
+<tr><th scope="row">play-json with jsoniter-scala</th><td>603.7</td><td>13.9</td><td>1,297.4</td><td>5.1</td></tr>
+<tr><th scope="row">borer</th><td>424.1</td><td>9.3</td><td>944.9</td><td>2.9</td></tr>
+<tr><th scope="row">weePickle</th><td>387.9</td><td>10.5</td><td>1,151.2</td><td>2.6</td></tr>
+<tr><th scope="row">uPickle</th><td>366.7</td><td>11.6</td><td>781.8</td><td>7.2</td></tr>
+<tr><th scope="row">circe</th><td>344.2</td><td>15.6</td><td>679.0</td><td>6.3</td></tr>
+<tr><th scope="row">jackson-module-scala</th><td>320.8</td><td>11.2</td><td>1,528.2</td><td>2.4</td></tr>
+<tr><th scope="row">spray-json</th><td>218.6</td><td>16.6</td><td>625.9</td><td>13.0</td></tr>
+<tr><th scope="row">play-json</th><td>190.8</td><td>28.7</td><td>601.1</td><td>7.9</td></tr>
+<tr><th scope="row">json4s-jackson</th><td>161.5</td><td>21.7</td><td>225.1</td><td>23.6</td></tr>
+<tr><th scope="row">json4s-native</th><td>134.8</td><td>29.2</td><td>54.3</td><td>24.6</td></tr>
 </table>
 <table class="numbers expandable">
 <caption>Google Maps API</caption>
 <tr><th scope="col">Library</th><th scope="col">Parse</th><th scope="col">Memory</th><th scope="col">Serialize</th><th scope="col">Memory</th></tr>
-<tr class="own"><th scope="row">jsoniter-scala</th><td>97.0</td><td>24.6</td><td>266.3</td><td>11.8</td></tr>
-<tr><th scope="row">zio-blocks</th><td>69.7</td><td>24.7</td><td>137.9</td><td>12.6</td></tr>
-<tr><th scope="row">fory-json-scala</th><td>65.3</td><td>35.0</td><td>210.8</td><td>11.8</td></tr>
-<tr><th scope="row">borer</th><td>55.4</td><td>24.9</td><td>82.3</td><td>23.6</td></tr>
-<tr><th scope="row">zio-json</th><td>47.9</td><td>71.3</td><td>114.5</td><td>27.1</td></tr>
-<tr><th scope="row">zio-schema-json</th><td>46.2</td><td>67.1</td><td>104.6</td><td>26.9</td></tr>
-<tr><th scope="row">weePickle</th><td>36.5</td><td>52.8</td><td>73.0</td><td>39.4</td></tr>
-<tr><th scope="row">smithy4s-json</th><td>32.7</td><td>181.2</td><td>95.8</td><td>14.9</td></tr>
-<tr><th scope="row">circe with jsoniter-scala</th><td>28.6</td><td>194.4</td><td>46.2</td><td>135.4</td></tr>
-<tr><th scope="row">jackson-module-scala</th><td>25.6</td><td>108.5</td><td>99.0</td><td>26.2</td></tr>
-<tr><th scope="row">uPickle</th><td>24.7</td><td>82.9</td><td>69.2</td><td>49.6</td></tr>
-<tr><th scope="row">spray-json</th><td>24.7</td><td>143.8</td><td>36.5</td><td>229.3</td></tr>
-<tr><th scope="row">play-json with jsoniter-scala</th><td>24.4</td><td>317.3</td><td>41.7</td><td>169.0</td></tr>
-<tr><th scope="row">circe</th><td>20.4</td><td>223.6</td><td>35.6</td><td>152.1</td></tr>
-<tr><th scope="row">play-json</th><td>14.7</td><td>439.4</td><td>27.2</td><td>209.6</td></tr>
-<tr><th scope="row">json4s-jackson</th><td>9.5</td><td>423.6</td><td>7.1</td><td>1,088.1</td></tr>
-<tr><th scope="row">json4s-native</th><td>6.9</td><td>637.3</td><td>3.9</td><td>1,046.5</td></tr>
+<tr class="own"><th scope="row">jsoniter-scala</th><td>109.1</td><td>24.7</td><td>343.4</td><td>11.8</td></tr>
+<tr><th scope="row">fory-json-scala</th><td>100.1</td><td>24.7</td><td>381.6</td><td>11.8</td></tr>
+<tr><th scope="row">zio-blocks</th><td>69.8</td><td>24.7</td><td>138.3</td><td>12.6</td></tr>
+<tr><th scope="row">borer</th><td>55.6</td><td>24.9</td><td>78.3</td><td>23.6</td></tr>
+<tr><th scope="row">zio-json</th><td>46.3</td><td>71.3</td><td>119.1</td><td>27.1</td></tr>
+<tr><th scope="row">zio-schema-json</th><td>46.2</td><td>67.1</td><td>107.4</td><td>26.9</td></tr>
+<tr><th scope="row">weePickle</th><td>40.9</td><td>52.8</td><td>73.6</td><td>39.4</td></tr>
+<tr><th scope="row">smithy4s-json</th><td>32.5</td><td>190.8</td><td>130.1</td><td>14.9</td></tr>
+<tr><th scope="row">circe with jsoniter-scala</th><td>29.5</td><td>194.4</td><td>49.8</td><td>132.3</td></tr>
+<tr><th scope="row">uPickle</th><td>25.7</td><td>82.9</td><td>70.3</td><td>51.0</td></tr>
+<tr><th scope="row">spray-json</th><td>25.5</td><td>143.8</td><td>34.3</td><td>232.4</td></tr>
+<tr><th scope="row">play-json with jsoniter-scala</th><td>23.1</td><td>331.7</td><td>44.7</td><td>168.3</td></tr>
+<tr><th scope="row">circe</th><td>22.3</td><td>236.2</td><td>34.2</td><td>153.2</td></tr>
+<tr><th scope="row">jackson-module-scala</th><td>21.1</td><td>106.0</td><td>93.7</td><td>26.2</td></tr>
+<tr><th scope="row">play-json</th><td>14.2</td><td>464.1</td><td>26.2</td><td>216.2</td></tr>
+<tr><th scope="row">json4s-jackson</th><td>9.7</td><td>423.6</td><td>6.5</td><td>1,085.7</td></tr>
+<tr><th scope="row">json4s-native</th><td>6.6</td><td>637.3</td><td>3.8</td><td>1,046.5</td></tr>
 </table>
 <table class="numbers expandable">
 <caption>OpenRTB</caption>
 <tr><th scope="col">Library</th><th scope="col">Parse</th><th scope="col">Memory</th><th scope="col">Serialize</th><th scope="col">Memory</th></tr>
-<tr class="own"><th scope="row">jsoniter-scala</th><td>892.9</td><td>4.5</td><td>1,187.1</td><td>1.5</td></tr>
-<tr><th scope="row">zio-blocks</th><td>759.8</td><td>4.5</td><td>901.6</td><td>1.5</td></tr>
-<tr><th scope="row">fory-json-scala</th><td>608.7</td><td>5.4</td><td>531.9</td><td>1.5</td></tr>
-<tr><th scope="row">borer</th><td>528.1</td><td>5.0</td><td>494.2</td><td>3.1</td></tr>
-<tr><th scope="row">zio-json</th><td>380.4</td><td>7.7</td><td>–</td><td>–</td></tr>
-<tr><th scope="row">uPickle</th><td>322.8</td><td>12.3</td><td>464.0</td><td>8.1</td></tr>
-<tr><th scope="row">zio-schema-json</th><td>313.0</td><td>10.2</td><td>–</td><td>–</td></tr>
-<tr><th scope="row">weePickle</th><td>300.4</td><td>8.1</td><td>322.8</td><td>2.8</td></tr>
-<tr><th scope="row">smithy4s-json</th><td>272.0</td><td>22.3</td><td>497.7</td><td>1.9</td></tr>
-<tr><th scope="row">jackson-module-scala</th><td>235.7</td><td>10.9</td><td>–</td><td>–</td></tr>
-<tr><th scope="row">circe with jsoniter-scala</th><td>196.4</td><td>28.1</td><td>387.8</td><td>15.8</td></tr>
-<tr><th scope="row">spray-json</th><td>195.3</td><td>23.5</td><td>247.1</td><td>21.6</td></tr>
-<tr><th scope="row">circe</th><td>179.8</td><td>29.4</td><td>261.0</td><td>17.8</td></tr>
-<tr><th scope="row">play-json with jsoniter-scala</th><td>158.4</td><td>51.0</td><td>281.1</td><td>17.6</td></tr>
-<tr><th scope="row">play-json</th><td>124.3</td><td>62.0</td><td>200.2</td><td>23.9</td></tr>
-<tr><th scope="row">json4s-jackson</th><td>53.6</td><td>63.1</td><td>–</td><td>–</td></tr>
-<tr><th scope="row">json4s-native</th><td>47.8</td><td>77.7</td><td>–</td><td>–</td></tr>
+<tr class="own"><th scope="row">jsoniter-scala</th><td>1,071.1</td><td>4.5</td><td>1,677.8</td><td>1.5</td></tr>
+<tr><th scope="row">fory-json-scala</th><td>928.1</td><td>4.7</td><td>1,326.1</td><td>1.5</td></tr>
+<tr><th scope="row">zio-blocks</th><td>757.2</td><td>4.5</td><td>843.8</td><td>1.5</td></tr>
+<tr><th scope="row">borer</th><td>530.1</td><td>5.0</td><td>518.7</td><td>3.1</td></tr>
+<tr><th scope="row">zio-json</th><td>366.4</td><td>7.8</td><td>–</td><td>–</td></tr>
+<tr><th scope="row">zio-schema-json</th><td>311.1</td><td>10.3</td><td>–</td><td>–</td></tr>
+<tr><th scope="row">uPickle</th><td>296.2</td><td>12.3</td><td>459.6</td><td>8.1</td></tr>
+<tr><th scope="row">weePickle</th><td>290.7</td><td>8.1</td><td>302.6</td><td>2.7</td></tr>
+<tr><th scope="row">smithy4s-json</th><td>265.9</td><td>22.8</td><td>566.7</td><td>1.8</td></tr>
+<tr><th scope="row">circe with jsoniter-scala</th><td>205.9</td><td>28.1</td><td>418.9</td><td>15.7</td></tr>
+<tr><th scope="row">jackson-module-scala</th><td>200.9</td><td>10.8</td><td>–</td><td>–</td></tr>
+<tr><th scope="row">spray-json</th><td>184.8</td><td>23.7</td><td>248.9</td><td>21.7</td></tr>
+<tr><th scope="row">circe</th><td>184.7</td><td>29.6</td><td>262.5</td><td>17.7</td></tr>
+<tr><th scope="row">play-json with jsoniter-scala</th><td>158.2</td><td>50.1</td><td>302.9</td><td>18.4</td></tr>
+<tr><th scope="row">play-json</th><td>125.6</td><td>62.3</td><td>196.0</td><td>24.1</td></tr>
+<tr><th scope="row">json4s-jackson</th><td>52.2</td><td>63.8</td><td>–</td><td>–</td></tr>
+<tr><th scope="row">json4s-native</th><td>47.4</td><td>78.4</td><td>–</td><td>–</td></tr>
 </table>
 <table class="numbers expandable">
 <caption>Twitter API</caption>
 <tr><th scope="col">Library</th><th scope="col">Parse</th><th scope="col">Memory</th><th scope="col">Serialize</th><th scope="col">Memory</th></tr>
-<tr class="own"><th scope="row">jsoniter-scala</th><td>168.3</td><td>13.2</td><td>257.5</td><td>10.2</td></tr>
-<tr><th scope="row">zio-blocks</th><td>133.3</td><td>13.2</td><td>208.7</td><td>10.1</td></tr>
-<tr><th scope="row">fory-json-scala</th><td>110.9</td><td>14.7</td><td>198.4</td><td>10.1</td></tr>
-<tr><th scope="row">borer</th><td>97.2</td><td>14.4</td><td>103.4</td><td>19.7</td></tr>
-<tr><th scope="row">smithy4s-json</th><td>72.8</td><td>59.2</td><td>141.0</td><td>11.0</td></tr>
-<tr><th scope="row">weePickle</th><td>71.3</td><td>26.6</td><td>103.8</td><td>35.3</td></tr>
-<tr><th scope="row">jackson-module-scala</th><td>58.3</td><td>28.4</td><td>139.5</td><td>20.1</td></tr>
-<tr><th scope="row">uPickle</th><td>50.2</td><td>52.5</td><td>93.5</td><td>48.2</td></tr>
-<tr><th scope="row">circe with jsoniter-scala</th><td>43.8</td><td>71.9</td><td>61.1</td><td>53.7</td></tr>
-<tr><th scope="row">play-json with jsoniter-scala</th><td>41.9</td><td>181.7</td><td>85.0</td><td>60.0</td></tr>
-<tr><th scope="row">circe</th><td>36.6</td><td>83.7</td><td>28.5</td><td>140.8</td></tr>
-<tr><th scope="row">zio-json</th><td>32.3</td><td>95.7</td><td>81.6</td><td>71.0</td></tr>
-<tr><th scope="row">play-json</th><td>32.2</td><td>214.9</td><td>55.0</td><td>85.5</td></tr>
-<tr><th scope="row">spray-json</th><td>26.0</td><td>116.0</td><td>41.4</td><td>162.4</td></tr>
-<tr><th scope="row">zio-schema-json</th><td>21.2</td><td>104.4</td><td>36.2</td><td>100.5</td></tr>
-<tr><th scope="row">json4s-jackson</th><td>8.2</td><td>266.6</td><td>–</td><td>–</td></tr>
-<tr><th scope="row">json4s-native</th><td>6.7</td><td>423.5</td><td>–</td><td>–</td></tr>
+<tr class="own"><th scope="row">jsoniter-scala</th><td>187.3</td><td>12.3</td><td>347.6</td><td>10.1</td></tr>
+<tr><th scope="row">zio-blocks</th><td>129.0</td><td>13.2</td><td>196.5</td><td>10.1</td></tr>
+<tr><th scope="row">borer</th><td>96.3</td><td>14.4</td><td>109.4</td><td>19.7</td></tr>
+<tr><th scope="row">fory-json-scala</th><td>85.2</td><td>12.3</td><td>353.7</td><td>10.1</td></tr>
+<tr><th scope="row">weePickle</th><td>73.3</td><td>26.7</td><td>102.5</td><td>35.3</td></tr>
+<tr><th scope="row">smithy4s-json</th><td>68.7</td><td>61.2</td><td>180.8</td><td>11.0</td></tr>
+<tr><th scope="row">jackson-module-scala</th><td>56.6</td><td>28.4</td><td>142.4</td><td>20.1</td></tr>
+<tr><th scope="row">circe with jsoniter-scala</th><td>49.7</td><td>71.0</td><td>71.3</td><td>55.0</td></tr>
+<tr><th scope="row">uPickle</th><td>47.9</td><td>52.5</td><td>92.2</td><td>48.0</td></tr>
+<tr><th scope="row">play-json with jsoniter-scala</th><td>41.1</td><td>181.3</td><td>100.8</td><td>59.6</td></tr>
+<tr><th scope="row">circe</th><td>40.2</td><td>83.7</td><td>29.7</td><td>140.8</td></tr>
+<tr><th scope="row">zio-json</th><td>33.3</td><td>95.8</td><td>82.5</td><td>71.0</td></tr>
+<tr><th scope="row">play-json</th><td>29.9</td><td>224.8</td><td>54.5</td><td>85.5</td></tr>
+<tr><th scope="row">spray-json</th><td>26.2</td><td>116.0</td><td>40.9</td><td>163.3</td></tr>
+<tr><th scope="row">zio-schema-json</th><td>20.9</td><td>104.4</td><td>36.5</td><td>100.5</td></tr>
+<tr><th scope="row">json4s-jackson</th><td>8.6</td><td>264.9</td><td>–</td><td>–</td></tr>
+<tr><th scope="row">json4s-native</th><td>6.6</td><td>426.7</td><td>–</td><td>–</td></tr>
 </table>
+<h2 id="what-changed">What changed</h2>
+<p>Since the previous results jsoniter-scala became 1.2 times faster on average, and fory-json-scala 1.4 times:</p>
+<ul>
+<li><strong>jsoniter-scala</strong> after 2.46.0 reads and creates strings by
+<a href="../docs/how-tos/performance.html#keep-direct-access-to-strings">direct access to their internals</a>. GeoJSON is mostly numbers, so its
+speed is almost the same. circe and play-json with jsoniter-scala, and smithy4s-json, which is based on it, got a part of that</li>
+<li><strong>fory-json-scala</strong> has the same version, but the JAR with benchmarks has the <code>Multi-Release</code> attribute now, so Fory runs
+its classes for newer JDKs. Only parsing of Twitter API is slower with them</li>
+</ul>
 <h2 id="how-it-was-measured">How it was measured</h2>
 <ul>
-<li>Oracle GraalVM 25 on Intel Core Ultra 9 285K (up to 5.7 GHz) with 64 GB of DDR5-6400, and Ubuntu Server 25.04</li>
+<li>Oracle GraalVM 25 on Intel Core Ultra 9 285K (up to 5.7 GHz) with 64 GB of DDR5-6400, and Ubuntu 26.04</li>
 <li>Scala 3.9.0 with options <code>-opt -opt-inline:**,!java.**</code>, which optimize and inline code</li>
 <li><a href="https://github.com/openjdk/jmh">JMH</a> with its <code>gc</code> profiler</li>
 <li>Data is parsed from bytes to case classes, and serialized from case classes to bytes</li>
@@ -261,6 +271,9 @@ JSON by <a href="../docs/how-tos/circe.html">our module for circe</a>, or by
 <p>Speed depends on your messages, JVM, and hardware. So please <a href="../docs/how-tos/run-benchmarks.html">run benchmarks</a> on your own.
 To make your code faster, see <a href="../docs/how-tos/performance.html">how to squeeze more performance</a>.</p>
 <h2 id="all-results">All results</h2>
+<p><strong>These results are outdated.</strong> They were measured before <a href="#what-changed">the changes in access to strings</a>, so they show lower
+speed of jsoniter-scala and fory-json-scala than the tables above. New ones for all JVMs and platforms will be published
+later.</p>
 <p>They have other JVMs, and many synthetic messages, like arrays of numbers.</p>
 <table>
 <thead>
@@ -281,7 +294,7 @@ To make your code faster, see <a href="../docs/how-tos/performance.html">how to 
 <p>See also <a href="../docs/how-tos/run-benchmarks.html#run-in-browsers">how to build them and merge their results</a>.</p>
 
 <footer>
-<div class="siblings"><a href="../docs/project/about.html"><small>Previous</small>About the project</a><a href="../docs/project/comparison.html"><small>Next</small>Feature comparison</a></div>
+<div class="siblings"><a href="../docs/project/about.html"><small>Previous</small>About the project</a><a href="../benchmarks/decimal64.html"><small>Next</small>Decimal64 benchmarks</a></div>
 <a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/benchmarks/index.md">Improve this page</a>
 </footer>
 </main>
@@ -291,6 +304,7 @@ To make your code faster, see <a href="../docs/how-tos/performance.html">how to 
 <li><a href="#how-to-read-the-tables">How to read the tables</a></li>
 <li><a href="#compared-libraries">Compared libraries</a></li>
 <li><a href="#results">Results</a></li>
+<li><a href="#what-changed">What changed</a></li>
 <li><a href="#how-it-was-measured">How it was measured</a></li>
 <li><a href="#all-results">All results</a></li>
 <li><a href="#run-in-your-browser">Run in your browser</a></li>

@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decimal64 benchmarks - jsoniter-scala</title>
+<meta name="description" content="Decimal64 is 5-6 times faster than BigDecimal on average, and 2 times faster than DFP. Double calculates 8-13 times faster, but can't store most of decimal numbers exactly, and it is 4-5 times slower in parsing and formatting.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../assets/favicon.ico" sizes="32x32">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<script>try { document.documentElement.dataset.theme = { true: 'dark', false: 'light' }[localStorage.getItem('use-dark-theme')] || '' } catch (e) {}</script>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+<a class="logo" href="../index.html"><span>{</span>jsoniter-scala<span>}</span></a>
+<nav aria-label="Site">
+<a href="../docs/tutorials/index.html" aria-current="page">Docs</a>
+
+<a href="https://github.com/plokhotnyuk/jsoniter-scala">GitHub</a>
+<a class="menu-link" href="#menu">Menu</a>
+</nav>
+</header>
+<div class="columns">
+<nav class="menu" id="menu" aria-label="Documentation">
+<a class="close" href="#content">Close</a>
+<details>
+<summary>Tutorials</summary>
+<ul>
+<li><a href="../docs/tutorials/index.html">All tutorials</a></li>
+<li><a href="../docs/tutorials/getting-started.html">Getting started</a></li>
+<li><a href="../docs/tutorials/compile-time-configuration.html">Use compile-time configuration</a></li>
+<li><a href="../docs/tutorials/runtime-configuration.html">Use runtime configuration</a></li>
+<li><a href="../docs/tutorials/algebraic-data-types.html">Derive codecs for algebraic data types</a></li>
+<li><a href="../docs/tutorials/derives-keyword.html">Use the derives keyword</a></li>
+<li><a href="../docs/tutorials/streams.html">Parse streams of JSON values and huge JSON arrays</a></li>
+<li><a href="../docs/tutorials/custom-codecs.html">Write custom value and key codecs</a></li>
+<li><a href="../docs/tutorials/decimal64.html">Calculate with Decimal64</a></li>
+<li><a href="../docs/tutorials/opt.html">Store optional values with Opt</a></li>
+</ul>
+</details>
+<details>
+<summary>How-tos</summary>
+<ul>
+<li><a href="../docs/how-tos/index.html">All how-tos</a></li>
+<li class="group">Shape JSON</li>
+<li><a href="../docs/how-tos/rename-names.html">Rename fields, classes, and enum values</a></li>
+<li><a href="../docs/how-tos/adt-representations.html">Choose a representation of ADTs</a></li>
+<li><a href="../docs/how-tos/default-and-null-values.html">Control default, empty, and null values</a></li>
+<li><a href="../docs/how-tos/missing-and-null-fields.html">Distinguish missing and null fields</a></li>
+<li><a href="../docs/how-tos/numbers-as-strings.html">Read and write numbers as strings</a></li>
+<li><a href="../docs/how-tos/flat-objects.html">Flatten nested objects</a></li>
+<li><a href="../docs/how-tos/raw-json.html">Pass raw JSON through</a></li>
+<li><a href="../docs/how-tos/schemaless-json.html">Parse schemaless JSON</a></li>
+<li><a href="../docs/how-tos/validate-json.html">Validate JSON</a></li>
+<li class="group">Handle special data</li>
+<li><a href="../docs/how-tos/binary-data.html">Use Base16 and Base64 for bytes</a></li>
+<li><a href="../docs/how-tos/unions-and-refined-types.html">Define codecs for unions, opaque, and refined types</a></li>
+<li><a href="../docs/how-tos/timestamps.html">Read and write timestamps, durations, and special numbers</a></li>
+<li class="group">Calculate with decimals</li>
+<li><a href="../docs/how-tos/replace-double.html">Replace Double where decimals matter</a></li>
+<li><a href="../docs/how-tos/round-decimals.html">Round amounts and measurements</a></li>
+<li><a href="../docs/how-tos/units.html">Catch mixed-up units</a></li>
+<li><a href="../docs/how-tos/model-units.html">Model a domain with units</a></li>
+<li><a href="../docs/how-tos/select-by-units.html">Select behavior by units</a></li>
+<li class="group">Keep it safe and maintainable</li>
+<li><a href="../docs/how-tos/untrusted-input.html">Parse untrusted input safely</a></li>
+<li><a href="../docs/how-tos/errors-for-clients.html">Report errors to API clients</a></li>
+<li><a href="../docs/how-tos/huge-files.html">Process huge files and streams</a></li>
+<li><a href="../docs/how-tos/compilation-time.html">Reduce compilation time and size of codecs</a></li>
+<li><a href="../docs/how-tos/stable-json.html">Keep JSON stable</a></li>
+<li class="group">Integrate</li>
+<li><a href="../docs/how-tos/web-frameworks.html">Use with web frameworks and HTTP clients</a></li>
+<li><a href="../docs/how-tos/circe.html">Speed up circe</a></li>
+<li><a href="../docs/how-tos/platforms.html">Build for Scala.js, Scala Native, and GraalVM native images</a></li>
+<li class="group">Measure and improve</li>
+<li><a href="../docs/how-tos/run-benchmarks.html">Run benchmarks</a></li>
+<li><a href="../docs/how-tos/performance.html">Squeeze more performance</a></li>
+</ul>
+</details>
+<details>
+<summary>Reference</summary>
+<ul>
+<li><a href="../docs/reference/features.html">Features and limitations</a></li>
+<li><a href="../docs/reference/modules.html">Modules, platforms, and versions</a></li>
+<li><a href="../docs/reference/supported-types.html">Supported types</a></li>
+<li><a href="../docs/reference/routines.html">Parsing and serialization routines</a></li>
+<li><a href="../docs/reference/make-methods.html">Methods for codec derivation</a></li>
+<li><a href="../docs/reference/codec-options.html">Codec options</a></li>
+<li><a href="../docs/reference/annotations.html">Annotations</a></li>
+<li><a href="../docs/reference/runtime-configuration.html">Runtime configuration</a></li>
+<li><a href="../docs/reference/reader-and-writer.html">JsonReader and JsonWriter</a></li>
+<li><a href="../docs/reference/decimal64.html">Decimal64</a></li>
+<li><a href="../docs/reference/opt.html">Opt</a></li>
+<li><a href="../docs/reference/circe.html">Booster for circe</a></li>
+<li><a href="../docs/reference/security.html">Security limits and defaults</a></li>
+<li><a href="../docs/reference/compatibility.html">Compatibility policy</a></li>
+</ul>
+</details>
+<details>
+<summary>API reference</summary>
+<ul>
+<li><a href="../docs/api/core.html">jsoniter-scala-core</a></li>
+<li><a href="../docs/api/macros.html">jsoniter-scala-macros</a></li>
+<li><a href="../docs/api/decimal64.html">jsoniter-scala-decimal64</a></li>
+<li><a href="../docs/api/opt.html">jsoniter-scala-opt</a></li>
+<li><a href="../docs/api/circe.html">jsoniter-scala-circe</a></li>
+</ul>
+</details>
+<details open>
+<summary>Project</summary>
+<ul>
+<li><a href="../docs/project/about.html">About the project</a></li>
+<li><a href="../benchmarks/index.html">JSON benchmarks</a></li>
+<li><a href="../benchmarks/decimal64.html" aria-current="page">Decimal64 benchmarks</a></li>
+<li><a href="../docs/project/comparison.html">Feature comparison</a></li>
+<li><a href="../docs/project/known-issues.html">Known issues</a></li>
+<li><a href="../docs/project/reporting.html">Report an issue</a></li>
+<li><a href="../docs/project/contributing.html">Contribute</a></li>
+</ul>
+</details>
+</nav>
+<main id="content">
+<h1 id="decimal64-benchmarks">Decimal64 benchmarks</h1>
+<p><a href="../docs/reference/decimal64.html"><code>Decimal64</code></a> is 5-6 times faster than <code>BigDecimal</code> on average, and 2 times faster than DFP.
+<code>Double</code> calculates 8-13 times faster, but can't store most of decimal numbers exactly, and it is 4-5 times slower in parsing
+and formatting.</p>
+<h2 id="how-to-read-the-tables">How to read the tables</h2>
+<ul>
+<li>Speed is millions of operations per second, in one thread. More is better</li>
+<li><strong>DFP</strong> is <a href="https://github.com/epam/DFP">a library for Java</a> that stores decimal numbers in <code>Long</code> too</li>
+<li><strong>BigDecimal</strong> is the Scala one. <code>java.math.BigDecimal</code>, which it wraps, is 1.1 times faster on average</li>
+<li>A dash means that there is no such benchmark for the type</li>
+</ul>
+<h2 id="average-results">Average results</h2>
+<table class="numbers">
+<caption>How many times Decimal64 is faster on average, 16 digits</caption>
+<tr><th scope="col">Operations</th><th scope="col">DFP</th><th scope="col">BigDecimal</th><th scope="col">Double</th></tr>
+<tr><th scope="row">Arithmetic</th><td>1.9</td><td>7.2</td><td>0.08</td></tr>
+<tr><th scope="row">Rounding</th><td>2.4</td><td>3.2</td><td>0.23</td></tr>
+<tr><th scope="row">Comparison</th><td>4.3</td><td>3.6</td><td>0.25</td></tr>
+<tr><th scope="row">Conversion</th><td>1.8</td><td>6.0</td><td>1.0</td></tr>
+<tr><th scope="row">Parsing and formatting</th><td>1.4</td><td>5.2</td><td>5.2</td></tr>
+<tr><th scope="row">All</th><td>2.2</td><td>5.2</td><td>0.42</td></tr>
+</table>
+<p><code>Decimal64</code> is slower where the value is below 1. <code>Double</code> is so fast in arithmetic because CPUs have instructions for it.
+DFP is ahead in <code>fromInt</code>, in <code>fromLong</code> for 16 digits, and slightly in <code>x * y</code> for 4 digits.</p>
+<h2 id="results-for-16-digits">Results for 16 digits</h2>
+<table class="numbers">
+<caption>Arithmetic</caption>
+<tr><th scope="col">Operation</th><th scope="col">Decimal64</th><th scope="col">DFP</th><th scope="col">BigDecimal</th><th scope="col">Double</th></tr>
+<tr><th scope="row"><code>x + y</code></th><td class="own">110</td><td>85.0</td><td>19.1</td><td>2,211</td></tr>
+<tr><th scope="row"><code>x - y</code></th><td class="own">111</td><td>80.6</td><td>18.5</td><td>2,254</td></tr>
+<tr><th scope="row"><code>x * y</code></th><td class="own">131</td><td>55.2</td><td>30.9</td><td>2,191</td></tr>
+<tr><th scope="row"><code>x / y</code></th><td class="own">99.8</td><td>64.3</td><td>29.2</td><td>2,195</td></tr>
+<tr><th scope="row"><code>x % y</code></th><td class="own">96.8</td><td>–</td><td>4.9</td><td>83.5</td></tr>
+<tr><th scope="row"><code>fma</code></th><td class="own">70.1</td><td>36.4</td><td>8.3</td><td>1,558</td></tr>
+<tr><th scope="row"><code>sqrt</code></th><td class="own">95.6</td><td>–</td><td>10.2</td><td>3,327</td></tr>
+<tr><th scope="row"><code>total</code></th><td class="own">343</td><td>103</td><td>38.2</td><td>2,838</td></tr>
+</table>
+<table class="numbers">
+<caption>Rounding</caption>
+<tr><th scope="col">Operation</th><th scope="col">Decimal64</th><th scope="col">DFP</th><th scope="col">BigDecimal</th><th scope="col">Double</th></tr>
+<tr><th scope="row"><code>round</code></th><td class="own">286</td><td>216</td><td>66.2</td><td>429</td></tr>
+<tr><th scope="row"><code>roundTo</code></th><td class="own">104</td><td>17.0</td><td>48.5</td><td>1,371</td></tr>
+<tr><th scope="row"><code>multiply</code></th><td class="own">123</td><td>49.8</td><td>22.1</td><td>–</td></tr>
+<tr><th scope="row"><code>divide</code></th><td class="own">82.6</td><td>47.8</td><td>42.8</td><td>–</td></tr>
+</table>
+<table class="numbers">
+<caption>Comparison</caption>
+<tr><th scope="col">Operation</th><th scope="col">Decimal64</th><th scope="col">DFP</th><th scope="col">BigDecimal</th><th scope="col">Double</th></tr>
+<tr><th scope="row"><code>x === y</code></th><td class="own">3,237</td><td>134</td><td>152</td><td>3,152</td></tr>
+<tr><th scope="row"><code>x &lt; y</code></th><td class="own">334</td><td>132</td><td>144</td><td>3,325</td></tr>
+<tr><th scope="row"><code>compareTo</code></th><td class="own">306</td><td>130</td><td>143</td><td>307</td></tr>
+<tr><th scope="row"><code>min</code></th><td class="own">319</td><td>101</td><td>108</td><td>2,199</td></tr>
+<tr><th scope="row"><code>max</code></th><td class="own">315</td><td>97.8</td><td>104</td><td>2,231</td></tr>
+<tr><th scope="row"><code>clamp</code></th><td class="own">150</td><td>–</td><td>65.2</td><td>1,350</td></tr>
+</table>
+<table class="numbers">
+<caption>Conversion</caption>
+<tr><th scope="col">Operation</th><th scope="col">Decimal64</th><th scope="col">DFP</th><th scope="col">BigDecimal</th><th scope="col">Double</th></tr>
+<tr><th scope="row"><code>fromInt</code></th><td class="own">1,605</td><td>4,335</td><td>170</td><td>4,352</td></tr>
+<tr><th scope="row"><code>fromLong</code></th><td class="own">670</td><td>862</td><td>201</td><td>1,376</td></tr>
+<tr><th scope="row"><code>fromBigDecimal</code></th><td class="own">361</td><td>201</td><td>235</td><td>46.6</td></tr>
+<tr><th scope="row"><code>fromDouble</code></th><td class="own">187</td><td>64.8</td><td>7.8</td><td>–</td></tr>
+<tr><th scope="row"><code>fromFloat</code></th><td class="own">108</td><td>61.7</td><td>9.7</td><td>–</td></tr>
+<tr><th scope="row"><code>fromDoubleLiteral</code></th><td class="own">57.0</td><td>39.8</td><td>13.1</td><td>–</td></tr>
+<tr><th scope="row"><code>fromFloatLiteral</code></th><td class="own">103</td><td>–</td><td>20.0</td><td>–</td></tr>
+<tr><th scope="row"><code>toInt</code></th><td class="own">171</td><td>98.2</td><td>92.1</td><td>3,994</td></tr>
+<tr><th scope="row"><code>toLong</code></th><td class="own">179</td><td>96.6</td><td>62.0</td><td>205</td></tr>
+<tr><th scope="row"><code>toIntExact</code></th><td class="own">1,626</td><td>–</td><td>81.4</td><td>4,555</td></tr>
+<tr><th scope="row"><code>toLongExact</code></th><td class="own">690</td><td>–</td><td>559</td><td>–</td></tr>
+<tr><th scope="row"><code>toBigDecimal</code></th><td class="own">302</td><td>218</td><td>–</td><td>7.9</td></tr>
+<tr><th scope="row"><code>toDouble</code></th><td class="own">576</td><td>90.5</td><td>45.4</td><td>–</td></tr>
+<tr><th scope="row"><code>toFloat</code></th><td class="own">691</td><td>89.3</td><td>25.1</td><td>–</td></tr>
+</table>
+<table class="numbers">
+<caption>Parsing and formatting</caption>
+<tr><th scope="col">Operation</th><th scope="col">Decimal64</th><th scope="col">DFP</th><th scope="col">BigDecimal</th><th scope="col">Double</th></tr>
+<tr><th scope="row"><code>fromString</code></th><td class="own">40.5</td><td>36.1</td><td>17.1</td><td>12.3</td></tr>
+<tr><th scope="row"><code>d64&quot;$x&quot;</code></th><td class="own">92.6</td><td>–</td><td>28.5</td><td>17.7</td></tr>
+<tr><th scope="row"><code>toPlainString</code></th><td class="own">66.1</td><td>30.8</td><td>23.0</td><td>–</td></tr>
+<tr><th scope="row"><code>toScientificString</code></th><td class="own">88.4</td><td>78.4</td><td>–</td><td>–</td></tr>
+<tr><th scope="row"><code>%.2f</code></th><td class="own">54.8</td><td>–</td><td>6.4</td><td>9.5</td></tr>
+<tr><th scope="row"><code>%,20.2f</code></th><td class="own">41.4</td><td>–</td><td>5.5</td><td>8.0</td></tr>
+<tr><th scope="row"><code>%.5e</code></th><td class="own">139</td><td>–</td><td>10.2</td><td>18.6</td></tr>
+</table>
+<h2 id="results-for-4-digits">Results for 4 digits</h2>
+<table class="numbers">
+<caption>Arithmetic</caption>
+<tr><th scope="col">Operation</th><th scope="col">Decimal64</th><th scope="col">DFP</th><th scope="col">BigDecimal</th><th scope="col">Double</th></tr>
+<tr><th scope="row"><code>x + y</code></th><td class="own">104</td><td>85.9</td><td>25.1</td><td>2,193</td></tr>
+<tr><th scope="row"><code>x - y</code></th><td class="own">106</td><td>80.9</td><td>23.3</td><td>2,248</td></tr>
+<tr><th scope="row"><code>x * y</code></th><td class="own">655</td><td>683</td><td>68.8</td><td>2,130</td></tr>
+<tr><th scope="row"><code>x / y</code></th><td class="own">105</td><td>81.6</td><td>33.5</td><td>2,235</td></tr>
+<tr><th scope="row"><code>x % y</code></th><td class="own">106</td><td>–</td><td>9.6</td><td>83.2</td></tr>
+<tr><th scope="row"><code>fma</code></th><td class="own">106</td><td>75.8</td><td>21.9</td><td>1,620</td></tr>
+<tr><th scope="row"><code>sqrt</code></th><td class="own">110</td><td>–</td><td>9.9</td><td>3,312</td></tr>
+<tr><th scope="row"><code>total</code></th><td class="own">1,509</td><td>274</td><td>58.5</td><td>2,837</td></tr>
+</table>
+<table class="numbers">
+<caption>Rounding</caption>
+<tr><th scope="col">Operation</th><th scope="col">Decimal64</th><th scope="col">DFP</th><th scope="col">BigDecimal</th><th scope="col">Double</th></tr>
+<tr><th scope="row"><code>round</code></th><td class="own">363</td><td>247</td><td>70.9</td><td>407</td></tr>
+<tr><th scope="row"><code>roundTo</code></th><td class="own">118</td><td>18.4</td><td>52.3</td><td>1,425</td></tr>
+<tr><th scope="row"><code>multiply</code></th><td class="own">336</td><td>201</td><td>62.1</td><td>–</td></tr>
+<tr><th scope="row"><code>divide</code></th><td class="own">86.9</td><td>58.8</td><td>51.5</td><td>–</td></tr>
+</table>
+<table class="numbers">
+<caption>Comparison</caption>
+<tr><th scope="col">Operation</th><th scope="col">Decimal64</th><th scope="col">DFP</th><th scope="col">BigDecimal</th><th scope="col">Double</th></tr>
+<tr><th scope="row"><code>x === y</code></th><td class="own">3,247</td><td>142</td><td>150</td><td>3,093</td></tr>
+<tr><th scope="row"><code>x &lt; y</code></th><td class="own">483</td><td>143</td><td>121</td><td>3,192</td></tr>
+<tr><th scope="row"><code>compareTo</code></th><td class="own">484</td><td>150</td><td>145</td><td>322</td></tr>
+<tr><th scope="row"><code>min</code></th><td class="own">403</td><td>117</td><td>108</td><td>2,186</td></tr>
+<tr><th scope="row"><code>max</code></th><td class="own">400</td><td>116</td><td>105</td><td>2,210</td></tr>
+<tr><th scope="row"><code>clamp</code></th><td class="own">194</td><td>–</td><td>65.2</td><td>1,593</td></tr>
+</table>
+<table class="numbers">
+<caption>Conversion</caption>
+<tr><th scope="col">Operation</th><th scope="col">Decimal64</th><th scope="col">DFP</th><th scope="col">BigDecimal</th><th scope="col">Double</th></tr>
+<tr><th scope="row"><code>fromInt</code></th><td class="own">1,521</td><td>4,243</td><td>142</td><td>4,380</td></tr>
+<tr><th scope="row"><code>fromLong</code></th><td class="own">1,505</td><td>312</td><td>201</td><td>1,421</td></tr>
+<tr><th scope="row"><code>fromBigDecimal</code></th><td class="own">443</td><td>269</td><td>204</td><td>54.2</td></tr>
+<tr><th scope="row"><code>fromDouble</code></th><td class="own">126</td><td>74.7</td><td>6.7</td><td>–</td></tr>
+<tr><th scope="row"><code>fromFloat</code></th><td class="own">95.5</td><td>61.0</td><td>7.4</td><td>–</td></tr>
+<tr><th scope="row"><code>fromDoubleLiteral</code></th><td class="own">97.2</td><td>60.3</td><td>27.6</td><td>–</td></tr>
+<tr><th scope="row"><code>fromFloatLiteral</code></th><td class="own">142</td><td>–</td><td>28.4</td><td>–</td></tr>
+<tr><th scope="row"><code>toInt</code></th><td class="own">216</td><td>95.9</td><td>92.7</td><td>2,424</td></tr>
+<tr><th scope="row"><code>toLong</code></th><td class="own">189</td><td>101</td><td>76.1</td><td>352</td></tr>
+<tr><th scope="row"><code>toIntExact</code></th><td class="own">1,702</td><td>–</td><td>77.2</td><td>4,594</td></tr>
+<tr><th scope="row"><code>toLongExact</code></th><td class="own">2,311</td><td>–</td><td>76.5</td><td>–</td></tr>
+<tr><th scope="row"><code>toBigDecimal</code></th><td class="own">334</td><td>245</td><td>–</td><td>6.9</td></tr>
+<tr><th scope="row"><code>toDouble</code></th><td class="own">864</td><td>97.0</td><td>49.5</td><td>–</td></tr>
+<tr><th scope="row"><code>toFloat</code></th><td class="own">1,041</td><td>95.8</td><td>33.7</td><td>–</td></tr>
+</table>
+<table class="numbers">
+<caption>Parsing and formatting</caption>
+<tr><th scope="col">Operation</th><th scope="col">Decimal64</th><th scope="col">DFP</th><th scope="col">BigDecimal</th><th scope="col">Double</th></tr>
+<tr><th scope="row"><code>fromString</code></th><td class="own">56.8</td><td>53.1</td><td>37.3</td><td>31.5</td></tr>
+<tr><th scope="row"><code>d64&quot;$x&quot;</code></th><td class="own">128</td><td>–</td><td>45.3</td><td>30.1</td></tr>
+<tr><th scope="row"><code>toPlainString</code></th><td class="own">62.2</td><td>35.5</td><td>29.5</td><td>–</td></tr>
+<tr><th scope="row"><code>toScientificString</code></th><td class="own">128</td><td>64.6</td><td>–</td><td>–</td></tr>
+<tr><th scope="row"><code>%.2f</code></th><td class="own">56.5</td><td>–</td><td>10.2</td><td>12.1</td></tr>
+<tr><th scope="row"><code>%,20.2f</code></th><td class="own">48.9</td><td>–</td><td>8.9</td><td>10.8</td></tr>
+<tr><th scope="row"><code>%.5e</code></th><td class="own">157</td><td>–</td><td>10.9</td><td>20.6</td></tr>
+</table>
+<h2 id="memory">Memory</h2>
+<p>Operations of <code>Decimal64</code> don't allocate, except for results that are strings or <code>BigDecimal</code>. Each arithmetic operation of
+<code>BigDecimal</code> allocates from 56 to 639 bytes for numbers with 16 digits.</p>
+<table class="numbers">
+<caption>Bytes per operation, 16 digits</caption>
+<tr><th scope="col">Operation</th><th scope="col">Decimal64</th><th scope="col">DFP</th><th scope="col">BigDecimal</th><th scope="col">Double</th></tr>
+<tr><th scope="row"><code>x + y</code></th><td class="own">0</td><td>0</td><td>239</td><td>0</td></tr>
+<tr><th scope="row"><code>x * y</code></th><td class="own">0</td><td>0</td><td>56</td><td>0</td></tr>
+<tr><th scope="row"><code>x / y</code></th><td class="own">0</td><td>0</td><td>56</td><td>0</td></tr>
+<tr><th scope="row"><code>x % y</code></th><td class="own">0</td><td>–</td><td>639</td><td>0</td></tr>
+<tr><th scope="row"><code>round</code></th><td class="own">0</td><td>0</td><td>56</td><td>0</td></tr>
+<tr><th scope="row"><code>fromString</code></th><td class="own">0</td><td>0</td><td>193</td><td>165</td></tr>
+<tr><th scope="row"><code>d64&quot;$x&quot;</code></th><td class="own">62</td><td>–</td><td>245</td><td>383</td></tr>
+<tr><th scope="row"><code>%.2f</code></th><td class="own">61</td><td>–</td><td>797</td><td>535</td></tr>
+</table>
+<h2 id="how-it-was-measured">How it was measured</h2>
+<ul>
+<li>On <a href="index.html#how-it-was-measured">the same machine and JVM</a> as for JSON, these are the first results of <code>Decimal64</code> from it.
+Results from other JVMs and platforms will be added later</li>
+<li>Each benchmark handles arrays of a million random numbers, because the CPU remembers shorter sequences</li>
+<li>Numbers have 4 or 16 digits, and exponents from -32 to 32. <code>total</code> sums numbers with 2 digits after the decimal point, and
+<code>fromInt</code> and <code>toIntExact</code> use integers of up to 9 digits</li>
+<li>All decimal types round to 16 digits, half to even</li>
+<li><code>multiply</code> and <code>divide</code> in the table about rounding round the exact result once, but those of DFP round twice. Its
+<code>fromDouble</code> and <code>fromFloat</code> can return numbers that aren't rounded correctly</li>
+<li>Operations are compared with the closest code for other types, like <code>f&quot;$x%.2f&quot;</code> for <code>d64&quot;$x%.2f&quot;</code>. See
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/tree/master/jsoniter-scala-benchmark/shared/src/main/scala-3/com/github/plokhotnyuk/jsoniter_scala/benchmark/decimal64">the code of benchmarks</a></li>
+</ul>
+<p>To measure on your own machine, see <a href="../docs/how-tos/run-benchmarks.html#select-data">how to run benchmarks</a>.</p>
+
+<footer>
+<div class="siblings"><a href="../benchmarks/index.html"><small>Previous</small>JSON benchmarks</a><a href="../docs/project/comparison.html"><small>Next</small>Feature comparison</a></div>
+<a href="https://github.com/plokhotnyuk/jsoniter-scala/edit/master/jsoniter-scala-docs/site/benchmarks/decimal64.md">Improve this page</a>
+</footer>
+</main>
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#how-to-read-the-tables">How to read the tables</a></li>
+<li><a href="#average-results">Average results</a></li>
+<li><a href="#results-for-16-digits">Results for 16 digits</a></li>
+<li><a href="#results-for-4-digits">Results for 4 digits</a></li>
+<li><a href="#memory">Memory</a></li>
+<li><a href="#how-it-was-measured">How it was measured</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>
