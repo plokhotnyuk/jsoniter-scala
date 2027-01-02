@@ -63,8 +63,9 @@ println(writeToString(user.copy(name = "Jane")))
 
 ## Fast on real messages
 
-jsoniter-scala is ahead of all these libraries in parsing and serialization of each of 5 messages: GeoJSON,
-GitHub Actions API, Google Maps API, OpenRTB, and Twitter API.
+jsoniter-scala is the fastest on average for 5 messages: GeoJSON, GitHub Actions API, Google Maps API, OpenRTB, and
+Twitter API. It is ahead of all these libraries in parsing of each message. Only fory-json-scala is ahead in serialization
+of 2 of them: Google Maps API and Twitter API.
 
 ```scala mdoc:passthrough
 println(Speed.throughput)
@@ -168,7 +169,7 @@ println(0.1 + 0.2)
 println((order.amount + order.fee).show)
 ```
 
-[Calculate with Decimal64](docs/tutorials/decimal64.md)
+[Calculate with Decimal64](docs/tutorials/decimal64.md) · [See how fast it is](benchmarks/decimal64.md)
 
 </div>
 <div>

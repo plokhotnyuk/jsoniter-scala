@@ -65,6 +65,19 @@ object SbtSyntax {
     def +=(repository: Repository): Setting = new Setting
   }
 
+  // Keys of `sbt-assembly` for the manifest of an uber JAR
+  object assembly {
+    def /(key: packageOptions.type): packageOptions.type = key
+  }
+
+  object packageOptions {
+    def +=(option: Package.ManifestAttributes): Setting = new Setting
+  }
+
+  object Package {
+    final case class ManifestAttributes(attributes: (String, String)*)
+  }
+
   enum Platform {
     case JVMPlatform, JSPlatform, NativePlatform
   }

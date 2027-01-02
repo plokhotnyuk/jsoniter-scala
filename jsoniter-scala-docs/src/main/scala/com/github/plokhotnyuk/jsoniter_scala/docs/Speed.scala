@@ -22,13 +22,16 @@
 package com.github.plokhotnyuk.jsoniter_scala.docs
 
 import com.github.plokhotnyuk.jsoniter_scala.core._
+import com.github.plokhotnyuk.jsoniter_scala.docs.Highlighter.escape
 import com.github.plokhotnyuk.jsoniter_scala.macros._
 import java.util.Locale
 
-final case class Result(benchmark: String, library: String, score: Double, error: Option[Double], allocated: Option[Double])
+/** Results of `Decimal64` benchmarks have parameters: a number of digits in operands, and a size of arrays with them. */
+final case class Result(benchmark: String, library: String, digits: Option[Int], size: Option[Int], score: Double,
+                        error: Option[Double], allocated: Option[Double])
 
 /**
-  * Tables with results of benchmarks for real-world messages, they are printed by `mdoc:passthrough` snippets.
+  * Tables with results of benchmarks for real-world messages and `Decimal64`, they are printed by `mdoc:passthrough` snippets.
   */
 object Speed {
   private final case class Sample(name: String, title: String, readBytes: Int, writeBytes: Int)
@@ -60,12 +63,33 @@ object Speed {
     "zioJson" -> "zio-json",
     "zioSchemaJson" -> "zio-schema-json"
   )
-  private val results: Map[(String, String), Result] = {
-    val in = getClass.getResourceAsStream("/results/json-graalvm-jdk-25.json")
-    try readFromStream[List[Result]](in)(JsonCodecMaker.make).map(r => (r.benchmark, r.library) -> r).toMap
+  private val results: Map[(String, String), Result] = load("json").map(r => (r.benchmark, r.library) -> r).toMap
+  private val scores: Map[(String, String), Double] = results.map { case (key, result) => (key, result.score) }
+
+  private val numberTypes =
+    Seq("decimal64" -> "Decimal64", "dfp" -> "DFP", "bigDecimal" -> "BigDecimal", "primitiveDouble" -> "Double")
+  private val operations = Seq(
+    "Arithmetic" -> Seq("Add" -> "x + y", "Subtract" -> "x - y", "Multiply" -> "x * y", "Divide" -> "x / y",
+      "Remainder" -> "x % y", "Fma" -> "fma", "Sqrt" -> "sqrt", "Total" -> "total"),
+    "Rounding" -> Seq("Round" -> "round", "RoundTo" -> "roundTo", "MultiplyAndRound" -> "multiply", "DivideAndRound" -> "divide"),
+    "Comparison" -> Seq("Equal" -> "x === y", "Less" -> "x < y", "CompareTo" -> "compareTo", "Min" -> "min", "Max" -> "max",
+      "Clamp" -> "clamp"),
+    "Conversion" -> Seq("FromInt" -> "fromInt", "FromLong" -> "fromLong", "FromBigDecimal" -> "fromBigDecimal",
+      "FromDouble" -> "fromDouble", "FromFloat" -> "fromFloat", "FromDoubleLiteral" -> "fromDoubleLiteral",
+      "FromFloatLiteral" -> "fromFloatLiteral", "ToInt" -> "toInt", "ToLong" -> "toLong", "ToIntExact" -> "toIntExact",
+      "ToLongExact" -> "toLongExact", "ToBigDecimal" -> "toBigDecimal", "ToDouble" -> "toDouble", "ToFloat" -> "toFloat"),
+    "Parsing and formatting" -> Seq("FromString" -> "fromString", "Format" -> "d64\"$x\"", "ToPlainString" -> "toPlainString",
+      "ToScientificString" -> "toScientificString", "FormatFixed" -> "%.2f", "FormatGrouped" -> "%,20.2f",
+      "FormatScientific" -> "%.5e")
+  )
+  private val decimal64Results: Map[(String, String, Int), Result] =
+    load("decimal64").map(r => (r.benchmark, r.library, r.digits.get) -> r).toMap
+
+  private def load(name: String): List[Result] = {
+    val in = getClass.getResourceAsStream(s"/results/$name-graalvm-jdk-25.json")
+    try readFromStream[List[Result]](in)(JsonCodecMaker.make)
     finally in.close()
   }
-  private val scores: Map[(String, String), Double] = results.map { case (key, result) => (key, result.score) }
 
   /** Gigabytes of JSON per second for jsoniter-scala. */
   def throughput: String = samples.map { sample =>
@@ -122,4 +146,67 @@ object Speed {
       "<table class=\"bars\">\n<caption>Average speed relative to jsoniter-scala, more is better</caption>\n" +
         "<tr class=\"hidden\"><th scope=\"col\">Library</th><th scope=\"col\">Speed</th></tr>\n", "\n", "\n</table>")
   }
+
+  /** Millions of operations per second for all types of numbers, by groups of operations. Cells have results for 4 and 16 digits. */
+  def decimal64: String = operations.map { case (group, benchmarks) =>
+    numbersTable(group, "Operation", numberTypes.map(_._2), benchmarks.map { case (benchmark, code) =>
+      (s"<code>${escape(code)}</code>", numberTypes.map { case (library, _) =>
+        pair(Seq(4, 16).flatMap(digits => decimal64Results.get((benchmark, library, digits))).map { r =>
+          val speed = r.score * r.size.get / 1e6
+          (if (speed < 100) "%.1f" else "%,.0f").formatLocal(Locale.ROOT, speed)
+        })
+      })
+    })
+  }.mkString("\n\n")
+
+  /**
+    * Geometric means of ratios between speeds of `Decimal64` and others, only operations that both types have are compared.
+    * Cells have ratios for 4 and 16 digits.
+    */
+  def decimal64Comparison: String = {
+    val others = numberTypes.tail
+
+    def row(title: String, benchmarks: Seq[String]): (String, Seq[Option[String]]) = (title, others.map { case (library, _) =>
+      pair(Seq(4, 16).map { digits =>
+        val logs = benchmarks.flatMap(benchmark => decimal64Results.get((benchmark, library, digits)).map { r =>
+          math.log(decimal64Results((benchmark, "decimal64", digits)).score / r.score)
+        })
+        val ratio = math.exp(logs.sum / logs.size)
+        (if (ratio < 0.95) "%.2fx" else "%.1fx").formatLocal(Locale.ROOT, ratio)
+      })
+    })
+
+    numbersTable("How many times Decimal64 is faster on average, 4 / 16 digits", "Operations", others.map(_._2),
+      operations.map { case (group, benchmarks) => row(group, benchmarks.map(_._1)) } :+
+        row("All", operations.flatMap(_._2.map(_._1))), ownColumn = false)
+  }
+
+  /** Bytes that are allocated by the most used operations. */
+  def decimal64Memory(digits: Int): String = {
+    val benchmarks = Set("Add", "Multiply", "Divide", "Remainder", "Round", "FromString", "Format", "FormatFixed")
+    numbersTable(s"Bytes per operation, $digits digits", "Operation", numberTypes.map(_._2),
+      operations.flatMap(_._2).filter(x => benchmarks(x._1)).map { case (benchmark, code) =>
+        (s"<code>${escape(code)}</code>", numberTypes.map { case (library, _) =>
+          decimal64Results.get((benchmark, library, digits)).map { r =>
+            "%.0f".formatLocal(Locale.ROOT, r.allocated.get / r.size.get)
+          }
+        })
+      })
+  }
+
+  // Results for 4 and 16 digits, the second one is moved to the next line on small screens
+  private def pair(values: Seq[String]): Option[String] =
+    if (values.isEmpty) None
+    else Some(values.mkString("", "&nbsp;/ <span>", "</span>"))
+
+  private def numbersTable(caption: String, header: String, columns: Seq[String], rows: Seq[(String, Seq[Option[String]])],
+                           ownColumn: Boolean = true): String =
+    rows.map { case (title, cells) =>
+      cells.zipWithIndex.map { case (cell, i) =>
+        s"<td${if (ownColumn && i == 0) " class=\"own\"" else ""}>${cell.getOrElse("–")}</td>"
+      }.mkString(s"<tr><th scope=\"row\">$title</th>", "", "</tr>")
+    }.mkString(
+      columns.map(column => s"<th scope=\"col\">$column</th>")
+        .mkString(s"<table class=\"numbers\">\n<caption>$caption</caption>\n<tr><th scope=\"col\">$header</th>", "", "</tr>\n"),
+      "\n", "\n</table>")
 }

@@ -1,7 +1,7 @@
-# Benchmarks of real-world messages
+# JSON benchmarks
 
 These are the numbers behind the chart on [the main page](../index.md). Each library parses and serializes the same 5
-messages.
+real-world messages.
 
 ```scala mdoc:reset-object:invisible
 import com.github.plokhotnyuk.jsoniter_scala.docs.Speed
@@ -36,9 +36,19 @@ JSON by [our module for circe](../docs/how-tos/circe.md), or by
 println(Speed.details)
 ```
 
+## What changed
+
+Since the previous results jsoniter-scala became 1.2 times faster on average, and fory-json-scala 1.4 times:
+
+- **jsoniter-scala** after 2.46.0 reads and creates strings by
+  [direct access to their internals](../docs/how-tos/performance.md#keep-direct-access-to-strings). GeoJSON is mostly numbers, so its
+  speed is almost the same. circe and play-json with jsoniter-scala, and smithy4s-json, which is based on it, got a part of that
+- **fory-json-scala** has the same version, but the JAR with benchmarks has the `Multi-Release` attribute now, so Fory runs
+  its classes for newer JDKs. Only parsing of Twitter API is slower with them
+
 ## How it was measured
 
-- Oracle GraalVM 25 on Intel Core Ultra 9 285K (up to 5.7 GHz) with 64 GB of DDR5-6400, and Ubuntu Server 25.04
+- Oracle GraalVM 25 on Intel Core Ultra 9 285K (up to 5.7 GHz) with 64 GB of DDR5-6400, and Ubuntu 26.04
 - Scala 3.9.0 with options `-opt -opt-inline:**,!java.**`, which optimize and inline code
 - [JMH](https://github.com/openjdk/jmh) with its `gc` profiler
 - Data is parsed from bytes to case classes, and serialized from case classes to bytes
@@ -47,6 +57,10 @@ Speed depends on your messages, JVM, and hardware. So please [run benchmarks](..
 To make your code faster, see [how to squeeze more performance](../docs/how-tos/performance.md).
 
 ## All results
+
+**These results are outdated.** They were measured before [the changes in access to strings](#what-changed), so they show lower
+speed of jsoniter-scala and fory-json-scala than the tables above. New ones for all JVMs and platforms will be published
+later.
 
 They have other JVMs, and many synthetic messages, like arrays of numbers.
 

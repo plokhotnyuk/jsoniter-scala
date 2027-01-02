@@ -94,7 +94,7 @@ caption { text-align: left; font-weight: 600; padding-bottom: .5rem; }
 .bars td { white-space: nowrap; }
 .bars small { white-space: nowrap; color: var(--dim); font-size: .75rem; }
 .bar { display: inline-block; height: .85rem; min-width: 2px; margin-right: .5rem; vertical-align: -.1rem; background: var(--bar); border-radius: 0 4px 4px 0; }
-.numbers .own th, .bars .own th, .own td { font-weight: 600; }
+.numbers .own th, .bars .own th, .own td, td.own { font-weight: 600; }
 table.numbers + table.numbers, .expand + table.numbers { margin-top: 2.5rem; }
 .expand { min-height: 2.2rem; margin-top: .75rem; padding: 0 .9rem; font: inherit; font-size: .9rem; color: var(--accent); background: none;
   border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
@@ -166,6 +166,7 @@ footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--line
   .bars th { width: 45%; }
   .numbers th, .numbers td { padding-left: .2rem; padding-right: .2rem; }
   .numbers th:first-child, .numbers td:first-child { overflow-wrap: anywhere; }
+  .numbers td span { display: block; } /* the second score is below the first one */
   h1 { font-size: 1.7rem; }
 }
 main details { margin: 1.25rem 0; padding: .7rem 1rem; border: 1px solid var(--line); border-radius: 6px; }

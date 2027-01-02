@@ -37,7 +37,7 @@ See [all replacements](../reference/circe.md#replace-the-parser-and-printer), an
 
 Import `CirceCodecs._` where codecs are derived, see [the reference](../reference/circe.md#import-faster-codecs).
 
-After 2 steps it is 1.6 times faster on average in
+After 2 steps it is 1.7 times faster on average in
 [our real-world benchmarks](../reference/circe.md). The AST is still created for each message.
 
 ## Step 3: derive codecs for hot messages

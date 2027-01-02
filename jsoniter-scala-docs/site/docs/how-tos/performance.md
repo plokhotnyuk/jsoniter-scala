@@ -253,6 +253,46 @@ def handle(): Array[Byte] = writeToArrayReentrant(readFromArrayReentrant[ShortTr
 
 Or parse and serialize in a pool of platform threads. In usual threads `...Reentrant` versions are slower.
 
+## Keep direct access to strings
+
+On JVMs, versions after 2.46.0 read bytes of strings and create new strings without copying, through internals of `String`. It
+works by default. Without it serialization of messages with many strings was 1.3-1.9 times slower on Oracle GraalVM 25.
+
+| JVM | Bytes are read by | Strings are created by |
+|---|---|---|
+| JDK 11-17 | `sun.misc.Unsafe` | `MethodHandle` |
+| JDK 18 or later | `VarHandle` | `MethodHandle` |
+
+**Warning: set the `Multi-Release` attribute when you build an uber JAR.** Classes for JDK 18 or later are in a separate
+directory of our JARs, and without this attribute JVM silently ignores them and takes ones for JDK 11-17. They need
+`sun.misc.Unsafe`, that will be removed from JDK, so `--add-opens` can't help them. Other libraries can lose speed too: Fory was
+1.4 times slower without it in [our benchmarks](../../benchmarks/index.md#what-changed). For
+[sbt-assembly](https://github.com/sbt/sbt-assembly) add to settings of your application:
+
+```scala mdoc:invisible
+import com.github.plokhotnyuk.jsoniter_scala.docs.SbtSyntax._
+```
+
+```scala mdoc:silent
+assembly / packageOptions += Package.ManifestAttributes("Multi-Release" -> "true")
+```
+
+For other tools find how to add `Multi-Release: true` to the manifest. Then check the built file:
+
+```sh
+unzip -p app.jar META-INF/MANIFEST.MF | grep Multi-Release
+```
+
+The access is turned off silently, and slower public methods of `String` are used:
+
+- In native images, and on big-endian platforms
+- When JVM is started with `--sun-misc-unsafe-memory-access=deny`, or its image has no `jdk.unsupported` module. On JDK 18 or
+  later `--add-opens=java.base/java.lang=ALL-UNNAMED` turns the access on again
+- With `-XX:-CompactStrings`, only for creating of strings
+
+JDK 24 or later prints a warning about `sun.misc.Unsafe` at the first use. Hide it by the same `--add-opens` option, or by
+`--sun-misc-unsafe-memory-access=allow`. Speed is the same with and without them.
+
 ## Tune JVM
 
 - Try other JVMs. Oracle GraalVM 25 is the fastest in [our benchmarks](../../benchmarks/index.md#all-results)

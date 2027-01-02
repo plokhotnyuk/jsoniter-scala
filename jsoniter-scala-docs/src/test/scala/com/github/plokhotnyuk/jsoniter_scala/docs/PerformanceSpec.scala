@@ -24,7 +24,9 @@ package com.github.plokhotnyuk.jsoniter_scala.docs
 import com.github.plokhotnyuk.jsoniter_scala.core._
 import com.github.plokhotnyuk.jsoniter_scala.decimal64._
 import com.github.plokhotnyuk.jsoniter_scala.macros._
-import java.io.{ByteArrayInputStream, InputStream}
+import java.io.InputStream
+import java.nio.charset.StandardCharsets.UTF_8
+import java.nio.file.Paths
 import scala.collection.immutable.ArraySeq
 
 object PerformanceSpec {
@@ -36,6 +38,18 @@ object PerformanceSpec {
 
   enum Glucose {
     case Reading(value: Decimal64)
+  }
+}
+
+/** Prints if internal bytes of strings are read directly, and if strings are created without copying. */
+object StringAccess {
+  def main(args: Array[String]): Unit = {
+    val access = Class.forName("com.github.plokhotnyuk.jsoniter_scala.core.PlatformAccess")
+    println(Seq("STRING_BYTES_ENABLED", "NEW_STRING_ENABLED").map { name =>
+      val field = access.getDeclaredField(name)
+      field.setAccessible(true)
+      field.getBoolean(null)
+    }.mkString(" "))
   }
 }
 
@@ -110,6 +124,26 @@ class PerformanceSpec extends DocsSpec {
       } should be < 100L
       numbers.asInstanceOf[Any].getClass shouldBe classOf[Array[Long]]
       allocated(numbers.map(x => Glucose.Reading(x.toDecimal64))) should be > 16000L
+    }
+    "tell the truth about direct access to strings" in {
+      def run(options: String*): (String, String) = { // results and warnings
+        val command = Paths.get(System.getProperty("java.home"), "bin", "java").toString +: options :+ "-cp" :+
+          System.getProperty("java.class.path") :+ StringAccess.getClass.getName.stripSuffix("$")
+        val process = new ProcessBuilder(command*).start()
+        val output = new String(process.getInputStream.readAllBytes, UTF_8).trim
+        (output, new String(process.getErrorStream.readAllBytes, UTF_8).trim)
+      }
+
+      val opens = "--add-opens=java.base/java.lang=ALL-UNNAMED"
+      run()._1 shouldBe "true true"
+      run("-XX:-CompactStrings")._1 shouldBe "true false"
+      run(opens) shouldBe ("true true", "")
+      if (Runtime.version.feature >= 24) { // the option was added in JDK 23, and warnings are printed by default since JDK 24
+        run()._2 should include("sun.misc.Unsafe")
+        run("--sun-misc-unsafe-memory-access=allow") shouldBe ("true true", "")
+        run("--sun-misc-unsafe-memory-access=deny")._1 shouldBe "false false"
+        run("--sun-misc-unsafe-memory-access=deny", opens) shouldBe ("true true", "")
+      }
     }
   }
 }

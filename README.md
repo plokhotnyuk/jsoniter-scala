@@ -26,7 +26,7 @@ That's all. Nested types are covered too, without annotations, reflection, or in
 
 ## Why jsoniter-scala
 
-- **Fast.** It is ahead of 16 other ways to handle JSON in Scala in
+- **Fast.** On average it is ahead of 16 other ways to handle JSON in Scala in
   [parsing and serialization of 5 real-world messages](https://plokhotnyuk.github.io/jsoniter-scala/benchmarks/index.html)
 - **Safe.** Default limits [protect your server from malicious messages](https://plokhotnyuk.github.io/jsoniter-scala/docs/reference/security.html),
   and errors show the exact place of the problem
@@ -55,7 +55,8 @@ Use `%%%` instead of `%%` for Scala.js and Scala Native.
 - **[Tutorials](https://plokhotnyuk.github.io/jsoniter-scala/docs/tutorials/index.html)** teach step by step
 - **[How-tos](https://plokhotnyuk.github.io/jsoniter-scala/docs/how-tos/index.html)** solve real problems: rename fields, read huge files, speed up circe
 - **[Reference](https://plokhotnyuk.github.io/jsoniter-scala/docs/reference/features.html)** describes all features, options, and limits
-- **[Benchmarks](https://plokhotnyuk.github.io/jsoniter-scala/benchmarks/index.html)** compare libraries, and show
+- **Benchmarks** compare [libraries for JSON](https://plokhotnyuk.github.io/jsoniter-scala/benchmarks/index.html) and
+  [types of decimal numbers](https://plokhotnyuk.github.io/jsoniter-scala/benchmarks/decimal64.html), and show
   [how to measure your own messages](https://plokhotnyuk.github.io/jsoniter-scala/docs/how-tos/run-benchmarks.html).
   You can also [run Scala.js benchmarks in your browser](https://plokhotnyuk.github.io/jsoniter-scala/benchmarks/index.html#run-in-your-browser)
 

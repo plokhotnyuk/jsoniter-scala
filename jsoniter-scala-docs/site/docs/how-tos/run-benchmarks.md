@@ -290,7 +290,7 @@ To make your code compile faster, see [the how-to](compilation-time.md).
 ## Go further
 
 - Apply [ways to squeeze more performance](performance.md), and measure again
-- Compare with [our results](../../benchmarks/index.md)
+- Compare with our results for [JSON](../../benchmarks/index.md) and [`Decimal64`](../../benchmarks/decimal64.md)
 - [Add your own benchmark](../project/contributing.md#add-a-benchmark) to the repository
 
 ## See other comparisons

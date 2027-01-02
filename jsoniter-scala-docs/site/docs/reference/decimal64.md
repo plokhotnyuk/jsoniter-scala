@@ -39,6 +39,8 @@ Use other types for:
 - Numbers where trailing zeros matter, like `1.50` of a lab result: `BigDecimal`
 - Trigonometry, logarithms, and heavy number crunching: `Double`
 
+See [how fast it is](../../benchmarks/decimal64.md) in comparison with these types.
+
 The largest number is `9.999999999999999E+384`, and the smallest positive one is `1E-398`. Greater results are infinity,
 and smaller ones are rounded.
 

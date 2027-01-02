@@ -5,7 +5,7 @@ The `jsoniter-scala-circe` module makes [circe](https://circe.github.io/circe/) 
 1. [Replace the parser and printer](#replace-the-parser-and-printer) of JSON trees. Your codecs stay the same
 2. [Import faster codecs](#import-faster-codecs) of numbers and `java.time` types
 
-Together they are 1.1-2.2 times faster than circe, 1.6 times on average, in parsing and serialization of the 5 real-world
+Together they are 1.1-2.4 times faster than circe, 1.7 times on average, in parsing and serialization of the 5 real-world
 messages from [the main page](../../index.md), on Oracle GraalVM 25.
 
 `circe-parser` and `circe-jawn` aren't needed.
