@@ -6352,7 +6352,7 @@ final class JsonReader private[jsoniter_scala](
     var p = pos
     var b = 0x100 // the first '"', '\\', control or non-ASCII byte, or 0x100 if not found
     var bs, m = 0L
-    while (m == 0 && p + 7 < tail) {
+    while (m == 0 && p < tail - 7) { // without overflow of `Int`
       bs = PlatformAccess.getLong(buf, p)
       m = ((bs - 0x2020202020202020L ^ 0x3C3C3C3C3C3C3C3CL) - 0x101010101010101L |
         (bs ^ 0x5D5D5D5D5D5D5D5DL) + 0x101010101010101L) & 0x8080808080808080L
@@ -6362,7 +6362,7 @@ final class JsonReader private[jsoniter_scala](
       val o = java.lang.Long.numberOfTrailingZeros(m) - 7
       p += (o >> 3) - 8
       b = (bs >> o).toByte
-    } else if (p + 3 < tail) {
+    } else if (p < tail - 3) {
       val bi = PlatformAccess.getInt(buf, p)
       val mi = ((bi - 0x20202020 ^ 0x3C3C3C3C) - 0x1010101 | (bi ^ 0x5D5D5D5D) + 0x1010101) & 0x80808080
       if (mi != 0) {
@@ -6419,7 +6419,7 @@ final class JsonReader private[jsoniter_scala](
     var nonLatin1 = 0L // is not 0 when some char is greater than 0xFF
     while ({
       var w = 0L // zero bytes are added after the last loaded byte to stop the loop
-      if (p + 7 < tail) w = PlatformAccess.getLong(buf, p)
+      if (p < tail - 7) w = PlatformAccess.getLong(buf, p) // without overflow of `Int`
       else if (p < tail) w = PlatformAccess.getLong(buf, tail - 8) >>> ((p + 8 - tail) << 3)
       val m = ((w ^ 0x2222222222222222L) - m1 | (w ^ 0x5C5C5C5C5C5C5C5CL) - m1 | w - 0x2020202020202020L) & (w ^ m2) & m2
       w &= ((m & -m) >>> 7) - 1L // clear bytes starting from the first '"', '\\', or control byte
@@ -6434,7 +6434,8 @@ final class JsonReader private[jsoniter_scala](
         len += 1
         if (buf(p + 1) != 'u') p += 2
         else {
-          if (p + 5 < tail) nonLatin1 |= PlatformAccess.getShort(buf, p + 2) ^ 0x3030 // is not 0 when first 2 hex digits are not 00
+          if (p >= tail - 5) return null
+          nonLatin1 |= PlatformAccess.getShort(buf, p + 2) ^ 0x3030 // is not 0 when first 2 hex digits are not 00
           p += 6
         }
         true

@@ -1978,7 +1978,7 @@ final class JsonWriter private[jsoniter_scala](
     var i = from
     while (i < len) {
       if (pos > posLim) {
-        if (disableBufGrowing) return writeStringSWAR(s, len, i, pos, buf) // requires less room
+        if (disableBufGrowing || pos > 2147483630) return writeStringSWAR(s, len, i, pos, buf) // requires less room
         pos = flushAndGrowBuf(15, pos)
         buf = this.buf
         posLim = limit - 15
@@ -2024,7 +2024,7 @@ final class JsonWriter private[jsoniter_scala](
     var i = 0
     while (i < len) {
       if (pos > posLim) {
-        if (disableBufGrowing) return writeStringSWAR(s, len, i, pos, buf) // requires less room
+        if (disableBufGrowing || pos > 2147483628) return writeStringSWAR(s, len, i, pos, buf) // requires less room
         pos = flushAndGrowBuf(17, pos)
         buf = this.buf
         posLim = limit - 17

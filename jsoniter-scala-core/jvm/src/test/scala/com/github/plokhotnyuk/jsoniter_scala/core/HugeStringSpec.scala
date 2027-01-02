@@ -26,8 +26,8 @@ import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import scala.io.Source
 
-// Tests of writing huge strings to output streams, where indexes of chars and positions in buffers overflow `Int` when
-// they are summed up
+// Tests of writing huge strings to output streams, and of parsing and writing strings near the maximum size of arrays,
+// where indexes of chars and positions in buffers overflow `Int` when they are summed up
 class HugeStringSpec extends AnyWordSpec with Matchers {
   private[this] val stringCodec: JsonValueCodec[String] = new JsonValueCodec[String] {
     def decodeValue(in: JsonReader, default: String): String = in.readString(default)
@@ -38,6 +38,25 @@ class HugeStringSpec extends AnyWordSpec with Matchers {
   }
 
   private[this] val hugeLen = (1 << 30) + 100
+  private[this] val maxSize = 2147483645 // the maximum size of arrays for all JVMs
+
+  // Writes the provided number of spaces and commas before the string, to don't allocate strings of the same size
+  private[this] def prefixedStringCodec(prefixLen: Int): JsonValueCodec[String] = new JsonValueCodec[String] {
+    def decodeValue(in: JsonReader, default: String): String = in.readString(default)
+
+    def encodeValue(x: String, out: JsonWriter): Unit = {
+      val chunk = Array.fill[Byte](1 << 24)(' ')
+      var n = prefixLen
+      while (n > 0) {
+        val len = Math.min(n - 1, chunk.length)
+        out.writeRawVal(java.util.Arrays.copyOf(chunk, len))
+        n -= len + 1 // a comma is written before the next value
+      }
+      out.writeVal(x)
+    }
+
+    def nullValue: String = null
+  }
 
   // Huge strings require a few GiB of heap, so tests are canceled when there is not enough of max memory for the JVM,
   // or when running on CI, where other test tasks are executed concurrently by sbt and can consume the available memory
@@ -84,6 +103,49 @@ class HugeStringSpec extends AnyWordSpec with Matchers {
       out.count shouldBe hugeLen + 2L
       out.first shouldBe '"'
       new String(out.last, UTF_8) shouldBe "bbbbbbb\""
+    }
+    "write strings that end near the maximum size of the output" in {
+      assumeAvailableMemory(5)
+
+      def check(s: String, json: String, size: Int): Unit = withClue(s"${json.length} chars, $size bytes: ") {
+        val suffix = json.getBytes(UTF_8)
+        val bs = writeToArrayReentrant(s)(prefixedStringCodec(size - suffix.length))
+        bs.length shouldBe size
+        java.util.Arrays.equals(java.util.Arrays.copyOfRange(bs, size - suffix.length, size), suffix) shouldBe true
+      }
+
+      val s = "a" * 20
+      check("\n" + s, "\"\\n" + s + "\"", maxSize)
+      check("\u0436" * 20, "\"" + "\u0436" * 20 + "\"", maxSize - 7)
+      check("\u0436" + s, "\"\u0436" + s + "\"", maxSize)
+    }
+  }
+  "JsonReader.readString" should {
+    "parse strings that end near the maximum size of the input" in {
+      assumeAvailableMemory(3)
+      val buf = new Array[Byte](maxSize)
+
+      def read(json: String, to: Int): String = {
+        val bs = json.getBytes(UTF_8)
+        System.arraycopy(bs, 0, buf, to - bs.length, bs.length)
+        readFromSubArrayReentrant(buf, to - bs.length, to)(stringCodec)
+      }
+
+      (maxSize - 8 to maxSize).foreach { to =>
+        (0 to 17).foreach { n =>
+          val s = "abcdefghijklmnopq".take(n)
+          withClue(s"$n chars, up to $to: ") {
+            read("\"" + s + "\"", to) shouldBe s
+            read("\"" + s + "\\n\"", to) shouldBe s + "\n"
+            read("\"" + s + "\\u0436\"", to) shouldBe s + "\u0436"
+            read("\"" + s + "\u00e9\"", to) shouldBe s + "\u00e9"
+            read("\"" + s + "\u0436\"", to) shouldBe s + "\u0436"
+            Seq("", "\\", "\\u", "\\u0", "\\u043").foreach { end =>
+              withClue(s"truncated after '$end': ")(intercept[JsonReaderException](read("\"" + s + end, to)))
+            }
+          }
+        }
+      }
     }
   }
 }
