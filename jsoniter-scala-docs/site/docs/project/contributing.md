@@ -143,14 +143,21 @@ Start from [how to run benchmarks](../how-tos/run-benchmarks.md). Compare speed 
 
 ## Run all benchmarks
 
-Scripts run benchmarks on all JVMs, and store results in the `results` directory. They have paths to JVMs of our Linux
-machine, so edit them first:
+Scripts with the `-jvm` suffix run benchmarks on all JVMs, and store results in the `results` directory. They have paths to
+JVMs of our Linux machine, so edit them first:
 
 ```sh
-cd jsoniter-scala-benchmark && ./json.sh
+cd jsoniter-scala-benchmark && ./json-jvm.sh
 ```
 
-`decimal64.sh` and `opt.sh` do the same for other groups.
+Scripts with the `-native` suffix do the same for Scala Native. They need only the path to JDK 17, which runs the build:
+
+```sh
+cd jsoniter-scala-benchmark && ./json-native.sh
+```
+
+`decimal64-*.sh`, `opt-*.sh`, and `realworld-json-*.sh` do the same for other groups. Scala Native results have no allocation
+rates, because its benchmark harness doesn't support `-prof gc`.
 
 ## Release
 
